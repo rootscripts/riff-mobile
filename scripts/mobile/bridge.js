@@ -1,0 +1,271 @@
+const { Capacitor } = require('@capacitor/core');
+const store = require('./shims/store');
+const http = require('./shims/http');
+const fs = require('./shims/fs');
+const crypto = require('./shims/crypto');
+const childProcess = require('./shims/child_process');
+const extract = require('./extract');
+const createStreamResolver = require('./stream-resolver');
+const createElectronAPI = require('./electron-api');
+const attachMediaControls = require('./media-controls');
+
+if (Capacitor.getPlatform() === 'android') {
+  globalThis.__riffPlaysOpus = true;
+}
+
+const PORT = 38472;
+const BASE = `http://127.0.0.1:${PORT}/`;
+const ALT_BASE = `http://localhost:${PORT}/`;
+const AUDIO_EXTS = ['.webm', '.opus', '.m4a', '.mp3', '.aac'];
+const MIME = {
+  '.m4a': 'audio/mp4',
+  '.mp3': 'audio/mpeg',
+  '.opus': 'audio/ogg',
+  '.webm': 'audio/webm',
+  '.flac': 'audio/flac',
+  '.wav': 'audio/wav',
+  '.aac': 'audio/aac',
+  '.ogg': 'audio/ogg',
+  '.jpg': 'image/jpeg',
+  '.png': 'image/png',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+};
+const mimeOf = (p) => MIME[(String(p || '').match(/\.[a-z0-9]+$/i) || [''])[0].toLowerCase()];
+
+const pageFetch = window.fetch.bind(window);
+const plainHeaders = (h) => (h instanceof Headers ? Object.fromEntries(h.entries()) : { ...(h || {}) });
+
+async function toPlain(input, init = {}) {
+  if (typeof Request !== 'undefined' && input instanceof Request) {
+    const body = init.body !== undefined
+      ? init.body
+      : ['GET', 'HEAD'].includes(input.method) ? undefined : await input.clone().text();
+    return [
+      input.url,
+      {
+        method: init.method || input.method,
+        headers: { ...plainHeaders(input.headers), ...plainHeaders(init.headers) },
+        body,
+        signal: init.signal || input.signal,
+      },
+    ];
+  }
+  return [String(input), { ...init, headers: plainHeaders(init.headers) }];
+}
+
+const REQUEST_DEADLINE_MS = 30000;
+globalThis.__riffFetch = async (input, init) => {
+  const [url, opts] = await toPlain(input, init);
+  const timeout = typeof AbortSignal !== 'undefined' && AbortSignal.timeout
+    ? AbortSignal.timeout(REQUEST_DEADLINE_MS)
+    : null;
+  if (timeout) {
+    opts.signal = opts.signal && AbortSignal.any
+      ? AbortSignal.any([opts.signal, timeout])
+      : (opts.signal || timeout);
+  }
+  const request = pageFetch(url, opts);
+  let timer;
+  const deadline = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`request timed out: ${url.slice(0, 80)}`)), REQUEST_DEADLINE_MS + 1000);
+  });
+  try {
+    return await Promise.race([request, deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+let server = null;
+const ready = (async () => {
+  await fs.init();
+  server = require('../../src/server/server.js');
+  server.startServer(PORT);
+})();
+
+if (window.state && !window.state.serverPort) {
+  window.state.serverPort = PORT;
+}
+
+const streamResolver = createStreamResolver({ fs, childProcess, extract, crypto, port: PORT });
+
+function normalizeLocalUrl(rawUrl) {
+  if (!rawUrl) return null;
+  if (rawUrl.startsWith(BASE)) return rawUrl.slice(BASE.length - 1);
+  if (rawUrl.startsWith(ALT_BASE)) return rawUrl.slice(ALT_BASE.length - 1);
+  if (rawUrl.startsWith('/api/')) return rawUrl;
+  return null;
+}
+
+function call(urlPath, init = {}) {
+  return ready.then(() => http.dispatch({
+    url: urlPath,
+    method: init.method || 'GET',
+    headers: {
+      ...plainHeaders(init.headers),
+      host: `127.0.0.1:${PORT}`,
+      origin: `http://127.0.0.1:${PORT}`,
+      'x-riff-token': server.getServerToken(),
+    },
+    body: typeof init.body === 'string' ? init.body : '',
+    signal: init.signal,
+  }));
+}
+
+const abortError = () => new DOMException('The operation was aborted.', 'AbortError');
+
+const fileUrls = new Map();
+async function fileUrlFor(vpath) {
+  if (!fileUrls.has(vpath)) {
+    await fs._flush();
+    fileUrls.set(vpath, store.fileUrl(vpath, mimeOf(vpath)));
+  }
+  return fileUrls.get(vpath);
+}
+
+function fallbackLocalFile(urlPath) {
+  try {
+    const parsed = new URL(urlPath, BASE);
+    if (parsed.pathname !== '/api/local-track') return null;
+    const rawId = parsed.searchParams.get('id') || '';
+    const cleanId = rawId.replace(/[^a-zA-Z0-9_-]/g, '');
+    if (!cleanId) return null;
+    for (const dir of ['/data/tracks', '/data/library']) {
+      for (const ext of AUDIO_EXTS) {
+        const candidate = `${dir}/${cleanId}${ext}`;
+        if (fs.existsSync(candidate)) return candidate;
+      }
+    }
+  } catch (_) {}
+  return null;
+}
+
+async function resolveLocalUrl(u) {
+  const urlPath = normalizeLocalUrl(u);
+  if (!urlPath) return u;
+  const r = await call(urlPath);
+  if (r.file) return fileUrlFor(r.file);
+  const fallback = fallbackLocalFile(urlPath);
+  if (fallback) return fileUrlFor(fallback);
+  throw new Error(`no file behind ${u} (${r.status})`);
+}
+
+window.fetch = async (input, init = {}) => {
+  const rawUrl = typeof input === 'string' ? input : input && input.url;
+  const urlPath = normalizeLocalUrl(rawUrl);
+  if (!urlPath) return pageFetch(input, init);
+  if (init.signal && init.signal.aborted) throw abortError();
+
+  if (urlPath.startsWith('/api/stream-info')) {
+    const started = Date.now();
+    await ready;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await streamResolver(urlPath, init);
+        if (init.signal && init.signal.aborted) throw abortError();
+        if (res) return new Response(res.body, { status: res.status, headers: res.headers });
+        break;
+      } catch (e) {
+        if ((e && e.name === 'AbortError') || (init.signal && init.signal.aborted)) throw abortError();
+        if (attempt === 0 && Date.now() - started < 6000) {
+          await new Promise((r) => setTimeout(r, 1200));
+          continue;
+        }
+        return new Response(
+          JSON.stringify({ success: false, error: (e && e.message) || 'Stream extraction failed' }),
+          { status: 500, headers: { 'content-type': 'application/json; charset=utf-8' } }
+        );
+      }
+    }
+  }
+
+  const r = await call(urlPath, init);
+  if (r.aborted || (init.signal && init.signal.aborted)) throw abortError();
+  if (r.file) return pageFetch(await fileUrlFor(r.file));
+  if (r.status === 404) {
+    const fallback = fallbackLocalFile(urlPath);
+    if (fallback) return pageFetch(await fileUrlFor(fallback));
+  }
+  return new Response(r.status === 204 ? null : r.body, { status: r.status, headers: r.headers });
+};
+
+function patchSrc(proto) {
+  const desc = Object.getOwnPropertyDescriptor(proto, 'src');
+  Object.defineProperty(proto, 'src', {
+    configurable: true,
+    get() {
+      return this.__riffSrc !== undefined ? this.__riffSrc : desc.get.call(this);
+    },
+    set(v) {
+      v = String(v);
+      if (!normalizeLocalUrl(v)) {
+        this.__riffSrc = undefined;
+        this.__riffPending = null;
+        desc.set.call(this, v);
+        return;
+      }
+      this.__riffSrc = v;
+      this.__riffPending = resolveLocalUrl(v)
+        .then((real) => {
+          if (this.__riffSrc === v) desc.set.call(this, real);
+        })
+        .catch(() => {
+          if (this.__riffSrc === v) this.dispatchEvent(new Event('error'));
+        });
+    },
+  });
+}
+
+patchSrc(HTMLMediaElement.prototype);
+patchSrc(HTMLImageElement.prototype);
+
+const realRemoveAttribute = Element.prototype.removeAttribute;
+Element.prototype.removeAttribute = function (name) {
+  if (this.__riffSrc !== undefined && String(name).toLowerCase() === 'src') {
+    this.__riffSrc = undefined;
+    this.__riffPending = null;
+  }
+  return realRemoveAttribute.call(this, name);
+};
+
+const realPlay = HTMLMediaElement.prototype.play;
+HTMLMediaElement.prototype.play = function () {
+  return this.__riffPending ? this.__riffPending.then(() => realPlay.call(this)) : realPlay.call(this);
+};
+
+new MutationObserver((muts) => {
+  for (const m of muts) {
+    const nodes = m.type === 'attributes'
+      ? [m.target]
+      : [...m.addedNodes].flatMap((n) => (n.querySelectorAll ? [n, ...n.querySelectorAll('img')] : []));
+    for (const n of nodes) {
+      if (n.tagName === 'IMG' && n.__riffSrc === undefined) {
+        const raw = n.getAttribute('src') || '';
+        if (normalizeLocalUrl(raw)) n.src = raw;
+      }
+    }
+  }
+}).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['src'] });
+
+if (Capacitor.getPlatform() === 'android') {
+  const { App } = require('@capacitor/app');
+  const visible = (el) => el && !el.classList.contains('hidden') && getComputedStyle(el).display !== 'none';
+  App.addListener('backButton', () => {
+    const modal = [...document.querySelectorAll('.modal-backdrop, .modal-overlay, .modal')]
+      .reverse()
+      .find((m) => visible(m));
+    if (modal) {
+      const closeBtn = modal.querySelector('[id^="btn-close"], [id^="btn-cancel"], .modal-close');
+      if (closeBtn) closeBtn.click();
+      else modal.classList.add('hidden');
+      return;
+    }
+    App.minimizeApp();
+  });
+}
+
+const api = createElectronAPI({ ready, port: PORT, fs, fileUrlFor });
+window.electronAPI = api;
+attachMediaControls(api);
+document.documentElement.classList.add('is-mobile');
