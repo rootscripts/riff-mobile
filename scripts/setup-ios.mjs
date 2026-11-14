@@ -37,7 +37,7 @@ function patchPbxproj(pbxPath) {
   if (!txt.includes('RiffAudioPlugin.swift')) {
     const buildId = '9548141C22F4B85A00D314F7';
     const fileId = '9548141B22F4B85A00D314F7';
-    const refMatch = txt.match(/([A-F0-9]+)\s*=\s*\{isa = PBXFileReference;[^}]*path = AppDelegate\.swift;/);
+    const refMatch = txt.match(/([A-F0-9]{24})[^=\n]*=\s*\{isa = PBXFileReference;[^}]*path = AppDelegate\.swift;/);
     const appDelegateRef = refMatch ? refMatch[1] : null;
     txt = txt.replace(
       /(isa = PBXBuildFile; fileRef = [^;]+; \};?\s*\n)/,
@@ -45,11 +45,11 @@ function patchPbxproj(pbxPath) {
     );
     txt = txt.replace(
       /(isa = PBXFileReference; [^}]*path = AppDelegate\.swift; [^}]+\};\s*\n)/,
-      `$1\t\t${fileId} = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RiffAudioPlugin.swift; sourceTree = "<group>"; };\n`
+      `$1\t\t${fileId} = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RiffAudioPlugin.swift; path = App/RiffAudioPlugin.swift; sourceTree = SOURCE_ROOT; };\n`
     );
     if (appDelegateRef) {
       txt = txt.replace(
-        new RegExp(`(children = \\(\\s*\\n[\\s\\S]*?${appDelegateRef}[^,\\n]*,\\s*\\n)`),
+        new RegExp(`(${appDelegateRef}[^,\\n]*,\\s*\\n)`),
         `$1\t\t\t\t${fileId},\n`
       );
     }
@@ -74,7 +74,11 @@ if (bootstrap) {
     execFileSync('npx', ['cap', 'add', 'ios', '--packagemanager', 'CocoaPods'], { cwd: root, stdio: 'inherit', shell: process.platform === 'win32' });
     for (const rel of CUSTOM_PATHS) {
       const bak = join(backup, rel);
-      if (existsSync(bak)) cpSync(bak, join(appSrcDir, rel), { recursive: true, force: true });
+      const dst = join(appSrcDir, rel);
+      if (existsSync(bak)) {
+        rmSync(dst, { recursive: true, force: true });
+        cpSync(bak, dst, { recursive: true, force: true });
+      }
     }
   } finally {
     rmSync(backup, { recursive: true, force: true });

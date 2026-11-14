@@ -22,7 +22,7 @@
 		504EC3141FED79650016851F = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		504EC3161FED79650016851F = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		50B271D01FEDC1A000F3C39B = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
-		9548141B22F4B85A00D314F7 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RiffAudioPlugin.swift; sourceTree = "<group>"; };
+		9548141B22F4B85A00D314F7 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RiffAudioPlugin.swift; path = App/RiffAudioPlugin.swift; sourceTree = SOURCE_ROOT; };
 		A1B2C3D42000000200000001 = {isa = PBXFileReference; lastKnownFileType = text.xml; path = Info.plist; sourceTree = "<group>"; };
 		504EC3011FED79650016851F = {
 			isa = PBXFrameworksBuildPhase;
