@@ -1,0 +1,47 @@
+const fs = require('./shims/fs');
+
+const TRACKS = '/data/tracks';
+const KEEP_NEWEST = 4;
+
+function limitBytes() {
+  const mb = parseInt(localStorage.getItem('riff_cache_limit_mb') || '2048', 10);
+  return (Number.isFinite(mb) && mb > 0 ? mb : 2048) * 1024 * 1024;
+}
+
+function lastPlayedById() {
+  const out = new Map();
+  try {
+    const h = localStorage.getItem('devsize_history');
+    for (const t of JSON.parse(h || '[]')) {
+      if (!t || !t.id || !t.playedAt) continue;
+      const id = String(t.id).replace(/[^a-zA-Z0-9_-]/g, '_');
+      out.set(id, Math.max(out.get(id) || 0, Number(t.playedAt) || 0));
+    }
+  } catch (e) {}
+  return out;
+}
+
+function enforceCacheLimit() {
+  const limit = limitBytes();
+  const played = lastPlayedById();
+  let files;
+  try {
+    files = fs.readdirSync(TRACKS).map((n) => {
+      const st = fs.statSync(`${TRACKS}/${n}`);
+      const id = n.replace(/(\.temp)?\.[^.]+$/, '');
+      return { path: `${TRACKS}/${n}`, size: st.size, used: Math.max(st.mtimeMs, played.get(id) || 0), temp: n.includes('.temp.') };
+    });
+  } catch (e) { return; }
+  let total = files.reduce((n, f) => n + f.size, 0);
+  if (total <= limit) return;
+  files = files.filter((f) => !f.temp);
+  files.sort((a, b) => a.used - b.used);
+  const removable = files.slice(0, Math.max(0, files.length - KEEP_NEWEST));
+  for (const f of removable) {
+    if (total <= limit) break;
+    try { fs.unlinkSync(f.path); total -= f.size; } catch (e) {}
+  }
+  if (window.RiffLog) window.RiffLog.add('info', `cache trimmed to ${Math.round(total / 1048576)} MB`);
+}
+
+module.exports = { enforceCacheLimit };
