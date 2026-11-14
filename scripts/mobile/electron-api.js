@@ -32,12 +32,14 @@ module.exports = function createElectronAPI({ ready, port, fs, fileUrlFor }) {
     visibilityListeners.forEach((cb) => { try { cb(visible); } catch (_) {} });
   });
 
+  const platform = Capacitor.getPlatform();
+
   const api = {
     isWindows: false,
     isMac: false,
     isLinux: false,
     isMobile: true,
-    platform: 'android',
+    platform,
     minimizeWindow: noop,
     maximizeWindow: noop,
     closeWindow: noop,
@@ -80,8 +82,8 @@ module.exports = function createElectronAPI({ ready, port, fs, fileUrlFor }) {
     },
     welcomeFinish: noop,
     onWelcomeResult: () => noop,
-    getLauncherInfo: async () => ({ platform: 'android', canInstall: false, installed: true }),
-    getPlatformInfo: async () => ({ platform: 'android', arch: 'arm64', isMobile: true }),
+    getLauncherInfo: async () => ({ platform, canInstall: false, installed: true }),
+    getPlatformInfo: async () => ({ platform, arch: 'arm64', isMobile: true }),
     restartApp: () => location.reload(),
     quitApp: noop,
     getAppVersion: async () => '0.7.6',
