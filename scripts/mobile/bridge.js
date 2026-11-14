@@ -158,6 +158,7 @@ window.fetch = async (input, init = {}) => {
   if (init.signal && init.signal.aborted) throw abortError();
 
   if (urlPath.startsWith('/api/stream-info')) {
+    window.dispatchEvent(new Event('riff:mobile-loading'));
     const started = Date.now();
     await ready;
     for (let attempt = 0; attempt < 2; attempt++) {

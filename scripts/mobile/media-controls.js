@@ -124,9 +124,10 @@ module.exports = function attachMediaControls(electronAPI) {
     registerActionListener();
     if (hooked) return true;
     hooked = true;
-    ['play', 'playing', 'pause', 'ended', 'seeked', 'ratechange', 'durationchange', 'loadedmetadata', 'waiting', 'stalled', 'error'].forEach((ev) => {
+    ['loadstart', 'play', 'playing', 'pause', 'ended', 'seeked', 'ratechange', 'durationchange', 'loadedmetadata', 'waiting', 'stalled', 'error'].forEach((ev) => {
       a.addEventListener(ev, scheduleUpdate);
     });
+    window.addEventListener('riff:mobile-loading', scheduleUpdate);
     a.addEventListener('timeupdate', () => {
       if (Date.now() - lastPositionPushAt >= 5000) scheduleUpdate();
     });
