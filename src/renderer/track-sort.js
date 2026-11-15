@@ -193,7 +193,9 @@ function enableTrackSort(containerOrOpts, onReorderCb) {
 
     if (e.target.closest('button, input, select, textarea, a, .btn-icon-pill, .track-fav, .track-download-btn, .btn-rename-p, .btn-delete-p')) return;
 
+    const isTouch = e.pointerType === 'touch' || (window.innerWidth && window.innerWidth <= 768);
     draggedItem = item;
+    draggedItem._isTouch = isTouch;
     startX = e.clientX;
     startY = e.clientY;
     lastClientY = e.clientY;
@@ -202,9 +204,12 @@ function enableTrackSort(containerOrOpts, onReorderCb) {
 
     pressTimer = setTimeout(() => {
       startDrag();
-    }, 250);
+      if (isTouch && navigator.vibrate) {
+        try { navigator.vibrate(40); } catch (_) {}
+      }
+    }, isTouch ? 350 : 250);
 
-    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointermove', onPointerMove, { passive: false });
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerUp);
   }
@@ -215,6 +220,13 @@ function enableTrackSort(containerOrOpts, onReorderCb) {
 
     if (!isDragging) {
       const dist = Math.hypot(e.clientX - startX, e.clientY - startY);
+      if (draggedItem._isTouch) {
+        if (dist > 8) {
+          clearTimeout(pressTimer);
+          draggedItem = null;
+        }
+        return;
+      }
       if (dist > 7) {
         clearTimeout(pressTimer);
         startDrag();
@@ -223,6 +235,7 @@ function enableTrackSort(containerOrOpts, onReorderCb) {
       }
     }
 
+    if (e.cancelable) e.preventDefault();
     updatePosition();
   }
 

@@ -6341,6 +6341,7 @@ window.HomeCache = HomeCache;
     showToast(pinned ? 'Pinned to sidebar' : 'Unpinned from sidebar', 'info');
     return pinned;
   }
+  window.getSidebarPinnedTracks = getSidebarPinnedTracks;
 
   var SIDEBAR_LIBRARY_TRACKS_KEY = 'riff_sidebar_library_tracks';
   function getSidebarLibraryTracks() {

@@ -214,7 +214,12 @@ window.updateLyricsBadge = updateLyricsBadge;
           }
         }
       } else {
-        state.syncedLyrics = data.lines.map(l => ({ time: l.start, text: l.text, words: l.words }));
+        state.syncedLyrics = data.lines.map(l => ({
+          time: (l.start !== undefined ? Number(l.start) : (l.time !== undefined ? Number(l.time) : -1)),
+          text: l.text,
+          words: l.words
+        }));
+        state.isSynced = state.syncedLyrics.some(p => p && (Number(p.time) >= 0 || Number(p.start) >= 0));
         renderLyricsView();
         setLyricsEmpty(false);
         if (typeof syncTvLayout === 'function') syncTvLayout(false);
@@ -437,6 +442,7 @@ window.updateLyricsBadge = updateLyricsBadge;
     state.forceLyricsScroll = true;
     state.forceSnapLyrics = true;
     state.syncedLyrics = [];
+    state.isSynced = false;
     state.isCustomLyrics = false;
     if (typeof renderMiniLyrics === 'function') renderMiniLyrics();
 
@@ -485,6 +491,7 @@ window.updateLyricsBadge = updateLyricsBadge;
 
       if (data && data.isCustom && (!data.lyrics || !data.lyrics.trim())) {
         state.syncedLyrics = [];
+        state.isSynced = false;
         state.isLoadingLyrics = false;
         state.lyricsLoaded = true;
         if (el.lyricsStatus) el.lyricsStatus.textContent = 'Custom';
@@ -517,6 +524,7 @@ window.updateLyricsBadge = updateLyricsBadge;
 
       if (!data || !data.success || !data.lyrics) {
         state.syncedLyrics = [];
+        state.isSynced = false;
         state.isLoadingLyrics = false;
         state.lyricsLoaded = true;
         if (el.lyricsStatus) el.lyricsStatus.textContent = '';
@@ -597,6 +605,7 @@ window.updateLyricsBadge = updateLyricsBadge;
 
       if (parsed.length === 0) {
         state.syncedLyrics = [];
+        state.isSynced = false;
         state.isLoadingLyrics = false;
         state.lyricsLoaded = true;
         if (el.lyricsStatus) el.lyricsStatus.textContent = '';
@@ -645,6 +654,7 @@ window.updateLyricsBadge = updateLyricsBadge;
       }
 
       state.syncedLyrics = parsed;
+      state.isSynced = hasSyncTimes;
       state.isLoadingLyrics = false;
       state.lyricsLoaded = true;
       if (typeof updateTvkLyricsStatus === 'function') updateTvkLyricsStatus();
@@ -2352,7 +2362,7 @@ window.updateLyricsBadge = updateLyricsBadge;
     }
 
     const parent = el.lyricsContainer;
-    const hasLayout = !!(parent && parent.clientHeight >= 40);
+    const hasLayout = !!(parent && (parent.clientHeight >= 40 || parent.offsetHeight >= 40 || window.innerWidth <= 768));
     const lineChanged = state.lastActiveLyricIdx !== activeIndex || state.forceLyricsScroll;
     const shouldSnap = state.forceSnapLyrics;
 
@@ -2979,7 +2989,7 @@ window.updateLyricsBadge = updateLyricsBadge;
     if (!state.syncedLyrics || state.syncedLyrics.length === 0 || state.syncedLyrics.every(l => !l.text || l.isGap)) {
       return isRu ? 'Нет текста' : (typeof t === 'function' ? t('No lyrics') : 'No lyrics');
     }
-    const hasSync = state.syncedLyrics.some(p => p.time >= 0);
+    const hasSync = (state.isSynced) || state.syncedLyrics.some(p => p && (Number(p.time) >= 0 || Number(p.start) >= 0));
     if (!hasSync) {
       return isRu ? 'Нет таймингов для текста' : (typeof t === 'function' ? t('No timing for lyrics') : 'No timing for lyrics');
     }

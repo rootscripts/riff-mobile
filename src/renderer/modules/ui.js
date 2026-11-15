@@ -277,7 +277,7 @@ window.customThemes = customThemes;
       sv.appendChild(closeWrap);
     }
     el.viewSettings.addEventListener('mousedown', (e) => {
-      if (e.target === el.viewSettings) closeSettingsModal();
+      if (e.target === el.viewSettings && (!window.innerWidth || window.innerWidth > 768)) closeSettingsModal();
     });
   }
 
@@ -3010,6 +3010,18 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       settingsCloseTimer = null;
       if (el.viewSettings && !el.viewSettings.classList.contains('modal-open')) {
         el.viewSettings.classList.remove('active');
+        const anyActive = document.querySelector('.content-view.active');
+        if (!anyActive) {
+          const prev = (state && state.previousView && state.previousView !== 'settings') ? state.previousView : 'discover';
+          if (typeof switchView === 'function') {
+            switchView(prev);
+          } else if (typeof goHome === 'function') {
+            goHome();
+          } else {
+            const disc = document.getElementById('view-discover');
+            if (disc) disc.classList.add('active');
+          }
+        }
       }
     }, 200);
   }
@@ -9220,10 +9232,23 @@ function bindCoverHoldZoom(wrapEl) {
 
   function pollToolsStatus() {
     if (toolsPollInterval) return;
+    const isMobileEnv = !window.electronAPI || Boolean(window.Capacitor) || window.innerWidth <= 768;
+    if (isMobileEnv) {
+      state.toolsReady = true;
+      return;
+    }
     toolsPollInterval = setInterval(async () => {
       if (!state.serverPort) return;
       try {
         const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/tools/status`);
+        if (res.status === 403 || !res.ok) {
+          clearInterval(toolsPollInterval);
+          toolsPollInterval = null;
+          state.toolsReady = true;
+          const modal = document.getElementById('tools-install-modal');
+          if (modal) closeModal(modal);
+          return;
+        }
         const status = await res.json();
         updateToolsUI(status);
         const isReady = Boolean(status.ytdlp !== undefined ? status.ytdlp : status.ytDlp) && Boolean(status.ffmpeg || status.ffmpegOptional);
@@ -9243,6 +9268,14 @@ function bindCoverHoldZoom(wrapEl) {
   }
 
   function startToolsInstall() {
+    const isMobileEnv = !window.electronAPI || Boolean(window.Capacitor) || window.innerWidth <= 768;
+    if (isMobileEnv) {
+      state.toolsReady = true;
+      const modal = document.getElementById('tools-install-modal');
+      if (modal) closeModal(modal);
+      return;
+    }
+
     const btnInstall = document.getElementById('btn-install-tools');
     if (btnInstall) btnInstall.disabled = true;
 
@@ -9271,8 +9304,21 @@ function bindCoverHoldZoom(wrapEl) {
 
   async function checkToolsStatus(promptUser = false) {
     if (!state.serverPort) return;
+    const isMobileEnv = !window.electronAPI || Boolean(window.Capacitor) || window.innerWidth <= 768;
+    if (isMobileEnv) {
+      state.toolsReady = true;
+      const modal = document.getElementById('tools-install-modal');
+      if (modal) closeModal(modal);
+      return;
+    }
     try {
       const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/tools/status`);
+      if (res.status === 403 || !res.ok) {
+        state.toolsReady = true;
+        const modal = document.getElementById('tools-install-modal');
+        if (modal) closeModal(modal);
+        return;
+      }
       const status = await res.json();
       updateToolsUI(status);
 
@@ -9290,7 +9336,13 @@ function bindCoverHoldZoom(wrapEl) {
           closeModal(modal);
         }
       }
-    } catch (e) {}
+    } catch (e) {
+      if (isMobileEnv || !window.electronAPI) {
+        state.toolsReady = true;
+        const modal = document.getElementById('tools-install-modal');
+        if (modal) closeModal(modal);
+      }
+    }
   }
 
   var btnInstallTools = document.getElementById('btn-install-tools');

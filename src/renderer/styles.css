@@ -8502,16 +8502,15 @@ body.mini.mini-lyrics-on #btn-mini-lyrics {
 }
 #view-settings.active {
   display: flex !important;
-  visibility: hidden !important;
-  pointer-events: none !important;
-  opacity: 0 !important;
-  transition: opacity 190ms cubic-bezier(0.2, 0, 0, 1), visibility 0s linear 190ms !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  opacity: 1 !important;
+  transition: opacity 190ms cubic-bezier(0.2, 0, 0, 1), visibility 0s linear 0s !important;
 }
 #view-settings.active.modal-open {
   opacity: 1 !important;
   pointer-events: auto !important;
   visibility: visible !important;
-  transition: opacity 190ms cubic-bezier(0.2, 0, 0, 1), visibility 0s linear 0s !important;
 }
 #view-settings .settings-view {
   position: relative;
@@ -8529,9 +8528,10 @@ body.mini.mini-lyrics-on #btn-mini-lyrics {
   opacity: 0;
   transition: transform 200ms cubic-bezier(0.2, 0, 0, 1), opacity 180ms cubic-bezier(0.2, 0, 0, 1) !important;
 }
+#view-settings.active .settings-view,
 #view-settings.active.modal-open .settings-view {
   transform: scale(1) translateY(0) !important;
-  opacity: 1;
+  opacity: 1 !important;
 }
 #view-settings .settings-view > .section-title {
   display: none !important;
@@ -12879,7 +12879,16 @@ body.perf .np-queue-panel { transition: none !important; backdrop-filter: none !
   flex-shrink: 0;
 }
 .np-queue-tab-line {
-  display: none !important;
+  position: absolute !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  height: 3px !important;
+  border-radius: 3px 3px 0 0 !important;
+  background: var(--md-sys-color-primary, #ffffff) !important;
+  pointer-events: none !important;
+  z-index: 5 !important;
+  will-change: transform, width;
+  transition: transform 240ms cubic-bezier(0.2, 0.85, 0.2, 1), width 240ms cubic-bezier(0.2, 0.85, 0.2, 1) !important;
 }
 .np-queue-close {
   width: 32px !important;
@@ -13201,7 +13210,7 @@ body:not(.sidebar-expanded) :is(
   #sidebar-library-wrap,
   .sb-horiz-tabs,
   #sidebar-lib-chips,
-  .sidebar-library-feed,
+  #sidebar .sidebar-library-feed,
   #sidebar-library-feed,
   .sb-bottom-icon-bar,
   #sb-bottom-icon-bar,
@@ -13583,8 +13592,7 @@ body.perf .sb-home-banner-Action {
   color: var(--md-sys-color-on-surface) !important;
   font-weight: 600 !important;
 }
-.sb-horiz-tab::before,
-.np-queue-tab::before {
+.sb-horiz-tab::before {
   content: '';
   position: absolute;
   bottom: 0;
@@ -13597,10 +13605,12 @@ body.perf .sb-home-banner-Action {
   opacity: 0;
   transition: transform 240ms cubic-bezier(0.2, 0.85, 0.2, 1), opacity 180ms ease !important;
 }
-.sb-horiz-tab.active::before,
-.np-queue-tab.active::before {
+.sb-horiz-tab.active::before {
   transform: translateX(-50%) scaleX(1);
   opacity: 1;
+}
+.np-queue-tab::before {
+  display: none !important;
 }
 .sidebar-library-feed {
   display: flex;

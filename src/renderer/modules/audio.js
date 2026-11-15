@@ -3676,14 +3676,16 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
     const panel = document.createElement('aside');
     panel.id = 'np-queue-panel';
-    panel.className = 'np-queue-panel';
+    panel.className = 'np-queue-panel queue-panel';
     panel.innerHTML = `
       <div class="np-queue-head">
         <nav class="np-queue-tabs" id="np-queue-tabs">
           <button type="button" class="np-queue-tab active" data-tab="queue">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;flex-shrink:0;"><path d="M15 6H3"/><path d="M15 12H3"/><path d="M11 18H3"/><polygon points="17 14 22 17 17 20 17 14" fill="currentColor" stroke="none"/></svg>
             <span data-i18n>Queue</span>
           </button>
           <button type="button" class="np-queue-tab" data-tab="recent">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;flex-shrink:0;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
             <span data-i18n>Recently played</span>
           </button>
           <span class="np-queue-tab-line" id="np-queue-tab-line"></span>

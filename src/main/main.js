@@ -313,11 +313,11 @@ function runGUI() {
     ? { ...bounds }
     : {};
 
-    const minW = 800;
-    const minH = 540;
+    const minW = 320;
+    const minH = 600;
 
-    const width = Math.max(minW, Math.min(sourceBounds.width || 0, primaryWorkArea.width));
-    const height = Math.max(minH, Math.min(sourceBounds.height || 0, primaryWorkArea.height));
+    const width = Math.max(minW, Math.min(sourceBounds.width || 390, primaryWorkArea.width));
+    const height = Math.max(minH, Math.min(sourceBounds.height || 844, primaryWorkArea.height));
 
     const display = screen.getDisplayMatching({
       x: sourceBounds.x ?? primaryWorkArea.x,
@@ -342,15 +342,20 @@ function runGUI() {
   function getResponsiveWindowBounds() {
     const { workArea } = screen.getPrimaryDisplay();
     const persisted = readWindowState();
+    const targetW = 390;
+    const targetH = Math.min(844, workArea.height);
     const responsiveBounds = {
-      width: Math.round(workArea.width * 0.82),
-      height: Math.round(workArea.height * 0.86),
-      x: workArea.x + Math.round(workArea.width * 0.09),
-      y: workArea.y + Math.round(workArea.height * 0.07)
+      width: targetW,
+      height: targetH,
+      x: workArea.x + Math.max(0, Math.round((workArea.width - targetW) / 2)),
+      y: workArea.y + Math.max(0, Math.round((workArea.height - targetH) / 2))
     };
+    const persistedBounds = (persisted && persisted.bounds && persisted.bounds.width <= 768)
+      ? persisted.bounds
+      : {};
     const merged = {
       ...responsiveBounds,
-      ...(persisted && persisted.bounds ? persisted.bounds : {})
+      ...persistedBounds
     };
     return clampBoundsToDisplay(merged);
   }
@@ -385,10 +390,10 @@ function runGUI() {
     mainWindow = new BrowserWindow({
       x: initialBounds.x,
       y: initialBounds.y,
-      width: initialBounds.width,
-      height: initialBounds.height,
-      minWidth: 800,
-      minHeight: 540,
+      width: initialBounds.width || 390,
+      height: initialBounds.height || 844,
+      minWidth: 320,
+      minHeight: 600,
                                    backgroundColor: firstRun ? '#8d5ef2' : '#000000',
                                    title: 'Riff',
                                    icon: path.join(__dirname, '../../assets', 'icon.png'),
@@ -407,10 +412,6 @@ function runGUI() {
                                    spellcheck: false
                                    }
     });
-
-    if (savedState?.isMaximized) {
-      mainWindow.maximize();
-    }
 
     mainWindow.once('ready-to-show', () => {
       if (!mainWindow || mainWindow.isDestroyed()) return;

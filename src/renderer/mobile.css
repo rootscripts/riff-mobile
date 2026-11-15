@@ -1,0 +1,3990 @@
+/* ==========================================================================
+   Riff Mobile Stylesheet (mobile.css)
+   Scoped strictly to mobile viewports (<= 768px)
+   Native Riff theme variables, flat surfaces, 0 borders, 0 shadows, 0 glows
+   ========================================================================== */
+
+/* --- Desktop Isolation (> 768px) ---
+   Guarantee that mobile navigation elements never appear on desktop */
+@media (min-width: 769px) {
+  #mobile-bottom-nav,
+  #mobile-more-menu,
+  #view-library,
+  #mobile-search-close-btn,
+  .mobile-settings-nav-header,
+  .mobile-settings-subpage-header {
+    display: none !important;
+  }
+
+  .tvk-mobile-header,
+  .tvk-mobile-header-actions {
+    display: contents !important;
+  }
+}
+
+/* --- Mobile Viewports (<= 768px) --- */
+@media (max-width: 768px) {
+  /* 1. Base Reset & Full-Width Layout */
+  html, body {
+    overflow-x: hidden !important;
+    width: 100% !important;
+    max-width: 100vw !important;
+  }
+
+  /* Fix unclickable top search button & top-nav overlap */
+  body.hide-titlebar::before,
+  body::before {
+    display: none !important;
+    pointer-events: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+
+  /* Hide Electron window titlebar on mobile screens */
+  #titlebar {
+    display: none !important;
+  }
+
+  /* Never show required tools modal on mobile */
+  #tools-install-modal {
+    display: none !important;
+  }
+
+  /* Desktop sidebar is visually and layout-wise hidden on mobile.
+     The container is kept 0x0 so the existing #rail-drawer inside it functions. */
+  aside#sidebar.sidebar,
+  body #sidebar,
+  body.classic-sidebar #sidebar,
+  body.sidebar-expanded #sidebar {
+    position: static !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: 0 !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    max-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    overflow: visible !important;
+    pointer-events: none !important;
+    transform: none !important;
+  }
+
+  #sidebar > :not(#rail-drawer),
+  #sidebar .sidebar-nav,
+  #sidebar .sidebar-resize-edge,
+  #sidebar .sb-home-banner-content,
+  #sidebar .sidebar-library-wrap,
+  #sidebar .nav-active-indicator,
+  #sidebar .rail-action-group,
+  #sidebar .rail-divider {
+    display: none !important;
+  }
+
+  /* Full-width App Layout */
+  .app-layout,
+  body:not(.classic-sidebar):not(.mini) .app-layout,
+  body.classic-sidebar:not(.mini) .app-layout,
+  body.sidebar-expanded:not(.classic-sidebar):not(.mini) .app-layout,
+  body.mini .app-layout {
+    display: flex !important;
+    flex-direction: column !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    width: 100% !important;
+    max-width: 100vw !important;
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    max-height: calc(100dvh - 52px - 118px) !important;
+    margin-bottom: 118px !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+    position: relative !important;
+    z-index: 10 !important;
+  }
+
+  .main-content,
+  body.mini .main-content {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-sizing: border-box !important;
+    flex: 1 1 auto !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-y !important;
+    padding: 0 10px 32px 10px !important;
+  }
+
+  /* Hide desktop right panel on mobile */
+  .right-panel {
+    display: none !important;
+  }
+
+  /* Pure Monochrome Neutral Dark Glass (0 Blue Tint, 0 Shadows/Glows) */
+  .context-menu,
+  .sp-menu,
+  .m3-dropdown-menu,
+  .sb-create-popover,
+  .custom-context-menu,
+  .track-context-menu,
+  .riff-ctx-menu,
+  #riff-context-menu {
+    background: rgba(16, 16, 16, 0.82) !important;
+    backdrop-filter: blur(24px) !important;
+    -webkit-backdrop-filter: blur(24px) !important;
+    border-radius: 12px !important;
+    border: none !important;
+    box-shadow: none !important;
+    min-width: 180px !important;
+    max-width: calc(100vw - 32px) !important;
+    width: auto !important;
+    padding: 4px !important;
+    font-size: calc(13px * var(--font-scale, 1)) !important;
+    z-index: 99999 !important;
+    box-sizing: border-box !important;
+  }
+
+  .context-menu-item,
+  .sp-menu-item,
+  .m3-dropdown-item,
+  .track-context-menu-item,
+  .riff-ctx-item,
+  #riff-context-menu .context-menu-item {
+    height: 34px !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
+    font-size: calc(13px * var(--font-scale, 1)) !important;
+    padding: 0 10px !important;
+    box-sizing: border-box !important;
+    border-radius: 6px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+
+  .context-menu-item svg,
+  .sp-menu-item svg,
+  .m3-dropdown-item svg,
+  .track-context-menu-item svg,
+  .riff-ctx-item svg,
+  #riff-context-menu svg {
+    width: 16px !important;
+    height: 16px !important;
+    min-width: 16px !important;
+    min-height: 16px !important;
+    max-width: 16px !important;
+    max-height: 16px !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* Bottom-nav More Menu Card (3-dots popup) */
+  html body #mobile-more-menu,
+  #mobile-more-menu {
+    position: fixed !important;
+    bottom: 64px !important;
+    right: 12px !important;
+    left: auto !important;
+    width: 236px !important;
+    min-width: 236px !important;
+    max-width: 236px !important;
+    background: color-mix(in srgb, var(--md-sys-color-surface-container-highest-solid, #222226) 68%, transparent) !important;
+    backdrop-filter: blur(28px) saturate(160%) !important;
+    -webkit-backdrop-filter: blur(28px) saturate(160%) !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    border-radius: 12px !important;
+    padding: 8px !important;
+    font-size: calc(15px * var(--font-scale, 1)) !important;
+    z-index: 100000 !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+    transition: opacity 180ms cubic-bezier(0.2, 0, 0, 1), transform 180ms cubic-bezier(0.2, 0, 0, 1), visibility 180ms !important;
+    transform-origin: bottom right !important;
+    opacity: 1 !important;
+    transform: translateY(0) scale(1) !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+
+  html body #mobile-more-menu.hidden,
+  #mobile-more-menu.hidden {
+    display: flex !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    visibility: hidden !important;
+    transform: translateY(8px) scale(0.95) !important;
+  }
+
+  #mobile-more-menu .mobile-menu-item {
+    height: 48px !important;
+    min-height: 48px !important;
+    max-height: 48px !important;
+    font-size: calc(15px * var(--font-scale, 1)) !important;
+    padding: 0 16px !important;
+    box-sizing: border-box !important;
+    border-radius: 8px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 14px !important;
+    color: var(--md-sys-color-on-surface) !important;
+    background: transparent !important;
+    border: none !important;
+    cursor: pointer !important;
+    width: 100% !important;
+    text-align: left !important;
+    transition: background-color 120ms ease !important;
+  }
+
+  #mobile-more-menu .mobile-menu-item svg {
+    width: 20px !important;
+    height: 20px !important;
+    min-width: 20px !important;
+    min-height: 20px !important;
+    max-width: 20px !important;
+    max-height: 20px !important;
+    flex-shrink: 0 !important;
+  }
+
+  #mobile-more-menu .mobile-menu-item:active {
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent) !important;
+  }
+
+  /* 5. Top Header & Search Bar */
+  html body .top-nav,
+  html body:not(.classic-sidebar):not(.mini) .top-nav,
+  html body.classic-sidebar:not(.mini) .top-nav,
+  html body.sidebar-expanded:not(.classic-sidebar):not(.mini) .top-nav,
+  html body.mini .top-nav,
+  .top-nav {
+    display: flex !important;
+    position: relative !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    height: 52px !important;
+    min-height: 52px !important;
+    max-height: 52px !important;
+    flex: 0 0 52px !important;
+    padding: 0 12px !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    z-index: 9500 !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    box-sizing: border-box !important;
+    background: var(--md-sys-color-background) !important;
+    gap: 8px !important;
+    border: none !important;
+  }
+
+  #top-nav-left {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+
+  #btn-top-nav-menu {
+    display: none !important;
+  }
+
+  .top-nav-history-controls {
+    display: flex !important;
+    gap: 4px !important;
+  }
+
+  .top-nav-arrow-btn {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    border: none !important;
+  }
+
+  /* Desktop platform switcher and profile actions hidden on mobile top bar */
+  .platform-switch-container,
+  #top-nav-profile-actions,
+  #btn-top-search-home {
+    display: none !important;
+  }
+
+  /* Search bar container on mobile (Collapsed Icon Mode - 40x40 centered tap target) */
+  html body .top-nav .search-box-wrapper:not(.mobile-search-open),
+  body .top-nav .search-box-wrapper:not(.mobile-search-open) {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    max-width: 40px !important;
+    min-height: 40px !important;
+    max-height: 40px !important;
+    margin: auto 0 auto auto !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    border: none !important;
+    flex-shrink: 0 !important;
+  }
+
+  html body .top-nav .search-box-wrapper:not(.mobile-search-open) .search-box,
+  body .top-nav .search-box-wrapper:not(.mobile-search-open) .search-box {
+    width: 40px !important;
+    min-width: 40px !important;
+    max-width: 40px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    max-height: 40px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    background: transparent !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    border: none !important;
+    box-shadow: none !important;
+    display: flex !important;
+    align-items: center !important;
+  }
+
+  html body .top-nav .search-box-wrapper:not(.mobile-search-open) #search-icon-btn,
+  body .top-nav .search-box-wrapper:not(.mobile-search-open) #search-icon-btn {
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
+    max-width: 40px !important;
+    max-height: 40px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: transparent !important;
+    border: none !important;
+    color: var(--md-sys-color-on-surface) !important;
+    cursor: pointer !important;
+    padding: 0 !important;
+  }
+
+  html body .top-nav .search-box-wrapper:not(.mobile-search-open) .search-icon,
+  body .top-nav .search-box-wrapper:not(.mobile-search-open) .search-icon {
+    margin: 0 !important;
+    width: 20px !important;
+    height: 20px !important;
+    color: var(--md-sys-color-on-surface) !important;
+  }
+
+  html body .top-nav .search-box-wrapper:not(.mobile-search-open) #search-input,
+  html body .top-nav .search-box-wrapper:not(.mobile-search-open) #search-clear-btn,
+  html body .top-nav .search-box-wrapper:not(.mobile-search-open) #mobile-search-close-btn,
+  body .top-nav .search-box-wrapper:not(.mobile-search-open) #search-input,
+  body .top-nav .search-box-wrapper:not(.mobile-search-open) #search-clear-btn,
+  body .top-nav .search-box-wrapper:not(.mobile-search-open) #mobile-search-close-btn {
+    display: none !important;
+  }
+
+  /* Expanded Search Bar on Mobile */
+  body .top-nav .search-box-wrapper.mobile-search-open {
+    position: absolute !important;
+    left: 8px !important;
+    right: 8px !important;
+    top: 8px !important;
+    bottom: 8px !important;
+    transform: none !important;
+    width: calc(100% - 16px) !important;
+    max-width: calc(100% - 16px) !important;
+    height: 40px !important;
+    z-index: 9501 !important;
+    margin: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    border: none !important;
+  }
+
+  body .top-nav .search-box-wrapper.mobile-search-open .search-box {
+    width: 100% !important;
+    height: 40px !important;
+    border-radius: 12px !important;
+    background: var(--md-sys-color-surface-container-high) !important;
+    border: none !important;
+    padding: 0 12px !important;
+    gap: 8px !important;
+    display: flex !important;
+    align-items: center !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+  }
+
+  body .top-nav .search-box-wrapper.mobile-search-open #search-icon-btn {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    color: var(--md-sys-color-on-surface) !important;
+  }
+
+  body .top-nav .search-box-wrapper.mobile-search-open #search-input {
+    display: block !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    height: 100% !important;
+    font-size: calc(14px * var(--font-scale, 1)) !important;
+    color: var(--md-sys-color-on-surface) !important;
+    background: transparent !important;
+    border: none !important;
+    outline: none !important;
+    padding: 0 !important;
+  }
+
+  body .top-nav .search-box-wrapper.mobile-search-open #search-clear-btn {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border: none !important;
+    background: transparent !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+  }
+
+  #mobile-search-close-btn {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: transparent !important;
+    border: none !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+    cursor: pointer !important;
+    padding: 4px !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* 5. Search History Dropdown (#search-history-dropdown, #search-history-panel, .search-history-panel) */
+  #search-history-panel,
+  #search-history-dropdown,
+  .search-history-panel {
+    position: fixed !important;
+    left: 12px !important;
+    right: 12px !important;
+    top: 56px !important;
+    width: auto !important;
+    max-width: calc(100vw - 24px) !important;
+    box-sizing: border-box !important;
+    padding: 8px 10px !important;
+    background: rgba(16, 16, 16, 0.92) !important;
+    backdrop-filter: blur(24px) !important;
+    -webkit-backdrop-filter: blur(24px) !important;
+    border-radius: 14px !important;
+    border: none !important;
+    box-shadow: none !important;
+    z-index: 9999 !important;
+    color: var(--md-sys-color-on-surface) !important;
+  }
+
+  /* Fixed Bottom Navigation Bar (Docked, Flat, 5 Icons, 0 Borders/Shadows/Glows) */
+  #mobile-bottom-nav {
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    height: 56px !important;
+    z-index: 9000 !important;
+    background: var(--md-sys-color-surface) !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-around !important;
+    padding: 0 4px !important;
+    box-sizing: border-box !important;
+  }
+
+  html body #mobile-bottom-nav .mobile-nav-btn,
+  .mobile-nav-btn {
+    flex: 1 1 0 !important;
+    height: 100% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+    cursor: pointer !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    transform: none !important;
+    -webkit-tap-highlight-color: transparent !important;
+  }
+
+  html body #mobile-bottom-nav .mobile-nav-btn:active,
+  .mobile-nav-btn:active {
+    transform: none !important;
+    background: transparent !important;
+    background-color: transparent !important;
+  }
+
+  html body #mobile-bottom-nav .mobile-nav-btn.active,
+  .mobile-nav-btn.active {
+    color: var(--md-sys-color-primary) !important;
+  }
+
+  .mobile-nav-btn svg {
+    width: 24px !important;
+    height: 24px !important;
+    min-width: 24px !important;
+    min-height: 24px !important;
+    transform-origin: center center !important;
+    transition: transform 100ms ease-out, color 120ms ease !important;
+  }
+
+  .mobile-nav-btn:active svg {
+    transform: scale(0.88) !important;
+    transition: transform 100ms ease-out !important;
+  }
+
+  /* 3. Mini-Playbar: [Cover] [Title/Artist] [Heart] [Prev] [Play/Pause] [Next] [3-dots] (28-30px controls) */
+  html body footer#playbar.playbar,
+  html body #playbar,
+  body footer#playbar.playbar,
+  body.mini #playbar.playbar,
+  body.classic-sidebar #playbar.playbar,
+  body:not(.classic-sidebar) #playbar.playbar,
+  footer#playbar.playbar {
+    position: fixed !important;
+    inset: auto 0 56px 0 !important;
+    top: auto !important;
+    bottom: 56px !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    height: 62px !important;
+    min-height: 62px !important;
+    max-height: 62px !important;
+    z-index: 8990 !important;
+    background: var(--md-sys-color-surface) !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 0 10px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    box-sizing: border-box !important;
+    cursor: pointer !important;
+    overflow: hidden !important;
+  }
+
+  /* Flatten playbar-left so children participate directly in flex ordering */
+  .playbar .playbar-left {
+    display: contents !important;
+  }
+
+  /* Order 1: Cover */
+  html body .playbar .artwork-wrapper,
+  .playbar .artwork-wrapper {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    max-width: 44px !important;
+    max-height: 44px !important;
+    overflow: visible !important;
+    flex-shrink: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    filter: none !important;
+    order: 1 !important;
+    position: relative !important;
+  }
+
+  html body .playbar .m3c-wrap,
+  .playbar .m3c-wrap {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    max-width: 44px !important;
+    max-height: 44px !important;
+    overflow: visible !important;
+    flex-shrink: 0 !important;
+    position: relative !important;
+  }
+
+  html body .playbar .m3c-canvas,
+  .playbar .m3c-canvas {
+    width: 66px !important;
+    height: 66px !important;
+    min-width: 66px !important;
+    min-height: 66px !important;
+    max-width: 66px !important;
+    max-height: 66px !important;
+    left: 50% !important;
+    top: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    position: absolute !important;
+    pointer-events: none !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
+  }
+
+  body:not(.m3-cover-on) .playbar .artwork-wrapper,
+  .playbar .track-artwork,
+  .playbar .artwork-fallback {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    max-width: 44px !important;
+    max-height: 44px !important;
+    border-radius: 6px !important;
+    overflow: hidden !important;
+    flex-shrink: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    filter: none !important;
+    order: 1 !important;
+  }
+
+  .playbar .track-artwork {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    border-radius: 4px !important;
+  }
+
+  .playbar .artwork-fallback {
+    border-radius: 4px !important;
+  }
+
+  /* Order 2: Track Title Marquee + Artist (flex 1 1 0) */
+  .playbar .track-meta {
+    order: 2 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    padding: 0 4px !important;
+    margin: 0 !important;
+    gap: 2px !important;
+  }
+
+  .playbar .track-title-marquee {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    white-space: nowrap !important;
+    text-overflow: ellipsis !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+
+  .playbar .track-title,
+  .playbar #playbar-title {
+    display: block !important;
+    font-size: calc(13.5px * var(--font-scale, 1)) !important;
+    font-weight: 500 !important;
+    color: var(--md-sys-color-on-surface) !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    line-height: 1.3 !important;
+    max-width: 100% !important;
+  }
+
+  .playbar .track-artist,
+  .playbar #playbar-artist {
+    display: block !important;
+    font-size: calc(11.5px * var(--font-scale, 1)) !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    line-height: 1.2 !important;
+    max-width: 100% !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+
+  /* Order 3: Favorite (Heart) Button (28px) */
+  .playbar #btn-toggle-fav {
+    order: 3 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    min-height: 28px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 50% !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+    flex-shrink: 0 !important;
+    cursor: pointer !important;
+    box-shadow: none !important;
+  }
+
+  .playbar #btn-toggle-fav svg {
+    width: 17px !important;
+    height: 17px !important;
+  }
+
+  .playbar #btn-toggle-fav.active svg,
+  .playbar #btn-toggle-fav.favorited svg {
+    color: var(--md-sys-color-primary) !important;
+    fill: var(--md-sys-color-primary) !important;
+  }
+
+  /* Order 4: Playback Controls: [Prev] [Play/Pause] [Next] (28-30px buttons) */
+  .playbar .playbar-center {
+    order: 4 !important;
+    display: flex !important;
+    align-items: center !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .playbar .playbar-center .playback-controls {
+    display: flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .playbar .playback-controls #btn-prev,
+  .playbar .playback-controls #btn-next {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    min-height: 28px !important;
+    border: none !important;
+    background: transparent !important;
+    color: var(--md-sys-color-on-surface) !important;
+    cursor: pointer !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    box-shadow: none !important;
+  }
+
+  .playbar .playback-controls #btn-prev svg,
+  .playbar .playback-controls #btn-next svg {
+    width: 17px !important;
+    height: 17px !important;
+  }
+
+  .playbar .playback-controls .play-pause-wrapper {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  .playbar .playback-controls .btn-play-pause {
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px !important;
+    min-height: 30px !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 50% !important;
+    padding: 0 !important;
+  }
+
+  .playbar .playback-controls .btn-play-pause svg {
+    width: 20px !important;
+    height: 20px !important;
+  }
+
+  /* Order 5: Restored 3-Dots Button (#btn-playbar-more) (28px) */
+  .playbar #btn-playbar-more {
+    order: 5 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    min-height: 28px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 50% !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+    flex-shrink: 0 !important;
+    cursor: pointer !important;
+    box-shadow: none !important;
+  }
+
+  .playbar #btn-playbar-more svg {
+    width: 17px !important;
+    height: 17px !important;
+  }
+
+  /* Hide unused desktop buttons on mini-playbar */
+  .playbar #btn-edit-current-track,
+  .playbar #btn-playbar-share,
+  .playbar .playback-controls #btn-shuffle,
+  .playbar .playback-controls #btn-repeat,
+  .playbar .scrubber-bar-wrapper,
+  .playbar .playbar-right,
+  .playbar-bg-visualizer {
+    display: none !important;
+  }
+
+  /* Global Cover border-radius: 6px across cards, carousels, search results, and playbar (Spotify-style subtle rounding) */
+  .track-artwork,
+  .artwork-wrapper,
+  .artwork-fallback,
+  .m3c-wrap,
+  .m3c-canvas,
+  .track-row-thumb,
+  .track-row-thumb-wrap,
+  .track-row-thumb img,
+  .sb-lib-cover,
+  .sb-lib-cover img,
+  .np-queue-art,
+  .np-queue-art img,
+  .search-top-result-cover,
+  .top-result-cover,
+  .top-result-cover img,
+  .sp-card-cover,
+  .sp-card img,
+  .album-card-cover,
+  .album-card img,
+  .shelf-card-cover,
+  .shelf-card img,
+  .track-card-cover,
+  .track-card img,
+  .my-wave-cover,
+  .fav-card-cover,
+  .search-albums-row img,
+  .carousel-item img,
+  .playlist-cover-art,
+  .cover-single-img,
+  #playlist-detail-cover,
+  #playlist-detail-cover img,
+  .playlist-cover-wrapper,
+  .playlist-cover-wrapper img {
+    border-radius: 6px !important;
+  }
+
+  /* 1. Native Queue & Recently Played Panel (#np-queue-panel / #queue-panel) as Mobile View/Sheet */
+  #np-queue-panel,
+  #queue-panel,
+  .np-queue-panel {
+    position: fixed !important;
+    top: auto !important;
+    bottom: 112px !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 58vh !important;
+    max-height: 58vh !important;
+    border-radius: 16px 16px 0 0 !important;
+    z-index: 9200 !important;
+    background: rgba(16, 16, 16, 0.86) !important;
+    backdrop-filter: blur(24px) !important;
+    -webkit-backdrop-filter: blur(24px) !important;
+    box-shadow: none !important;
+    border: none !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    visibility: hidden !important;
+    transform: translateY(100%) !important;
+    transition: transform 260ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms ease, visibility 0s linear 260ms !important;
+  }
+
+  #np-queue-panel.open,
+  #queue-panel.open,
+  .np-queue-panel.open {
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    visibility: visible !important;
+    transform: translateY(0) !important;
+    transition: transform 260ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms ease, visibility 0s linear 0s !important;
+  }
+
+  .np-queue-head {
+    height: 56px !important;
+    padding: 0 16px !important;
+    border-bottom: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-shrink: 0 !important;
+  }
+
+  .np-queue-tabs {
+    position: relative !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    border-bottom: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .np-queue-tab {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    font-size: calc(14px * var(--font-scale, 1)) !important;
+    font-weight: 500 !important;
+    height: 38px !important;
+    padding: 0 12px !important;
+    border: none !important;
+    background: transparent !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+    cursor: pointer !important;
+    transition: color 150ms ease !important;
+  }
+
+  .np-queue-tab.active {
+    color: var(--md-sys-color-on-surface) !important;
+    font-weight: 600 !important;
+    background: transparent !important;
+  }
+
+  .np-queue-tab::before {
+    display: none !important;
+  }
+
+  /* Smooth sliding active indicator line between Queue and Recently played */
+  .np-queue-tab-line,
+  #np-queue-tab-line {
+    display: block !important;
+    position: absolute !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    height: 3px !important;
+    border-radius: 3px 3px 0 0 !important;
+    background: var(--md-sys-color-primary, #ffffff) !important;
+    pointer-events: none !important;
+    z-index: 5 !important;
+    will-change: transform, width !important;
+    transition: transform 240ms cubic-bezier(0.2, 0.85, 0.2, 1), width 240ms cubic-bezier(0.2, 0.85, 0.2, 1) !important;
+  }
+
+  .np-queue-close {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+    border-radius: 50% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    color: var(--md-sys-color-on-surface) !important;
+  }
+
+  .np-queue-body {
+    flex: 1 1 auto !important;
+    overflow-y: auto !important;
+    padding: 12px 14px !important;
+    box-sizing: border-box !important;
+  }
+
+  .np-queue-row {
+    padding: 8px 10px !important;
+    border-radius: 8px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+  }
+
+  .np-queue-art {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    border-radius: 6px !important;
+    flex-shrink: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .np-queue-art img {
+    border-radius: 6px !important;
+  }
+
+  /* 2. Settings View as Normal In-Page View Inside .main-content */
+  #view-settings,
+  #view-settings.active,
+  #view-settings.modal-open,
+  body.modal-open #view-settings.active,
+  body:not(.modal-open) #view-settings.active,
+  main.main-content #view-settings,
+  main.main-content #view-settings.active {
+    position: static !important;
+    inset: auto !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: calc(100vh - 56px - 112px) !important;
+    padding: 10px 4px 120px 4px !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    z-index: 10 !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    transform: none !important;
+  }
+
+  /* When NOT active: hidden */
+  #view-settings:not(.active),
+  main section#view-settings:not(.active),
+  #view-settings.hidden {
+    display: none !important;
+    content-visibility: hidden !important;
+  }
+
+  /* When active: visible, fully opaque, normal in-page block flow */
+  #view-settings.active,
+  main section#view-settings.active {
+    display: block !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    content-visibility: visible !important;
+  }
+
+  /* Settings View container inside #view-settings */
+  #view-settings .settings-view,
+  #view-settings.active .settings-view,
+  #view-settings.active.modal-open .settings-view {
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    transform: none !important;
+    box-shadow: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: visible !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  #view-settings .settings-view > .section-title {
+    display: none !important;
+  }
+
+  #view-settings .settings-layout {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    gap: 0 !important;
+    align-items: stretch !important;
+  }
+
+  /* Level 1: Category list */
+  html body #view-settings .settings-nav,
+  html body .settings-nav,
+  #view-settings:not(.mobile-settings-subpage) .settings-nav {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    gap: 6px !important;
+    box-sizing: border-box !important;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+  }
+
+  #view-settings:not(.mobile-settings-subpage) .settings-pane {
+    display: none !important;
+  }
+
+  /* Level 2: Sub-page */
+  #view-settings.mobile-settings-subpage .settings-nav {
+    display: none !important;
+  }
+
+  #view-settings.mobile-settings-subpage .settings-pane {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 0 4px !important;
+    box-sizing: border-box !important;
+    border: none !important;
+    background: transparent !important;
+  }
+
+  /* Sub-page active section */
+  #view-settings.mobile-settings-subpage .settings-section:not(.cat-hidden),
+  #view-settings.mobile-settings-subpage .settings-section.active {
+    display: block !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    transform: none !important;
+  }
+
+  #view-settings.mobile-settings-subpage .settings-section.cat-hidden,
+  #view-settings.mobile-settings-subpage .settings-section:not(.active):not(:not(.cat-hidden)) {
+    display: none !important;
+  }
+
+  /* Settings Top Header at Level 1 */
+  .mobile-settings-nav-header {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    margin-bottom: 8px !important;
+    padding: 0 4px !important;
+    border: none !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+  }
+
+  .mobile-settings-nav-title {
+    font-size: calc(20px * var(--font-scale, 1)) !important;
+    font-weight: 700 !important;
+    color: var(--md-sys-color-on-surface) !important;
+    line-height: 1.2 !important;
+  }
+
+  /* Settings Top Header at Level 2 with Back button */
+  .mobile-settings-subpage-header {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    margin-bottom: 12px !important;
+    padding: 0 4px !important;
+    border: none !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+  }
+
+  .mobile-settings-back-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    background: transparent !important;
+    border: none !important;
+    color: var(--md-sys-color-primary) !important;
+    font-size: calc(15px * var(--font-scale, 1)) !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+    padding: 6px 8px 6px 0 !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+
+  .mobile-settings-subpage-title {
+    font-size: calc(17px * var(--font-scale, 1)) !important;
+    font-weight: 700 !important;
+    color: var(--md-sys-color-on-surface) !important;
+    text-align: center !important;
+    flex: 1 1 auto !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    padding: 0 8px !important;
+  }
+
+  .mobile-settings-close-btn {
+    background: transparent !important;
+    border: none !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+    cursor: pointer !important;
+    padding: 6px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 50% !important;
+    flex-shrink: 0 !important;
+  }
+
+  .settings-modal-close-btn {
+    display: none !important;
+  }
+
+  /* Settings search box */
+  #view-settings .settings-nav .settings-search-box,
+  .settings-search-box {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    margin: 0 0 8px 0 !important;
+    height: 42px !important;
+    border-radius: 999px !important;
+    background: var(--md-sys-color-surface-container-high) !important;
+    flex-shrink: 0 !important;
+  }
+
+  #view-settings .settings-nav .settings-search-box input,
+  .settings-search-box input {
+    width: 100% !important;
+    background: transparent !important;
+    border: none !important;
+    outline: none !important;
+    color: var(--md-sys-color-on-surface) !important;
+    font-size: calc(14px * var(--font-scale, 1)) !important;
+  }
+
+  /* Settings Category Rows at Level 1 */
+  html body #view-settings .settings-nav .settings-nav-btn:not(#settings-nav-account),
+  html body .settings-nav-btn:not(#settings-nav-account),
+  #view-settings .settings-nav .settings-nav-btn:not(#settings-nav-account),
+  .settings-nav-btn:not(#settings-nav-account) {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    max-height: 48px !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    padding: 0 14px !important;
+    margin: 0 0 6px 0 !important;
+    border-radius: 8px !important;
+    background: var(--md-sys-color-surface-container) !important;
+    color: var(--md-sys-color-on-surface) !important;
+    font-size: calc(14.5px * var(--font-scale, 1)) !important;
+    font-weight: 500 !important;
+    border: none !important;
+    box-shadow: none !important;
+    gap: 14px !important;
+    box-sizing: border-box !important;
+    cursor: pointer !important;
+    flex-shrink: 0 !important;
+    transition: background-color 120ms ease !important;
+  }
+
+  .settings-nav-btn svg,
+  .settings-nav-btn:not(#settings-nav-account) svg,
+  .settings-nav-btn[data-cat="interface"] svg {
+    display: block !important;
+    width: 20px !important;
+    height: 20px !important;
+    min-width: 20px !important;
+    min-height: 20px !important;
+    stroke: currentColor !important;
+    flex-shrink: 0 !important;
+  }
+
+  .settings-nav-btn span,
+  .settings-nav-btn:not(#settings-nav-account) span {
+    display: inline-block !important;
+    flex: 1 1 auto !important;
+    text-align: left !important;
+    color: inherit !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  .settings-nav-btn:not(#settings-nav-account)::after {
+    content: "›" !important;
+    display: block !important;
+    margin-left: auto !important;
+    font-size: calc(20px * var(--font-scale, 1)) !important;
+    color: var(--md-sys-color-outline) !important;
+    font-weight: 300 !important;
+    line-height: 1 !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* Hide sliding pill indicator from desktop in mobile settings */
+  #settings-nav-active-pill,
+  .settings-nav-active-pill {
+    display: none !important;
+  }
+
+  /* Remove desktop spacers */
+  #view-settings .settings-nav .settings-nav-spacer,
+  #view-settings .settings-nav div[style*="flex"],
+  .settings-nav .settings-nav-spacer,
+  .settings-nav > div[style*="flex"] {
+    display: none !important;
+  }
+
+  /* Account Tab Row in Settings cleanly at bottom without overlapping */
+  #view-settings #settings-nav #settings-nav-account.settings-account-nav-btn,
+  #view-settings .settings-nav #settings-nav-account,
+  #view-settings #settings-nav-account.settings-account-nav-btn,
+  #view-settings #settings-nav-account,
+  #settings-nav-account.settings-account-nav-btn,
+  #settings-nav-account {
+    position: static !important;
+    inset: auto !important;
+    top: auto !important;
+    bottom: auto !important;
+    left: auto !important;
+    right: auto !important;
+    margin-top: 10px !important;
+    margin-bottom: 8px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 54px !important;
+    max-height: none !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 12px !important;
+    padding: 8px 16px !important;
+    border-radius: 12px !important;
+    background: var(--md-sys-color-surface-container) !important;
+    color: var(--md-sys-color-on-surface) !important;
+    border: none !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+    cursor: pointer !important;
+    flex-shrink: 0 !important;
+    z-index: 1 !important;
+  }
+
+  #settings-nav-account .settings-nav-avatar {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    max-width: 38px !important;
+    min-height: 38px !important;
+    max-height: 38px !important;
+    border-radius: 50% !important;
+    object-fit: cover !important;
+    flex: 0 0 38px !important;
+    display: block !important;
+  }
+
+  #settings-nav-account .settings-nav-account-meta {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-align: left !important;
+    gap: 2px !important;
+  }
+
+  #settings-nav-account .settings-nav-account-name-row {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  #settings-nav-account .settings-nav-account-name {
+    font-size: calc(14px * var(--font-scale, 1)) !important;
+    font-weight: 600 !important;
+    color: var(--md-sys-color-on-surface) !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  #settings-nav-account .settings-nav-account-sub {
+    font-size: calc(12px * var(--font-scale, 1)) !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+    opacity: 0.8 !important;
+  }
+
+  #settings-nav-account::after {
+    content: "›" !important;
+    display: block !important;
+    margin-left: auto !important;
+    font-size: calc(20px * var(--font-scale, 1)) !important;
+    line-height: 1 !important;
+    color: var(--md-sys-color-outline) !important;
+    font-weight: 300 !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* Setting Items & Controls inside sub-pages */
+  .setting-item,
+  #audio-settings-modal .setting-item,
+  #audio-settings-modal .ruler-slider-card {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    flex: 0 0 auto !important;
+    padding: 12px 14px !important;
+    gap: 8px !important;
+    border-radius: 8px !important;
+    text-align: left !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: var(--md-sys-color-surface-container) !important;
+    overflow: visible !important;
+    margin-bottom: 8px !important;
+  }
+
+  html body .setting-item-top,
+  .setting-item-top {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    gap: 12px !important;
+    text-align: left !important;
+  }
+
+  /* When setting item contains dropdown or segmented control, stack vertically to prevent 1-letter vertical text squeezing */
+  html body .setting-item-top:has(.m3-dropdown),
+  html body .setting-item-top:has(.theme-mode-toggle),
+  html body .setting-item-top:has(select),
+  html body .setting-item-top:has(.m3-segmented-btn),
+  .setting-item-top:has(.m3-dropdown),
+  .setting-item-top:has(.theme-mode-toggle),
+  .setting-item-top:has(select),
+  .setting-item-top:has(.m3-segmented-btn) {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+
+  html body .setting-info,
+  .setting-info {
+    flex: 1 1 auto !important;
+    min-width: 120px !important;
+    max-width: 100% !important;
+    text-align: left !important;
+  }
+
+  html body .setting-name,
+  .setting-name {
+    font-size: calc(14px * var(--font-scale, 1)) !important;
+    font-weight: 600 !important;
+    color: var(--md-sys-color-on-surface) !important;
+    word-break: break-word !important;
+    overflow-wrap: break-word !important;
+    white-space: normal !important;
+  }
+
+  .setting-hint {
+    font-size: calc(12px * var(--font-scale, 1)) !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+    line-height: 1.4 !important;
+    word-break: break-word !important;
+    overflow-wrap: break-word !important;
+  }
+
+  .m3-group {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    border-radius: 8px !important;
+    border: none !important;
+    background: transparent !important;
+    overflow: visible !important;
+  }
+
+  html body .setting-item,
+  html body .m3-group,
+  html body .settings-section,
+  html body .settings-pane,
+  .setting-item,
+  .m3-group,
+  .settings-section,
+  .settings-pane,
+  .playlist-table-toolbar,
+  .setting-item:has(.m3-dropdown.open),
+  .m3-group:has(.m3-dropdown.open),
+  .settings-section:has(.m3-dropdown.open),
+  .settings-pane:has(.m3-dropdown.open),
+  .playlist-table-toolbar:has(.m3-dropdown.open) {
+    overflow: visible !important;
+  }
+
+  html body .setting-item-top:has(.m3-dropdown) .m3-dropdown,
+  html body .setting-item-top:has(select) select,
+  html body .setting-item .m3-dropdown,
+  .setting-item-top:has(.m3-dropdown) .m3-dropdown,
+  .setting-item-top:has(select) select,
+  .setting-item .m3-dropdown {
+    width: auto !important;
+    min-width: 140px !important;
+    max-width: 100% !important;
+    flex: 0 0 auto !important;
+    box-sizing: border-box !important;
+    position: relative !important;
+    overflow: visible !important;
+  }
+
+  .m3-dropdown {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    position: relative !important;
+    overflow: visible !important;
+  }
+
+  .m3-dropdown-trigger {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    padding: 8px 14px !important;
+    border-radius: 10px !important;
+    background: var(--md-sys-color-surface-container-high) !important;
+    color: var(--md-sys-color-on-surface) !important;
+    border: none !important;
+  }
+
+  .m3-dropdown-trigger span {
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  .m3-dropdown-menu {
+    max-width: calc(100vw - 32px) !important;
+    box-sizing: border-box !important;
+    z-index: 99999 !important;
+  }
+
+  .m3-switch,
+  .effect-switch-btn,
+  .m3-switch-input {
+    flex-shrink: 0 !important;
+  }
+
+  .pill-select,
+  .pill-text-input,
+  .theme-mode-toggle,
+  .settings-pane input[type="text"],
+  .settings-pane select {
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .theme-mode-toggle {
+    display: flex !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    gap: 4px !important;
+    white-space: nowrap !important;
+  }
+
+  .theme-mode-btn {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    text-align: center !important;
+    padding: 6px 8px !important;
+    font-size: calc(12px * var(--font-scale, 1)) !important;
+    white-space: nowrap !important;
+    box-sizing: border-box !important;
+  }
+
+  #view-settings .sl,
+  .settings-pane .sl {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Account hero on mobile */
+  #tg-account-hero.tg-account-hero {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 180px !important;
+    border-radius: 16px !important;
+    padding: 20px 16px !important;
+    box-sizing: border-box !important;
+  }
+
+  #account-integrations-item {
+    padding: 14px 14px !important;
+  }
+
+  .acc-orbital-widget {
+    margin: 0 auto !important;
+  }
+
+  /* Desktop-only settings hidden on mobile */
+  #setting-desktop-shortcut,
+  #setting-win-media-keys,
+  #setting-search-pos-row,
+  #setting-sidebar-home-customizer,
+  #setting-yt-account,
+  #tools-row,
+  #music-folder-item,
+  #download-folder-item,
+  #btn-hide-titlebar,
+  #btn-classic-sidebar,
+  #btn-tray-on-close,
+  #btn-multi-instance,
+  #btn-global-shortcuts,
+  #btn-open-shortcuts,
+  #btn-home-next-to-search,
+  #btn-no-hand-cursor,
+  #btn-compact-engine-btns,
+  #btn-hide-engine-btns,
+  #btn-open-logs,
+  [data-adv="connected_audio"],
+  .setting-item:has(#btn-hide-titlebar),
+  .setting-item:has(#btn-classic-sidebar),
+  .setting-item:has(#btn-tray-on-close),
+  .setting-item:has(#btn-multi-instance),
+  .setting-item:has(#btn-global-shortcuts),
+  .setting-item:has(#btn-open-shortcuts),
+  .setting-item:has(#btn-home-next-to-search),
+  .setting-item:has(#btn-no-hand-cursor),
+  .setting-item:has(#btn-compact-engine-btns),
+  .setting-item:has(#btn-hide-engine-btns),
+  .setting-item:has(#btn-open-logs),
+  .setting-item:has([data-adv="connected_audio"]) {
+    display: none !important;
+  }
+
+  /* 2. Dedicated Native Library View (#view-library) */
+  #view-library {
+    width: 100% !important;
+    padding: 10px 4px 120px 4px !important;
+    box-sizing: border-box !important;
+    border: none !important;
+  }
+
+  .mobile-lib-header {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    margin-bottom: 12px !important;
+    padding: 0 4px !important;
+    border: none !important;
+  }
+
+  .mobile-lib-title {
+    font-size: calc(22px * var(--font-scale, 1)) !important;
+    font-weight: 700 !important;
+    color: var(--md-sys-color-on-surface) !important;
+    margin: 0 !important;
+  }
+
+  .mobile-lib-toolbar {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    margin-bottom: 12px !important;
+    padding: 0 4px !important;
+    box-sizing: border-box !important;
+  }
+
+  .mobile-lib-search-box {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    background: var(--md-sys-color-surface-container) !important;
+    border-radius: 12px !important;
+    padding: 0 12px !important;
+    height: 40px !important;
+    border: none !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+  }
+
+  .mobile-lib-search-box input {
+    background: transparent !important;
+    border: none !important;
+    outline: none !important;
+    color: var(--md-sys-color-on-surface) !important;
+    font-size: calc(13.5px * var(--font-scale, 1)) !important;
+    width: 100% !important;
+    padding: 0 !important;
+  }
+
+  .mobile-lib-sort-btn {
+    flex-shrink: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    height: 40px !important;
+    padding: 0 12px !important;
+    background: var(--md-sys-color-surface-container) !important;
+    border-radius: 12px !important;
+    border: none !important;
+    color: var(--md-sys-color-on-surface) !important;
+    font-size: calc(13px * var(--font-scale, 1)) !important;
+    font-weight: 500 !important;
+    cursor: pointer !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+    -webkit-tap-highlight-color: transparent !important;
+  }
+
+  /* 2-Column Square Card Grid */
+  #view-library #mobile-lib-list,
+  #view-library .mobile-lib-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  .mobile-lib-card {
+    display: flex !important;
+    flex-direction: column !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    overflow: hidden !important;
+    cursor: pointer !important;
+    position: relative !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+    touch-action: pan-y !important;
+    border-radius: 8px !important;
+    box-sizing: border-box !important;
+    background: transparent !important;
+    transition: transform 140ms ease, opacity 140ms ease !important;
+  }
+
+  .mobile-lib-card:active {
+    transform: scale(0.96) !important;
+  }
+
+  .mobile-lib-card.is-dragging {
+    opacity: 0.85 !important;
+    transform: scale(1.05) !important;
+    z-index: 100 !important;
+    box-shadow: none !important;
+  }
+
+  .mobile-lib-card-art,
+  html body #view-library .mobile-lib-card-art {
+    position: relative !important;
+    width: 100% !important;
+    height: 0 !important;
+    padding-bottom: 100% !important;
+    border-radius: 6px !important;
+    overflow: hidden !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: var(--md-sys-color-surface-container) !important;
+    box-sizing: border-box !important;
+    max-height: none !important;
+  }
+
+  .mobile-lib-card-art img,
+  html body #view-library .mobile-lib-card-art img {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    object-fit: cover !important;
+    border-radius: 6px !important;
+    display: block !important;
+  }
+
+  /* Liked Songs and Local Files Covers in Library & View Headers */
+  html body #view-library .mobile-lib-card-art.liked-cover-art,
+  html body #card-liked-songs .mobile-lib-card-art,
+  .mobile-lib-card-art.liked-cover-art,
+  #card-liked-songs .mobile-lib-card-art,
+  #view-favorites .favorites-heart-cover,
+  .favorites-heart-cover {
+    background: var(--liked-cover-img, url("../../assets/liked.png")) center / cover no-repeat !important;
+    position: relative !important;
+    width: 100% !important;
+    height: 0 !important;
+    padding-bottom: 100% !important;
+    border-radius: 6px !important;
+    max-height: none !important;
+  }
+
+  .mobile-lib-card-art.liked-cover-art svg,
+  #card-liked-songs .mobile-lib-card-art svg,
+  #view-favorites .favorites-heart-cover svg,
+  .favorites-heart-cover svg {
+    display: none !important;
+  }
+
+  /* Local Files Detail Page Cover (#view-local) */
+  html body #view-local .playlist-cover-wrapper.local-cloud-cover,
+  html body #view-local .local-cloud-cover,
+  #view-local .local-cloud-cover,
+  .local-cloud-cover {
+    width: 140px !important;
+    height: 140px !important;
+    min-width: 140px !important;
+    min-height: 140px !important;
+    max-width: 140px !important;
+    max-height: 140px !important;
+    aspect-ratio: 1 / 1 !important;
+    border-radius: 6px !important;
+    overflow: hidden !important;
+    background: transparent !important;
+    flex-shrink: 0 !important;
+  }
+
+  html body #view-local .local-cloud-cover svg,
+  html body #view-local .playlist-cover-wrapper.local-cloud-cover svg,
+  html body #card-local-files .mobile-lib-card-art svg,
+  .local-cloud-cover svg {
+    display: none !important;
+  }
+
+  html body #view-local .local-cloud-cover img,
+  html body #view-local .local-cloud-cover img.local-cover-img,
+  #view-local .local-cloud-cover img,
+  .local-cover-img {
+    width: 100% !important;
+    height: 100% !important;
+    aspect-ratio: 1 / 1 !important;
+    object-fit: cover !important;
+    border-radius: 6px !important;
+    display: block !important;
+    filter: var(--local-cover-filter, none) !important;
+  }
+
+  /* Local Files & Favorites Toolbar */
+  html body #view-local .favorites-actions-toolbar,
+  html body #view-favorites .favorites-actions-toolbar,
+  html body .favorites-actions-toolbar,
+  .favorites-actions-toolbar {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 0 12px !important;
+    gap: 8px !important;
+    margin-bottom: 16px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  html body #view-local .album-actions-bar,
+  #view-local .album-actions-bar {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+    margin: 0 !important;
+  }
+
+  html body #view-local .playlist-table-toolbar,
+  #view-local .playlist-table-toolbar {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    margin: 0 0 0 auto !important;
+  }
+
+  .mobile-lib-card-art svg {
+    width: 36px !important;
+    height: 36px !important;
+    opacity: 0.8 !important;
+  }
+
+  .mobile-lib-card-meta {
+    display: flex !important;
+    flex-direction: column !important;
+    margin-top: 6px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    text-align: left !important;
+  }
+
+  .mobile-lib-card-title {
+    font-size: calc(13.5px * var(--font-scale, 1)) !important;
+    font-weight: 600 !important;
+    color: var(--md-sys-color-on-surface) !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    line-height: 1.3 !important;
+  }
+
+  .mobile-lib-card-sub {
+    font-size: calc(11.5px * var(--font-scale, 1)) !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    margin-top: 2px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    line-height: 1.2 !important;
+  }
+
+  .mobile-lib-card-pin {
+    width: 12px !important;
+    height: 12px !important;
+    flex-shrink: 0 !important;
+    color: var(--md-sys-color-primary) !important;
+  }
+
+  /* 4. Fullscreen Player / Lyrics (#tv-karaoke) */
+  html body #tv-karaoke,
+  html body .tv-karaoke,
+  .tv-karaoke {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    z-index: 99999 !important;
+    background: var(--tvk-base, var(--md-sys-color-background)) !important;
+    overflow: hidden !important;
+    border: none !important;
+  }
+
+  html body .tv-karaoke-layout,
+  .tv-karaoke-layout {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 12px 16px 20px 16px !important;
+    gap: 8px !important;
+    width: 100% !important;
+    max-width: 100vw !important;
+    height: 100% !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+    border: none !important;
+  }
+
+  /* Completely Disable Desktop Top Hover Zone on Mobile */
+  #tvk-top-hover-zone,
+  .tvk-top-hover-zone {
+    display: none !important;
+    pointer-events: none !important;
+    visibility: hidden !important;
+    width: 0 !important;
+    height: 0 !important;
+    opacity: 0 !important;
+    z-index: -1 !important;
+  }
+
+  /* Top Action Header Row (Always Visible, 40px height) */
+  html body .tvk-mobile-header,
+  .tvk-mobile-header,
+  #tvk-mobile-header {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    position: relative !important;
+    width: 100% !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    max-height: 40px !important;
+    padding: 0 8px !important;
+    margin-bottom: 8px !important;
+    box-sizing: border-box !important;
+    z-index: 50 !important;
+    flex-shrink: 0 !important;
+    pointer-events: auto !important;
+  }
+
+  .tvk-mobile-header-actions {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    margin: 0 auto !important;
+    pointer-events: auto !important;
+  }
+
+  .tvk-mobile-header #btn-close-tv-karaoke,
+  .tvk-mobile-header .tv-karaoke-close#btn-close-tv-karaoke {
+    position: absolute !important;
+    right: 8px !important;
+    top: 2px !important;
+    margin: 0 !important;
+    pointer-events: auto !important;
+    z-index: 60 !important;
+  }
+
+  .tv-karaoke .tv-karaoke-close,
+  .tvk-mobile-header .tv-karaoke-close,
+  .tvk-mobile-header-actions .tv-karaoke-close,
+  #btn-close-tv-karaoke,
+  #btn-tvk-edit-lyrics,
+  #btn-tvk-sync-lyrics,
+  #btn-tvk-settings,
+  #btn-tvk-cover-mode {
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    transform: none !important;
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: rgba(255, 255, 255, 0.12) !important;
+    border: none !important;
+    border-radius: 50% !important;
+    color: var(--tvk-fg, var(--md-sys-color-on-surface)) !important;
+    z-index: 60 !important;
+    cursor: pointer !important;
+  }
+
+  #btn-tvk-settings {
+    display: flex !important;
+  }
+
+  /* Upper section (.tv-side) with 140x140 cover art */
+  html body .tv-side,
+  .tv-side {
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    gap: 6px !important;
+    align-items: center !important;
+    text-align: center !important;
+    border: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    flex-shrink: 0 !important;
+  }
+
+  html body #tv-cover,
+  html body .tv-cover,
+  #tv-cover,
+  .tv-cover {
+    width: 165px !important;
+    height: 165px !important;
+    min-width: 165px !important;
+    min-height: 165px !important;
+    max-width: 165px !important;
+    max-height: 165px !important;
+    border-radius: 6px !important;
+    object-fit: cover !important;
+    border: none !important;
+    box-shadow: none !important;
+    filter: none !important;
+    margin: 0 auto !important;
+    flex-shrink: 0 !important;
+    order: 1 !important;
+  }
+
+  html body .tv-karaoke-meta,
+  .tv-karaoke-meta {
+    width: 100% !important;
+    max-width: 100% !important;
+    gap: 4px !important;
+    text-align: center !important;
+    align-items: center !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    order: 2 !important;
+  }
+
+  html body #tv-karaoke-title,
+  html body #tvk-title,
+  html body .tv-karaoke-title,
+  #tv-karaoke-title,
+  #tvk-title,
+  .tv-karaoke-title {
+    text-align: center !important;
+    align-items: center !important;
+    font-size: calc(17px * var(--font-scale, 1)) !important;
+    line-height: 1.3 !important;
+    color: var(--md-sys-color-on-surface) !important;
+    padding: 0 16px !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  html body .tv-karaoke-artist,
+  html body #tv-karaoke-artist,
+  .tv-karaoke-artist,
+  #tv-karaoke-artist {
+    text-align: center !important;
+    align-items: center !important;
+    font-size: calc(13px * var(--font-scale, 1)) !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+    padding: 0 16px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  html body #tvk-progress-row,
+  html body .tv-karaoke .tvk-progress-row,
+  #tvk-progress-row,
+  .tvk-progress-row {
+    position: relative !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    max-width: 300px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    max-height: 32px !important;
+    margin: 4px auto 0 auto !important;
+    padding: 0 !important;
+    gap: 8px !important;
+    overflow: visible !important;
+    background: transparent !important;
+    filter: none !important;
+    backdrop-filter: none !important;
+    box-sizing: border-box !important;
+    order: 3 !important;
+  }
+
+  html body #tvk-progress-row #tvk-time-current,
+  html body #tvk-progress-row #tvk-time-duration,
+  #tvk-progress-row #tvk-time-current,
+  #tvk-progress-row #tvk-time-duration {
+    position: static !important;
+    transform: none !important;
+    font-size: calc(12px * var(--font-scale, 1)) !important;
+    line-height: 1 !important;
+    flex-shrink: 0 !important;
+  }
+
+  html body #tvk-progress-row .tvk-squiggly-canvas,
+  .tvk-progress-row .tvk-squiggly-canvas,
+  .tvk-squiggly-canvas,
+  #tvk-squiggly-canvas {
+    display: block !important;
+    width: 100% !important;
+    height: 32px !important;
+  }
+
+  html body #tvk-progress-row .sl,
+  html body #tvk-progress-row #tvk-seek-slider,
+  #tvk-progress-row .sl,
+  #tvk-progress-row #tvk-seek-slider,
+  #tvk-seek-slider {
+    display: none !important;
+  }
+
+  html body #tvk-controls,
+  html body .tvk-controls,
+  #tvk-controls,
+  .tvk-controls {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 16px !important;
+    width: 100% !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    max-height: 48px !important;
+    flex: 0 0 48px !important;
+    border: none !important;
+    position: static !important;
+    transform: none !important;
+    margin: 4px 0 0 0 !important;
+    order: 4 !important;
+  }
+
+  /* Middle section: Lyrics fill available space */
+  html body .tv-karaoke-content,
+  .tv-karaoke-content {
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    border: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    text-align: left !important;
+    box-sizing: border-box !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+  }
+
+  html body .tv-karaoke-content .lyrics-container,
+  html body .tv-karaoke .lyrics-container,
+  html body #tvk-lyrics-container,
+  .tv-karaoke-content .lyrics-container,
+  .tv-karaoke .lyrics-container,
+  #lyrics-container,
+  #tvk-lyrics-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    padding: 0 16px !important;
+    box-sizing: border-box !important;
+    display: block !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    text-align: left !important;
+  }
+
+  .tv-karaoke-content .lyric-line,
+  .tv-karaoke .lyric-line,
+  #tvk-lyrics .lyric-line,
+  #tvk-lyrics-container .lyric-line {
+    font-size: clamp(1.3rem, 4vw, 1.7rem) !important;
+    line-height: 1.45 !important;
+    padding: 8px 0 !important;
+    text-align: left !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    white-space: normal !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
+    display: block !important;
+    transform-origin: left center !important;
+  }
+
+  .tv-karaoke .lyric-word,
+  .tv-karaoke .lyric-fill,
+  .lyric-line .lyric-word,
+  .lyric-line .lyric-fill {
+    display: inline !important;
+  }
+
+  /* 7. Floating Presets Sheet (Pure Neutral Monochrome Dark Glass) */
+  aside#sidebar #rail-drawer.rail-drawer,
+  body #sidebar #rail-drawer,
+  body.mini #rail-drawer,
+  .rail-drawer {
+    position: fixed !important;
+    inset: auto 12px 120px 12px !important;
+    top: auto !important;
+    bottom: 120px !important;
+    left: 12px !important;
+    right: 12px !important;
+    width: auto !important;
+    max-width: calc(100vw - 24px) !important;
+    height: auto !important;
+    max-height: 50vh !important;
+    border-radius: 16px !important;
+    z-index: 9600 !important;
+    background: rgba(16, 16, 16, 0.82) !important;
+    backdrop-filter: blur(24px) !important;
+    -webkit-backdrop-filter: blur(24px) !important;
+    padding: 16px !important;
+    box-sizing: border-box !important;
+    pointer-events: auto !important;
+    border: none !important;
+    box-shadow: none !important;
+    overflow-y: auto !important;
+  }
+
+  #sidebar #rail-drawer:not(.hidden),
+  .rail-drawer:not(.hidden) {
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  #sidebar #rail-drawer.hidden,
+  .rail-drawer.hidden {
+    display: none !important;
+  }
+
+  .rail-drawer-header {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    padding-bottom: 12px !important;
+    border: none !important;
+  }
+
+  .presets-chips-container {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    max-height: calc(50vh - 70px) !important;
+    overflow-y: auto !important;
+    padding: 8px 0 !important;
+    border: none !important;
+  }
+
+  .preset-chip {
+    padding: 8px 14px !important;
+    font-size: calc(13px * var(--font-scale, 1)) !important;
+    border-radius: 12px !important;
+    border: none !important;
+  }
+
+  /* 8. Compact Audio Editor Modal (#audio-settings-modal) */
+  #audio-settings-modal {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 99996 !important;
+    background: rgba(0, 0, 0, 0.6) !important;
+    padding: 16px 12px !important;
+    border: none !important;
+    display: none !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+  }
+
+  #audio-settings-modal:not(.hidden) {
+    display: flex !important;
+  }
+
+  #audio-settings-modal.hidden {
+    display: none !important;
+  }
+
+  #audio-settings-modal .audio-menu-card,
+  #audio-settings-modal .settings-card.audio-menu-card,
+  #audio-settings-modal .audio-menu-card.connected-editor {
+    position: relative !important;
+    inset: auto !important;
+    top: auto !important;
+    bottom: auto !important;
+    left: auto !important;
+    right: auto !important;
+    margin: auto !important;
+    width: 100% !important;
+    max-width: 440px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: 75vh !important;
+    border-radius: 16px !important;
+    padding: 16px 14px 20px 14px !important;
+    box-sizing: border-box !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    background: rgba(16, 16, 16, 0.82) !important;
+    backdrop-filter: blur(24px) !important;
+    -webkit-backdrop-filter: blur(24px) !important;
+    border: none !important;
+    box-shadow: none !important;
+    transform: none !important;
+    animation: none !important;
+  }
+
+  #audio-settings-modal .audio-menu-card::before,
+  #audio-settings-modal .audio-menu-card::after {
+    display: none !important;
+  }
+
+  #audio-settings-modal .audio-modal-layout {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+
+  #audio-settings-modal .audio-tabs,
+  .audio-tabs {
+    display: flex !important;
+    flex-direction: row !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    flex-wrap: nowrap !important;
+    width: 100% !important;
+    flex: 0 0 auto !important;
+    scrollbar-width: none !important;
+    gap: 6px !important;
+    padding: 2px 0 6px 0 !important;
+    border: none !important;
+  }
+
+  #audio-settings-modal .audio-tabs::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  #audio-settings-modal .audio-tab {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 14px !important;
+    font-size: calc(13px * var(--font-scale, 1)) !important;
+    border-radius: 999px !important;
+  }
+
+  #audio-settings-modal .audio-settings-body,
+  #audio-settings-modal .settings-body {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    mask-image: none !important;
+    -webkit-mask-image: none !important;
+  }
+
+  #audio-settings-modal .audio-panel {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    flex: 0 0 auto !important;
+    padding: 0 !important;
+    gap: 8px !important;
+  }
+
+  #audio-settings-modal .audio-control-card,
+  #audio-settings-modal .effect-card,
+  #audio-settings-modal .setting-item,
+  #audio-settings-modal .ruler-slider-card,
+  #audio-settings-modal .hq-enhancer-card,
+  #audio-settings-modal .sleep-timer-hero-card {
+    flex: 0 0 auto !important;
+    min-height: auto !important;
+    height: auto !important;
+    padding: 12px !important;
+    margin: 0 0 8px 0 !important;
+    border-radius: 12px !important;
+    box-sizing: border-box !important;
+  }
+
+  /* 7. Spotify Import Modal (#spotify-import-modal) */
+  #spotify-import-modal #sp-modes button[data-mode="file"],
+  #spotify-import-modal #sp-modes button[data-mode="login"],
+  #spotify-import-modal .sp-modes button[data-mode="file"],
+  #spotify-import-modal .sp-modes button[data-mode="login"],
+  #spotify-import-modal #sp-tab-file,
+  #spotify-import-modal #sp-tab-login {
+    display: none !important;
+  }
+
+  #spotify-import-modal #sp-modes button[data-mode="link"],
+  #spotify-import-modal .sp-modes button[data-mode="link"] {
+    white-space: nowrap !important;
+    width: 100% !important;
+    text-align: center !important;
+  }
+
+  #spotify-import-modal .dialog-card {
+    width: calc(100% - 24px) !important;
+    max-width: 440px !important;
+    margin: auto !important;
+    box-sizing: border-box !important;
+    border-radius: 16px !important;
+  }
+
+  /* Search Results Cards Scaling & Typography */
+  .search-top-result-card,
+  .top-result-card {
+    padding: 12px !important;
+    border-radius: 12px !important;
+    background: var(--md-sys-color-surface-container) !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  .search-top-result-cover,
+  .top-result-cover {
+    width: 64px !important;
+    height: 64px !important;
+    min-width: 64px !important;
+    min-height: 64px !important;
+    border-radius: 6px !important;
+    margin-bottom: 8px !important;
+  }
+
+  .search-top-result-title,
+  .top-result-title {
+    font-size: calc(18px * var(--font-scale, 1)) !important;
+    line-height: 1.25 !important;
+  }
+
+  #search-tracks-list .track-row .track-row-title {
+    font-size: calc(14px * var(--font-scale, 1)) !important;
+  }
+
+  #search-tracks-list .track-row .track-row-artist {
+    font-size: calc(12px * var(--font-scale, 1)) !important;
+  }
+
+  /* Artist Page Header Positioning */
+  .btn-back-artist,
+  #btn-back-artist {
+    position: absolute !important;
+    top: 12px !important;
+    left: 12px !important;
+    z-index: 10 !important;
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+    border-radius: 50% !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  .artist-hero {
+    position: relative !important;
+    min-height: 180px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-end !important;
+    padding: 16px 12px !important;
+    box-sizing: border-box !important;
+  }
+
+  .artist-hero-info {
+    position: relative !important;
+    left: auto !important;
+    bottom: auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  .artist-title-wrap {
+    order: 1 !important;
+  }
+
+  .artist-action-buttons {
+    order: 2 !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 10px !important;
+    margin-top: 4px !important;
+  }
+
+  .artist-title,
+  #artist-profile-name {
+    font-size: calc(24px * var(--font-scale, 1)) !important;
+    line-height: 1.2 !important;
+  }
+
+  .artist-fans-line {
+    order: 3 !important;
+    font-size: calc(13px * var(--font-scale, 1)) !important;
+  }
+
+  /* Mobile Keyboard Safe Layout */
+  body.keyboard-open #mobile-bottom-nav,
+  body.keyboard-open nav#mobile-bottom-nav,
+  body.keyboard-open #playbar,
+  body.keyboard-open footer#playbar,
+  body.keyboard-open footer#playbar.playbar,
+  body.keyboard-open:not(.classic-sidebar) #playbar.playbar,
+  body.keyboard-open:not(.classic-sidebar):not(.mini) footer#playbar.playbar,
+  html body.keyboard-open footer#playbar.playbar {
+    display: none !important;
+  }
+
+  body.keyboard-open .app-layout {
+    margin-bottom: 0 !important;
+  }
+
+  /* Edge-to-Edge Carousels with Smooth Horizontal Edge Fade Mask */
+  :is(#app, #main-content, #view-discover, #view-home, #view-search, #view-artist, body) :is(.sp-row, .my-wave-tracks-row, .search-albums-row, .search-playlists-row, .fav-artists-row, .horizontal-scroll, .shelf-row),
+  html body .sp-row,
+  html body .my-wave-tracks-row,
+  html body .search-albums-row,
+  html body .search-playlists-row,
+  html body .fav-artists-row,
+  html body .horizontal-scroll,
+  html body .shelf-row,
+  .sp-row,
+  .my-wave-tracks-row,
+  .search-albums-row,
+  .search-playlists-row,
+  .fav-artists-row,
+  .horizontal-scroll,
+  .shelf-row {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    margin-left: -8px !important;
+    margin-right: -8px !important;
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+    box-sizing: border-box !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, black 16px, black calc(100% - 16px), transparent 100%) !important;
+    mask-image: linear-gradient(to right, transparent 0%, black 16px, black calc(100% - 16px), transparent 100%) !important;
+  }
+
+  /* Section padding in Liked Songs, Playlists, Artist tracks */
+  html body #favorites-main-content,
+  html body #playlist-main-content,
+  html body .playlist-content-section,
+  html body #view-artist .tracks-list,
+  #favorites-main-content,
+  #playlist-main-content,
+  .playlist-content-section {
+    padding: 0 4px 32px 4px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Artist Page Search & Sort Toolbar Alignment */
+  html body #view-artist .artist-tracks-toolbar,
+  html body .artist-tracks-toolbar,
+  #view-artist .artist-tracks-toolbar,
+  .artist-tracks-toolbar {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 8px !important;
+    width: 100% !important;
+    padding: 0 12px !important;
+    box-sizing: border-box !important;
+    margin-bottom: 8px !important;
+  }
+
+  html body #view-artist .artist-tracks-toolbar #btn-toggle-artist-search,
+  html body #view-artist .artist-tracks-toolbar #artist-sort-trigger,
+  html body .artist-tracks-toolbar #btn-toggle-artist-search,
+  html body .artist-tracks-toolbar #artist-sort-trigger,
+  #artist-tracks-toolbar #btn-toggle-artist-search,
+  #artist-tracks-toolbar #artist-sort-trigger {
+    flex: 0 0 36px !important;
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+    max-width: 36px !important;
+    max-height: 36px !important;
+    padding: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 50% !important;
+  }
+
+  html body #view-artist .artist-tracks-toolbar #artist-sort-dropdown,
+  html body .artist-tracks-toolbar #artist-sort-dropdown,
+  #artist-tracks-toolbar #artist-sort-dropdown {
+    width: auto !important;
+    flex: 0 0 auto !important;
+  }
+
+  /* 6. Track Rows on Mobile Touchscreens: No Hover Dependency, Max Width for Title/Artist, 3-Dots ALWAYS Visible */
+  html body #view-favorites .sp-tracks-table-head,
+  html body #view-playlist-detail .sp-tracks-table-head,
+  html body #view-local .sp-tracks-table-head,
+  html body #view-album .sp-tracks-table-head,
+  html body .sp-tracks-table-head,
+  html body:not(.hide-sp-table-cols) .sp-tracks-table-head,
+  .sp-tracks-table-head {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    max-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    pointer-events: none !important;
+    opacity: 0 !important;
+  }
+
+  /* Completely remove row number, index, and playing bars so cover is flush on left */
+  html body .track-row-num,
+  html body .track-row-index,
+  html body .sp-playing-bars,
+  html body .track-row .track-row-num,
+  html body .track-row .track-row-index,
+  html body .track-row .sp-playing-bars,
+  html body .track-row-col-album,
+  html body .track-row-col-plays,
+  html body .track-row-col-date,
+  html body .track-row-duration,
+  html body .track-row .btn-row-share,
+  .track-row-num,
+  .track-row-index,
+  .sp-playing-bars,
+  .track-row-col-album,
+  .track-row-col-plays,
+  .track-row-col-date,
+  .track-row-duration,
+  .track-row .btn-row-share {
+    display: none !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  html body .track-row,
+  html body #view-favorites .track-row,
+  html body #view-playlist-detail .track-row,
+  html body #view-artist .track-row,
+  html body #view-local .track-row,
+  html body #view-album .track-row,
+  html body .tracks-list .track-row,
+  .track-row {
+    display: flex !important;
+    grid-template-columns: none !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    padding: 6px 6px !important;
+    margin: 0 !important;
+    gap: 10px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 56px !important;
+    border-radius: 6px !important;
+    box-sizing: border-box !important;
+    border: none !important;
+    overflow: hidden !important;
+    transition: background-color 120ms ease !important;
+  }
+
+  html body .track-row .track-row-thumb-wrap,
+  html body .track-row .track-row-thumb,
+  .track-row-thumb-wrap,
+  .track-row-thumb {
+    width: 48px !important;
+    height: 48px !important;
+    min-width: 48px !important;
+    min-height: 48px !important;
+    max-width: 48px !important;
+    max-height: 48px !important;
+    border-radius: 4px !important;
+    margin: 0 !important;
+    flex: 0 0 48px !important;
+    border: none !important;
+    overflow: hidden !important;
+  }
+
+  html body .track-row .track-row-thumb img,
+  html body .track-row .track-row-thumb-wrap img,
+  .track-row-thumb img,
+  .track-row-thumb-wrap img {
+    border-radius: 4px !important;
+  }
+
+  html body .track-row-info,
+  .track-row-info {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    gap: 2px !important;
+    overflow: hidden !important;
+  }
+
+  .track-row-title-row {
+    display: flex !important;
+    align-items: center !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+  }
+
+  html body .track-row .track-row-title,
+  html body .track-row .track-title-text,
+  .track-row-title {
+    font-size: calc(14.5px * var(--font-scale, 1)) !important;
+    font-weight: 500 !important;
+    line-height: 1.25 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    color: var(--md-sys-color-on-surface) !important;
+  }
+
+  .track-row-artist-wrap {
+    display: flex !important;
+    align-items: center !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+  }
+
+  html body .track-row .track-row-artist,
+  .track-row-artist {
+    font-size: calc(12.5px * var(--font-scale, 1)) !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+  }
+
+  /* Action Buttons ALWAYS visible on mobile */
+  html body .track-row .track-row-actions,
+  html body .track-row-actions,
+  .track-row .track-row-actions {
+    display: inline-flex !important;
+    align-items: center !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    margin-left: auto !important;
+    flex-shrink: 0 !important;
+    gap: 2px !important;
+    border: none !important;
+  }
+
+  html body .track-row .track-row-actions button,
+  html body .track-row .track-row-actions .icon-btn,
+  html body .track-row .track-row-actions .btn-row-fav,
+  html body .track-row .track-row-actions .btn-fav,
+  html body .track-row .track-row-actions .btn-row-add-playlist,
+  html body .track-row .btn-row-more,
+  html body .track-row .track-more-btn,
+  html body .track-row .btn-track-menu,
+  html body .track-row .btn-remove-from-queue,
+  html body .track-row .btn-row-remove-local,
+  .track-row .track-row-actions button,
+  .track-row .track-row-actions .btn-row-fav,
+  .track-row .track-row-actions .btn-fav,
+  .track-row .track-row-actions .btn-row-add-playlist,
+  .track-row .btn-row-more,
+  .track-row .track-more-btn,
+  .track-row .btn-track-menu,
+  .track-row .btn-remove-from-queue,
+  .track-row .btn-row-remove-local {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    min-height: 28px !important;
+    max-width: 28px !important;
+    max-height: 28px !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 6px !important;
+    background: transparent !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+    cursor: pointer !important;
+  }
+
+  /* 9. Liked Songs (#view-favorites) - Left-aligned header, meta and rows */
+  #view-favorites .playlist-detail-header {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    text-align: left !important;
+    padding: 16px 12px !important;
+    gap: 12px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  #view-favorites .playlist-detail-header .playlist-cover-wrapper,
+  #view-favorites .playlist-detail-header .favorites-heart-cover,
+  #view-favorites .playlist-cover-wrapper {
+    align-self: flex-start !important;
+    margin: 0 !important;
+  }
+
+  #view-favorites .playlist-meta,
+  #view-favorites .playlist-detail-info,
+  #view-favorites .playlist-header-meta,
+  #view-favorites .playlist-title,
+  #view-favorites .playlist-subtitle,
+  #view-favorites .view-subtitle,
+  #view-favorites h1,
+  #view-favorites h2,
+  #view-favorites .track-row,
+  #view-favorites .track-row-info,
+  #view-favorites .track-row-title,
+  #view-favorites .track-row-artist {
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    text-align: left !important;
+  }
+
+  /* Playlists, Album Headers */
+  .playlist-detail-header,
+  #view-local .playlist-detail-header,
+  .artist-header {
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    padding: 16px 10px !important;
+    gap: 12px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    border: none !important;
+  }
+
+  #playlist-detail-cover,
+  .playlist-cover-wrapper,
+  .playlist-detail-header .playlist-cover-art,
+  .playlist-detail-header .cover-single-img,
+  .playlist-detail-header img {
+    width: 140px !important;
+    height: 140px !important;
+    min-width: 140px !important;
+    min-height: 140px !important;
+    max-width: 140px !important;
+    max-height: 140px !important;
+    border-radius: 6px !important;
+    border: none !important;
+  }
+
+  .playlist-meta {
+    align-items: center !important;
+    text-align: center !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .playlist-actions {
+    justify-content: center !important;
+    flex-wrap: wrap !important;
+    width: 100% !important;
+    gap: 8px !important;
+    margin: 0 !important;
+    border: none !important;
+  }
+
+  .artist-avatar-wrap,
+  .artist-hero-cover {
+    width: 110px !important;
+    height: 110px !important;
+    border-radius: 50% !important;
+    border: none !important;
+  }
+
+  /* Grid layouts fit 2 columns on mobile */
+  .sp-grid,
+  .artist-albums-grid,
+  .search-albums-row,
+  .tracks-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    border: none !important;
+  }
+
+  /* Home Page (#view-discover / #sp-home) Spacing & Cards */
+  .sp-home {
+    gap: 20px !important;
+    padding: 8px 4px 32px 4px !important;
+  }
+
+  .sp-quick {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .sp-tile {
+    height: 52px !important;
+    border-radius: 6px !important;
+  }
+
+  .sp-tile img,
+  .sp-tile .sp-tile-cover {
+    width: 52px !important;
+    height: 52px !important;
+    flex: 0 0 52px !important;
+    border-radius: 6px 0 0 6px !important;
+  }
+
+  .sp-row {
+    grid-auto-columns: 136px !important;
+    gap: 12px !important;
+  }
+
+  .sp-card-title,
+  .sp-tile-title {
+    font-size: calc(13px * var(--font-scale, 1)) !important;
+  }
+
+  .sp-card-sub,
+  .sp-tile-sub {
+    font-size: calc(11.5px * var(--font-scale, 1)) !important;
+  }
+
+  html body #view-album .album-layout,
+  html body .album-layout,
+  .album-layout {
+    display: flex !important;
+    flex-direction: column !important;
+    grid-template-columns: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    padding: 12px 12px 120px 12px !important;
+    gap: 16px !important;
+    box-sizing: border-box !important;
+  }
+
+  html body #view-album .album-side,
+  html body .album-side,
+  .album-side {
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    align-self: stretch !important;
+    padding: 16px !important;
+    border-radius: 8px !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    gap: 12px !important;
+  }
+
+  html body #view-album .album-cover-wrapper,
+  html body #album-detail-cover,
+  .album-cover-wrapper,
+  #album-detail-cover {
+    width: 140px !important;
+    height: 140px !important;
+    min-width: 140px !important;
+    min-height: 140px !important;
+    max-width: 140px !important;
+    max-height: 140px !important;
+    aspect-ratio: 1 / 1 !important;
+    border-radius: 6px !important;
+    margin: 0 auto !important;
+    flex-shrink: 0 !important;
+  }
+
+  html body #album-detail-cover img,
+  html body .album-cover-wrapper img,
+  .album-cover-wrapper img,
+  #album-detail-cover img {
+    width: 100% !important;
+    height: 100% !important;
+    aspect-ratio: 1 / 1 !important;
+    border-radius: 6px !important;
+    object-fit: cover !important;
+  }
+
+  html body #album-detail-title,
+  #album-detail-title {
+    font-size: calc(20px * var(--font-scale, 1)) !important;
+    text-align: center !important;
+    line-height: 1.25 !important;
+    width: 100% !important;
+  }
+
+  html body #album-detail-artist,
+  #album-detail-artist {
+    font-size: calc(15px * var(--font-scale, 1)) !important;
+    text-align: center !important;
+    margin: 0 auto !important;
+  }
+
+  html body #album-detail-count,
+  #album-detail-count {
+    font-size: calc(12.5px * var(--font-scale, 1)) !important;
+    text-align: center !important;
+  }
+
+  html body .album-actions,
+  .album-actions {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 12px !important;
+    width: 100% !important;
+    margin-top: 4px !important;
+  }
+
+  html body #view-album .album-tracks-col,
+  html body .album-tracks-col,
+  .album-tracks-col {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding-bottom: 48px !important;
+  }
+
+  /* 11. View Transitions & Tactile Feedback */
+  @keyframes mobilePageIn {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  html body .content-view.active,
+  html body #view-settings.mobile-settings-subpage .settings-section.active {
+    animation: mobilePageIn 200ms cubic-bezier(0.2, 0, 0, 1) both !important;
+  }
+
+  /* Tactile Press Highlight on Interactive Cards/Rows (excluding bottom-nav buttons) */
+  html body .track-row:active,
+  html body .mobile-menu-item:active,
+  html body .settings-nav-btn:active,
+  html body #playbar:active,
+  html body .mobile-lib-card:active {
+    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent) !important;
+    transition: background-color 120ms ease !important;
+  }
+
+  html body #mobile-bottom-nav .mobile-nav-btn:active,
+  html body .mobile-nav-btn:active {
+    background: transparent !important;
+    background-color: transparent !important;
+  }
+
+  /* ==========================================================================
+     AUTHORITATIVE MOBILE LAYOUT FIXES
+     ========================================================================== */
+
+  /* 1. Fix Giant Empty Space: Hide all inactive content-views (including #view-album)
+        and remove forced 100% heights on inactive/home containers */
+  html body main .content-view:not(.active),
+  html body .content-view:not(.active),
+  html body #view-album:not(.active),
+  html body #view-settings:not(.active),
+  html body #view-library:not(.active),
+  html body #view-favorites:not(.active),
+  html body #view-playlist-detail:not(.active),
+  html body #view-artist:not(.active),
+  html body #view-local:not(.active),
+  html body #view-history:not(.active),
+  html body #view-queue:not(.active) {
+    display: none !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    max-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    pointer-events: none !important;
+  }
+
+  html body .main-content,
+  html body #main-content,
+  html body .main-content:has(#view-album.active),
+  html body .main-content:has(#view-settings.active) {
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    padding: 0 10px 24px 10px !important;
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+  }
+
+  html body .main-content::-webkit-scrollbar,
+  html body #view-settings::-webkit-scrollbar,
+  html body .settings-nav::-webkit-scrollbar,
+  html body .settings-pane::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+
+  html body #view-discover,
+  html body #view-discover.active,
+  html body .discover-content,
+  html body .home-hero,
+  html body .home-pane {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  html body .sp-home {
+    padding: 8px 4px 16px 4px !important;
+    gap: 18px !important;
+  }
+
+  html body #view-library.active {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 8px 4px 24px 4px !important;
+  }
+
+  /* 2. Daily Mix / Album View (#view-album): Fix mouse wheel scrolling */
+  html body #view-album.active {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    width: 100% !important;
+    padding: 0 0 24px 0 !important;
+  }
+
+  html body #view-album .album-layout {
+    display: flex !important;
+    flex-direction: column !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 8px 6px 24px 6px !important;
+    gap: 14px !important;
+  }
+
+  html body #view-album .album-tracks-col {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding-bottom: 16px !important;
+  }
+
+  /* 3. Settings: Single Scrollbar, Clean Background, Interface Icon, Slide Animations, Subpage Layouts */
+  @keyframes mobileSettingsSlideInRight {
+    from {
+      opacity: 0;
+      transform: translate3d(28px, 0, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  @keyframes mobileSettingsSlideInLeft {
+    from {
+      opacity: 0;
+      transform: translate3d(-28px, 0, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  html body #view-settings,
+  html body #view-settings.active,
+  html body:not(.perf) #view-settings,
+  html body:not(.perf) #view-settings .settings-view,
+  html body #view-settings .settings-view,
+  html body #view-settings .settings-layout,
+  html body #view-settings .settings-nav,
+  html body #view-settings .settings-pane {
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    margin: 0 !important;
+    transform: none !important;
+  }
+
+  html body #view-settings.active {
+    display: block !important;
+    padding: 4px 2px 28px 2px !important;
+  }
+
+  html body #view-settings:not(.mobile-settings-subpage) .settings-nav {
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 0 2px !important;
+    gap: 6px !important;
+  }
+
+  html body #view-settings.m-slide-back:not(.mobile-settings-subpage) .settings-nav {
+    animation: mobileSettingsSlideInLeft 220ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+  }
+
+  html body #view-settings.mobile-settings-subpage .settings-pane {
+    display: block !important;
+    padding: 0 2px 24px 2px !important;
+    animation: mobileSettingsSlideInRight 220ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+  }
+
+  html body #view-settings .settings-nav .settings-nav-btn:not(#settings-nav-account) {
+    height: 48px !important;
+    min-height: 48px !important;
+    max-height: 48px !important;
+    padding: 0 14px !important;
+    margin: 0 !important;
+    border-radius: 12px !important;
+    background: var(--md-sys-color-surface-container) !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+  }
+
+  /* Guarantee Interface icon is always visible and never duplicated */
+  html body #view-settings .settings-nav .settings-nav-btn[data-cat="interface"] > .ms-injected-icon,
+  html body #view-settings .settings-nav .settings-nav-btn[data-cat="interface"] > [class*="material-symbols"] {
+    display: none !important;
+  }
+
+  html body #view-settings .settings-nav .settings-nav-btn[data-cat="interface"] > svg {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    width: 20px !important;
+    height: 20px !important;
+    min-width: 20px !important;
+    min-height: 20px !important;
+    stroke: currentColor !important;
+    stroke-width: 2px !important;
+    fill: none !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* Settings Subpages Layout, Paddings, Margins & Controls */
+  html body #view-settings .mobile-settings-subpage-header {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 30 !important;
+    background: var(--md-sys-color-background-solid, #121214) !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    padding: 0 4px !important;
+    margin: 0 0 10px 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+  }
+
+  html body #view-settings .settings-section {
+    padding: 0 !important;
+    margin: 0 !important;
+    gap: 8px !important;
+  }
+
+  html body #view-settings .m3-group {
+    padding: 0 !important;
+    margin: 0 0 12px 0 !important;
+    gap: 8px !important;
+    background: transparent !important;
+  }
+
+  html body #view-settings .setting-item,
+  html body #view-settings .m3-group > .setting-item {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: center !important;
+    padding: 12px 14px !important;
+    margin: 0 !important;
+    gap: 10px !important;
+    border-radius: 12px !important;
+    background: var(--md-sys-color-surface-container) !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    min-height: 0 !important;
+  }
+
+  html body #view-settings .setting-item-top {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    width: 100% !important;
+    flex-wrap: nowrap !important;
+  }
+
+  html body #view-settings .setting-item-top > div:first-child,
+  html body #view-settings .setting-item-top > span.setting-name:first-child {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+  }
+
+  /* Stack setting-item-top when it contains dropdowns, selects, or multi-button groups */
+  html body #view-settings .setting-item-top:has(.m3-dropdown),
+  html body #view-settings .setting-item-top:has(.theme-mode-toggle),
+  html body #view-settings .setting-item-top:has(select),
+  html body #view-settings .setting-item-top:has(# proxy-manager-box) {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+  }
+
+  html body #view-settings .setting-item-top:has(.m3-dropdown) .m3-dropdown,
+  html body #view-settings .setting-item .m3-dropdown,
+  html body #view-settings #np-toolbar-pos-dropdown,
+  html body #view-settings #icon-pack-dropdown,
+  html body #view-settings #viz-style-m3-dropdown,
+  html body #view-settings #audio-output-dropdown,
+  html body #view-settings #dropdown-song-quality {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+  }
+
+  /* Fix overlapping segmented buttons (Interface font, Top moment icon, etc.) */
+  html body #view-settings .theme-mode-toggle,
+  html body #view-settings .theme-mode-selector {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    width: 100% !important;
+    padding: 4px !important;
+    gap: 4px !important;
+    border-radius: 12px !important;
+    background: var(--md-sys-color-surface-container-high) !important;
+    box-sizing: border-box !important;
+  }
+
+  html body #view-settings .theme-toggle-indicator {
+    display: none !important;
+  }
+
+  html body #view-settings .theme-mode-btn {
+    flex: 1 1 auto !important;
+    min-width: max-content !important;
+    height: 32px !important;
+    padding: 0 10px !important;
+    font-size: 12.5px !important;
+    border-radius: 8px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    white-space: nowrap !important;
+  }
+
+  html body #view-settings .theme-mode-btn.active {
+    background: var(--md-sys-color-secondary-container) !important;
+    color: var(--md-sys-color-on-secondary-container) !important;
+    font-weight: 600 !important;
+  }
+
+  /* Fix overlapping slider tick labels (Track card size) */
+  html body #view-settings .slider-ticks {
+    height: 22px !important;
+    margin-top: 4px !important;
+  }
+
+  html body #view-settings .slider-ticks i span {
+    font-size: 10px !important;
+    letter-spacing: -0.02em !important;
+  }
+
+  /* Fix About & Support Me card layout on mobile (Screen 6) */
+  html body #view-settings .riff-hero-banner-wrap {
+    margin-bottom: 12px !important;
+    gap: 8px !important;
+  }
+
+  html body #view-settings .riff-hero-banner {
+    height: 110px !important;
+    border-radius: 16px !important;
+  }
+
+  html body #view-settings .support-me-card {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    padding: 14px !important;
+    gap: 14px !important;
+    border-radius: 14px !important;
+    min-height: 0 !important;
+  }
+
+  html body #view-settings .support-me-lottie-wrap {
+    width: 64px !important;
+    height: 64px !important;
+    min-width: 64px !important;
+    min-height: 64px !important;
+  }
+
+  html body #view-settings .support-me-title {
+    font-size: 16px !important;
+  }
+
+  html body #view-settings .support-me-desc {
+    font-size: 12px !important;
+    line-height: 1.35 !important;
+  }
+
+  /* 4. Fullscreen Player / Lyrics (#tv-karaoke):
+        Left-aligned cover (8px radius), left-aligned title & artist, non-overlapping timestamps */
+  html body .tv-karaoke .tv-side,
+  html body .tv-karaoke.tv-nolyrics:not(.hidden) .tv-side {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    text-align: left !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 4px !important;
+    gap: 8px !important;
+    box-sizing: border-box !important;
+  }
+
+  html body:not(.m3-hero-covers-on) .tv-karaoke #tv-cover,
+  html body .tv-karaoke #tv-cover,
+  html body .tv-karaoke .tv-cover,
+  html body .tv-karaoke.tv-nolyrics:not(.hidden) .tv-cover {
+    width: 156px !important;
+    height: 156px !important;
+    min-width: 156px !important;
+    min-height: 156px !important;
+    max-width: 156px !important;
+    max-height: 156px !important;
+    border-radius: 8px !important;
+    margin: 0 !important;
+    align-self: flex-start !important;
+    object-fit: cover !important;
+  }
+
+  html body .tv-karaoke .tv-karaoke-meta,
+  html body .tv-karaoke #tv-karaoke-meta,
+  html body .tv-karaoke.tv-nolyrics:not(.hidden) .tv-karaoke-meta {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    text-align: left !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+    gap: 2px !important;
+  }
+
+  html body .tv-karaoke #tv-karaoke-title,
+  html body .tv-karaoke .tv-karaoke-title,
+  html body .tv-karaoke #tv-karaoke-title .tvk-title-inner,
+  html body .tv-karaoke .tvk-title-inner {
+    text-align: left !important;
+    align-self: flex-start !important;
+    justify-content: flex-start !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    font-size: 20px !important;
+    font-weight: 700 !important;
+    line-height: 1.25 !important;
+  }
+
+  html body .tv-karaoke .tv-karaoke-artist-row,
+  html body .tv-karaoke #tv-karaoke-artist,
+  html body .tv-karaoke .tv-karaoke-artist {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    text-align: left !important;
+    align-self: flex-start !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    font-size: 14px !important;
+    width: auto !important;
+    max-width: 100% !important;
+  }
+
+  /* Fix timestamps overlapping progress bar in #tv-karaoke */
+  html body .tv-karaoke #tvk-progress-row,
+  html body .tv-karaoke .tvk-progress-row,
+  html body .tv-karaoke.tv-nolyrics:not(.hidden) #tvk-progress-row {
+    position: relative !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 22px !important;
+    min-height: 22px !important;
+    max-height: 22px !important;
+    margin: 4px 0 18px 0 !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+
+  html body .tv-karaoke #tvk-progress-row .tvk-squiggly-canvas,
+  html body .tv-karaoke #tvk-squiggly-canvas {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    height: 22px !important;
+  }
+
+  html body .tv-karaoke #tvk-progress-row #tvk-time-current,
+  html body .tv-karaoke #tvk-time-current {
+    position: absolute !important;
+    left: 0 !important;
+    right: auto !important;
+    top: calc(100% + 1px) !important;
+    transform: none !important;
+    font-size: 11.5px !important;
+    line-height: 1 !important;
+    width: auto !important;
+    text-align: left !important;
+    opacity: 0.72 !important;
+  }
+
+  html body .tv-karaoke #tvk-progress-row #tvk-time-duration,
+  html body .tv-karaoke #tvk-time-duration {
+    position: absolute !important;
+    right: 0 !important;
+    left: auto !important;
+    top: calc(100% + 1px) !important;
+    transform: none !important;
+    font-size: 11.5px !important;
+    line-height: 1 !important;
+    width: auto !important;
+    text-align: right !important;
+    opacity: 0.72 !important;
+  }
+
+  /* 5. Liked Songs (#view-favorites) & Playlists (#view-playlist-detail) Headers */
+  html body #view-favorites .playlist-detail-header,
+  html body #view-playlist-detail .playlist-detail-header,
+  html body #view-local .playlist-detail-header {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    padding: 20px 14px 12px 14px !important;
+    gap: 12px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  html body #view-playlist-detail .playlist-detail-header {
+    padding-top: 48px !important;
+  }
+
+  html body #view-playlist-detail #btn-back-playlists {
+    top: 10px !important;
+    left: 10px !important;
+  }
+
+  html body #view-favorites .playlist-cover-wrapper,
+  html body #view-favorites .favorites-heart-cover,
+  html body #view-playlist-detail #playlist-detail-cover,
+  html body #view-playlist-detail .playlist-cover-wrapper,
+  html body #view-playlist-detail .playlist-cover-art,
+  html body #view-playlist-detail .cover-single-img,
+  html body #view-local .playlist-cover-wrapper,
+  html body #view-local .local-cloud-cover {
+    position: relative !important;
+    width: 148px !important;
+    height: 148px !important;
+    min-width: 148px !important;
+    min-height: 148px !important;
+    max-width: 148px !important;
+    max-height: 148px !important;
+    padding: 0 !important;
+    padding-bottom: 0 !important;
+    margin: 0 auto !important;
+    align-self: center !important;
+    border-radius: 8px !important;
+    aspect-ratio: 1 / 1 !important;
+    flex-shrink: 0 !important;
+    overflow: hidden !important;
+  }
+
+  html body #view-favorites .playlist-meta,
+  html body #view-playlist-detail .playlist-meta,
+  html body #view-local .playlist-meta {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    width: 100% !important;
+    gap: 4px !important;
+  }
+
+  html body #view-favorites #favorites-hero-title,
+  html body #view-playlist-detail #playlist-detail-title,
+  html body #view-local #local-hero-title {
+    font-size: 22px !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+    text-align: center !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+    margin: 0 !important;
+  }
+
+  html body #view-playlist-detail .playlist-title-edit-row {
+    justify-content: center !important;
+    width: 100% !important;
+  }
+
+  html body #view-favorites .playlist-actions,
+  html body #view-playlist-detail .playlist-actions {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 12px !important;
+    width: 100% !important;
+    margin-top: 6px !important;
+    padding: 0 !important;
+  }
+
+  /* 6. Track Rows: Flush Left Alignment (No Grid Shift), Tight Artist Hitbox, Always-Visible Actions */
+  html body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list, #artist-tracks-list, #artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, .tracks-table-list) .track-row,
+  html body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list, #artist-tracks-list, #artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, .tracks-table-list) .track-row,
+  html body:not(.hide-track-numbers) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row,
+  html body.hide-track-numbers:not(.track-selection-mode) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row,
+  html body :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #search-tracks-list, #favorites-recs-list, #playlist-recs-list, #history-tracks-list, #queue-tracks-list, .tracks-list, .search-top-songs-list) .track-row,
+  html body .track-row {
+    display: flex !important;
+    grid-template-columns: none !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    column-gap: 10px !important;
+    padding: 6px 6px !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 56px !important;
+    min-height: 56px !important;
+    border-radius: 8px !important;
+    box-sizing: border-box !important;
+  }
+
+  html body #view-artist .track-row-num,
+  html body #artist-tracks-list .track-row-num,
+  html body .track-row .track-row-num,
+  html body .track-row .track-row-index,
+  html body .track-row .sp-playing-bars,
+  html body .track-row .track-row-col-album,
+  html body .track-row .track-row-col-plays,
+  html body .track-row .track-row-col-date,
+  html body .track-row .track-row-duration {
+    display: none !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  html body .track-row .track-row-thumb-wrap,
+  html body .track-row .track-row-thumb {
+    order: 1 !important;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    max-width: 44px !important;
+    max-height: 44px !important;
+    flex: 0 0 44px !important;
+    margin: 0 !important;
+    border-radius: 6px !important;
+  }
+
+  html body .track-row .track-row-info {
+    order: 2 !important;
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: center !important;
+    gap: 2px !important;
+    overflow: hidden !important;
+  }
+
+  /* Fix Artist Hitbox: Only the artist text itself is clickable, not full row width */
+  html body .track-row .track-row-artist-wrap {
+    display: inline-flex !important;
+    align-items: center !important;
+    width: auto !important;
+    max-width: 100% !important;
+    align-self: flex-start !important;
+    overflow: hidden !important;
+  }
+
+  html body .track-row .track-row-artist,
+  html body #view-favorites .track-row .track-row-artist,
+  html body #view-playlist-detail .track-row .track-row-artist,
+  html body #view-artist .track-row .track-row-artist {
+    display: inline-block !important;
+    flex: 0 1 auto !important;
+    width: fit-content !important;
+    max-width: 100% !important;
+    align-self: flex-start !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  /* Always Show Like & 3-Dots Buttons in Track Rows on Mobile */
+  html body .track-row .track-row-actions,
+  html body .track-row:not(:hover) .track-row-actions,
+  html body #view-artist .track-row .track-row-actions,
+  html body #album-tracks-list .track-row:not(:hover) .track-row-actions,
+  html body #search-tracks-list .track-row:not(:hover) .track-row-actions,
+  html body .search-top-songs-list .track-row:not(:hover) .track-row-actions,
+  html body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row .track-row-actions,
+  html body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row:has(.btn-fav svg[fill="currentColor"]) .track-row-actions {
+    order: 3 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    margin-left: auto !important;
+    flex-shrink: 0 !important;
+    gap: 2px !important;
+    width: auto !important;
+    height: 32px !important;
+  }
+
+  html body .track-row .track-row-actions > :is(.btn-row-fav, .btn-fav, .btn-fav-track, .btn-row-more, .track-more-btn, .btn-track-menu, .btn-add-rec-to-pl, .btn-remove-from-queue, .btn-row-remove-local),
+  html body #playlist-recs-list .track-row:not(:hover) .track-row-actions > button,
+  html body #favorites-recs-list .track-row:not(:hover) .track-row-actions > button {
+    display: inline-flex !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px !important;
+    min-height: 30px !important;
+  }
+
+  html body .track-row .track-row-actions > .btn-row-add-playlist,
+  html body .track-row .track-row-actions > .riff-share-action-btn {
+    display: none !important;
+  }
+}
+
