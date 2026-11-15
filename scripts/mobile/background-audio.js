@@ -1,0 +1,124 @@
+const { Capacitor } = require('@capacitor/core');
+
+const MAX_MS = 180000;
+
+function createSilentWavUrl() {
+  const sampleRate = 8000;
+  const numSamples = sampleRate;
+  const dataBytes = numSamples * 2;
+  const buf = new ArrayBuffer(44 + dataBytes);
+  const view = new DataView(buf);
+  const writeStr = (off, s) => {
+    for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+  };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + dataBytes, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, dataBytes, true);
+  return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+}
+
+module.exports = function attachIosBackgroundAudio() {
+  if (Capacitor.getPlatform() !== 'ios') return;
+
+  let silenceUrl = null;
+  let silenceAudio = null;
+  let maxTimer = null;
+  let hookedMain = null;
+
+  function ensureSilenceAudio() {
+    if (silenceAudio) return silenceAudio;
+    silenceUrl = createSilentWavUrl();
+    const a = document.createElement('audio');
+    a.src = silenceUrl;
+    a.loop = true;
+    a.preload = 'auto';
+    a.volume = 0.01;
+    a.setAttribute('playsinline', '');
+    a.setAttribute('webkit-playsinline', '');
+    a.style.display = 'none';
+    if (document.body) document.body.appendChild(a);
+    else document.documentElement.appendChild(a);
+    silenceAudio = a;
+    return a;
+  }
+
+  function getMainAudio() {
+    if (window.el && window.el.nativeAudio) return window.el.nativeAudio;
+    const all = document.querySelectorAll('audio');
+    for (let i = 0; i < all.length; i++) {
+      if (all[i] !== silenceAudio) return all[i];
+    }
+    return null;
+  }
+
+  function isLoading() {
+    return Boolean(window.state && (window.state.isLoadingTrack || window.state.trackLoading));
+  }
+
+  function isMainPlaying() {
+    const main = getMainAudio();
+    return Boolean(main && !main.paused && !main.ended && main.readyState > 0);
+  }
+
+  function stopSilence() {
+    if (maxTimer) {
+      clearTimeout(maxTimer);
+      maxTimer = null;
+    }
+    if (silenceAudio && !silenceAudio.paused) {
+      try { silenceAudio.pause(); } catch {}
+    }
+  }
+
+  function startSilence() {
+    const a = ensureSilenceAudio();
+    if (!maxTimer) {
+      maxTimer = setTimeout(() => {
+        maxTimer = null;
+        stopSilence();
+      }, MAX_MS);
+    }
+    if (a.paused) {
+      const p = a.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    }
+  }
+
+  function sync() {
+    if (isLoading() && !isMainPlaying()) {
+      startSilence();
+    } else {
+      stopSilence();
+    }
+  }
+
+  function hookMain() {
+    const main = getMainAudio();
+    if (!main || main === hookedMain) return Boolean(main);
+    hookedMain = main;
+    ['loadstart', 'play', 'playing', 'pause', 'ended', 'error', 'abort'].forEach((ev) => {
+      main.addEventListener(ev, sync);
+    });
+    return true;
+  }
+
+  window.addEventListener('riff:mobile-loading', sync);
+  document.addEventListener('visibilitychange', sync);
+  window.addEventListener('pagehide', stopSilence);
+
+  if (!hookMain()) {
+    const t = setInterval(() => {
+      if (hookMain()) clearInterval(t);
+    }, 250);
+  }
+};

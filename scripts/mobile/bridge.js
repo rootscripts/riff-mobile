@@ -269,4 +269,5 @@ if (Capacitor.getPlatform() === 'android') {
 const api = createElectronAPI({ ready, port: PORT, fs, fileUrlFor });
 window.electronAPI = api;
 attachMediaControls(api);
+require('./background-audio')();
 document.documentElement.classList.add('is-mobile');

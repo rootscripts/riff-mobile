@@ -24,3 +24,8 @@ android/app/src/main/assets/public/
 android/capacitor-cordova-android-plugins/
 android/app/capacitor.build.gradle
 android/capacitor.settings.gradle
+ios/App/Pods/
+ios/App/build/
+ios/App/App/public/
+ios/App/App/capacitor.config.json
+ios/App/App/config.xml

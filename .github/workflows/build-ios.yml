@@ -1,0 +1,62 @@
+name: Build iOS IPA
+
+on:
+  push:
+    branches:
+      - main
+      - feat/ios-audio
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build mobile web assets
+        run: npm run build:mobile
+
+      - name: Setup Capacitor iOS project
+        run: |
+          node scripts/setup-ios.mjs --bootstrap
+          npx cap sync ios
+
+      - name: Build unsigned archive
+        run: |
+          xcodebuild \
+            -workspace ios/App/App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath ios/App/build/App.xcarchive \
+            archive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p ios/App/build/ipa/Payload
+          cp -R ios/App/build/App.xcarchive/Products/Applications/App.app ios/App/build/ipa/Payload/App.app
+          cd ios/App/build/ipa
+          zip -qry ../../Riff-iOS-unsigned.ipa Payload
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Riff-iOS-unsigned
+          path: ios/App/Riff-iOS-unsigned.ipa
+          if-no-files-found: error

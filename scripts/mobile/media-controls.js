@@ -1,8 +1,12 @@
 const { Capacitor, registerPlugin } = require('@capacitor/core');
 
 module.exports = function attachMediaControls(electronAPI) {
-  if (Capacitor.getPlatform() !== 'android') return;
+  const platform = Capacitor.getPlatform();
+  if (platform !== 'android' && platform !== 'ios') return;
   const plugin = registerPlugin('RiffMedia');
+  let wasPlayingOnInterrupt = false;
+  let userPaused = false;
+  let interruptSync = false;
   let pending = 0;
   let lastPositionPushAt = 0;
   let hooked = false;
@@ -116,6 +120,34 @@ module.exports = function attachMediaControls(electronAPI) {
       }
       setTimeout(send, 150);
     });
+    if (platform === 'ios') {
+      plugin.addListener('interruption', ({ type, shouldResume } = {}) => {
+        const st = getState();
+        const a = getAudio();
+        if (type === 'began') {
+          wasPlayingOnInterrupt = Boolean((a && !a.paused && !a.ended) || st.isPlaying);
+          userPaused = false;
+          if (wasPlayingOnInterrupt) {
+            interruptSync = true;
+            if (typeof window.pauseSmooth === 'function') window.pauseSmooth();
+            else if (a && !a.paused) a.pause();
+            else if (typeof window.togglePlayPause === 'function') window.togglePlayPause();
+            setTimeout(() => { interruptSync = false; }, 350);
+          }
+        } else if (type === 'ended') {
+          const resume = Boolean(shouldResume && wasPlayingOnInterrupt && !userPaused);
+          wasPlayingOnInterrupt = false;
+          if (resume) {
+            if (typeof window.playSmooth === 'function' && a && a.src) window.playSmooth();
+            else if (a && a.paused) {
+              const p = a.play();
+              if (p && typeof p.catch === 'function') p.catch(() => {});
+            }
+          }
+        }
+        setTimeout(send, 150);
+      });
+    }
   }
 
   function tryHook() {
@@ -127,11 +159,16 @@ module.exports = function attachMediaControls(electronAPI) {
     ['loadstart', 'play', 'playing', 'pause', 'ended', 'seeked', 'ratechange', 'durationchange', 'loadedmetadata', 'waiting', 'stalled', 'error'].forEach((ev) => {
       a.addEventListener(ev, scheduleUpdate);
     });
+    a.addEventListener('play', () => { userPaused = false; });
+    a.addEventListener('playing', () => { userPaused = false; });
+    a.addEventListener('pause', () => {
+      if (!interruptSync && wasPlayingOnInterrupt) userPaused = true;
+    });
     window.addEventListener('riff:mobile-loading', scheduleUpdate);
     a.addEventListener('timeupdate', () => {
       if (Date.now() - lastPositionPushAt >= 5000) scheduleUpdate();
     });
-    a.addEventListener('playing', askOnce, { once: true });
+    if (platform === 'android') a.addEventListener('playing', askOnce, { once: true });
     if (window.el && window.el.btnShuffle) window.el.btnShuffle.addEventListener('click', () => setTimeout(send, 80));
     if (window.el && window.el.btnRepeat) window.el.btnRepeat.addEventListener('click', () => setTimeout(send, 80));
     return true;

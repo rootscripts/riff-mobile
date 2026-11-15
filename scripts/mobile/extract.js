@@ -1,19 +1,27 @@
-const { Innertube, Platform, Constants } = require('youtubei.js/web');
-
 const DESKTOP_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
+const VOS_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15';
+const IOS_UA = 'com.google.ios.youtube/19.29.1 (iPhone16,2; U; CPU iOS 17_5_1 like Mac OS X;)';
+const ANDROID_VR_UA = 'com.google.android.apps.youtube.vr.oculus/1.57.29 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip';
 
-Platform.shim.eval = async (data, env) => {
-  const props = [];
-  if (env.n) props.push(`n: exportedVars.nFunction(${JSON.stringify(env.n)})`);
-  if (env.sig) props.push(`sig: exportedVars.sigFunction(${JSON.stringify(env.sig)})`);
-  return new Function(`${data.output}\nreturn { ${props.join(', ')} }`)();
-};
+const netFetch = (...a) => (globalThis.__riffFetch || globalThis.fetch)(...a);
 
+let ytMod = null;
 let ytPromise = null;
 function yt() {
   if (!ytPromise) {
-    ytPromise = Innertube.create({ generate_session_locally: true, fetch: (...a) => globalThis.__riffFetch(...a) })
-      .catch((e) => { ytPromise = null; throw e; });
+    ytPromise = Promise.resolve().then(() => {
+      ytMod = require('youtubei.js/web');
+      ytMod.Platform.shim.eval = async (data, env) => {
+        const props = [];
+        if (env.n) props.push(`n: exportedVars.nFunction(${JSON.stringify(env.n)})`);
+        if (env.sig) props.push(`sig: exportedVars.sigFunction(${JSON.stringify(env.sig)})`);
+        return new Function(`${data.output}\nreturn { ${props.join(', ')} }`)();
+      };
+      return ytMod.Innertube.create({ generate_session_locally: true, fetch: (...a) => netFetch(...a) });
+    }).catch((e) => {
+      ytPromise = null;
+      throw e;
+    });
   }
   return ytPromise;
 }
@@ -23,37 +31,124 @@ const ytId = (u) => {
   return m ? m[1] : null;
 };
 const thumbs = (arr) => (arr || []).map((t) => ({ url: t.url, width: t.width, height: t.height })).sort((a, b) => (a.width || 0) - (b.width || 0));
-const text = (t) => (t == null ? '' : typeof t === 'string' ? t : t.text || t.toString());
+const text = (t) => (t == null ? '' : typeof t === 'string' ? t : t.text || (Array.isArray(t.runs) ? t.runs.map((r) => r.text || '').join('') : t.simpleText || t.toString()));
+const parseDur = (s) => String(s || '').split(':').map(Number).reduce((acc, n) => acc * 60 + (Number.isFinite(n) ? n : 0), 0);
+
+function walkObjects(root, visit) {
+  const stack = [root];
+  while (stack.length) {
+    const cur = stack.pop();
+    if (!cur || typeof cur !== 'object') continue;
+    visit(cur);
+    if (Array.isArray(cur)) {
+      for (let i = cur.length - 1; i >= 0; i--) stack.push(cur[i]);
+    } else {
+      for (const k of Object.keys(cur)) stack.push(cur[k]);
+    }
+  }
+}
+
+async function rawYoutubeSearch(query, limit) {
+  const r = await netFetch('https://www.youtube.com/youtubei/v1/search?prettyPrint=false', {
+    method: 'POST',
+    headers: { 'User-Agent': DESKTOP_UA, 'Content-Type': 'application/json', Origin: 'https://www.youtube.com' },
+    body: JSON.stringify({ context: { client: { clientName: 'WEB', clientVersion: '2.20240726.00.00', hl: 'en', gl: 'US' } }, query, params: 'EgIQAQ%3D%3D' }),
+  });
+  const j = await r.json();
+  const out = [];
+  const seen = new Set();
+  walkObjects(j, (o) => {
+    const v = o && o.videoRenderer;
+    if (!v || !v.videoId || seen.has(v.videoId)) return;
+    seen.add(v.videoId);
+    const author = text(v.ownerText || v.longBylineText || v.shortBylineText);
+    const browse = v.ownerText && v.ownerText.runs && v.ownerText.runs[0] && v.ownerText.runs[0].navigationEndpoint && v.ownerText.runs[0].navigationEndpoint.browseEndpoint;
+    out.push({
+      id: v.videoId,
+      title: text(v.title),
+      uploader: author,
+      channel: author,
+      channel_id: (browse && browse.browseId) || undefined,
+      duration: parseDur(text(v.lengthText)),
+      thumbnails: thumbs(v.thumbnail && v.thumbnail.thumbnails),
+      webpage_url: `https://www.youtube.com/watch?v=${v.videoId}`,
+    });
+  });
+  return out.slice(0, limit);
+}
+
+async function rawYtMusicSearch(query, limit) {
+  const r = await netFetch('https://music.youtube.com/youtubei/v1/search?prettyPrint=false', {
+    method: 'POST',
+    headers: { 'User-Agent': DESKTOP_UA, 'Content-Type': 'application/json', Origin: 'https://music.youtube.com', 'X-YouTube-Client-Name': '67', 'X-YouTube-Client-Version': '1.20240724.01.00' },
+    body: JSON.stringify({ context: { client: { clientName: 'WEB_REMIX', clientVersion: '1.20240724.01.00', hl: 'en', gl: 'US' } }, query, params: 'EgWKAQIIAWoMEAMQBBAJEAoQBRAV' }),
+  });
+  const j = await r.json();
+  const out = [];
+  const seen = new Set();
+  walkObjects(j, (o) => {
+    const item = o && o.musicResponsiveListItemRenderer;
+    if (!item) return;
+    const vid = (item.playlistItemData && item.playlistItemData.videoId)
+      || (item.overlay && item.overlay.musicItemThumbnailOverlayRenderer && item.overlay.musicItemThumbnailOverlayRenderer.content && item.overlay.musicItemThumbnailOverlayRenderer.content.musicPlayButtonRenderer && item.overlay.musicItemThumbnailOverlayRenderer.content.musicPlayButtonRenderer.playNavigationEndpoint && item.overlay.musicItemThumbnailOverlayRenderer.content.musicPlayButtonRenderer.playNavigationEndpoint.watchEndpoint && item.overlay.musicItemThumbnailOverlayRenderer.content.musicPlayButtonRenderer.playNavigationEndpoint.watchEndpoint.videoId);
+    if (!vid || seen.has(vid)) return;
+    seen.add(vid);
+    const cols = item.flexColumns || [];
+    const colText = (idx) => text(cols[idx] && cols[idx].musicResponsiveListItemFlexColumnRenderer && cols[idx].musicResponsiveListItemFlexColumnRenderer.text);
+    const secRuns = (cols[1] && cols[1].musicResponsiveListItemFlexColumnRenderer && cols[1].musicResponsiveListItemFlexColumnRenderer.text && cols[1].musicResponsiveListItemFlexColumnRenderer.text.runs) || [];
+    const durRun = [...secRuns].reverse().find((x) => /^\d+:\d{2}(:\d{2})?$/.test(String(x.text || '').trim()));
+    const artistRuns = secRuns.filter((x) => x.navigationEndpoint || (x.text && !/^\s*[•·]\s*$/.test(x.text) && !/^\d+:\d{2}/.test(x.text)));
+    const artists = artistRuns.slice(0, 1).map((x) => x.text).filter(Boolean);
+    const chId = (secRuns[0] && secRuns[0].navigationEndpoint && secRuns[0].navigationEndpoint.browseEndpoint && secRuns[0].navigationEndpoint.browseEndpoint.browseId) || undefined;
+    out.push({
+      id: vid,
+      title: colText(0),
+      artists: artists.length ? artists : [colText(1).split('•')[0].trim()].filter(Boolean),
+      channel_id: chId,
+      duration: durRun ? parseDur(durRun.text.trim()) : 0,
+      thumbnails: thumbs(item.thumbnail && item.thumbnail.musicThumbnailRenderer && item.thumbnail.musicThumbnailRenderer.thumbnail && item.thumbnail.musicThumbnailRenderer.thumbnail.thumbnails),
+      webpage_url: `https://www.youtube.com/watch?v=${vid}`,
+    });
+  });
+  return out.slice(0, limit);
+}
 
 async function youtubeSearch(query, limit) {
-  const r = await (await yt()).search(query, { type: 'video' });
-  return (r.videos || []).filter((v) => v.id).slice(0, limit).map((v) => ({
-    id: v.id,
-    title: text(v.title),
-    uploader: text(v.author && v.author.name),
-    channel: text(v.author && v.author.name),
-    channel_id: v.author && v.author.id,
-    duration: (v.duration && v.duration.seconds) || 0,
-    thumbnails: thumbs(v.thumbnails),
-    webpage_url: `https://www.youtube.com/watch?v=${v.id}`,
-  }));
+  try {
+    const r = await (await yt()).search(query, { type: 'video' });
+    const list = (r.videos || []).filter((v) => v.id).slice(0, limit).map((v) => ({
+      id: v.id,
+      title: text(v.title),
+      uploader: text(v.author && v.author.name),
+      channel: text(v.author && v.author.name),
+      channel_id: v.author && v.author.id,
+      duration: (v.duration && v.duration.seconds) || 0,
+      thumbnails: thumbs(v.thumbnails),
+      webpage_url: `https://www.youtube.com/watch?v=${v.id}`,
+    }));
+    if (list.length) return list;
+  } catch (_) {}
+  return rawYoutubeSearch(query, limit);
 }
 
 async function ytMusicSearch(query, limit) {
-  const r = await (await yt()).music.search(query, { type: 'song' });
-  const items = (r.contents || []).flatMap((c) => c.contents || []).filter((x) => x.id);
-  return items.slice(0, limit).map((s) => ({
-    id: s.id,
-    title: text(s.title || s.name),
-    artists: (s.artists || []).map((a) => a.name).filter(Boolean),
-    channel_id: (s.artists || []).map((a) => a.channel_id).find(Boolean),
-    duration: (s.duration && s.duration.seconds) || 0,
-    thumbnails: thumbs(s.thumbnails || (s.thumbnail && s.thumbnail.contents)),
-    webpage_url: `https://www.youtube.com/watch?v=${s.id}`,
-  }));
+  try {
+    const r = await (await yt()).music.search(query, { type: 'song' });
+    const items = (r.contents || []).flatMap((c) => c.contents || []).filter((x) => x.id);
+    const list = items.slice(0, limit).map((s) => ({
+      id: s.id,
+      title: text(s.title || s.name),
+      artists: (s.artists || []).map((a) => a.name).filter(Boolean),
+      channel_id: (s.artists || []).map((a) => a.channel_id).find(Boolean),
+      duration: (s.duration && s.duration.seconds) || 0,
+      thumbnails: thumbs(s.thumbnails || (s.thumbnail && s.thumbnail.contents)),
+      webpage_url: `https://www.youtube.com/watch?v=${s.id}`,
+    }));
+    if (list.length) return list;
+  } catch (_) {}
+  return rawYtMusicSearch(query, limit);
 }
 
-const VOS_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15';
 let visitorId = null;
 let visitorAt = 0;
 const VISITOR_REFRESH_MS = 10 * 60 * 1000;
@@ -61,7 +156,7 @@ const visitorIsFresh = () => !!visitorId && Date.now() - visitorAt < VISITOR_REF
 
 async function getVisitorId(force) {
   if (visitorId && (!force || visitorIsFresh())) return visitorId;
-  const html = await (await globalThis.__riffFetch('https://www.youtube.com/', { headers: { 'User-Agent': VOS_UA, 'Accept-Language': 'en-US' } })).text();
+  const html = await (await netFetch('https://www.youtube.com/', { headers: { 'User-Agent': VOS_UA, 'Accept-Language': 'en-US' } })).text();
   visitorId = (html.match(/"VISITOR_DATA":"([^"]+)"/) || [])[1] || null;
   visitorAt = Date.now();
   return visitorId;
@@ -76,13 +171,13 @@ async function youtubeHlsAudio(id) {
     };
     const headers = { 'User-Agent': VOS_UA, 'Content-Type': 'application/json', 'X-Youtube-Client-Name': '101', 'X-Youtube-Client-Version': '1.02', Origin: 'https://www.youtube.com' };
     if (visitor) headers['X-Goog-Visitor-Id'] = visitor;
-    const j = await (await globalThis.__riffFetch('https://www.youtube.com/youtubei/v1/player?prettyPrint=false', { method: 'POST', headers, body: JSON.stringify(body) })).json();
+    const j = await (await netFetch('https://www.youtube.com/youtubei/v1/player?prettyPrint=false', { method: 'POST', headers, body: JSON.stringify(body) })).json();
     const master = j.streamingData && j.streamingData.hlsManifestUrl;
     if (!master) {
       if (j.playabilityStatus && j.playabilityStatus.status === 'LOGIN_REQUIRED' && !force && !visitorIsFresh()) continue;
       throw new Error((j.playabilityStatus && j.playabilityStatus.reason) || 'no HLS stream');
     }
-    const m3u = await (await globalThis.__riffFetch(master, { headers: { 'User-Agent': VOS_UA } })).text();
+    const m3u = await (await netFetch(master, { headers: { 'User-Agent': VOS_UA } })).text();
     const pick = (itag) => (m3u.match(new RegExp(`#EXT-X-MEDIA:[^\\n]*URI="([^"]+/itag/${itag}/[^"]*)"`)) || [])[1];
     const playlist = pick(234) || pick(233);
     if (!playlist) throw new Error('no audio rendition');
@@ -94,8 +189,58 @@ async function youtubeHlsAudio(id) {
   throw new Error('YouTube refused the request');
 }
 
+async function rawYoutubeDirectAudio(id) {
+  const clients = [
+    { clientName: 'IOS', clientVersion: '19.29.1', deviceMake: 'Apple', deviceModel: 'iPhone16,2', osName: 'iPhone', osVersion: '17.5.1.21F90', ua: IOS_UA, nameId: '5' },
+    { clientName: 'ANDROID_VR', clientVersion: '1.57.29', deviceMake: 'Oculus', deviceModel: 'Quest 3', osName: 'Android', osVersion: '12L', androidSdkVersion: 32, ua: ANDROID_VR_UA, nameId: '28' },
+  ];
+  for (const c of clients) {
+    try {
+      const r = await netFetch('https://www.youtube.com/youtubei/v1/player?prettyPrint=false', {
+        method: 'POST',
+        headers: { 'User-Agent': c.ua, 'Content-Type': 'application/json', 'X-Youtube-Client-Name': c.nameId, 'X-Youtube-Client-Version': c.clientVersion },
+        body: JSON.stringify({
+          context: { client: { clientName: c.clientName, clientVersion: c.clientVersion, deviceMake: c.deviceMake, deviceModel: c.deviceModel, osName: c.osName, osVersion: c.osVersion, androidSdkVersion: c.androidSdkVersion, hl: 'en', timeZone: 'UTC', utcOffsetMinutes: 0 } },
+          videoId: id, contentCheckOk: true, racyCheckOk: true,
+        }),
+      });
+      const j = await r.json();
+      const formats = ((j.streamingData && j.streamingData.adaptiveFormats) || []).filter((f) => f.url && /audio\//i.test(f.mimeType || ''));
+      const pick = formats.filter((f) => /mp4/i.test(f.mimeType || '')).sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0]
+        || formats.sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0];
+      if (!pick) continue;
+      const d = j.videoDetails || {};
+      return {
+        url: pick.url,
+        headers: { 'User-Agent': c.ua },
+        ext: /mp4/i.test(pick.mimeType || '') ? 'm4a' : 'webm',
+        artist: String(d.author || '').replace(/\s*-\s*Topic$/i, ''),
+        title: d.title,
+        duration: Number(d.lengthSeconds) || 0,
+      };
+    } catch (_) {}
+  }
+  return null;
+}
+
+async function nativeIosResolve(target) {
+  if (typeof window === 'undefined' || !window.Capacitor || typeof window.Capacitor.getPlatform !== 'function') return null;
+  if (window.Capacitor.getPlatform() !== 'ios') return null;
+  const plugin = window.Capacitor.Plugins && window.Capacitor.Plugins.RiffMedia;
+  if (!plugin || typeof plugin.resolveStream !== 'function') return null;
+  try {
+    const res = await plugin.resolveStream({ target });
+    if (res && res.url) return res;
+  } catch (_) {}
+  return null;
+}
+
 async function youtubeAudio(id) {
+  const nativeRes = await nativeIosResolve(`https://www.youtube.com/watch?v=${id}`);
+  if (nativeRes) return nativeRes;
   try { return await youtubeHlsAudio(id); } catch (e) { console.warn('[riff-mobile] HLS route failed, trying direct', e.message); }
+  const direct = await rawYoutubeDirectAudio(id);
+  if (direct) return direct;
   const y = await yt();
   let lastErr = null;
   for (const client of ['IOS', 'MWEB', 'TV']) {
@@ -105,7 +250,7 @@ async function youtubeAudio(id) {
       const pick = formats.filter((f) => /mp4/.test(f.mime_type)).sort((a, b) => b.bitrate - a.bitrate)[0] || formats.sort((a, b) => b.bitrate - a.bitrate)[0];
       if (!pick) throw new Error('no audio format');
       const url = pick.url || await pick.decipher(y.session.player);
-      const ua = (Constants.CLIENTS[client] && Constants.CLIENTS[client].USER_AGENT) || 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
+      const ua = (ytMod && ytMod.Constants.CLIENTS[client] && ytMod.Constants.CLIENTS[client].USER_AGENT) || 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
       return { url, headers: { 'User-Agent': ua }, ext: /mp4/.test(pick.mime_type) ? 'm4a' : 'webm', artist: text(info.basic_info.author).replace(/\s*-\s*Topic$/i, ''), title: info.basic_info.title, duration: info.basic_info.duration };
     } catch (e) { lastErr = e; }
   }
@@ -115,10 +260,10 @@ async function youtubeAudio(id) {
 let scClientId = null;
 async function scId(force) {
   if (scClientId && !force) return scClientId;
-  const html = await (await globalThis.__riffFetch('https://soundcloud.com/', { headers: { 'User-Agent': DESKTOP_UA } })).text();
+  const html = await (await netFetch('https://soundcloud.com/', { headers: { 'User-Agent': DESKTOP_UA } })).text();
   const scripts = [...html.matchAll(/<script[^>]+src="(https:\/\/a-v2\.sndcdn\.com\/assets\/[^"]+\.js)"/g)].map((m) => m[1]).reverse();
   for (const s of scripts) {
-    const m = (await (await globalThis.__riffFetch(s)).text()).match(/client_id\s*[:=]\s*"([a-zA-Z0-9]{20,})"/);
+    const m = (await (await netFetch(s)).text()).match(/client_id\s*[:=]\s*"([a-zA-Z0-9]{20,})"/);
     if (m) return (scClientId = m[1]);
   }
   throw new Error('SoundCloud client id not found');
@@ -127,7 +272,7 @@ async function scId(force) {
 async function scApi(path) {
   for (const force of [false, true]) {
     const id = await scId(force);
-    const r = await globalThis.__riffFetch(`https://api-v2.soundcloud.com${path}${path.includes('?') ? '&' : '?'}client_id=${id}`, { headers: { 'User-Agent': DESKTOP_UA } });
+    const r = await netFetch(`https://api-v2.soundcloud.com${path}${path.includes('?') ? '&' : '?'}client_id=${id}`, { headers: { 'User-Agent': DESKTOP_UA } });
     if (r.status === 401 || r.status === 403) continue;
     if (!r.ok) throw new Error(`SoundCloud ${r.status}`);
     return r.json();
@@ -156,7 +301,7 @@ async function scCanonicalUrl(pageUrl) {
   let u;
   try { u = new URL(String(pageUrl).trim()); } catch (_) { return String(pageUrl); }
   if (u.hostname === 'on.soundcloud.com') {
-    const r = await globalThis.__riffFetch(u.href, { headers: { 'User-Agent': DESKTOP_UA } });
+    const r = await netFetch(u.href, { headers: { 'User-Agent': DESKTOP_UA } });
     let target = r.url && !/^https?:\/\/on\.soundcloud\.com/.test(r.url) ? r.url : '';
     if (!target) {
       const html = await r.text().catch(() => '');
@@ -187,6 +332,8 @@ function scCandidates(list) {
 }
 
 async function soundcloudAudio(pageUrl) {
+  const nativeRes = await nativeIosResolve(pageUrl);
+  if (nativeRes) return nativeRes;
   const t = await scApi(`/resolve?url=${encodeURIComponent(await scCanonicalUrl(pageUrl))}`);
   if (isPreview(t)) throw new Error('SoundCloud only has a 30-second preview of this song');
   const list = (t.media && t.media.transcodings) || [];
@@ -226,7 +373,6 @@ async function youtubePlaylist(listId, limit) {
   let page = await y.getPlaylist(listId);
   const title = text(page.info && page.info.title) || 'Playlist';
   const entries = [];
-  const parseDur = (s) => String(s || '').split(':').map(Number).reduce((acc, n) => acc * 60 + (n || 0), 0);
   const take = (p) => (p.videos || p.items || []).forEach((v) => {
     if (entries.length >= limit) return;
     if (v.type === 'LockupView') {
