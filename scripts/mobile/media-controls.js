@@ -83,70 +83,77 @@ module.exports = function attachMediaControls(electronAPI) {
   }
 
   function registerActionListener() {
-    if (listenerRegistered) return;
+    if (listenerRegistered || !plugin || typeof plugin.addListener !== 'function') return;
     listenerRegistered = true;
-    plugin.addListener('action', ({ action, position } = {}) => {
-      const st = getState();
-      const a = getAudio();
-      if (action === 'play') {
-        if (!st.isPlaying) {
-          if (typeof window.playSmooth === 'function' && a && a.src) window.playSmooth();
-          else if (typeof window.togglePlayPause === 'function') window.togglePlayPause();
-          else if (electronAPI) electronAPI._emitMediaControl('play-pause');
-        }
-      } else if (action === 'pause') {
-        if (st.isPlaying) {
-          if (typeof window.pauseSmooth === 'function') window.pauseSmooth();
-          else if (typeof window.togglePlayPause === 'function') window.togglePlayPause();
-          else if (electronAPI) electronAPI._emitMediaControl('play-pause');
-        }
-      } else if (action === 'stop') {
-        if (a && !a.paused) {
-          if (typeof window.pauseSmooth === 'function') window.pauseSmooth();
-          else if (typeof window.togglePlayPause === 'function') window.togglePlayPause();
-        }
-      } else if (action === 'next') {
-        if (typeof window.playNext === 'function') window.playNext();
-        else if (electronAPI) electronAPI._emitMediaControl('next');
-      } else if (action === 'prev') {
-        if (typeof window.playPrev === 'function') window.playPrev();
-        else if (electronAPI) electronAPI._emitMediaControl('prev');
-      } else if (action === 'seek' && Number.isFinite(position) && a) {
-        a.currentTime = Math.max(0, position);
-      } else if (action === 'shuffle' && window.el && window.el.btnShuffle) {
-        window.el.btnShuffle.click();
-      } else if (action === 'repeat' && window.el && window.el.btnRepeat) {
-        window.el.btnRepeat.click();
-      }
-      setTimeout(send, 150);
-    });
-    if (platform === 'ios') {
-      plugin.addListener('interruption', ({ type, shouldResume } = {}) => {
+    try {
+      const p1 = plugin.addListener('action', ({ action, position } = {}) => {
         const st = getState();
         const a = getAudio();
-        if (type === 'began') {
-          wasPlayingOnInterrupt = Boolean((a && !a.paused && !a.ended) || st.isPlaying);
-          userPaused = false;
-          if (wasPlayingOnInterrupt) {
-            interruptSync = true;
-            if (typeof window.pauseSmooth === 'function') window.pauseSmooth();
-            else if (a && !a.paused) a.pause();
-            else if (typeof window.togglePlayPause === 'function') window.togglePlayPause();
-            setTimeout(() => { interruptSync = false; }, 350);
-          }
-        } else if (type === 'ended') {
-          const resume = Boolean(shouldResume && wasPlayingOnInterrupt && !userPaused);
-          wasPlayingOnInterrupt = false;
-          if (resume) {
+        if (action === 'play') {
+          if (!st.isPlaying) {
             if (typeof window.playSmooth === 'function' && a && a.src) window.playSmooth();
-            else if (a && a.paused) {
-              const p = a.play();
-              if (p && typeof p.catch === 'function') p.catch(() => {});
-            }
+            else if (typeof window.togglePlayPause === 'function') window.togglePlayPause();
+            else if (electronAPI) electronAPI._emitMediaControl('play-pause');
           }
+        } else if (action === 'pause') {
+          if (st.isPlaying) {
+            if (typeof window.pauseSmooth === 'function') window.pauseSmooth();
+            else if (typeof window.togglePlayPause === 'function') window.togglePlayPause();
+            else if (electronAPI) electronAPI._emitMediaControl('play-pause');
+          }
+        } else if (action === 'stop') {
+          if (a && !a.paused) {
+            if (typeof window.pauseSmooth === 'function') window.pauseSmooth();
+            else if (typeof window.togglePlayPause === 'function') window.togglePlayPause();
+          }
+        } else if (action === 'next') {
+          if (typeof window.playNext === 'function') window.playNext();
+          else if (electronAPI) electronAPI._emitMediaControl('next');
+        } else if (action === 'prev') {
+          if (typeof window.playPrev === 'function') window.playPrev();
+          else if (electronAPI) electronAPI._emitMediaControl('prev');
+        } else if (action === 'seek' && Number.isFinite(position) && a) {
+          a.currentTime = Math.max(0, position);
+        } else if (action === 'shuffle' && window.el && window.el.btnShuffle) {
+          window.el.btnShuffle.click();
+        } else if (action === 'repeat' && window.el && window.el.btnRepeat) {
+          window.el.btnRepeat.click();
         }
         setTimeout(send, 150);
       });
+      if (p1 && typeof p1.catch === 'function') p1.catch(() => {});
+    } catch (_) {}
+
+    if (platform === 'ios') {
+      try {
+        const p2 = plugin.addListener('interruption', ({ type, shouldResume } = {}) => {
+          const st = getState();
+          const a = getAudio();
+          if (type === 'began') {
+            wasPlayingOnInterrupt = Boolean((a && !a.paused && !a.ended) || st.isPlaying);
+            userPaused = false;
+            if (wasPlayingOnInterrupt) {
+              interruptSync = true;
+              if (typeof window.pauseSmooth === 'function') window.pauseSmooth();
+              else if (a && !a.paused) a.pause();
+              else if (typeof window.togglePlayPause === 'function') window.togglePlayPause();
+              setTimeout(() => { interruptSync = false; }, 350);
+            }
+          } else if (type === 'ended') {
+            const resume = Boolean(shouldResume && wasPlayingOnInterrupt && !userPaused);
+            wasPlayingOnInterrupt = false;
+            if (resume) {
+              if (typeof window.playSmooth === 'function' && a && a.src) window.playSmooth();
+              else if (a && a.paused) {
+                const p = a.play();
+                if (p && typeof p.catch === 'function') p.catch(() => {});
+              }
+            }
+          }
+          setTimeout(send, 150);
+        });
+        if (p2 && typeof p2.catch === 'function') p2.catch(() => {});
+      } catch (_) {}
     }
   }
 

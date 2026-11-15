@@ -37,7 +37,14 @@ await build({
   minify: false,
   legalComments: 'none',
   banner: {
-    js: 'if (typeof window !== "undefined" && (!window.process?.versions?.electron || window.androidBridge || window.Capacitor || (window.webkit && window.webkit.messageHandlers))) {',
+    js: `if (typeof window !== "undefined" && (!window.process?.versions?.electron || window.androidBridge || window.Capacitor || (window.webkit && window.webkit.messageHandlers))) {
+  if (typeof globalThis !== "undefined") {
+    globalThis.global = globalThis;
+    globalThis.__dirname = "/data";
+    globalThis.__filename = "/data/server.js";
+    if (!globalThis.setImmediate) globalThis.setImmediate = (fn, ...args) => setTimeout(fn, 0, ...args);
+    if (!globalThis.clearImmediate) globalThis.clearImmediate = (id) => clearTimeout(id);
+  }`,
   },
   footer: {
     js: '}',
@@ -62,6 +69,9 @@ await build({
   define: {
     'process.env.NODE_ENV': '"production"',
     'require.main': 'undefined',
+    '__dirname': '"/data"',
+    '__filename': '"/data/server.js"',
+    'global': 'globalThis',
   },
   plugins: [swapServerLocals],
   logLevel: 'warning',

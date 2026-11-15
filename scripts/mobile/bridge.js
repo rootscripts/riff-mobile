@@ -283,20 +283,25 @@ new MutationObserver((muts) => {
 }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['src'] });
 
 if (Capacitor.getPlatform() === 'android') {
-  const { App } = require('@capacitor/app');
-  const visible = (el) => el && !el.classList.contains('hidden') && getComputedStyle(el).display !== 'none';
-  App.addListener('backButton', () => {
-    const modal = [...document.querySelectorAll('.modal-backdrop, .modal-overlay, .modal')]
-      .reverse()
-      .find((m) => visible(m));
-    if (modal) {
-      const closeBtn = modal.querySelector('[id^="btn-close"], [id^="btn-cancel"], .modal-close');
-      if (closeBtn) closeBtn.click();
-      else modal.classList.add('hidden');
-      return;
+  try {
+    const { App } = require('@capacitor/app');
+    const visible = (el) => el && !el.classList.contains('hidden') && typeof getComputedStyle === 'function' && getComputedStyle(el).display !== 'none';
+    if (App && typeof App.addListener === 'function') {
+      const p = App.addListener('backButton', () => {
+        const modal = [...document.querySelectorAll('.modal-backdrop, .modal-overlay, .modal')]
+          .reverse()
+          .find((m) => visible(m));
+        if (modal) {
+          const closeBtn = modal.querySelector('[id^="btn-close"], [id^="btn-cancel"], .modal-close');
+          if (closeBtn) closeBtn.click();
+          else modal.classList.add('hidden');
+          return;
+        }
+        try { App.minimizeApp(); } catch (_) {}
+      });
+      if (p && typeof p.catch === 'function') p.catch(() => {});
     }
-    App.minimizeApp();
-  });
+  } catch (_) {}
 }
 
 api = createElectronAPI({ ready, port: PORT, fs, fileUrlFor });

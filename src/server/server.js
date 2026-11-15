@@ -21,7 +21,8 @@ const PORT = 38472;
 let ACTIVE_PORT = PORT;
 const { DATA_DIR, CACHE_DIR, CUSTOM_LYRICS_DIR, LYRICS_DIR, THUMBNAILS_DIR, METADATA_PATH, LIBRARY_DIR, LIBRARY_PATH, ytDlpCommand, resolveDownloadDir, defaultDownloadDir, resolveBinary, clearBinaryCache, cookieJarHasYtLogin } = require('../shared/platform');
 const YT_COOKIES_FILE = path.join(DATA_DIR, 'yt-cookies.txt');
-const DEFAULTS_FILE = path.join(__dirname, '../renderer/defaults.json');
+const DEFAULTS_FILE = (typeof __dirname !== 'undefined' ? path.join(__dirname, '../renderer/defaults.json') : path.join(DATA_DIR, 'defaults.json'));
+
 
 const FIREFOX_AUTH_UA = process.platform === 'darwin'
   ? 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.7; rv:136.0) Gecko/20100101 Firefox/136.0'
@@ -11186,7 +11187,8 @@ async function requestHandler(req, res) {
   if (parsedUrl.pathname === '/api/devsize-memes' && req.method === 'GET') {
     let files = [];
     try {
-      const dir = path.join(__dirname, '../../assets/devsize');
+      const baseDir = typeof __dirname !== 'undefined' ? __dirname : '/data';
+      const dir = path.join(baseDir, '../../assets/devsize');
       if (fs.existsSync(dir)) {
         files = fs.readdirSync(dir)
           .filter(f => /\.(png|jpe?g|webp|gif|svg)$/i.test(f))
