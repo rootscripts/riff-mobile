@@ -63,4 +63,19 @@ function get(a, b, c) {
   return req;
 }
 
-module.exports = { request, get };
+class Agent {
+  constructor(opts = {}) {
+    this.options = { ...opts };
+    this.defaultPort = 443;
+    this.protocol = 'https:';
+    this.maxSockets = opts.maxSockets || Infinity;
+    this.maxFreeSockets = opts.maxFreeSockets || 256;
+    this.keepAlive = !!opts.keepAlive;
+  }
+  destroy() {}
+}
+
+const globalAgent = new Agent();
+
+module.exports = { request, get, Agent, globalAgent };
+

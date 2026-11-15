@@ -27,10 +27,12 @@ module.exports = function createElectronAPI({ ready, port, fs, fileUrlFor }) {
   const mediaCommandListeners = new Set();
   const mediaControlListeners = new Set();
 
-  document.addEventListener('visibilitychange', () => {
-    const visible = !document.hidden;
-    visibilityListeners.forEach((cb) => { try { cb(visible); } catch (_) {} });
-  });
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      const visible = !document.hidden;
+      visibilityListeners.forEach((cb) => { try { cb(visible); } catch (_) {} });
+    });
+  }
 
   const platform = Capacitor.getPlatform();
 
@@ -40,6 +42,8 @@ module.exports = function createElectronAPI({ ready, port, fs, fileUrlFor }) {
     isLinux: false,
     isMobile: true,
     platform,
+    serverToken: '',
+
     minimizeWindow: noop,
     maximizeWindow: noop,
     closeWindow: noop,
@@ -62,8 +66,11 @@ module.exports = function createElectronAPI({ ready, port, fs, fileUrlFor }) {
     toggleMiniWindow: async () => false,
     isMiniWindow: async () => false,
     setAlwaysOnTop: noop,
+    setMiniLyrics: noop,
+    setWindowButtonsVisible: noop,
     setMediaKeys: noop,
     mediaKeysActive: noop,
+
     onMediaCommand: (cb) => {
       if (typeof cb !== 'function') return noop;
       mediaCommandListeners.add(cb);
@@ -80,6 +87,7 @@ module.exports = function createElectronAPI({ ready, port, fs, fileUrlFor }) {
     _emitMediaControl: (cmd) => {
       mediaControlListeners.forEach((cb) => { try { cb(cmd); } catch (_) {} });
     },
+
     welcomeFinish: noop,
     onWelcomeResult: () => noop,
     getLauncherInfo: async () => ({ platform, canInstall: false, installed: true }),
@@ -91,15 +99,27 @@ module.exports = function createElectronAPI({ ready, port, fs, fileUrlFor }) {
       if (url && /^https?:\/\//i.test(url)) window.open(url, '_blank', 'noopener');
       return true;
     },
+
     openAuthWindow: asyncNoop,
     youtubeLogin: async () => ({ success: false }),
     youtubeLogout: async () => ({ success: true }),
     spotifyLogin: async () => ({ success: false }),
     lastfmAuth: async () => ({ success: false }),
+    googleAuthStatus: async () => ({ loggedIn: false }),
+    googleLogin: async () => ({ success: false }),
+    googleLogout: async () => ({ success: true }),
+    googleImportLibrary: async () => ({ success: false }),
+    youtubePlaybackStatus: async () => ({ loggedIn: false }),
+    youtubePlaybackLogout: async () => ({ success: true }),
+    onYoutubePlaybackAuth: () => noop,
     onDeepLink: () => noop,
+
     installUpdate: async () => false,
     checkForUpdates: async () => ({ available: false }),
     onUpdateStatus: () => noop,
+    installLauncher: async () => false,
+    installUpdateNow: async () => false,
+    updateAction: async () => false,
 
     async pickMedia() {
       const [file] = await pickFiles('image/*,video/mp4,video/webm,.gif', false);
@@ -111,33 +131,107 @@ module.exports = function createElectronAPI({ ready, port, fs, fileUrlFor }) {
       return fileUrlFor(vpath);
     },
 
-    async importAudioFiles() {
+    async pickLocalFiles() {
       const files = await pickFiles('audio/*,.mp3,.m4a,.flac,.wav,.aac,.ogg,.opus,.webm', true);
+      if (!files || files.length === 0) return [];
       await ready;
-      const out = [];
+      const tracks = [];
+      const itemsToAdd = [];
+
       for (const f of files) {
         const ext = extOf(f.name);
-        const id = 'local_' + crypto._sha1(f.name + f.size).slice(0, 12);
+        const hash = crypto._sha1(f.name + f.size).slice(0, 12);
+        const id = 'local_' + hash;
         const file = `${id}.${ext}`;
         const target = `/data/library/${file}`;
-        if (!fs.existsSync(target) || fs.statSync(target).size !== f.size) await fs._writeBlob(target, f);
+
+        if (!fs.existsSync(target) || fs.statSync(target).size !== f.size) {
+          await fs._writeBlob(target, f);
+        }
         if (!fs.existsSync(target)) continue;
-        out.push({ id, file, ext, name: f.name.replace(/\.[^.]+$/, '') });
+
+        let rawName = f.name.replace(/\.[^.]+$/, '').trim();
+        let cleanName = rawName.replace(/^\d+(?:[.\s-]+)\s*/, '').trim() || rawName || 'Untitled';
+        let artist = 'Unknown Artist';
+        let title = cleanName;
+        const dashIdx = cleanName.indexOf(' - ');
+        if (dashIdx !== -1) {
+          artist = cleanName.slice(0, dashIdx).trim() || 'Unknown Artist';
+          title = cleanName.slice(dashIdx + 3).trim() || cleanName;
+        }
+
+        itemsToAdd.push({ id, file, ext, name: rawName });
+
+        const trackUrl = `http://127.0.0.1:${port}/api/library-file?id=${encodeURIComponent(id)}`;
+        tracks.push({
+          id,
+          title,
+          artist,
+          album: '',
+          trackNumber: 0,
+          duration: 0,
+          path: target,
+          filePath: target,
+          url: trackUrl,
+          thumbnail: '',
+          cover: '',
+          platform: 'local',
+          isLocal: true,
+        });
       }
+
       await fs._flush();
-      return out;
+
+      if (itemsToAdd.length > 0) {
+        try {
+          await fetch(`http://127.0.0.1:${port}/api/library-add`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-riff-token': api.serverToken || '' },
+            body: JSON.stringify({ items: itemsToAdd }),
+          });
+        } catch (e) {
+          console.warn('[pickLocalFiles] Failed to register with library index:', e);
+        }
+      }
+
+      return tracks;
+    },
+
+    async pickLocalFolder() {
+      return api.pickLocalFiles();
+    },
+
+    async rescanLocalMetadata(paths = []) {
+      return [];
+    },
+
+    async importAudioFiles() {
+      const tracks = await api.pickLocalFiles();
+      return tracks.map((t) => ({
+        id: t.id,
+        file: `${t.id}.${extOf(t.path)}`,
+        ext: extOf(t.path),
+        name: t.title,
+      }));
     },
 
     async getCacheSize() {
       await ready;
       let audio = 0;
-      try { for (const n of fs.readdirSync('/data/tracks')) audio += fs.statSync(`/data/tracks/${n}`).size; } catch (_) {}
+      try {
+        for (const n of fs.readdirSync('/data/tracks')) audio += fs.statSync(`/data/tracks/${n}`).size;
+      } catch (_) {}
       return { audio, web: 0, total: audio };
     },
 
     async clearCache() {
       await ready;
-      try { await fetch(`http://127.0.0.1:${port}/api/clear-offline-library`, { method: 'POST' }); } catch (_) {}
+      try {
+        await fetch(`http://127.0.0.1:${port}/api/clear-offline-library`, {
+          method: 'POST',
+          headers: { 'x-riff-token': api.serverToken || '' },
+        });
+      } catch (_) {}
       await fs._flush();
       return true;
     },
@@ -161,9 +255,90 @@ module.exports = function createElectronAPI({ ready, port, fs, fileUrlFor }) {
       return fs.existsSync(vpath) ? fileUrlFor(vpath) : null;
     },
 
+    readCacheFile: async () => null,
+    writeCacheFile: async () => true,
+
+    getAudioOutputInfo: async () => ({ device: 'default', sampleRate: 44100, channels: 2 }),
+    getGlobalShortcuts: async () => [],
+    setGlobalShortcuts: async () => true,
+    getMultiInstance: async () => false,
+    setMultiInstance: noop,
+    setAppProxy: async () => ({ success: true }),
+
+    discordRpcClear: noop,
+    discordRpcReconnect: noop,
+    discordRpcSetEnabled: noop,
+    discordRpcUpdate: noop,
+
+    listPlugins: async () => [],
+    listThemes: async () => [],
+    disableAllPlugins: noop,
+    disableAllThemes: noop,
+    removePlugin: noop,
+    removeTheme: noop,
+    setPluginEnabled: noop,
+    setThemeEnabled: noop,
+    importThemes: async () => ({ success: false }),
+    accountExport: async () => ({ success: false }),
+    accountImport: async () => ({ success: false }),
+
+    async getDiagnostics() {
+      await ready;
+      const w = typeof window !== 'undefined' ? window : {};
+      const nav = typeof navigator !== 'undefined' ? navigator : { userAgent: 'unknown' };
+      const mem = typeof performance !== 'undefined' && performance.memory
+        ? `JSHeap: ${Math.round(performance.memory.usedJSHeapSize / 1048576)}MB / ${Math.round(performance.memory.jsHeapSizeLimit / 1048576)}MB`
+        : 'N/A';
+      const lines = [
+        `=== Riff Mobile Diagnostics ===`,
+        `App Version: 0.7.6 (Mobile build)`,
+        `Platform: ${platform} (${Capacitor.isNativePlatform() ? 'Native' : 'Web'})`,
+        `User-Agent: ${nav.userAgent}`,
+        `Screen: ${w.innerWidth || 0}x${w.innerHeight || 0} (DPR: ${w.devicePixelRatio || 1})`,
+        `Memory: ${mem}`,
+        `Virtual Server: http://127.0.0.1:${port} (ready)`,
+        `=== Recent Logs ===`,
+        ...(w.RiffLog ? w.RiffLog.getRecent(100) : ['No logs recorded']),
+      ];
+      return lines.join('\n');
+    },
+
+    async openLogsFolder() {
+      const diag = await api.getDiagnostics();
+      try {
+        await navigator.clipboard.writeText(diag);
+      } catch (_) {}
+      if (Capacitor.isNativePlatform()) {
+        try {
+          await Share.share({ title: 'Riff Mobile Diagnostics & Logs', text: diag, dialogTitle: 'Share Riff Logs' });
+        } catch (_) {}
+      }
+      try {
+        if (typeof showToast === 'function') {
+          showToast('Logs and diagnostics copied to clipboard!', 'info');
+        } else if (typeof window.showToast === 'function') {
+          window.showToast('Logs and diagnostics copied to clipboard!', 'info');
+        }
+      } catch (_) {}
+      return diag;
+    },
+
+    async copyLogs() {
+      return api.openLogsFolder();
+    },
+
+    logError(data) {
+      if (window.RiffLog) {
+        window.RiffLog.add('error', typeof data === 'object' ? JSON.stringify(data) : String(data));
+      }
+    },
+
     async saveTextFile({ defaultName, content } = {}) {
       if (typeof content !== 'string') return { success: false, error: 'Nothing to save' };
-      const name = String(defaultName || 'riff.json').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').replace(/^\.+/, '').slice(0, 120) || 'riff.json';
+      const name = String(defaultName || 'riff.json')
+        .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_')
+        .replace(/^\.+/, '')
+        .slice(0, 120) || 'riff.json';
       if (!Capacitor.isNativePlatform()) {
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([content], { type: 'application/json' }));
@@ -185,6 +360,13 @@ module.exports = function createElectronAPI({ ready, port, fs, fileUrlFor }) {
       } finally {
         setTimeout(() => { Filesystem.deleteFile(loc).catch(() => {}); }, 60000);
       }
+    },
+
+    async savePlaylistsJson(playlists) {
+      return api.saveTextFile({
+        defaultName: 'playlists.json',
+        content: JSON.stringify(playlists, null, 2),
+      });
     },
 
     async shareText(title, text) {

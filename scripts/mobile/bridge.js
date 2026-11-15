@@ -9,6 +9,33 @@ const createStreamResolver = require('./stream-resolver');
 const createElectronAPI = require('./electron-api');
 const attachMediaControls = require('./media-controls');
 
+const logBuffer = [];
+const MAX_LOGS = 250;
+
+function addLog(level, ...args) {
+  const ts = new Date().toISOString().slice(11, 19);
+  const text = args.map(a => (typeof a === 'object' ? (a && a.stack ? a.stack : JSON.stringify(a)) : String(a))).join(' ');
+  logBuffer.push(`[${ts}] [${level.toUpperCase()}] ${text}`);
+  if (logBuffer.length > MAX_LOGS) logBuffer.shift();
+}
+
+window.RiffLog = {
+  add(level, message) { addLog(level, message); },
+  getRecent(n = 100) { return logBuffer.slice(-n); },
+};
+
+const origWarn = console.warn.bind(console);
+console.warn = (...args) => {
+  addLog('warn', ...args);
+  origWarn(...args);
+};
+
+const origError = console.error.bind(console);
+console.error = (...args) => {
+  addLog('error', ...args);
+  origError(...args);
+};
+
 if (Capacitor.getPlatform() === 'android') {
   globalThis.__riffPlaysOpus = true;
 }
@@ -16,7 +43,8 @@ if (Capacitor.getPlatform() === 'android') {
 const PORT = 38472;
 const BASE = `http://127.0.0.1:${PORT}/`;
 const ALT_BASE = `http://localhost:${PORT}/`;
-const AUDIO_EXTS = ['.webm', '.opus', '.m4a', '.mp3', '.aac'];
+const AUDIO_EXTS = ['.webm', '.opus', '.m4a', '.mp3', '.aac', '.flac', '.wav', '.ogg'];
+
 const MIME = {
   '.m4a': 'audio/mp4',
   '.mp3': 'audio/mpeg',
@@ -78,10 +106,14 @@ globalThis.__riffFetch = async (input, init) => {
 };
 
 let server = null;
+let api = null;
 const ready = (async () => {
   await fs.init();
   server = require('../../src/server/server.js');
   server.startServer(PORT);
+  if (api && server && typeof server.getServerToken === 'function') {
+    api.serverToken = server.getServerToken();
+  }
 })();
 
 if (window.state && !window.state.serverPort) {
@@ -127,7 +159,7 @@ async function fileUrlFor(vpath) {
 function fallbackLocalFile(urlPath) {
   try {
     const parsed = new URL(urlPath, BASE);
-    if (parsed.pathname !== '/api/local-track') return null;
+    if (parsed.pathname !== '/api/local-track' && parsed.pathname !== '/api/library-file') return null;
     const rawId = parsed.searchParams.get('id') || '';
     const cleanId = rawId.replace(/[^a-zA-Z0-9_-]/g, '');
     if (!cleanId) return null;
@@ -140,6 +172,7 @@ function fallbackLocalFile(urlPath) {
   } catch (_) {}
   return null;
 }
+
 
 async function resolveLocalUrl(u) {
   const urlPath = normalizeLocalUrl(u);
@@ -266,8 +299,11 @@ if (Capacitor.getPlatform() === 'android') {
   });
 }
 
-const api = createElectronAPI({ ready, port: PORT, fs, fileUrlFor });
+api = createElectronAPI({ ready, port: PORT, fs, fileUrlFor });
 window.electronAPI = api;
+if (server && typeof server.getServerToken === 'function') {
+  api.serverToken = server.getServerToken();
+}
 attachMediaControls(api);
 require('./background-audio')();
 document.documentElement.classList.add('is-mobile');

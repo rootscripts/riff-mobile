@@ -1373,7 +1373,6 @@
       '#tools-row',
       '#music-folder-item',
       '#download-folder-item',
-      '#btn-open-logs',
       '[data-adv="connected_audio"]'
     ];
     selectors.forEach(sel => {

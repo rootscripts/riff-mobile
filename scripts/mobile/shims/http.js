@@ -60,6 +60,48 @@ function dispatch({ url, method = 'GET', headers = {}, body = '', signal }) {
   });
 }
 
+class Agent {
+  constructor(opts = {}) {
+    this.options = { ...opts };
+    this.defaultPort = 80;
+    this.protocol = 'http:';
+    this.maxSockets = opts.maxSockets || Infinity;
+    this.maxFreeSockets = opts.maxFreeSockets || 256;
+    this.keepAlive = !!opts.keepAlive;
+  }
+  destroy() {}
+}
+
+const globalAgent = new Agent();
+
+const STATUS_CODES = {
+  100: 'Continue',
+  101: 'Switching Protocols',
+  200: 'OK',
+  201: 'Created',
+  202: 'Accepted',
+  204: 'No Content',
+  206: 'Partial Content',
+  301: 'Moved Permanently',
+  302: 'Found',
+  304: 'Not Modified',
+  400: 'Bad Request',
+  401: 'Unauthorized',
+  403: 'Forbidden',
+  404: 'Not Found',
+  405: 'Method Not Allowed',
+  408: 'Request Timeout',
+  409: 'Conflict',
+  416: 'Range Not Satisfiable',
+  429: 'Too Many Requests',
+  500: 'Internal Server Error',
+  502: 'Bad Gateway',
+  503: 'Service Unavailable',
+  504: 'Gateway Timeout'
+};
+
+const METHODS = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS'];
+
 module.exports = {
   createServer(h) {
     handler = h;
@@ -73,4 +115,9 @@ module.exports = {
   request: https.request,
   get: https.get,
   dispatch,
+  Agent,
+  globalAgent,
+  STATUS_CODES,
+  METHODS,
 };
+

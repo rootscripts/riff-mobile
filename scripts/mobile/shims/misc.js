@@ -1,10 +1,21 @@
 const os = { homedir: () => '/data', tmpdir: () => '/data/tmp', platform: () => 'android', arch: () => 'arm64', cpus: () => [], EOL: '\n' };
 
 function parse(u, parseQuery) {
-  const x = new URL(u, 'http://127.0.0.1');
-  const query = parseQuery ? Object.fromEntries(x.searchParams.entries()) : x.search.slice(1);
-  return { pathname: x.pathname, query, search: x.search, href: x.href, host: x.host, hostname: x.hostname };
+  const x = new URL(u, 'http://127.0.0.1:38472');
+  const query = parseQuery ? Object.fromEntries(x.searchParams.entries()) : (x.search ? x.search.slice(1) : '');
+  return {
+    protocol: x.protocol,
+    host: x.host,
+    hostname: x.hostname,
+    port: x.port,
+    pathname: x.pathname,
+    search: x.search,
+    path: x.pathname + (x.search || ''),
+    query,
+    href: x.href,
+  };
 }
+
 
 class StringDecoder {
   constructor() { this.d = new TextDecoder(); }

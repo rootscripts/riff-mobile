@@ -37,7 +37,7 @@ await build({
   minify: false,
   legalComments: 'none',
   banner: {
-    js: 'if (typeof window !== "undefined" && window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform()) {',
+    js: 'if (typeof window !== "undefined" && (!window.process?.versions?.electron || window.androidBridge || window.Capacitor || (window.webkit && window.webkit.messageHandlers))) {',
   },
   footer: {
     js: '}',

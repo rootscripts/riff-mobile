@@ -1719,7 +1719,6 @@
   #btn-no-hand-cursor,
   #btn-compact-engine-btns,
   #btn-hide-engine-btns,
-  #btn-open-logs,
   [data-adv="connected_audio"],
   .setting-item:has(#btn-hide-titlebar),
   .setting-item:has(#btn-classic-sidebar),
@@ -1731,7 +1730,6 @@
   .setting-item:has(#btn-no-hand-cursor),
   .setting-item:has(#btn-compact-engine-btns),
   .setting-item:has(#btn-hide-engine-btns),
-  .setting-item:has(#btn-open-logs),
   .setting-item:has([data-adv="connected_audio"]) {
     display: none !important;
   }

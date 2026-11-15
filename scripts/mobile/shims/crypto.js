@@ -112,7 +112,27 @@ function createHash(alg) {
   };
 }
 
-const randomBytes = (n) => bytesOut(crypto.getRandomValues(new Uint8Array(n)));
+const getWebCrypto = () => (typeof globalThis !== 'undefined' && globalThis.crypto) || (typeof window !== 'undefined' && window.crypto);
+
+const randomBytes = (n) => {
+  const c = getWebCrypto();
+  const arr = new Uint8Array(n);
+  if (c && typeof c.getRandomValues === 'function') {
+    c.getRandomValues(arr);
+  } else {
+    for (let i = 0; i < n; i++) arr[i] = Math.floor(Math.random() * 256);
+  }
+  return bytesOut(arr);
+};
+
+const randomUUID = () => {
+  const c = getWebCrypto();
+  if (c && typeof c.randomUUID === 'function') return c.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+  });
+};
 
 function timingSafeEqual(a, b) {
   if (a.length !== b.length) throw new RangeError('Input buffers must have the same byte length');
@@ -121,4 +141,11 @@ function timingSafeEqual(a, b) {
   return diff === 0;
 }
 
-module.exports = { createHash, randomBytes, timingSafeEqual, _sha1: (s) => createHash('sha1').update(s).digest('hex') };
+module.exports = {
+  createHash,
+  randomBytes,
+  randomUUID,
+  timingSafeEqual,
+  _sha1: (s) => createHash('sha1').update(s).digest('hex')
+};
+
