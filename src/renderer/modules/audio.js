@@ -78,7 +78,9 @@ async function recoverCurrentStreamOnce(resumePos, myToken) {
         const qSearch = encodeURIComponent(cur.searchQuery || ((cur.artist ? cur.artist + ' - ' : '') + (cur.title || '')));
         const isRiffStream = localStorage.getItem('riff_library_streaming') === '1' ? '&riffStream=1' : '';
         const forceYtDlpParam = (cur._retryCount >= 2) ? '&forceYtDlp=1' : '';
-        const retryTimeoutMs = (cur._retryCount >= 2) ? 25000 : 12000;
+        const retryTimeoutMs = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()
+          ? ((cur._retryCount >= 2) ? 90000 : 60000)
+          : ((cur._retryCount >= 2) ? 25000 : 12000);
         const retryUrl = `http://127.0.0.1:${state.serverPort}/api/stream-info?url=${encodeURIComponent(cur.url || '')}&id=${encodeURIComponent(cur.id || '')}&platform=${encodeURIComponent(cur.platform || state.platform)}&title=${encodeURIComponent(cur.title || '')}&artist=${encodeURIComponent(cur.artist || '')}&duration=${encodeURIComponent(cur.duration || 0)}&quality=${qQuality}&q=${qSearch}${forceYtDlpParam}${isRiffStream}&bust=${Date.now()}`;
         const r = await fetch(retryUrl, { signal: AbortSignal.timeout(retryTimeoutMs) });
         d = await r.json();
@@ -915,7 +917,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     const fetchAbortTimeout = setTimeout(() => {
       didTimeoutAbort = true;
       try { state.currentAbortController?.abort(); } catch (_) {}
-    }, 22000);
+    }, window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() ? 120000 : 22000);
 
     state.audioDurationStale = true;
     state.currentTrack = track;

@@ -13,3 +13,14 @@ yt-cookies.txt
 .yt-logged-out
 *.log
 .DS_Store
+
+src/renderer/assets/
+src/renderer/modules/mobile-bridge.js
+src/renderer/modules/mobile-bridge.js.map
+android/app/build/
+android/build/
+android/.gradle/
+android/app/src/main/assets/public/
+android/capacitor-cordova-android-plugins/
+android/app/capacitor.build.gradle
+android/capacitor.settings.gradle
