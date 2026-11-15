@@ -147,6 +147,26 @@
 
   function leaveSettingsToPreviousView() {
     const viewSettings = document.getElementById('view-settings');
+    if (viewSettings && isMobile() && viewSettings.classList.contains('active')) {
+      viewSettings.classList.remove('m-settings-enter', 'm-slide-forward', 'm-slide-back');
+      viewSettings.classList.add('m-settings-exit');
+      setTimeout(() => {
+        viewSettings.classList.remove('active', 'mobile-settings-subpage', 'm-settings-exit');
+        if (typeof window.closeSettingsModal === 'function') {
+          try { window.closeSettingsModal(); } catch (_) {}
+        }
+        const prev = (window.state && window.state.previousView && window.state.previousView !== 'settings')
+          ? window.state.previousView
+          : 'discover';
+        if (typeof window.switchView === 'function') window.switchView(prev);
+        else if (typeof window.goHome === 'function') window.goHome();
+        else {
+          const v = document.getElementById('view-' + prev) || document.getElementById('view-discover');
+          if (v) v.classList.add('active');
+        }
+      }, 200);
+      return;
+    }
     if (viewSettings) viewSettings.classList.remove('active', 'mobile-settings-subpage');
     if (typeof window.closeSettingsModal === 'function') {
       try { window.closeSettingsModal(); } catch (_) {}
@@ -251,6 +271,26 @@
     const searchIconBtn = document.getElementById('search-icon-btn');
     const searchInput = document.getElementById('search-input');
     if (!searchWrapper || !searchBox || !searchIconBtn) return;
+    function ensureSearchIconVisible() {
+      searchIconBtn.querySelectorAll('.ms-injected-icon, [class*="material-symbols"], .search-icon-cover').forEach(el => el.remove());
+      let svg = searchIconBtn.querySelector('svg.search-icon') || searchIconBtn.querySelector('svg');
+      if (!svg) {
+        svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        searchIconBtn.appendChild(svg);
+      }
+      svg.setAttribute('class', 'search-icon');
+      svg.setAttribute('width', '20');
+      svg.setAttribute('height', '20');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('fill', 'none');
+      svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', '2.2');
+      svg.setAttribute('stroke-linecap', 'round');
+      svg.setAttribute('stroke-linejoin', 'round');
+      svg.style.cssText = 'display:block !important;width:20px !important;height:20px !important;margin:0 !important;opacity:1 !important;visibility:visible !important;color:var(--md-sys-color-on-surface) !important;stroke:currentColor !important;fill:none !important;';
+      svg.innerHTML = '<circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.5" y2="16.5"></line>';
+    }
+    ensureSearchIconVisible();
 
     let closeBtn = document.getElementById('mobile-search-close-btn');
     if (!closeBtn) {
@@ -809,6 +849,27 @@
     const playbar = document.getElementById('playbar');
     if (!playbar) return;
 
+    const audio = document.getElementById('native-audio');
+    const updatePlaybarProgress = () => {
+      if (!playbar) return;
+      let pct = 0;
+      if (audio && audio.duration && isFinite(audio.duration) && audio.duration > 0) {
+        pct = (audio.currentTime / audio.duration) * 100;
+      } else if (window.state && window.state.duration > 0) {
+        pct = ((window.state.currentTime || 0) / window.state.duration) * 100;
+      }
+      pct = Math.max(0, Math.min(100, pct));
+      playbar.style.setProperty('--playbar-progress', pct.toFixed(2) + '%');
+    };
+
+    if (audio && !audio._mobileProgressBound) {
+      audio._mobileProgressBound = true;
+      ['timeupdate', 'seeking', 'seeked', 'loadedmetadata', 'durationchange', 'play', 'pause', 'emptied'].forEach(ev => {
+        audio.addEventListener(ev, updatePlaybarProgress, { passive: true });
+      });
+    }
+    updatePlaybarProgress();
+
     playbar.addEventListener('click', (e) => {
       if (!isMobile()) return;
       if (e.target.closest('button') || e.target.closest('.playback-controls')) {
@@ -819,7 +880,6 @@
       }
     });
 
-    // 3-dots button on playbar opens context menu for current track
     const btnPlaybarMore = document.getElementById('btn-playbar-more');
     if (btnPlaybarMore && !btnPlaybarMore._mobileBound) {
       btnPlaybarMore._mobileBound = true;
@@ -831,7 +891,6 @@
       });
     }
 
-    // Swipe gestures on mini-playbar
     addSwipeGestures(playbar, () => {
       const nextBtn = document.getElementById('btn-next');
       if (nextBtn) nextBtn.click();
@@ -980,8 +1039,9 @@
       document.querySelectorAll('.content-view').forEach(v => {
         if (v !== viewSettings) v.classList.remove('active');
       });
-      viewSettings.classList.remove('hidden');
-      viewSettings.classList.add('active');
+      viewSettings.classList.remove('hidden', 'm-settings-exit');
+      viewSettings.classList.add('active', 'm-settings-enter');
+      setTimeout(() => viewSettings.classList.remove('m-settings-enter'), 260);
       viewSettings.classList.remove('modal-open');
       if (window.state) {
         if (window.state.currentView !== 'settings') {
@@ -1112,14 +1172,18 @@
       if (backBtn) {
         backBtn.addEventListener('click', () => {
           if (typeof window.resetSettingsSearch === 'function') window.resetSettingsSearch();
-          viewSettings.classList.remove('mobile-settings-subpage');
-          viewSettings.classList.add('m-slide-back');
-          setTimeout(() => viewSettings.classList.remove('m-slide-back'), 260);
-          const pane = document.querySelector('#view-settings .settings-pane');
-          if (pane) pane.scrollTop = 0;
-          const mainContent = document.getElementById('main-content');
-          if (mainContent) mainContent.scrollTop = 0;
-          window.scrollTo(0, 0);
+          viewSettings.classList.remove('m-slide-forward');
+          viewSettings.classList.add('m-subpage-closing');
+          setTimeout(() => {
+            viewSettings.classList.remove('mobile-settings-subpage', 'm-subpage-closing');
+            viewSettings.classList.add('m-slide-back');
+            setTimeout(() => viewSettings.classList.remove('m-slide-back'), 240);
+            const pane = document.querySelector('#view-settings .settings-pane');
+            if (pane) pane.scrollTop = 0;
+            const mainContent = document.getElementById('main-content');
+            if (mainContent) mainContent.scrollTop = 0;
+            window.scrollTo(0, 0);
+          }, 160);
         });
       }
 
