@@ -4,7 +4,13 @@ on:
   push:
     branches:
       - feat/merge
+    tags:
+      - '0.1.0'
+      - 'v*'
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build-android:
@@ -20,15 +26,17 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: npm
 
-      - name: Setup Java 17
+      - name: Setup Java 21
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
+          cache: gradle
 
       - name: Install dependencies
-        run: npm install --legacy-peer-deps || npm install
+        run: npm install --no-audit --no-fund
 
       - name: Prepare web assets & sync Capacitor Android
         run: |
@@ -40,13 +48,24 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Riff-Android-APK
           path: android/app/build/outputs/apk/debug/*.apk
+
+      - name: Publish APK to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then
+            TAG="0.1.0"
+          fi
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Riff Mobile $TAG" --notes "Mobile Release $TAG"
+          gh release upload "$TAG" android/app/build/outputs/apk/debug/*.apk#riff-mobile-debug.apk --clobber
 
   build-ios:
     name: Build iOS IPA (Unsigned)
@@ -61,16 +80,22 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: npm
 
       - name: Install dependencies
-        run: npm install --legacy-peer-deps || npm install
+        run: npm install --no-audit --no-fund
 
       - name: Prepare web assets & sync Capacitor iOS
         run: |
           if npm run | grep -q "build:mobile"; then npm run build:mobile; elif npm run | grep -q "cap:sync"; then npm run cap:sync; fi
-          if [ ! -d "ios" ]; then npx cap add ios; fi
+          if [ -f "scripts/setup-ios.mjs" ]; then
+            node scripts/setup-ios.mjs --bootstrap
+          fi
           npx cap sync ios
-          if [ -f "scripts/setup-ios.mjs" ]; then node scripts/setup-ios.mjs; fi
+          if [ ! -f "ios/App/App/config.xml" ]; then
+            mkdir -p ios/App/App
+            touch ios/App/App/config.xml
+          fi
 
       - name: Install CocoaPods if Podfile exists
         run: |
@@ -80,18 +105,35 @@ jobs:
 
       - name: Build Unsigned iOS App & Package IPA
         run: |
+          xcodebuild \
+            -workspace ios/App/App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath ios/App/build/App.xcarchive \
+            archive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES
+          mkdir -p ios/App/Payload
+          cp -R ios/App/build/App.xcarchive/Products/Applications/App.app ios/App/Payload/App.app
           cd ios/App
-          if [ -d "App.xcworkspace" ]; then
-            xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO clean build
-          else
-            xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO clean build
-          fi
-          mkdir -p Payload
-          cp -r build/Build/Products/Release-iphoneos/App.app Payload/
-          zip -r Riff-unsigned.ipa Payload
+          zip -qry Riff-unsigned.ipa Payload
 
       - name: Upload IPA Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Riff-iOS-IPA
           path: ios/App/Riff-unsigned.ipa
+
+      - name: Publish IPA to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then
+            TAG="0.1.0"
+          fi
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Riff Mobile $TAG" --notes "Mobile Release $TAG"
+          gh release upload "$TAG" ios/App/Riff-unsigned.ipa#riff-mobile-unsigned.ipa --clobber
