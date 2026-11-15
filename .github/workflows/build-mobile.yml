@@ -65,7 +65,8 @@ jobs:
             TAG="0.1.0"
           fi
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Riff Mobile $TAG" --notes "Mobile Release $TAG"
-          gh release upload "$TAG" android/app/build/outputs/apk/debug/*.apk#riff-mobile-debug.apk --clobber
+          APK_FILE=$(find android/app/build/outputs/apk/debug -name "*.apk" | head -n 1)
+          gh release upload "$TAG" "$APK_FILE#riff-mobile-debug.apk" --clobber
 
   build-ios:
     name: Build iOS IPA (Unsigned)
