@@ -75,13 +75,16 @@
     let isDragging = false;
 
     const findHorizontal = (target) => {
-      if (!target || target.closest('input[type="range"]') || target.closest('.no-drag-scroll')) return null;
-      return target.closest('.sp-row, .horizontal-scroll, .my-wave-tracks-row, .shelf-row, .carousel-row, .tracks-shelf, .album-shelf');
+      if (!target || target.closest('input[type="range"], .sl, .no-drag-scroll')) return null;
+      return target.closest('.sp-row, .horizontal-scroll, .my-wave-tracks-row, .shelf-row, .carousel-row, .tracks-shelf, .album-shelf, .fav-artists-row, .search-albums-row, .search-playlists-row, .artist-albums-shelf');
     };
 
     const findScrollable = (target) => {
-      if (!target || target.closest('input[type="range"]') || target.closest('.no-drag-scroll')) return null;
-      return target.closest('.main-content, .np-queue-body, .settings-pane, #audio-settings-modal .audio-menu-card, #tvk-lyrics-container, .lyrics-container, #lyrics-container, .tv-karaoke-content, #view-settings, .settings-nav, #view-album');
+      if (!target || isLibDragging || libLongPressTimer) return null;
+      if (target.closest('.track-row, .mobile-lib-card, .customizer-drag-row, .playlist-item, .sb-lib-row, [draggable="true"], input[type="range"], .sl, .no-drag-scroll')) {
+        return null;
+      }
+      return target.closest('.main-content, .np-queue-body, .settings-pane, #audio-settings-modal .audio-menu-card, #tvk-lyrics-container, .lyrics-container, #lyrics-container, .tv-karaoke-content, #view-settings, .settings-nav');
     };
 
     window.addEventListener('pointerdown', (e) => {
@@ -106,6 +109,11 @@
 
     window.addEventListener('pointermove', (e) => {
       if (!activeContainer || e.pointerType !== 'mouse' || (e.buttons & 1) !== 1) return;
+      if (isLibDragging) {
+        activeContainer = null;
+        isDragging = false;
+        return;
+      }
       const dx = e.clientX - lastX;
       const dy = e.clientY - lastY;
       lastX = e.clientX;
@@ -142,7 +150,6 @@
 
     window.addEventListener('pointerup', endDrag, { capture: true });
     window.addEventListener('pointercancel', endDrag, { capture: true });
-    // NOTE: no wheel listener on purpose — vertical wheel must scroll the page, shelves scroll by swipe/drag only.
   }
 
   function leaveSettingsToPreviousView() {
@@ -266,31 +273,43 @@
 
   // --- 5. Top Header Search Toggle & 44x44 Alignment ---
   function initMobileSearch() {
+    const topNav = document.querySelector('.top-nav');
     const searchWrapper = document.querySelector('.search-box-wrapper');
     const searchBox = document.querySelector('.search-box');
     const searchIconBtn = document.getElementById('search-icon-btn');
     const searchInput = document.getElementById('search-input');
-    if (!searchWrapper || !searchBox || !searchIconBtn) return;
-    function ensureSearchIconVisible() {
-      searchIconBtn.querySelectorAll('.ms-injected-icon, [class*="material-symbols"], .search-icon-cover').forEach(el => el.remove());
-      let svg = searchIconBtn.querySelector('svg.search-icon') || searchIconBtn.querySelector('svg');
-      if (!svg) {
-        svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        searchIconBtn.appendChild(svg);
-      }
-      svg.setAttribute('class', 'search-icon');
-      svg.setAttribute('width', '20');
-      svg.setAttribute('height', '20');
-      svg.setAttribute('viewBox', '0 0 24 24');
-      svg.setAttribute('fill', 'none');
-      svg.setAttribute('stroke', 'currentColor');
-      svg.setAttribute('stroke-width', '2.2');
-      svg.setAttribute('stroke-linecap', 'round');
-      svg.setAttribute('stroke-linejoin', 'round');
-      svg.style.cssText = 'display:block !important;width:20px !important;height:20px !important;margin:0 !important;opacity:1 !important;visibility:visible !important;color:var(--md-sys-color-on-surface) !important;stroke:currentColor !important;fill:none !important;';
-      svg.innerHTML = '<circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.5" y2="16.5"></line>';
+    if (!topNav || !searchWrapper || !searchBox) return;
+
+    if (searchInput) {
+      searchInput.setAttribute('enterkeyhint', 'search');
     }
-    ensureSearchIconVisible();
+
+    let triggerBtn = document.getElementById('mobile-top-search-trigger');
+    if (!triggerBtn) {
+      triggerBtn = document.createElement('button');
+      triggerBtn.type = 'button';
+      triggerBtn.id = 'mobile-top-search-trigger';
+      triggerBtn.setAttribute('aria-label', 'Search');
+      triggerBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.5" y2="16.5"></line></svg><span>Search</span>';
+      topNav.appendChild(triggerBtn);
+    }
+
+    let backdrop = document.getElementById('mobile-search-backdrop');
+    if (!backdrop) {
+      backdrop = document.createElement('div');
+      backdrop.id = 'mobile-search-backdrop';
+      document.body.appendChild(backdrop);
+    }
+
+    let submitBtn = document.getElementById('mobile-search-submit-btn');
+    if (!submitBtn) {
+      submitBtn = document.createElement('button');
+      submitBtn.type = 'button';
+      submitBtn.id = 'mobile-search-submit-btn';
+      submitBtn.setAttribute('aria-label', 'Submit search');
+      submitBtn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.5" y2="16.5"></line></svg><span>Search</span>';
+      searchBox.appendChild(submitBtn);
+    }
 
     let closeBtn = document.getElementById('mobile-search-close-btn');
     if (!closeBtn) {
@@ -300,59 +319,88 @@
       closeBtn.setAttribute('aria-label', 'Close search');
       closeBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
       searchBox.appendChild(closeBtn);
-
-      closeBtn.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        closeMobileSearch();
-      });
     }
 
     function openMobileSearch() {
       if (!isMobile()) return;
+      document.body.classList.add('mobile-search-active');
       searchWrapper.classList.add('mobile-search-open');
       if (searchInput) {
         setTimeout(() => {
           searchInput.focus();
-        }, 50);
+          searchInput.dispatchEvent(new Event('focus', { bubbles: true }));
+          searchInput.click();
+        }, 40);
       }
     }
 
     function closeMobileSearch() {
+      document.body.classList.remove('mobile-search-active');
       searchWrapper.classList.remove('mobile-search-open');
-      if (searchInput) {
-        searchInput.blur();
-      }
+      const histPanel = document.getElementById('search-history-panel') || document.querySelector('.search-history-panel');
+      if (histPanel) histPanel.classList.remove('open');
+      if (searchInput) searchInput.blur();
     }
 
-    searchWrapper.addEventListener('click', (e) => {
-      if (e.target.closest('#mobile-search-close-btn')) return;
-      if (isMobile() && !searchWrapper.classList.contains('mobile-search-open')) {
-        e.preventDefault();
-        e.stopPropagation();
-        openMobileSearch();
+    function executeMobileSearch() {
+      if (searchInput) {
+        ['keydown', 'keypress', 'keyup'].forEach(type => {
+          searchInput.dispatchEvent(new KeyboardEvent(type, {
+            key: 'Enter',
+            code: 'Enter',
+            keyCode: 13,
+            which: 13,
+            bubbles: true,
+            cancelable: true
+          }));
+        });
       }
-    });
-
-    searchIconBtn.addEventListener('click', (e) => {
-      if (isMobile() && !searchWrapper.classList.contains('mobile-search-open')) {
-        e.preventDefault();
-        e.stopPropagation();
-        openMobileSearch();
+      if (searchIconBtn) {
+        searchIconBtn.click();
       }
-    });
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && searchWrapper.classList.contains('mobile-search-open')) {
-        closeMobileSearch();
+      if (typeof window.performSearch === 'function' && searchInput) {
+        try { window.performSearch(searchInput.value); } catch (_) {}
       }
-    });
+      closeMobileSearch();
+    }
 
-    document.addEventListener('click', (e) => {
-      if (isMobile() && searchWrapper.classList.contains('mobile-search-open') && !searchWrapper.contains(e.target)) {
-        if (!searchInput || !searchInput.value.trim()) {
+    triggerBtn.onclick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openMobileSearch();
+    };
+
+    submitBtn.onclick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      executeMobileSearch();
+    };
+
+    closeBtn.onclick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      closeMobileSearch();
+    };
+
+    backdrop.onclick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      closeMobileSearch();
+    };
+
+    if (searchInput && !searchInput._mobileEnterBound) {
+      searchInput._mobileEnterBound = true;
+      searchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === 'Escape') {
           closeMobileSearch();
         }
+      });
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!isMobile() || !document.body.classList.contains('mobile-search-active')) return;
+      if (e.target.closest('.sh-row') && !e.target.closest('.sh-remove')) {
+        setTimeout(closeMobileSearch, 60);
       }
     });
   }
@@ -850,25 +898,55 @@
     if (!playbar) return;
 
     const audio = document.getElementById('native-audio');
+    let rafId = null;
+
     const updatePlaybarProgress = () => {
       if (!playbar) return;
-      let pct = 0;
+      let ratio = 0;
       if (audio && audio.duration && isFinite(audio.duration) && audio.duration > 0) {
-        pct = (audio.currentTime / audio.duration) * 100;
+        ratio = audio.currentTime / audio.duration;
       } else if (window.state && window.state.duration > 0) {
-        pct = ((window.state.currentTime || 0) / window.state.duration) * 100;
+        ratio = (window.state.currentTime || 0) / window.state.duration;
       }
-      pct = Math.max(0, Math.min(100, pct));
-      playbar.style.setProperty('--playbar-progress', pct.toFixed(2) + '%');
+      ratio = Math.max(0, Math.min(1, ratio || 0));
+      playbar.style.setProperty('--playbar-progress-scale', ratio.toFixed(5));
+    };
+
+    const tickProgress = () => {
+      updatePlaybarProgress();
+      if (audio && !audio.paused && !audio.ended) {
+        rafId = requestAnimationFrame(tickProgress);
+      } else {
+        rafId = null;
+      }
+    };
+
+    const startProgressLoop = () => {
+      updatePlaybarProgress();
+      if (!rafId && audio && !audio.paused) {
+        rafId = requestAnimationFrame(tickProgress);
+      }
+    };
+
+    const stopProgressLoop = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      updatePlaybarProgress();
     };
 
     if (audio && !audio._mobileProgressBound) {
       audio._mobileProgressBound = true;
-      ['timeupdate', 'seeking', 'seeked', 'loadedmetadata', 'durationchange', 'play', 'pause', 'emptied'].forEach(ev => {
+      audio.addEventListener('play', startProgressLoop, { passive: true });
+      audio.addEventListener('playing', startProgressLoop, { passive: true });
+      audio.addEventListener('pause', stopProgressLoop, { passive: true });
+      audio.addEventListener('ended', stopProgressLoop, { passive: true });
+      ['timeupdate', 'seeking', 'seeked', 'loadedmetadata', 'durationchange', 'emptied'].forEach(ev => {
         audio.addEventListener(ev, updatePlaybarProgress, { passive: true });
       });
     }
-    updatePlaybarProgress();
+    startProgressLoop();
 
     playbar.addEventListener('click', (e) => {
       if (!isMobile()) return;
@@ -1211,9 +1289,11 @@
     // Listen for category selection in settings nav
     settingsNav.addEventListener('click', (e) => {
       if (!isMobile()) return;
+      if (e.target.closest('.settings-search-box') || e.target.id === 'settings-search-input') return;
       const btn = e.target.closest('.settings-nav-btn');
       if (btn && btn.dataset.cat) {
         const cat = btn.dataset.cat;
+        viewSettings.classList.remove('mobile-settings-searching');
         viewSettings.classList.remove('m-slide-back');
         viewSettings.classList.add('mobile-settings-subpage', 'm-slide-forward');
         setTimeout(() => viewSettings.classList.remove('m-slide-forward'), 260);
@@ -1244,18 +1324,26 @@
       }
     });
 
-    // Mobile search input listener to transition to results pane
+    // Mobile search input: keep input focused in-place and show matching settings below it
     const searchInput = document.getElementById('settings-search-input');
+    const searchClear = document.getElementById('settings-search-clear');
     if (searchInput && !searchInput._mobileBound) {
       searchInput._mobileBound = true;
-      searchInput.addEventListener('input', () => {
-        if (!isMobile()) return;
-        if (searchInput.value.trim()) {
-          viewSettings.classList.add('mobile-settings-subpage');
-          const titleEl = document.getElementById('mobile-settings-subpage-title');
-          if (titleEl) titleEl.textContent = 'Search results';
+      const syncSettingsSearchState = () => {
+        if (!isMobile()) {
+          viewSettings.classList.remove('mobile-settings-searching');
+          return;
         }
-      });
+        const hasQuery = Boolean(searchInput.value && searchInput.value.trim());
+        viewSettings.classList.remove('mobile-settings-subpage');
+        viewSettings.classList.toggle('mobile-settings-searching', hasQuery);
+      };
+      searchInput.addEventListener('input', syncSettingsSearchState);
+      if (searchClear) {
+        searchClear.addEventListener('click', () => {
+          setTimeout(syncSettingsSearchState, 20);
+        });
+      }
     }
 
     // Intercept openSettingsModal
@@ -1605,22 +1693,26 @@
       if (!nav) return;
       const btnPresets = nav.querySelector('#btn-mobile-nav-presets');
       if (!btnPresets) return;
-      const isOpen = !railDrawer.classList.contains('hidden') && railDrawer.classList.contains('drawer-presets-mode');
+      const isOpen = railDrawer.classList.contains('open') && !railDrawer.classList.contains('hidden');
       btnPresets.classList.toggle('active', isOpen);
     };
 
     const obs = new MutationObserver(syncPresetBtn);
     obs.observe(railDrawer, { attributes: true, attributeFilter: ['class'] });
 
-    // Outside click closes floating presets popover
     document.addEventListener('click', (e) => {
       if (!isMobile()) return;
-      if (!railDrawer.classList.contains('hidden')) {
+      if (railDrawer.classList.contains('open') && !railDrawer.classList.contains('hidden')) {
         if (!railDrawer.contains(e.target) && !e.target.closest('#btn-mobile-nav-presets') && !e.target.closest('#btn-toggle-presets-drawer') && !e.target.closest('#btn-sb-presets')) {
-          railDrawer.classList.add('hidden');
+          railDrawer.classList.remove('open');
           const nav = document.getElementById('mobile-bottom-nav');
           const btnPresets = nav ? nav.querySelector('#btn-mobile-nav-presets') : null;
           if (btnPresets) btnPresets.classList.remove('active');
+          setTimeout(() => {
+            if (!railDrawer.classList.contains('open')) {
+              railDrawer.classList.add('hidden');
+            }
+          }, 260);
         }
       }
     });
@@ -1779,6 +1871,157 @@
     } catch (_) {}
   }
 
+  function initInlineTrackEqualizer() {
+    let syncRaf = null;
+
+    const alignPlaylistToolbars = () => {
+      if (!isMobile()) return;
+      const favActions = document.querySelector('#view-favorites .playlist-actions');
+      const favToolbar = document.querySelector('#favorites-main-content > .playlist-table-toolbar');
+      if (favActions && favToolbar && favToolbar.parentElement !== favActions) {
+        favActions.appendChild(favToolbar);
+      }
+      const plActions = document.querySelector('#view-playlist-detail .playlist-actions');
+      const plToolbar = document.querySelector('#playlist-main-content > .playlist-table-toolbar');
+      if (plActions && plToolbar && plToolbar.parentElement !== plActions) {
+        plActions.appendChild(plToolbar);
+      }
+    };
+
+    const ensureEqBarsInRow = (row) => {
+      if (!row || row._eqReady) return;
+      const info = row.querySelector('.track-row-info');
+      if (!info) return;
+      let titleRow = info.querySelector('.track-row-title-row');
+      if (!titleRow) {
+        const titleEl = info.querySelector('.track-row-title');
+        if (!titleEl) return;
+        titleRow = document.createElement('div');
+        titleRow.className = 'track-row-title-row';
+        titleEl.parentNode.insertBefore(titleRow, titleEl);
+        titleRow.appendChild(titleEl);
+      }
+      if (!titleRow.querySelector('.mobile-title-eq-bars')) {
+        const bars = document.createElement('span');
+        bars.className = 'mobile-title-eq-bars';
+        bars.setAttribute('aria-hidden', 'true');
+        bars.innerHTML = '<i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i>';
+        titleRow.insertBefore(bars, titleRow.firstChild);
+      }
+      row._eqReady = true;
+    };
+
+    const runSync = () => {
+      syncRaf = null;
+      if (!isMobile()) return;
+      alignPlaylistToolbars();
+
+      const audio = document.getElementById('native-audio');
+      const isPaused = audio ? audio.paused : false;
+      document.body.classList.toggle('mobile-audio-paused', isPaused);
+
+      const activeView = document.querySelector('.content-view.active');
+      if (!activeView) return;
+
+      activeView.querySelectorAll('.tracks-list, .search-top-songs-list').forEach(list => {
+        const playingRow = list.querySelector(':scope > .track-row.playing');
+        let pill = list.querySelector(':scope > .mobile-track-active-pill');
+
+        if (!playingRow) {
+          if (pill && pill.classList.contains('visible')) {
+            pill.classList.remove('visible');
+          }
+          return;
+        }
+
+        ensureEqBarsInRow(playingRow);
+
+        if (!pill) {
+          pill = document.createElement('div');
+          pill.className = 'mobile-track-active-pill';
+          list.insertBefore(pill, list.firstChild);
+        }
+
+        const top = playingRow.offsetTop;
+        const height = playingRow.offsetHeight || 56;
+        const wasVisible = pill.classList.contains('visible');
+
+        if (!wasVisible) {
+          pill.style.transition = 'none';
+          pill.style.transform = `translate3d(0, ${top}px, 0)`;
+          pill.style.height = `${height}px`;
+          void pill.offsetWidth;
+          pill.style.transition = '';
+          pill.classList.add('visible');
+        } else {
+          pill.style.transform = `translate3d(0, ${top}px, 0)`;
+          pill.style.height = `${height}px`;
+        }
+      });
+    };
+
+    const scheduleSync = () => {
+      if (syncRaf) return;
+      syncRaf = requestAnimationFrame(runSync);
+    };
+
+    scheduleSync();
+
+    const audio = document.getElementById('native-audio');
+    if (audio) {
+      ['play', 'playing', 'pause', 'loadedmetadata', 'emptied'].forEach(ev => {
+        audio.addEventListener(ev, scheduleSync, { passive: true });
+      });
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!isMobile()) return;
+      const row = e.target.closest('.track-row');
+      if (row) {
+        ensureEqBarsInRow(row);
+        scheduleSync();
+        setTimeout(scheduleSync, 80);
+      } else if (e.target.closest('.sp-card, .mobile-lib-card, .mobile-nav-btn, .top-nav-arrow-btn')) {
+        setTimeout(scheduleSync, 120);
+      }
+    }, { passive: true, capture: true });
+  }
+
+  function initMobileSyncModeButton() {
+    const syncCard = document.querySelector('#sync-mode-overlay .sync-mode-card');
+    if (!syncCard) return;
+
+    let nextBtn = document.getElementById('btn-mobile-sync-next-line');
+    if (!nextBtn) {
+      nextBtn = document.createElement('button');
+      nextBtn.type = 'button';
+      nextBtn.id = 'btn-mobile-sync-next-line';
+      nextBtn.className = 'btn-pill-primary mobile-sync-next-btn';
+      nextBtn.textContent = 'Next line';
+      syncCard.appendChild(nextBtn);
+
+      nextBtn.addEventListener('pointerdown', (e) => {
+        if (!isMobile()) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const lyricsBox = document.getElementById('sync-mode-lyrics');
+        if (!lyricsBox) return;
+        const targetLine = lyricsBox.querySelector('.sync-line.next-line') || lyricsBox.querySelector('.sync-line:not(.synced)');
+        if (targetLine) {
+          targetLine.click();
+          requestAnimationFrame(() => {
+            const newNext = lyricsBox.querySelector('.sync-line.next-line') || lyricsBox.querySelector('.sync-line:not(.synced)');
+            if (newNext) {
+              newNext.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+          });
+        } else {
+          document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', keyCode: 32, which: 32, bubbles: true }));
+        }
+      });
+    }
+  }
+
   // --- Initialization ---
   function initMobileUI() {
     removeLegacyRuntimeStyles();
@@ -1795,6 +2038,8 @@
     initMobileLibraryView();
     initMobileSettings();
     initMiniPlaybar();
+    initInlineTrackEqualizer();
+    initMobileSyncModeButton();
     initTvKaraokeMobile();
     hookViewSwitching();
     observePresetsDrawer();

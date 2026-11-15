@@ -79,8 +79,20 @@ window.scrubProgress = scrubProgress;
     if (tvkCanvas) {
       const isNoLyrics = el.tvKaraoke && el.tvKaraoke.classList.contains('tv-nolyrics');
       const isSwift = isNoLyrics || (typeof getVizStyle === 'function' && getVizStyle() === 'swift');
+      const isMobileScreen = window.innerWidth <= 768;
       let cssW, cssH;
-      if (isNoLyrics) {
+      if (isMobileScreen) {
+        if (isNoLyrics) {
+          const sideW = Math.min(360, Math.max(260, Math.round(window.innerWidth * 0.72)));
+          cssW = sideW;
+          cssH = sideW;
+        } else {
+          cssW = Math.round(window.innerWidth);
+          cssH = isSwift
+            ? Math.min(220, Math.max(140, Math.round(window.innerHeight * 0.22)))
+            : Math.min(130, Math.max(88, Math.round(window.innerHeight * 0.13)));
+        }
+      } else if (isNoLyrics) {
         const sideW = Math.min(620, Math.max(340, Math.round(window.innerWidth * 0.42)));
         cssW = sideW;
         cssH = sideW;
