@@ -1,0 +1,97 @@
+name: Build Mobile APK & IPA
+
+on:
+  push:
+    branches:
+      - feat/merge
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps || npm install
+
+      - name: Prepare web assets & sync Capacitor Android
+        run: |
+          if npm run | grep -q "build:mobile"; then npm run build:mobile; elif npm run | grep -q "cap:sync"; then npm run cap:sync; fi
+          if [ ! -d "android" ]; then npx cap add android; fi
+          npx cap sync android
+
+      - name: Build Debug APK with Gradle
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Riff-Android-APK
+          path: android/app/build/outputs/apk/debug/*.apk
+
+  build-ios:
+    name: Build iOS IPA (Unsigned)
+    runs-on: macos-latest
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps || npm install
+
+      - name: Prepare web assets & sync Capacitor iOS
+        run: |
+          if npm run | grep -q "build:mobile"; then npm run build:mobile; elif npm run | grep -q "cap:sync"; then npm run cap:sync; fi
+          if [ ! -d "ios" ]; then npx cap add ios; fi
+          npx cap sync ios
+          if [ -f "scripts/setup-ios.mjs" ]; then node scripts/setup-ios.mjs; fi
+
+      - name: Install CocoaPods if Podfile exists
+        run: |
+          if [ -f "ios/App/Podfile" ]; then
+            cd ios/App && pod install
+          fi
+
+      - name: Build Unsigned iOS App & Package IPA
+        run: |
+          cd ios/App
+          if [ -d "App.xcworkspace" ]; then
+            xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO clean build
+          else
+            xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO clean build
+          fi
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -r Riff-unsigned.ipa Payload
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Riff-iOS-IPA
+          path: ios/App/Riff-unsigned.ipa
