@@ -1,3 +1,19 @@
+
+if (typeof navigator !== 'undefined' && /Electron/i.test(navigator.userAgent || '')) {
+  module.exports = {};
+  return;
+}
+if (typeof Number !== 'undefined' && !Number.prototype.unref) {
+  Object.defineProperty(Number.prototype, 'unref', { value: function () { return this; }, configurable: true });
+  Object.defineProperty(Number.prototype, 'ref', { value: function () { return this; }, configurable: true });
+}
+
+
+if (typeof Number !== 'undefined' && !Number.prototype.unref) {
+  Object.defineProperty(Number.prototype, 'unref', { value: function () { return this; }, configurable: true });
+  Object.defineProperty(Number.prototype, 'ref', { value: function () { return this; }, configurable: true });
+}
+
 const { Capacitor } = require('@capacitor/core');
 const store = require('./shims/store');
 const http = require('./shims/http');
@@ -124,9 +140,12 @@ const streamResolver = createStreamResolver({ fs, childProcess, extract, crypto,
 
 function normalizeLocalUrl(rawUrl) {
   if (!rawUrl) return null;
-  if (rawUrl.startsWith(BASE)) return rawUrl.slice(BASE.length - 1);
-  if (rawUrl.startsWith(ALT_BASE)) return rawUrl.slice(ALT_BASE.length - 1);
-  if (rawUrl.startsWith('/api/')) return rawUrl;
+  const s = String(rawUrl);
+  if (s.startsWith(BASE)) return s.slice(BASE.length - 1);
+  if (s.startsWith(ALT_BASE)) return s.slice(ALT_BASE.length - 1);
+  const m = s.match(/^https?:\/\/(?:127\.0\.0\.1|localhost)(?::(?:\d+|undefined|null))?(\/api\/.*)$/i);
+  if (m) return m[1];
+  if (s.startsWith('/api/')) return s;
   return null;
 }
 

@@ -37,7 +37,7 @@ await build({
   minify: false,
   legalComments: 'none',
   banner: {
-    js: `if (typeof window !== "undefined" && (!window.process?.versions?.electron || window.androidBridge || window.Capacitor || (window.webkit && window.webkit.messageHandlers))) {
+    js: `if (typeof window !== "undefined" && ((!/Electron/i.test(navigator.userAgent || "") && (!window.electronAPI && !window.process?.versions?.electron)) || window.androidBridge || window.Capacitor || (window.webkit && window.webkit.messageHandlers))) {
   if (typeof globalThis !== "undefined") {
     globalThis.global = globalThis;
     globalThis.__dirname = "/data";

@@ -54,7 +54,7 @@ function dispatch({ url, method = 'GET', headers = {}, body = '', signal }) {
       res.end(String((e && e.message) || e));
     });
     setTimeout(() => {
-      if (body) req.emit('data', body);
+      if (body) req.emit("data", typeof Buffer !== "undefined" ? (Buffer.isBuffer(body) ? body : Buffer.from(String(body))) : body);
       req.emit('end');
     }, 0);
   });

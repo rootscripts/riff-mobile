@@ -49,7 +49,7 @@ function request(a, b, c) {
         res.pipe = (dest) => { dest.write(text); dest.end(); return dest; };
         if (cb) cb(res);
         req.emit('response', res);
-        setTimeout(() => { res.emit('data', text); res.emit('end'); }, 0);
+        setTimeout(() => { res.emit("data", typeof Buffer !== "undefined" ? Buffer.from(text) : text); res.emit('end'); }, 0);
       })
       .catch((e) => { clearTimeout(timer); if (e.name !== 'AbortError') req.emit('error', e); });
     return req;
