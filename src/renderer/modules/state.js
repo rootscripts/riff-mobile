@@ -134,6 +134,10 @@ try { window.electronAPI.storageSaveSync(diskMap); } catch (_) {}
   var cachedActiveGapEl = null, cachedTvkScrubber = null, cachedLyricsValidLines = null, cachedLyricsRef = null;
 
   var state = {
+    serverPort: 38472,
+    loadToken: 0,
+    isWindowVisible: true,
+    queueHistory: [],
     vibeTracks: [],
     _autoplayAnchorSeeds: [],
     _autoplayPool: [],
@@ -150,6 +154,10 @@ try { window.electronAPI.storageSaveSync(diskMap); } catch (_) {}
     currentTrack: null,
     isPlaying: false
   };
+  state.serverPort = state.serverPort || 38472;
+  state.loadToken = Number.isFinite(state.loadToken) ? state.loadToken : 0;
+  state.isWindowVisible = true;
+  state.queueHistory = Array.isArray(state.queueHistory) ? state.queueHistory : [];
   var myWaveCurrentTracks = [];
   var maybeShowYtAuthSheet = async function() {};
   window.maybeShowYtAuthSheet = maybeShowYtAuthSheet;

@@ -7,9 +7,10 @@ function dismissBootSkeleton() {
   const s = document.getElementById('boot-skeleton');
   if (!s || s.classList.contains('hide')) return;
   s.classList.add('hide');
-  setTimeout(() => s.remove(), 180);
+  setTimeout(() => { try { s.remove(); } catch (_) {} }, 180);
 }
-setTimeout(dismissBootSkeleton, 600);
+requestAnimationFrame(dismissBootSkeleton);
+setTimeout(dismissBootSkeleton, 80);
 
 var homeNextToSearch = localStorage.getItem('riff_home_next_to_search') !== '0';
 document.body.classList.toggle('home-next-to-search', homeNextToSearch);
