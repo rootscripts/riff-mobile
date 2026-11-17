@@ -105,16 +105,25 @@ window.customThemes = customThemes;
   injectM3Shapes();
 
 
-  var savedScale = parseFloat(localStorage.getItem('devsize_ui_scale') || '105');
+  const isMobilePlatform = window.innerWidth <= 768 || Boolean(window.Capacitor) || !window.electronAPI;
+  var savedScale = parseFloat(localStorage.getItem('devsize_ui_scale') || (isMobilePlatform ? '115' : '105'));
   applyScale(savedScale);
 
   function applyScale(scalePercent) {
-    const factor = (scalePercent / 100) * 0.90;
-    document.documentElement.style.setProperty('--app-scale', factor.toString());
-    if (window.electronAPI && window.electronAPI.setZoomFactor) {
-      window.electronAPI.setZoomFactor(factor);
+    const factor = (scalePercent / 100);
+    document.documentElement.style.setProperty('--app-scale', (factor * 0.90).toString());
+    document.documentElement.style.setProperty('--ui-scale', factor.toString());
+    if (window.electronAPI && window.electronAPI.setZoomFactor && !window.Capacitor) {
+      window.electronAPI.setZoomFactor(factor * 0.90);
     } else {
-      document.body.style.zoom = factor;
+      const isMob = window.innerWidth <= 768 || Boolean(window.Capacitor);
+      if (isMob) {
+        const curFontScale = parseInt(localStorage.getItem('riff_font_scale') || '125', 10);
+        const effectiveFontScale = (curFontScale / 100) * factor * 1.18;
+        document.documentElement.style.setProperty('--font-scale', effectiveFontScale.toString());
+      } else {
+        document.body.style.zoom = factor * 0.90;
+      }
     }
   }
 
@@ -283,8 +292,9 @@ window.customThemes = customThemes;
 
 
 
-  var savedFontScale = localStorage.getItem('riff_font_scale') || '100';
-  var fontVal = parseInt(savedFontScale, 10) || 100;
+  const isMobScreen = window.innerWidth <= 768 || Boolean(window.Capacitor) || !window.electronAPI;
+  var savedFontScale = localStorage.getItem('riff_font_scale') || (isMobScreen ? '125' : '100');
+  var fontVal = parseInt(savedFontScale, 10) || (isMobScreen ? 125 : 100);
   if (el.sliderFontScale) el.sliderFontScale.value = fontVal.toString();
   if (el.valFontScale) el.valFontScale.textContent = `${fontVal}%`;
   document.documentElement.style.setProperty('--font-scale', ((fontVal / 100) * 0.95 * 1.25).toString());
@@ -2544,7 +2554,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       ${!isAlbum ? `
       <div class="track-row-thumb-wrap">
         <svg class="track-row-fallback-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
-        ${rowThumb ? `<img class="track-row-thumb" src="${escapeHtml(rowThumb)}" alt="" decoding="async" onerror="this.style.display='none'">` : ''}
+        ${rowThumb ? `<img class="track-row-thumb" src="${escapeHtml(rowThumb)}" alt="" decoding="async" onerror="if(this.dataset.triedHq!=='1'&&'${track.id||''}'){this.dataset.triedHq='1';this.src='https://i.ytimg.com/vi/${track.id}/hqdefault.jpg';}else{this.style.display='none';}">` : ''}
       </div>` : ''}
       <div class="track-row-info">
       <div class="track-row-title-row">

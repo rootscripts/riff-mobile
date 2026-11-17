@@ -17,6 +17,12 @@ public class MainActivity extends BridgeActivity {
 
         // Edge-to-edge transparent system bars & cutout mode
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        androidx.core.view.WindowInsetsControllerCompat insetsController =
+            WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        if (insetsController != null) {
+            insetsController.setAppearanceLightStatusBars(false);
+            insetsController.setAppearanceLightNavigationBars(false);
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             getWindow().getAttributes().layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
@@ -25,6 +31,8 @@ public class MainActivity extends BridgeActivity {
         if (getBridge() != null) {
             WebView webView = getBridge().getWebView();
             if (webView != null) {
+                webView.setHighlightColor(0);
+                webView.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);
                 WebSettings settings = webView.getSettings();
                 settings.setMediaPlaybackRequiresUserGesture(false);
             }

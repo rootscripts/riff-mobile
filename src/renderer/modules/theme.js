@@ -1247,20 +1247,20 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
   ensureMonoBrightnessSliderDOM();
 
   if (el.sliderScale) {
-    el.sliderScale.addEventListener('input', (e) => {
-      const val = parseInt(e.target.value, 10);
+    const handleScale = (val, persist = false) => {
       state.uiScale = val;
       if (el.valScale) el.valScale.textContent = `${val}%`;
+      if (persist) localStorage.setItem('devsize_ui_scale', val.toString());
+      if (typeof applyScale === 'function') applyScale(val);
+      requestAnimationFrame(() => {
+        if (typeof resizeCanvases === 'function') resizeCanvases();
+      });
+    };
+    el.sliderScale.addEventListener('input', (e) => {
+      handleScale(parseInt(e.target.value, 10), false);
     });
     el.sliderScale.addEventListener('change', (e) => {
-      const val = parseInt(e.target.value, 10);
-      state.uiScale = val;
-      if (el.valScale) el.valScale.textContent = `${val}%`;
-      localStorage.setItem('devsize_ui_scale', val.toString());
-      requestAnimationFrame(() => {
-        applyScale(val);
-        requestAnimationFrame(resizeCanvases);
-      });
+      handleScale(parseInt(e.target.value, 10), true);
     });
   }
 

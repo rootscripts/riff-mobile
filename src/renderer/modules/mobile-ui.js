@@ -893,12 +893,31 @@
   }
 
   // --- 3. Mini-Playbar Controls & Touch Swipes ---
+  // --- 3. Mini-Playbar Controls & Dynamic Visibility & Touch Swipes ---
   function initMiniPlaybar() {
     const playbar = document.getElementById('playbar');
     if (!playbar) return;
 
     const audio = document.getElementById('native-audio');
     let rafId = null;
+
+    const updatePlaybarVisibility = () => {
+      if (!playbar) return;
+      const cur = window.state && window.state.currentTrack;
+      const hasTrack = Boolean(cur && (cur.id || cur.title));
+      if (hasTrack) {
+        document.body.classList.add('has-track');
+        document.body.classList.remove('no-track');
+        playbar.classList.remove('hidden');
+        playbar.removeAttribute('data-empty');
+      } else {
+        document.body.classList.remove('has-track');
+        document.body.classList.add('no-track');
+        playbar.classList.add('hidden');
+        playbar.setAttribute('data-empty', 'true');
+      }
+    };
+    window.updateMiniPlaybarVisibility = updatePlaybarVisibility;
 
     const updatePlaybarProgress = () => {
       if (!playbar) return;
@@ -923,6 +942,7 @@
 
     const startProgressLoop = () => {
       updatePlaybarProgress();
+      updatePlaybarVisibility();
       if (!rafId && audio && !audio.paused) {
         rafId = requestAnimationFrame(tickProgress);
       }
@@ -934,6 +954,7 @@
         rafId = null;
       }
       updatePlaybarProgress();
+      updatePlaybarVisibility();
     };
 
     if (audio && !audio._mobileProgressBound) {
@@ -943,9 +964,20 @@
       audio.addEventListener('pause', stopProgressLoop, { passive: true });
       audio.addEventListener('ended', stopProgressLoop, { passive: true });
       ['timeupdate', 'seeking', 'seeked', 'loadedmetadata', 'durationchange', 'emptied'].forEach(ev => {
-        audio.addEventListener(ev, updatePlaybarProgress, { passive: true });
+        audio.addEventListener(ev, () => {
+          updatePlaybarProgress();
+          updatePlaybarVisibility();
+        }, { passive: true });
       });
     }
+
+    const titleEl = document.getElementById('playbar-title');
+    if (titleEl) {
+      const titleObs = new MutationObserver(updatePlaybarVisibility);
+      titleObs.observe(titleEl, { childList: true, characterData: true, subtree: true });
+    }
+
+    updatePlaybarVisibility();
     startProgressLoop();
 
     playbar.addEventListener('click', (e) => {
@@ -984,7 +1016,6 @@
     const tvLayout = document.querySelector('.tv-karaoke-layout');
     if (!tvKaraoke || !tvLayout) return;
 
-    // Centered top header row above cover art
     let header = document.getElementById('tvk-mobile-header');
     if (!header) {
       header = document.createElement('div');
@@ -993,6 +1024,7 @@
 
       const leftActions = document.createElement('div');
       leftActions.className = 'tvk-mobile-header-actions';
+      leftActions.id = 'tvk-mobile-header-actions';
 
       const editBtn = document.getElementById('btn-tvk-edit-lyrics');
       const syncBtn = document.getElementById('btn-tvk-sync-lyrics');
@@ -1009,6 +1041,102 @@
       if (closeBtn) header.appendChild(closeBtn);
 
       tvLayout.insertBefore(header, tvLayout.firstChild);
+    } else if (header.parentElement !== tvLayout) {
+      tvLayout.insertBefore(header, tvLayout.firstChild);
+    }
+
+    const editBtn = document.getElementById('btn-tvk-edit-lyrics');
+    if (editBtn && !editBtn._boundMobile) {
+      editBtn._boundMobile = true;
+      editBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof window.openCustomLyricsEditor === 'function') {
+          window.openCustomLyricsEditor();
+        }
+      });
+    }
+
+    const syncBtn = document.getElementById('btn-tvk-sync-lyrics');
+    if (syncBtn && !syncBtn._boundMobile) {
+      syncBtn._boundMobile = true;
+      syncBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof window.openSyncMode === 'function') {
+          window.openSyncMode();
+        }
+      });
+    }
+
+    const tvkPanel = document.getElementById('tvk-panel');
+    let tvkBackdrop = document.getElementById('tvk-panel-backdrop');
+    if (!tvkBackdrop) {
+      tvkBackdrop = document.createElement('div');
+      tvkBackdrop.id = 'tvk-panel-backdrop';
+      tvkBackdrop.className = 'tvk-panel-backdrop hidden';
+      document.body.appendChild(tvkBackdrop);
+    }
+
+    const openTvkPanelMobile = () => {
+      if (tvkPanel) tvkPanel.classList.add('open');
+      if (tvkBackdrop) tvkBackdrop.classList.remove('hidden');
+    };
+
+    const closeTvkPanelMobile = () => {
+      if (tvkPanel) tvkPanel.classList.remove('open');
+      if (tvkBackdrop) tvkBackdrop.classList.add('hidden');
+    };
+    window.openTvkPanelMobile = openTvkPanelMobile;
+    window.closeTvkPanelMobile = closeTvkPanelMobile;
+
+    const settingsBtn = document.getElementById('btn-tvk-settings');
+    if (settingsBtn && !settingsBtn._boundMobile) {
+      settingsBtn._boundMobile = true;
+      settingsBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (tvkPanel && tvkPanel.classList.contains('open')) {
+          closeTvkPanelMobile();
+        } else {
+          openTvkPanelMobile();
+        }
+      });
+    }
+
+    const closeTvkPanelBtn = document.getElementById('btn-close-tvk-panel');
+    if (closeTvkPanelBtn && !closeTvkPanelBtn._boundMobile) {
+      closeTvkPanelBtn._boundMobile = true;
+      closeTvkPanelBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        closeTvkPanelMobile();
+      });
+    }
+
+    if (tvkBackdrop && !tvkBackdrop._boundMobile) {
+      tvkBackdrop._boundMobile = true;
+      tvkBackdrop.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        closeTvkPanelMobile();
+      });
+    }
+
+    const coverBtn = document.getElementById('btn-tvk-cover-mode');
+    if (coverBtn && !coverBtn._boundMobile) {
+      coverBtn._boundMobile = true;
+      coverBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const on = !tvKaraoke.classList.contains('tv-cover-mode');
+        tvKaraoke.classList.toggle('tv-cover-mode', on);
+        localStorage.setItem('riff_tvk_cover_mode', on ? '1' : '0');
+        coverBtn.classList.toggle('active', on);
+        if (typeof window.resizeCanvases === 'function') {
+          requestAnimationFrame(window.resizeCanvases);
+        }
+      });
     }
 
     // Restore native layout: ensure #tvk-mobile-bottom-controls is eliminated and elements stay in .tv-side
@@ -1053,9 +1181,13 @@
     if (closeBtn && !closeBtn._mobileCloseBound) {
       closeBtn._mobileCloseBound = true;
       closeBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
         allowTvClose = true;
         if (typeof window._origCloseTvKaraoke === 'function') {
           window._origCloseTvKaraoke();
+        } else {
+          tvKaraoke.classList.add('hidden');
         }
         setTimeout(() => { allowTvClose = false; }, 350);
       }, true);
@@ -1364,11 +1496,34 @@
       '#btn-global-shortcuts',
       '#btn-open-shortcuts',
       '#setting-search-pos-row',
+      '#setting-np-toolbar-pos-row',
+      '#setting-np-align-row',
       '#btn-home-next-to-search',
       '#btn-no-hand-cursor',
       '#btn-compact-engine-btns',
       '#btn-hide-engine-btns',
       '#setting-sidebar-home-customizer',
+      '#setting-home-layout',
+      '#btn-toggle-riff-home',
+      '#btn-open-css-editor',
+      '#setting-css-editor',
+      '#btn-choose-custom-bg',
+      '#btn-remove-custom-bg',
+      '#btn-choose-banner-media',
+      '#btn-reset-banner-media',
+      '#btn-toggle-track-banners',
+      '[data-adv="banners"]',
+      '[data-adv="clip_fx"]',
+      '[data-adv="ui_alpha_auto"]',
+      '[data-adv="mesh_follow_intensity"]',
+      '[data-adv="mesh_cover_color"]',
+      '[data-adv="track_credits"]',
+      '[data-adv="credits_fallback"]',
+      '[data-cat="plugins"]',
+      '.settings-nav-btn[data-cat="plugins"]',
+      '#settings-section-plugins',
+      '#setting-art-font-row',
+      '#setting-track-style-row',
       '#setting-yt-account',
       '#tools-row',
       '#music-folder-item',
@@ -1377,8 +1532,9 @@
     ];
     selectors.forEach(sel => {
       document.querySelectorAll(sel).forEach(el => {
-        const row = el.closest('.setting-item') || el;
+        const row = el.closest('.setting-item') || el.closest('.settings-row') || el;
         row.classList.add('m-desktop-only');
+        row.style.setProperty('display', 'none', 'important');
       });
     });
   }

@@ -79,15 +79,17 @@ window.scrubProgress = scrubProgress;
     if (tvkCanvas) {
       const isNoLyrics = el.tvKaraoke && el.tvKaraoke.classList.contains('tv-nolyrics');
       const isSwift = isNoLyrics || (typeof getVizStyle === 'function' && getVizStyle() === 'swift');
-      const isMobileScreen = window.innerWidth <= 768;
+      const isMobileScreen = (document.documentElement && document.documentElement.classList.contains('is-mobile')) || window.innerWidth <= 768;
       let cssW, cssH;
       if (isMobileScreen) {
+        const parent = tvkCanvas.parentElement;
+        const pw = parent ? parent.clientWidth : 0;
+        const ph = parent ? parent.clientHeight : 0;
         if (isNoLyrics) {
-          const sideW = Math.min(360, Math.max(260, Math.round(window.innerWidth * 0.72)));
-          cssW = sideW;
-          cssH = sideW;
+          cssW = pw > 50 ? pw : Math.max(260, Math.round(window.innerWidth - 32));
+          cssH = ph > 50 ? ph : Math.min(280, Math.max(120, Math.round(window.innerHeight * 0.25)));
         } else {
-          cssW = Math.round(window.innerWidth);
+          cssW = pw > 50 ? pw : Math.round(window.innerWidth);
           cssH = isSwift
             ? Math.min(220, Math.max(140, Math.round(window.innerHeight * 0.22)))
             : Math.min(130, Math.max(88, Math.round(window.innerHeight * 0.13)));

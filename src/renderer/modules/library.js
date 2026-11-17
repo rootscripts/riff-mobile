@@ -1979,9 +1979,23 @@ window.HomeCache = HomeCache;
     }
   }
 
-  function proxiedThumb(src) {
-    if (!src || typeof src !== 'string') return '';
-    return src;
+  function proxiedThumb(src, track) {
+    if (!src) return '';
+    let url = src;
+    if (Array.isArray(url)) {
+      const last = url[url.length - 1];
+      url = typeof last === 'string' ? last : (last && (last.url || last.src) ? (last.url || last.src) : '');
+    } else if (url && typeof url === 'object') {
+      url = url.url || url.src || '';
+    }
+    if (typeof url === 'string') {
+      url = url.trim();
+      if (url.startsWith('//')) url = 'https:' + url;
+    }
+    if (!url && track && track.id && /^[a-zA-Z0-9_-]{11}$/.test(track.id)) {
+      return `https://i.ytimg.com/vi/${track.id}/hqdefault.jpg`;
+    }
+    return typeof url === 'string' ? url : '';
   }
 
   function getTrackThumbUrl(track) {
@@ -1989,7 +2003,17 @@ window.HomeCache = HomeCache;
     const o = getTrackArt(track).cover;
     if (o) return proxiedThumb(o, track);
     if (track.localThumbnail) return track.localThumbnail;
-    const base = track.thumbnail || track.cover || track.image || track.artworkUrl || '';
+    let base = track.thumbnail || track.cover || track.image || track.artworkUrl || '';
+    if (Array.isArray(base)) {
+      const last = base[base.length - 1];
+      base = typeof last === 'string' ? last : (last && (last.url || last.src) ? (last.url || last.src) : '');
+    } else if (base && typeof base === 'object') {
+      base = base.url || base.src || '';
+    }
+    if (typeof base === 'string') {
+      base = base.trim();
+      if (base.startsWith('//')) base = 'https:' + base;
+    }
     if (base) return proxiedThumb(base, track);
     if (track.id && /^[a-zA-Z0-9_-]{11}$/.test(track.id)) {
       return `https://i.ytimg.com/vi/${track.id}/hqdefault.jpg`;
