@@ -31,7 +31,6 @@ public class MainActivity extends BridgeActivity {
         if (getBridge() != null) {
             WebView webView = getBridge().getWebView();
             if (webView != null) {
-                webView.setHighlightColor(0);
                 webView.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);
                 WebSettings settings = webView.getSettings();
                 settings.setMediaPlaybackRequiresUserGesture(false);
