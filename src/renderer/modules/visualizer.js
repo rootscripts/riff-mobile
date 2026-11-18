@@ -39,8 +39,12 @@ window.scrubProgress = scrubProgress;
     return { smooth, sens };
   }
 
+  window.__getDpr = function() {
+    return Math.min(window.devicePixelRatio || 1, 2);
+  };
+
   function resizeCanvases() {
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = window.__getDpr();
     if (el.scrubberTrack) {
       let scrubberCanvas = el.scrubberCanvas || document.getElementById('squiggly-canvas');
       if (!scrubberCanvas) {
@@ -534,7 +538,7 @@ window.scrubProgress = scrubProgress;
       }
 
       animationFrameId = requestAnimationFrame(renderLoop);
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = (typeof window.__getDpr === 'function') ? window.__getDpr() : Math.min(window.devicePixelRatio || 1, 2);
 
       try {
         const activeTrim = state.currentTrack ? getTrackTrim(state.currentTrack) : null;
@@ -563,8 +567,8 @@ window.scrubProgress = scrubProgress;
 
       const isMob = Boolean(window.Capacitor) || !window.electronAPI || (typeof isMobile === 'function' && isMobile()) || document.documentElement.classList.contains('is-mobile') || document.body.classList.contains('is-mobile') || window.innerWidth <= 768;
       const isPerfOrUnfocused = document.body.classList.contains('perf') || (!isMob && !document.hasFocus());
-      const minFrameInterval = isPerfOrUnfocused ? 32 : 15.5;
-      if (timestamp - lastFrameTime < minFrameInterval) return;
+      const minFrameInterval = isPerfOrUnfocused ? 32 : (isMob ? 0 : 15.5);
+      if (minFrameInterval > 0 && (timestamp - lastFrameTime < minFrameInterval)) return;
       lastFrameTime = timestamp;
 
       const isVisualizerVisible = miniCanvas && !cachedBarVizBehind && !state.isTvKaraokeOpen && !document.hidden && cachedBarWaveEnabled;

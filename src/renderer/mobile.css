@@ -5962,6 +5962,71 @@
     outline: none !important;
     box-shadow: none !important;
   }
+
+  /* --- Universal Mobile Performance Optimizations (Smooth 90Hz / 120Hz on all devices) --- */
+  /* 1. Eliminate heavy background mesh animations and GPU-killing 42px blurs */
+  .bg-mesh-layer,
+  #bg-mesh-a,
+  #bg-mesh-b {
+    animation: none !important;
+    filter: none !important;
+    transform: none !important;
+    will-change: auto !important;
+  }
+  .home-ambient-layer {
+    filter: blur(12px) !important;
+  }
+  .cover-bg-layer {
+    filter: blur(10px) !important;
+  }
+
+  /* 2. Virtualize offscreen list items - browser skips rendering offscreen rows */
+  .track-row {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 56px;
+  }
+  .sp-card,
+  .mobile-lib-card {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 120px;
+  }
+
+  /* 3. GPU-accelerated touch scrolling */
+  .main-content,
+  .np-queue-body,
+  .settings-pane,
+  .lyrics-container,
+  #view-discover,
+  #view-library {
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior-y: contain !important;
+  }
+
+  /* 4. Instant touch response - eliminates 300ms tap delay */
+  button, a, .control-btn, .mobile-nav-btn, .track-row, .preset-chip, .app-icon-option {
+    touch-action: manipulation !important;
+  }
+
+  /* 5. Tame heavy backdrop blur filters for mobile GPUs to sustain 120fps */
+  #mobile-more-menu,
+  .sb-create-popover,
+  .custom-context-menu,
+  .track-context-menu,
+  .riff-ctx-menu,
+  #riff-context-menu,
+  #rail-drawer,
+  .restart-drawer {
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+  }
+
+  /* 6. Release excess GPU layer allocations on static list rows */
+  .track-row,
+  .sp-card,
+  .mobile-lib-card,
+  .mobile-nav-btn {
+    will-change: auto;
+  }
 }
 
 

@@ -943,6 +943,9 @@
     };
     window.updateMiniPlaybarVisibility = updatePlaybarVisibility;
 
+    let lastPlaybarRatio = -1;
+    let cachedProgressFill = null;
+
     const updatePlaybarProgress = () => {
       if (!playbar) return;
       let ratio = 0;
@@ -952,7 +955,16 @@
         ratio = (window.state.currentTime || 0) / window.state.duration;
       }
       ratio = Math.max(0, Math.min(1, ratio || 0));
-      playbar.style.setProperty('--playbar-progress-scale', ratio.toFixed(5));
+      if (Math.abs(ratio - lastPlaybarRatio) < 0.0008) return;
+      lastPlaybarRatio = ratio;
+
+      if (!cachedProgressFill || !cachedProgressFill.isConnected) {
+        cachedProgressFill = playbar.querySelector('.mobile-playbar-progress-fill');
+      }
+      if (cachedProgressFill) {
+        cachedProgressFill.style.transform = `scaleX(${ratio})`;
+      }
+      playbar.style.setProperty('--playbar-progress-scale', ratio.toFixed(4));
     };
 
     const tickProgress = () => {

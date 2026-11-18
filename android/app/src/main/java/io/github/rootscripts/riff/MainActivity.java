@@ -15,6 +15,10 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         setTheme(R.style.AppTheme_NoActionBar);
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.BLACK));
+        getWindow().setFlags(
+            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
+        );
         registerPlugin(MediaControlsPlugin.class);
         registerPlugin(AppIconPlugin.class);
         super.onCreate(savedInstanceState);
@@ -30,10 +34,18 @@ public class MainActivity extends BridgeActivity {
         if (getBridge() != null) {
             WebView webView = getBridge().getWebView();
             if (webView != null) {
-                webView.setBackgroundColor(0);
+                webView.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null);
+                webView.setBackgroundColor(android.graphics.Color.BLACK);
                 webView.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);
                 WebSettings settings = webView.getSettings();
                 settings.setMediaPlaybackRequiresUserGesture(false);
+                settings.setDomStorageEnabled(true);
+                settings.setDatabaseEnabled(true);
+                settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+                settings.setEnableSmoothTransition(true);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    settings.setSafeBrowsingEnabled(false);
+                }
             }
         }
     }
