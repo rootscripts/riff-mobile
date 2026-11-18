@@ -135,11 +135,14 @@ async function syncDefaultsJson() {
     }
     const hashStr = String(hash);
     const lastHash = localStorage.getItem('riff_defaults_hash');
+    const isFirstRun = localStorage.getItem('riff_user_initialized_v1') !== '1';
     if (isFirstRun || lastHash !== hashStr) {
       const defs = JSON.parse(text);
       if (defs && typeof defs === 'object') {
         applyDefaultsObject(defs, true);
         try {
+          const font = localStorage.getItem('riff_font') || (defs && defs.riff_font) || 'google';
+          if (typeof window.applyFont === 'function') window.applyFont(font);
           if (typeof window.applyThemeFromState === 'function') window.applyThemeFromState();
           if (typeof window.applyTvk === 'function') window.applyTvk();
           if (typeof window.syncTvkUI === 'function') window.syncTvkUI();

@@ -24,7 +24,7 @@
   "riff_banner_blur": "12",
   "riff_adv_reduce_motion": "false",
   "riff_lyrics_speed": "0.5",
-  "riff_audio_settings": "{\"speed\":1,\"speedPitch\":0.81,\"pitch\":0,\"reverb\":100,\"distortion\":0,\"volume\":1,\"echo\":15,\"eq\":{\"low\":12,\"mid\":-12,\"high\":-12},\"eqBands\":[0,0,0,0,0,0,0,0,0,0]}",
+  "riff_audio_settings": "{\"speed\":1,\"speedPitch\":0.82,\"pitch\":0,\"reverb\":65,\"distortion\":0,\"volume\":1,\"echo\":15,\"eq\":{\"low\":0,\"mid\":0,\"high\":0},\"eqBands\":[0,0,0,0,0,0,0,0,0,0]}",
   "riff_hq_enabled": "0",
   "riff_no_hand_cursor": "1",
   "riff_theme_brightness": "0",
@@ -33,7 +33,7 @@
   "riff_m3_hero_covers": "0",
   "riff_search_pos": "middle",
   "riff_adv_m3_hero_covers": "true",
-  "riff_active_preset": "custom_mwi011gtafyps",
+  "riff_active_preset": "p_slowed",
   "riff_mesh_cfg": "{\"p1\":{\"x\":73,\"y\":22},\"p2\":{\"x\":3,\"y\":0},\"speed\":0,\"blur\":60}",
   "riff_adv_lyrics_autoscroll": "true",
   "riff_adv_open": "true",
@@ -95,7 +95,7 @@
   "riff_search_artists": "1",
   "riff_platform": "ytmusic",
   "riff_download_format": "mp3",
-  "riff_font_scale": "105",
+  "riff_font_scale": "110",
   "riff_sound_save_warned": "1",
   "riff_viz_sens": "60",
   "riff_banner_fade": "100",
@@ -186,5 +186,5 @@
   "riff_chart_country": "ru",
   "riff_discord_rpc": "0",
   "riff_tvk_cover_mode": "0",
-  "riff_defaults_hash": "1542634129"
+  "riff_defaults_hash": "-1230830077"
 }
