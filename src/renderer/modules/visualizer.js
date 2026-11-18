@@ -150,6 +150,7 @@ window.scrubProgress = scrubProgress;
         tvkSquiggly.className = 'tvk-squiggly-canvas';
         tvkProgRow.appendChild(tvkSquiggly);
       }
+      cachedTvkScrubber = tvkSquiggly;
       const rect = tvkProgRow.getBoundingClientRect();
       cachedTvkProgWidth = Math.max(220, Math.round(rect.width || tvkProgRow.clientWidth || 320));
       const rw = cachedTvkProgWidth;
@@ -162,6 +163,9 @@ window.scrubProgress = scrubProgress;
       if (tctx) {
         tctx.resetTransform();
         tctx.scale(dpr, dpr);
+      }
+      if (typeof window.drawTvkScrubberNow === 'function') {
+        window.drawTvkScrubberNow();
       }
     }
   }
@@ -265,6 +269,8 @@ window.scrubProgress = scrubProgress;
   var cachedNpVizEnabled = localStorage.getItem('riff_np_viz') !== '0';
   var cachedProgressBgEnabled = localStorage.getItem('riff_progress_bg') !== 'false';
   var cachedBarVizBehind = (localStorage.getItem('riff_bar_viz_pos') || 'behind') === 'behind';
+  var cachedTvkVisEnabled = localStorage.getItem('riff_tvk_visualizer') !== 'false';
+  var cachedTvkVisLyricsEnabled = localStorage.getItem('riff_tvk_visualizer_lyrics') !== 'false';
 
   function syncVizSettingsCache() {
     cachedVizStyle = localStorage.getItem('riff_viz_style') || (localStorage.getItem('riff_viz_connected') === '1' ? 'wave' : 'bars');
@@ -273,14 +279,19 @@ window.scrubProgress = scrubProgress;
     cachedNpVizEnabled = localStorage.getItem('riff_np_viz') !== '0';
     cachedProgressBgEnabled = localStorage.getItem('riff_progress_bg') !== 'false';
     cachedBarVizBehind = document.body ? document.body.classList.contains('bar-viz-behind') : ((localStorage.getItem('riff_bar_viz_pos') || 'behind') === 'behind');
+    cachedTvkVisEnabled = localStorage.getItem('riff_tvk_visualizer') !== 'false';
+    cachedTvkVisLyricsEnabled = localStorage.getItem('riff_tvk_visualizer_lyrics') !== 'false';
   }
+  window.syncVizSettingsCache = syncVizSettingsCache;
 
   function isAnyVisualizerNeeded(overrideBarWave) {
     const barWave = typeof overrideBarWave === 'boolean' ? overrideBarWave : (localStorage.getItem('riff_bar_wave') === '1');
     const bassPulse = Boolean(state.vfx && state.vfx.bassPulse);
-    const tvkVis = localStorage.getItem('riff_tvk_visualizer') === 'true' || localStorage.getItem('riff_tvk_visualizer_lyrics') === 'true';
-    const isTvkOpen = state.currentView === 'lyrics' || Boolean(document.getElementById('tvk-view') && !document.getElementById('tvk-view').classList.contains('hidden'));
-    const tvkActive = tvkVis && isTvkOpen;
+    const tvEl = el.tvKaraoke || document.getElementById('tv-karaoke');
+    const isTvkNoLyrics = Boolean(tvEl && tvEl.classList.contains('tv-nolyrics'));
+    const tvkVisEnabled = cachedTvkVisEnabled && !(tvEl && tvEl.classList.contains('no-tvk-visualizer'));
+    const tvkVisLyricsEnabled = cachedTvkVisLyricsEnabled && Boolean(tvEl && tvEl.classList.contains('tvk-show-lyrics-visualizer'));
+    const tvkActive = state.isTvKaraokeOpen && tvkVisEnabled && (isTvkNoLyrics ? true : tvkVisLyricsEnabled);
     const npVis = localStorage.getItem('riff_np_viz') !== '0';
     const isNpOpen = Boolean(state.isRightPanelOpen && el.rightPanel && !el.rightPanel.classList.contains('hidden'));
     const npActive = npVis && isNpOpen;
@@ -549,25 +560,50 @@ window.scrubProgress = scrubProgress;
         if (ccPlayhead.style.transform) ccPlayhead.style.transform = '';
       }
 
-      const isPerfOrUnfocused = document.body.classList.contains('perf') || !document.hasFocus();
+      const isMob = Boolean(window.Capacitor) || !window.electronAPI || (typeof isMobile === 'function' && isMobile()) || document.documentElement.classList.contains('is-mobile') || document.body.classList.contains('is-mobile') || window.innerWidth <= 768;
+      const isPerfOrUnfocused = document.body.classList.contains('perf') || (!isMob && !document.hasFocus());
       const minFrameInterval = isPerfOrUnfocused ? 32 : 15.5;
       if (timestamp - lastFrameTime < minFrameInterval) return;
       lastFrameTime = timestamp;
 
       const isVisualizerVisible = miniCanvas && !cachedBarVizBehind && !state.isTvKaraokeOpen && !document.hidden && cachedBarWaveEnabled;
-      const isTvkVisualizerVisible = state.isTvKaraokeOpen && tvkCanvas && !document.hidden;
+      const tvEl = el.tvKaraoke || document.getElementById('tv-karaoke');
+      const isTvkNoLyrics = Boolean(tvEl && tvEl.classList.contains('tv-nolyrics'));
+      const tvkVisEnabled = cachedTvkVisEnabled && !(tvEl && tvEl.classList.contains('no-tvk-visualizer'));
+      const tvkVisLyricsEnabled = cachedTvkVisLyricsEnabled && Boolean(tvEl && tvEl.classList.contains('tvk-show-lyrics-visualizer'));
+      const isTvkVisualizerVisible = Boolean(state.isTvKaraokeOpen && tvkCanvas && !document.hidden && tvkVisEnabled && (isTvkNoLyrics ? true : tvkVisLyricsEnabled));
       const isBehindVizVisible = (cachedBarVizBehind || document.body.classList.contains('viz-swift')) && cachedBarWaveEnabled && !document.body.classList.contains('mini') && !document.hidden;
       const isNpOpen = Boolean(state.isRightPanelOpen && el.rightPanel && !el.rightPanel.classList.contains('hidden'));
       const isNpVizVisible = cachedNpVizEnabled && isNpOpen && !state.isTvKaraokeOpen && !document.hidden;
-      const needBassPulse = !!(state.vfx && state.vfx.bassPulse);
       const activeGap = cachedActiveGapEl;
-      if (activeGap && state.isPlaying && state.syncedLyrics) {
+      const uiFrozen = typeof isUIFrozen === 'function' ? isUIFrozen() : false;
+
+      // Always update synced lyrics & TVK time labels on every RAF frame whenever playing:
+      if (!uiFrozen && state.isPlaying) {
+        const smoothCur = typeof getSmoothAudioTime === 'function' ? getSmoothAudioTime() : ((el.nativeAudio && el.nativeAudio.currentTime) || 0);
+        if ((state.isTvKaraokeOpen || (state.isRightPanelOpen && el.rightPanel && !el.rightPanel.classList.contains('hidden'))) && state.syncedLyrics && state.syncedLyrics.length > 0) {
+          updateSyncedLyricsHighlight(smoothCur);
+        }
+        if (state.isTvKaraokeOpen) {
+          if (el.tvkTimeCurrent) {
+            const t = formatDuration(smoothCur);
+            if (el.tvkTimeCurrent.textContent !== t) el.tvkTimeCurrent.textContent = t;
+          }
+          const dur = getReliableTrackDuration();
+          if (el.tvkTimeDuration && dur > 0) {
+            const d = formatDuration(dur);
+            if (el.tvkTimeDuration.textContent !== d) el.tvkTimeDuration.textContent = d;
+          }
+        }
+      }
+
+      if (!uiFrozen && activeGap && state.isPlaying && state.syncedLyrics) {
         const curTime = getSmoothAudioTime();
         const lookAhead = state.isCustomLyrics ? 0.25 : 0.0;
         updateActiveGapProgress(activeGap, curTime + lookAhead);
       }
 
-      if (!document.body.classList.contains('perf') && (isVisualizerVisible || isTvkVisualizerVisible || isBehindVizVisible || isNpVizVisible || needBassPulse)) {
+      if (!uiFrozen && !document.body.classList.contains('perf') && (isVisualizerVisible || isTvkVisualizerVisible || isBehindVizVisible || isNpVizVisible || needBassPulse)) {
         if (!freqData && audioEngine && audioEngine.getAnalyserNode) {
           const an = audioEngine.getAnalyserNode();
           if (an && an.frequencyBinCount) {
@@ -626,8 +662,9 @@ window.scrubProgress = scrubProgress;
           } catch (_) {}
 
           try {
-            if (tvkCtx && tvkCanvas && isTvkVisualizerVisible) {
-              tvkCanvasHasDrawn = true;
+            if (tvkCtx && tvkCanvas) {
+              if (isTvkVisualizerVisible) {
+                tvkCanvasHasDrawn = true;
               const tvkVisColor = (state && state.tvkFg) || '#ffffff';
               if (!cachedTvkWidth && typeof resizeCanvases === 'function') {
                 resizeCanvases();
@@ -728,8 +765,15 @@ window.scrubProgress = scrubProgress;
                   tvkSmoothedHeights = null;
                 }
               }
+            } else if (tvkCanvasHasDrawn) {
+              const w = cachedTvkWidth || (tvkCanvas.width / (window.devicePixelRatio || 1)) || 600;
+              const h = cachedTvkHeight || (tvkCanvas.height / (window.devicePixelRatio || 1)) || 64;
+              tvkCtx.clearRect(0, 0, w, h);
+              tvkCanvasHasDrawn = false;
+              tvkSmoothedHeights = null;
             }
-          } catch (_) {}
+          }
+        } catch (_) {}
 
           try {
             if (barBgCtx && barBgCanvas && isBehindVizVisible && !state.isTvKaraokeOpen) {
@@ -928,16 +972,17 @@ window.scrubProgress = scrubProgress;
         } catch (_) {}
       }
 
+      const tvkScrubber = cachedTvkScrubber || (cachedTvkScrubber = document.getElementById('tvk-squiggly-canvas'));
       let scrubberCanvas = el.scrubberCanvas || (el.scrubberCanvas = document.getElementById('squiggly-canvas'));
-      if (scrubberCanvas && el.scrubberTrack) {
-        const liveW = el.scrubberTrack.clientWidth;
+      if ((scrubberCanvas && el.scrubberTrack) || (state.isTvKaraokeOpen && tvkScrubber)) {
+        const liveW = el.scrubberTrack ? el.scrubberTrack.clientWidth : 0;
         if (liveW > 0 && Math.abs(liveW - cachedTrackWidth) > 1) {
           resizeCanvases();
         }
-        const sCtx = scrubberCanvas.getContext('2d');
+        const sCtx = scrubberCanvas ? scrubberCanvas.getContext('2d') : null;
         const sw = cachedTrackWidth || liveW || 0;
         const sh = cachedTrackHeight || 40;
-        if (!state.isTvKaraokeOpen) sCtx.clearRect(0, 0, sw, sh);
+        if (!state.isTvKaraokeOpen && sCtx) sCtx.clearRect(0, 0, sw, sh);
 
         const nowMs = performance.now();
         const dt = (scrubLastTime <= 0 || nowMs <= scrubLastTime) ? 0.016 : Math.min((nowMs - scrubLastTime) / 1000, 0.05);
@@ -981,13 +1026,13 @@ window.scrubProgress = scrubProgress;
             state.nextTrackPrefetched = true;
             prefetchNextQueueTrack();
           }
-          if ((state.isTvKaraokeOpen || (state.isRightPanelOpen && el.rightPanel && !el.rightPanel.classList.contains('hidden'))) && state.syncedLyrics && state.syncedLyrics.length > 0) {
+          if (!uiFrozen && (state.isTvKaraokeOpen || (state.isRightPanelOpen && el.rightPanel && !el.rightPanel.classList.contains('hidden'))) && state.syncedLyrics && state.syncedLyrics.length > 0) {
             const smoothCur = state.isPlaying ? getSmoothAudioTime() : cur;
             updateSyncedLyricsHighlight(smoothCur);
           }
         }
 
-        if (state.currentTrack) {
+        if (!uiFrozen && state.currentTrack) {
           const momentTime = typeof getTopMoment === 'function' ? getTopMoment(state.currentTrack) : null;
           if (momentTime !== null && dur > 0) {
             const pin1 = document.getElementById('top-moment-pin');
@@ -1165,7 +1210,7 @@ window.scrubProgress = scrubProgress;
           }
         } else {
           const tvkScrubber = cachedTvkScrubber || (cachedTvkScrubber = document.getElementById('tvk-squiggly-canvas'));
-          if (tvkScrubber && (!el.tvKaraoke || !el.tvKaraoke.classList.contains('tv-idle') || isDraggingScrubber || isHoveringTvkScrubber)) {
+          if (tvkScrubber) {
             const tCtx = tvkScrubber.getContext('2d');
             const tvkRow = document.getElementById('tvk-progress-row');
             const actualTvkW = (tvkRow && tvkRow.clientWidth > 0) ? Math.round(tvkRow.clientWidth) : (cachedTvkProgWidth || 320);
@@ -1183,8 +1228,11 @@ window.scrubProgress = scrubProgress;
             tCtx.clearRect(0, 0, tw, th);
 
             const targetProgress = dur > 0 ? Math.max(0, Math.min(1, cur / dur)) : 0;
-            const followSpeed = isDraggingScrubber ? 32 : 45;
-            scrubProgress += (targetProgress - scrubProgress) * Math.min(1, dt * followSpeed);
+            if (isDraggingScrubber) {
+              scrubProgress = targetProgress;
+            } else {
+              scrubProgress += (targetProgress - scrubProgress) * Math.min(1, dt * 45);
+            }
             scrubProgress = Math.max(0, Math.min(1, Number.isFinite(scrubProgress) ? scrubProgress : 0));
 
             const targetAnim = isDraggingScrubber ? 1 : 0;
@@ -1194,10 +1242,11 @@ window.scrubProgress = scrubProgress;
             const curKnobH = 24 + (32 - 24) * scrubKnobAnim;
             const curKnobR = Math.max(0, 3.75 + (4.5 - 3.75) * scrubKnobAnim);
 
-            const targetTvkThick = (isDraggingScrubber || isHoveringTvkScrubber) ? 1 : 0;
+            const isMob = Boolean(window.Capacitor) || !window.electronAPI || (typeof isMobile === 'function' && isMobile()) || document.documentElement.classList.contains('is-mobile') || document.body.classList.contains('is-mobile') || window.innerWidth <= 768;
+            const targetTvkThick = (isDraggingScrubber || isHoveringTvkScrubber || isMob) ? 1 : 0;
             tvkThicknessAnim += (targetTvkThick - tvkThicknessAnim) * Math.min(1, Math.max(0, dt * 14));
             tvkThicknessAnim = Math.max(0, Math.min(1, Number.isFinite(tvkThicknessAnim) ? tvkThicknessAnim : 0));
-            const currentTvkLineWidth = 5.5 + (8.5 - 5.5) * tvkThicknessAnim;
+            const currentTvkLineWidth = isMob ? 5.5 : (5.5 + (8.5 - 5.5) * tvkThicknessAnim);
 
             const padLeft = 10;
             const padRight = 10;
@@ -1225,7 +1274,7 @@ window.scrubProgress = scrubProgress;
             tCtx.save();
             tCtx.shadowBlur = 0;
             tCtx.shadowColor = 'transparent';
-            tCtx.globalAlpha = 0.20;
+            tCtx.globalAlpha = 0.28;
             tCtx.beginPath();
             tCtx.lineWidth = currentTvkLineWidth;
             tCtx.lineCap = 'round';
@@ -1245,7 +1294,7 @@ window.scrubProgress = scrubProgress;
               tCtx.lineJoin = 'round';
               tCtx.strokeStyle = '#ffffff';
 
-              const isTvkWavy = !document.body.classList.contains('no-wavy') && localStorage.getItem('riff_wavy_progress') === 'true';
+              const isTvkWavy = !isMob && !document.body.classList.contains('no-wavy') && localStorage.getItem('riff_wavy_progress') === 'true';
               if (!isTvkWavy) {
                 tCtx.moveTo(waveStart, centerY);
                 tCtx.lineTo(waveEnd, centerY);
@@ -1296,22 +1345,102 @@ window.scrubProgress = scrubProgress;
                 }
               }
             }
-
-            
-            const isTvkKnobExplicit = !noKnob && localStorage.getItem('riff_progress_knob') === 'true';
-            const showTvkKnob = isTvkKnobExplicit && (isDraggingScrubber || isHoveringTvkScrubber);
-            if (showTvkKnob) {
-              tCtx.beginPath();
-              tCtx.arc(knobCenterX, centerY, 6.5, 0, Math.PI * 2);
-              tCtx.fillStyle = '#ffffff';
-              tCtx.fill();
-            }
           }
         }
       }
     }
     animationFrameId = requestAnimationFrame(renderLoop);
   }
+
+  function drawTvkScrubberNow() {
+    const tvkScrubber = cachedTvkScrubber || (cachedTvkScrubber = document.getElementById('tvk-squiggly-canvas'));
+    if (!tvkScrubber) return;
+    const dur = getReliableTrackDuration();
+    let cur = (el.nativeAudio && Number.isFinite(el.nativeAudio.currentTime)) ? el.nativeAudio.currentTime : 0;
+    if (isPauseFading) cur = frozenCurTime;
+    if (isDraggingScrubber && state.scrubberDragTargetTime !== undefined) cur = state.scrubberDragTargetTime;
+
+    const tCtx = tvkScrubber.getContext('2d');
+    const tvkRow = document.getElementById('tvk-progress-row');
+    const actualTvkW = (tvkRow && tvkRow.clientWidth > 0) ? Math.round(tvkRow.clientWidth) : (cachedTvkProgWidth || 320);
+    const curDpr = (typeof window.__getDpr === 'function') ? window.__getDpr() : (window.devicePixelRatio || 1);
+    const targetCanvasW = Math.round(actualTvkW * curDpr);
+    const targetCanvasH = Math.round(36 * curDpr);
+    if (actualTvkW > 0 && (tvkScrubber.width !== targetCanvasW || tvkScrubber.height !== targetCanvasH)) {
+      cachedTvkProgWidth = actualTvkW;
+      tvkScrubber.width = targetCanvasW;
+      tvkScrubber.height = targetCanvasH;
+    }
+    tCtx.setTransform(curDpr, 0, 0, curDpr, 0, 0);
+    const tw = actualTvkW;
+    const th = 36;
+    tCtx.clearRect(0, 0, tw, th);
+
+    const padLeft = 10;
+    const padRight = 10;
+    const trackWidth = Math.max(0, tw - padLeft - padRight);
+    const targetProgress = dur > 0 ? Math.max(0, Math.min(1, cur / dur)) : 0;
+    scrubProgress = targetProgress;
+    const knobCenterX = Math.max(padLeft, Math.min(tw - padRight, padLeft + scrubProgress * trackWidth));
+    const currentTvkLineWidth = 5.5;
+    const centerY = th / 2;
+
+    // Background track
+    tCtx.save();
+    tCtx.shadowBlur = 0;
+    tCtx.shadowColor = 'transparent';
+    tCtx.globalAlpha = 0.30;
+    tCtx.beginPath();
+    tCtx.lineWidth = currentTvkLineWidth;
+    tCtx.lineCap = 'round';
+    tCtx.strokeStyle = '#ffffff';
+    tCtx.moveTo(padLeft, centerY);
+    tCtx.lineTo(tw - padRight, centerY);
+    tCtx.stroke();
+    tCtx.restore();
+
+    // Active progress line
+    if (knobCenterX > padLeft) {
+      tCtx.save();
+      tCtx.shadowBlur = 0;
+      tCtx.shadowColor = 'transparent';
+      tCtx.beginPath();
+      tCtx.lineWidth = currentTvkLineWidth;
+      tCtx.lineCap = 'round';
+      tCtx.strokeStyle = '#ffffff';
+      tCtx.moveTo(padLeft, centerY);
+      tCtx.lineTo(knobCenterX, centerY);
+      tCtx.stroke();
+      tCtx.restore();
+    }
+
+    if (state.currentTrack) {
+      const tvkMomentTime = typeof getTopMoment === 'function' ? getTopMoment(state.currentTrack) : null;
+      if (tvkMomentTime !== null && dur > 0) {
+        const pin2 = document.getElementById('tvk-top-moment-pin');
+        if (pin2 && pin2.classList.contains('visible')) {
+          const tvkCurPx = knobCenterX;
+          const tvkMomentPx = padLeft + Math.max(0, Math.min(1, tvkMomentTime / dur)) * trackWidth;
+          tCtx.save();
+          tCtx.globalCompositeOperation = 'destination-out';
+          tCtx.beginPath();
+          tCtx.arc(tvkMomentPx, centerY, 9.5, 0, Math.PI * 2);
+          tCtx.fill();
+          tCtx.restore();
+
+          pin2.style.left = tvkMomentPx + 'px';
+          pin2.style.top = centerY + 'px';
+          const tvkFillPct = Math.max(0, Math.min(100, ((tvkCurPx - (tvkMomentPx - 9)) / 18) * 100));
+          const fillStr = `${tvkFillPct.toFixed(1)}%`;
+          if (pin2._lastFill !== fillStr) {
+            pin2._lastFill = fillStr;
+            pin2.style.setProperty('--fill-pct', fillStr);
+          }
+        }
+      }
+    }
+  }
+  window.drawTvkScrubberNow = drawTvkScrubberNow;
 
   function handleVisibilityChange(visible) {
     state.isWindowVisible = visible;
@@ -1463,18 +1592,81 @@ window.scrubProgress = scrubProgress;
     if (!row) return 0;
     const rect = row.getBoundingClientRect();
     const padLeft = 10;
-    const trackWidth = rect.width - 2 * padLeft;
-    let pos = trackWidth > 0 ? (e.clientX - rect.left - padLeft) / trackWidth : 0;
+    const trackWidth = Math.max(1, rect.width - 2 * padLeft);
+    let clientX = e.clientX;
+    if (clientX === undefined || clientX === null) {
+      if (e.touches && e.touches.length > 0) {
+        clientX = e.touches[0].clientX;
+      } else if (e.changedTouches && e.changedTouches.length > 0) {
+        clientX = e.changedTouches[0].clientX;
+      }
+    }
+    if (clientX === undefined || clientX === null) {
+      clientX = rect.left + padLeft;
+    }
+    let pos = (clientX - rect.left - padLeft) / trackWidth;
     pos = Math.max(0, Math.min(1, pos));
     const dur = getReliableTrackDuration();
     const targetTime = pos * dur;
     state.scrubberDragTargetTime = targetTime;
+    scrubProgress = pos;
     if (el.tvkTimeCurrent) el.tvkTimeCurrent.textContent = formatDuration(targetTime);
     if (el.timeCurrent) el.timeCurrent.textContent = formatDuration(targetTime);
+    drawTvkScrubberNow();
     return targetTime;
   }
 
   var tvkProgRowEl = document.getElementById('tvk-progress-row');
+
+  const handleTvkScrubberStart = (e) => {
+    if (e.button === 2) return;
+    if (e.target && e.target.closest('#tvk-top-moment-pin')) {
+      e.stopPropagation();
+      e.preventDefault();
+      const trk = state.currentTrack;
+      const mt = typeof getTopMoment === 'function' ? getTopMoment(trk) : null;
+      if (el.nativeAudio && mt !== null && Number.isFinite(mt)) {
+        el.nativeAudio.currentTime = mt;
+        updateMediaPositionState();
+      }
+      return;
+    }
+    isDraggingTvkScrubber = true;
+    isDraggingScrubber = true;
+    hasDrawnPausedFrame = false;
+    if (!animationFrameId) startVisualizers();
+    updateTvkScrubberPositionFromEvent(e);
+    try {
+      if (e.pointerId !== undefined && tvkProgRowEl && tvkProgRowEl.setPointerCapture) {
+        tvkProgRowEl.setPointerCapture(e.pointerId);
+      }
+    } catch (_) {}
+  };
+
+  const handleTvkScrubberMove = (e) => {
+    if (!isDraggingTvkScrubber) return;
+    if (e.cancelable && e.type && e.type.startsWith('touch')) e.preventDefault();
+    updateTvkScrubberPositionFromEvent(e);
+  };
+
+  const handleTvkScrubberEnd = (e) => {
+    if (!isDraggingTvkScrubber) return;
+    isDraggingTvkScrubber = false;
+    isDraggingScrubber = false;
+    const targetTime = updateTvkScrubberPositionFromEvent(e);
+    if (!isNaN(targetTime) && el.nativeAudio) {
+      el.nativeAudio.currentTime = targetTime;
+      updateMediaPositionState();
+    }
+    state.scrubberDragTargetTime = undefined;
+    try {
+      if (e.pointerId !== undefined && tvkProgRowEl && tvkProgRowEl.releasePointerCapture) {
+        tvkProgRowEl.releasePointerCapture(e.pointerId);
+      }
+    } catch (_) {}
+    drawTvkScrubberNow();
+  };
+
   if (tvkProgRowEl) {
     tvkProgRowEl.addEventListener('mouseenter', () => {
       isHoveringTvkScrubber = true;
@@ -1486,28 +1678,10 @@ window.scrubProgress = scrubProgress;
       hasDrawnPausedFrame = false;
       if (!animationFrameId) startVisualizers();
     });
-    tvkProgRowEl.addEventListener('pointerdown', (e) => {
-      if (e.button === 2) return;
-      if (e.target.closest('#tvk-top-moment-pin')) {
-        e.stopPropagation();
-        e.preventDefault();
-        const trk = state.currentTrack;
-        const mt = typeof getTopMoment === 'function' ? getTopMoment(trk) : null;
-        if (el.nativeAudio && mt !== null && Number.isFinite(mt)) {
-          el.nativeAudio.currentTime = mt;
-          updateMediaPositionState();
-        }
-        return;
-      }
-      isDraggingTvkScrubber = true;
-      isDraggingScrubber = true;
-      hasDrawnPausedFrame = false;
-      if (!animationFrameId) startVisualizers();
-      updateTvkScrubberPositionFromEvent(e);
-      try { tvkProgRowEl.setPointerCapture(e.pointerId); } catch (_) {}
-    });
+    tvkProgRowEl.addEventListener('pointerdown', handleTvkScrubberStart, { passive: false });
+    tvkProgRowEl.addEventListener('touchstart', handleTvkScrubberStart, { passive: false });
     tvkProgRowEl.addEventListener('contextmenu', (e) => {
-      if (e.target.closest('#tvk-top-moment-pin')) {
+      if (e.target && e.target.closest('#tvk-top-moment-pin')) {
         e.preventDefault();
         e.stopPropagation();
         if (state.currentTrack) {
@@ -1522,25 +1696,17 @@ window.scrubProgress = scrubProgress;
       const targetTime = updateTvkScrubberPositionFromEvent(e);
       openTrackContextMenu(e, state.currentTrack, { timestamp: targetTime });
     });
-    tvkProgRowEl.addEventListener('pointermove', (e) => {
-      if (!isDraggingTvkScrubber) return;
-      updateTvkScrubberPositionFromEvent(e);
-    });
-    const finishTvkSeek = (e) => {
-      if (!isDraggingTvkScrubber) return;
-      isDraggingTvkScrubber = false;
-      isDraggingScrubber = false;
-      const targetTime = updateTvkScrubberPositionFromEvent(e);
-      if (!isNaN(targetTime) && el.nativeAudio) {
-        el.nativeAudio.currentTime = targetTime;
-        updateMediaPositionState();
-      }
-      state.scrubberDragTargetTime = undefined;
-      try { tvkProgRowEl.releasePointerCapture(e.pointerId); } catch (_) {}
-    };
-    tvkProgRowEl.addEventListener('pointerup', finishTvkSeek);
-    tvkProgRowEl.addEventListener('pointercancel', finishTvkSeek);
   }
+
+  window.addEventListener('pointermove', handleTvkScrubberMove, { passive: false });
+  window.addEventListener('touchmove', handleTvkScrubberMove, { passive: false });
+  window.addEventListener('mousemove', handleTvkScrubberMove);
+
+  window.addEventListener('pointerup', handleTvkScrubberEnd);
+  window.addEventListener('touchend', handleTvkScrubberEnd);
+  window.addEventListener('pointercancel', handleTvkScrubberEnd);
+  window.addEventListener('touchcancel', handleTvkScrubberEnd);
+  window.addEventListener('mouseup', handleTvkScrubberEnd);
 
   var playbarTimelineTimer = null;
   if (el.playbar) {

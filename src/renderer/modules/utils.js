@@ -90,6 +90,16 @@ var EXCLUDED_PERSONAL_KEYS = new Set([
   'riff_lottie_lib_cache'
 ]);
 
+function applyDefaultsObject(defs, overwrite = false) {
+  if (!defs || typeof defs !== 'object') return;
+  for (const [k, v] of Object.entries(defs)) {
+    if (EXCLUDED_PERSONAL_KEYS.has(k)) continue;
+    if (overwrite || localStorage.getItem(k) === null) {
+      localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
+    }
+  }
+}
+
 function getDefaultsJsonSync() {
   const paths = ['./defaults.json', 'defaults.json', '../../src/renderer/defaults.json'];
   for (const p of paths) {
@@ -106,19 +116,47 @@ function getDefaultsJsonSync() {
 }
 
 try {
-  if (localStorage.getItem('riff_user_initialized_v1') !== '1') {
-    const defs = getDefaultsJsonSync();
-    if (defs && typeof defs === 'object') {
-      for (const [k, v] of Object.entries(defs)) {
-        if (EXCLUDED_PERSONAL_KEYS.has(k)) continue;
-        if (localStorage.getItem(k) === null) {
-          localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
-        }
-      }
-    }
-    localStorage.setItem('riff_user_initialized_v1', '1');
+  const defs = getDefaultsJsonSync();
+  if (defs) {
+    applyDefaultsObject(defs, localStorage.getItem('riff_user_initialized_v1') !== '1');
   }
 } catch (_) {}
+
+async function syncDefaultsJson() {
+  try {
+    const res = await fetch('defaults.json', { cache: 'no-store' });
+    if (!res.ok) return;
+    const text = await res.text();
+    if (!text || !text.trim().startsWith('{')) return;
+
+    let hash = 0;
+    for (let i = 0; i < text.length; i++) {
+      hash = ((hash << 5) - hash + text.charCodeAt(i)) | 0;
+    }
+    const hashStr = String(hash);
+    const lastHash = localStorage.getItem('riff_defaults_hash');
+    if (isFirstRun || lastHash !== hashStr) {
+      const defs = JSON.parse(text);
+      if (defs && typeof defs === 'object') {
+        applyDefaultsObject(defs, true);
+        try {
+          if (typeof window.applyThemeFromState === 'function') window.applyThemeFromState();
+          if (typeof window.applyTvk === 'function') window.applyTvk();
+          if (typeof window.syncTvkUI === 'function') window.syncTvkUI();
+          if (typeof window.syncTvLayout === 'function') window.syncTvLayout();
+          if (typeof window.updateThemeFromState === 'function') window.updateThemeFromState();
+        } catch (_) {}
+      }
+      localStorage.setItem('riff_defaults_hash', hashStr);
+      localStorage.setItem('riff_user_initialized_v1', '1');
+    }
+  } catch (err) {
+    console.warn('[Riff] syncDefaultsJson error:', err);
+  }
+}
+window.syncDefaultsJson = syncDefaultsJson;
+syncDefaultsJson();
+document.addEventListener('DOMContentLoaded', syncDefaultsJson);
 
 
 localStorage.setItem('riff_wavy_progress', 'false');
@@ -592,6 +630,11 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
     localStorage.setItem('riff_adv_track_banners', 'false');
   }
 
+
+  function isUIFrozen() {
+    return Boolean(typeof syncState !== 'undefined' && syncState && syncState.active);
+  }
+  window.isUIFrozen = isUIFrozen;
 
   function openModal(elModal) {
     if (!elModal) return;

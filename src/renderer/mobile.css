@@ -35,6 +35,24 @@
     outline: none !important;
   }
 
+  /* Complete Scrollbar Removal Across Entire Application on Mobile */
+  *::-webkit-scrollbar,
+  *::-webkit-scrollbar-track,
+  *::-webkit-scrollbar-thumb,
+  *::-webkit-scrollbar-corner,
+  ::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+    opacity: 0 !important;
+    background: transparent !important;
+  }
+
+  *, html, body {
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+  }
+
   /* Desktop-only elements hidden completely on mobile */
   .m-desktop-only {
     display: none !important;
@@ -979,8 +997,8 @@
     opacity: 0 !important;
     pointer-events: none !important;
     visibility: hidden !important;
-    transform: translateY(100%) !important;
-    transition: transform 260ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms ease, visibility 0s linear 260ms !important;
+    transform: translate3d(0, 20px, 0) !important;
+    transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease, visibility 0s linear 240ms !important;
   }
 
   #np-queue-panel.open,
@@ -989,8 +1007,8 @@
     opacity: 1 !important;
     pointer-events: auto !important;
     visibility: visible !important;
-    transform: translateY(0) !important;
-    transition: transform 260ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms ease, visibility 0s linear 0s !important;
+    transform: translate3d(0, 0, 0) !important;
+    transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease, visibility 0s linear 0s !important;
   }
 
   .np-queue-head {
@@ -2153,8 +2171,9 @@
 
   .tv-karaoke .tv-karaoke-close,
   .tvk-mobile-header .tv-karaoke-close,
-  .tvk-mobile-header-actions .tv-karaoke-close,
   #btn-close-tv-karaoke,
+  .tvk-mobile-header-actions .tvk-action-btn,
+  .tvk-mobile-header-actions button,
   #btn-tvk-edit-lyrics,
   #btn-tvk-sync-lyrics,
   #btn-tvk-settings,
@@ -2163,14 +2182,18 @@
     visibility: visible !important;
     pointer-events: auto !important;
     transform: none !important;
-    width: 44px !important;
-    height: 44px !important;
-    min-width: 44px !important;
-    min-height: 44px !important;
+    position: static !important;
+    top: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    left: auto !important;
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    position: static !important;
     background: rgba(255, 255, 255, 0.12) !important;
     border: none !important;
     border-radius: 50% !important;
@@ -2187,10 +2210,10 @@
   #btn-tvk-sync-lyrics svg,
   #btn-tvk-settings svg,
   #btn-tvk-cover-mode svg {
-    width: 22px !important;
-    height: 22px !important;
-    min-width: 22px !important;
-    min-height: 22px !important;
+    width: 20px !important;
+    height: 20px !important;
+    min-width: 20px !important;
+    min-height: 20px !important;
     stroke: currentColor !important;
   }
 
@@ -2203,9 +2226,9 @@
     position: fixed !important;
     inset: 0 !important;
     background: rgba(0, 0, 0, 0.65) !important;
-    backdrop-filter: blur(4px) !important;
-    -webkit-backdrop-filter: blur(4px) !important;
-    z-index: 99998 !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    z-index: 100150 !important;
     opacity: 1 !important;
     visibility: visible !important;
     pointer-events: auto !important;
@@ -2230,35 +2253,41 @@
     max-width: 100vw !important;
     height: auto !important;
     max-height: 80dvh !important;
-    background: #141416 !important;
-    background-color: #141416 !important;
+    background: #121214 !important;
+    background-color: #121214 !important;
     border-radius: 24px 24px 0 0 !important;
-    border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
-    border-left: none !important;
-    border-right: none !important;
-    border-bottom: none !important;
-    box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.75) !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    clip-path: none !important;
+    -webkit-clip-path: none !important;
+    animation: none !important;
     box-sizing: border-box !important;
     padding: 16px 20px calc(env(safe-area-inset-bottom, 0px) + 20px) 20px !important;
-    z-index: 99999 !important;
+    z-index: 100160 !important;
     overflow-y: auto !important;
     overflow-x: hidden !important;
-    transform: translateY(100%) !important;
-    opacity: 0 !important;
+    scrollbar-width: none !important;
+    transform: translate3d(0, 100%, 0) !important;
+    opacity: 1 !important;
     visibility: hidden !important;
     pointer-events: none !important;
-    transition: transform 280ms cubic-bezier(0.2, 0.9, 0.3, 1), opacity 200ms ease, visibility 0s linear 280ms !important;
+    transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 320ms !important;
+    will-change: transform !important;
   }
 
   html body #tvk-panel.open,
   html body .tv-karaoke #tvk-panel.open,
   #tvk-panel.open,
   .tvk-panel.open {
-    transform: translateY(0) !important;
+    transform: translate3d(0, 0, 0) !important;
     opacity: 1 !important;
     visibility: visible !important;
     pointer-events: auto !important;
-    transition: transform 280ms cubic-bezier(0.2, 0.9, 0.3, 1), opacity 200ms ease, visibility 0s linear 0s !important;
+    clip-path: none !important;
+    -webkit-clip-path: none !important;
+    animation: none !important;
+    transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0s !important;
   }
 
   .tvk-panel-header {
@@ -2268,7 +2297,7 @@
     width: 100% !important;
     margin-bottom: 16px !important;
     padding-bottom: 8px !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border: none !important;
   }
 
   .tvk-panel-drag-handle {
@@ -2282,14 +2311,14 @@
   .tvk-panel-title-row {
     display: flex !important;
     align-items: center !important;
-    justify-content: space-between !important;
+    justify-content: flex-end !important;
     width: 100% !important;
+    margin-bottom: 4px !important;
   }
 
-  .tvk-panel-title {
-    font-size: 16px !important;
-    font-weight: 700 !important;
-    color: #ffffff !important;
+  .tvk-panel-title,
+  #tvk-panel .tvk-panel-title {
+    display: none !important;
   }
 
   #btn-close-tvk-panel {
@@ -2334,18 +2363,18 @@
   html body .tv-cover,
   #tv-cover,
   .tv-cover {
-    width: 165px !important;
-    height: 165px !important;
-    min-width: 165px !important;
-    min-height: 165px !important;
-    max-width: 165px !important;
-    max-height: 165px !important;
-    border-radius: 10px !important;
+    width: min(320px, 82vw) !important;
+    height: min(320px, 82vw) !important;
+    min-width: min(320px, 82vw) !important;
+    min-height: min(320px, 82vw) !important;
+    max-width: min(320px, 82vw) !important;
+    max-height: min(320px, 82vw) !important;
+    border-radius: 12px !important;
     object-fit: cover !important;
     border: none !important;
     box-shadow: none !important;
     filter: none !important;
-    margin: 0 auto !important;
+    margin: 0 auto 10px auto !important;
     flex-shrink: 0 !important;
     order: 1 !important;
   }
@@ -2423,64 +2452,6 @@
     overflow: hidden !important;
     text-overflow: ellipsis !important;
     white-space: nowrap !important;
-  }
-
-  /* TVK Progress Row (always visible, even during tv-idle) */
-  html body #tvk-progress-row,
-  html body .tv-karaoke .tvk-progress-row,
-  html body .tv-karaoke.tv-idle #tvk-progress-row,
-  html body .tv-karaoke.tv-idle .tvk-progress-row,
-  #tvk-progress-row,
-  .tvk-progress-row {
-    position: relative !important;
-    display: flex !important;
-    flex-direction: row !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    width: 100% !important;
-    max-width: 320px !important;
-    height: 32px !important;
-    min-height: 32px !important;
-    max-height: 32px !important;
-    margin: 4px auto 0 auto !important;
-    padding: 0 !important;
-    gap: 8px !important;
-    overflow: visible !important;
-    background: transparent !important;
-    filter: none !important;
-    backdrop-filter: none !important;
-    box-sizing: border-box !important;
-    order: 3 !important;
-    opacity: 1 !important;
-    visibility: visible !important;
-  }
-
-  html body #tvk-progress-row #tvk-time-current,
-  html body #tvk-progress-row #tvk-time-duration,
-  #tvk-progress-row #tvk-time-current,
-  #tvk-progress-row #tvk-time-duration {
-    position: static !important;
-    transform: none !important;
-    font-size: calc(12px * var(--font-scale, 1)) !important;
-    line-height: 1 !important;
-    flex-shrink: 0 !important;
-  }
-
-  html body #tvk-progress-row .tvk-squiggly-canvas,
-  .tvk-progress-row .tvk-squiggly-canvas,
-  .tvk-squiggly-canvas,
-  #tvk-squiggly-canvas {
-    display: block !important;
-    width: 100% !important;
-    height: 32px !important;
-  }
-
-  html body #tvk-progress-row .sl,
-  html body #tvk-progress-row #tvk-seek-slider,
-  #tvk-progress-row .sl,
-  #tvk-progress-row #tvk-seek-slider,
-  #tvk-seek-slider {
-    display: none !important;
   }
 
   /* TVK Controls: Larger buttons, icons, and 0 background on play/pause */
@@ -2652,8 +2623,10 @@
   .tv-karaoke-content .lyric-line,
   .tv-karaoke .lyric-line,
   #tvk-lyrics .lyric-line,
-  #tvk-lyrics-container .lyric-line {
-    font-size: clamp(1.3rem, 4vw, 1.7rem) !important;
+  #tvk-lyrics-container .lyric-line,
+  .lyric-line {
+    font-size: calc(clamp(1.3rem, 4vw, 1.7rem) * var(--tvk-scale, 1)) !important;
+    font-weight: var(--tvk-weight, 500) !important;
     line-height: 1.45 !important;
     padding: 8px 0 !important;
     text-align: left !important;
@@ -2666,6 +2639,8 @@
     overflow-wrap: break-word !important;
     display: block !important;
     transform-origin: left center !important;
+    filter: none !important;
+    -webkit-filter: none !important;
   }
 
   .tv-karaoke .lyric-word,
@@ -2706,11 +2681,11 @@
     display: flex !important;
     flex-direction: column !important;
     transform-origin: bottom center !important;
-    transform: translate3d(0, calc(100% + 40px), 0) !important;
+    transform: translate3d(0, 20px, 0) !important;
     opacity: 0 !important;
     pointer-events: none !important;
     visibility: hidden !important;
-    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease, visibility 0s linear 260ms !important;
+    transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease, visibility 0s linear 240ms !important;
   }
 
   aside#sidebar #rail-drawer.rail-drawer.open:not(.hidden),
@@ -2722,7 +2697,7 @@
     opacity: 1 !important;
     pointer-events: auto !important;
     visibility: visible !important;
-    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease, visibility 0s linear 0s !important;
+    transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease, visibility 0s linear 0s !important;
   }
 
   .rail-drawer-header {
@@ -3727,6 +3702,7 @@
   html body .top-nav {
     display: flex !important;
     position: relative !important;
+    background: transparent !important;
     margin-left: 0 !important;
     margin-right: 0 !important;
     width: 100% !important;
@@ -4535,7 +4511,50 @@
     align-items: stretch !important;
     justify-content: flex-start !important;
     overflow: hidden !important;
-    z-index: 99999 !important;
+    z-index: 100100 !important;
+    /* Solid opaque dark base — NEVER override this with a shorthand 'background' that includes semi-transparent vars */
+    background: var(--tvk-base, #0a0a0f) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  /* TVK Vignette disabled on mobile — no darkening layers */
+  html body .tv-karaoke::before,
+  html body .tv-karaoke.tvk-bright-bg::before,
+  html body #tv-karaoke::before,
+  html body #tv-karaoke.tvk-bright-bg::before {
+    display: none !important;
+    content: none !important;
+  }
+
+  /* Accent color gradient overlay — same pattern as #right-panel::before on desktop.
+     Always kept, even when tvk-bright-bg is applied, so colors and beige never darken or vanish. */
+  html body .tv-karaoke::after,
+  html body .tv-karaoke.tvk-bright-bg::after,
+  html body #tv-karaoke::after,
+  html body #tv-karaoke.tvk-bright-bg::after {
+    content: '' !important;
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    background: linear-gradient(180deg,
+      var(--rp-grad-top, rgba(255, 255, 255, 0.12)) 0%,
+      var(--rp-grad-mid, rgba(255, 255, 255, 0.04)) 45%,
+      transparent 80%
+    ) !important;
+    pointer-events: none !important;
+    z-index: 0 !important;
+    transition: background 400ms ease !important;
+  }
+
+  html body #tvk-ambient-bg,
+  html body .tvk-ambient-bg,
+  html body .tvk-ambient-blob {
+    display: none !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    filter: none !important;
   }
 
   html body #tv-karaoke.hidden,
@@ -4558,9 +4577,11 @@
     max-height: 100dvh !important;
     box-sizing: border-box !important;
     overflow: hidden !important;
+    position: relative !important;
+    z-index: 1 !important;
   }
 
-  /* Top Header Row: 4 lyrics action buttons on the left, Close arrow on the far right — NEVER overlapping */
+  /* Clean Top Header Row: Action buttons on the left, Close button on the right */
   html body .tv-karaoke #tvk-mobile-header,
   html body .tv-karaoke .tvk-mobile-header {
     position: relative !important;
@@ -4573,160 +4594,238 @@
     align-items: center !important;
     justify-content: space-between !important;
     width: 100% !important;
-    height: 42px !important;
-    min-height: 42px !important;
-    max-height: 42px !important;
-    flex: 0 0 42px !important;
-    padding: 0 2px !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    max-height: 48px !important;
+    flex: 0 0 48px !important;
+    padding: 0 4px !important;
     margin: 0 0 4px 0 !important;
     box-sizing: border-box !important;
     z-index: 120 !important;
   }
 
+  html body .tv-karaoke #tvk-mobile-header-actions,
   html body .tv-karaoke .tvk-mobile-header-actions {
-    display: inline-flex !important;
+    display: flex !important;
     flex-direction: row !important;
     align-items: center !important;
     justify-content: flex-start !important;
-    gap: 8px !important;
+    gap: 10px !important;
     margin: 0 !important;
     padding: 0 !important;
   }
 
+  html body .tv-karaoke #btn-close-tv-karaoke,
+  html body .tv-karaoke .tvk-mobile-header #btn-close-tv-karaoke,
+  html body .tv-karaoke .tvk-mobile-header .tv-karaoke-close,
+  html body .tv-karaoke .tv-karaoke-close,
   html body .tv-karaoke #btn-tvk-edit-lyrics,
   html body .tv-karaoke #btn-tvk-sync-lyrics,
   html body .tv-karaoke #btn-tvk-settings,
   html body .tv-karaoke #btn-tvk-cover-mode,
-  html body .tv-karaoke #btn-close-tv-karaoke,
-  html body .tv-karaoke .tvk-mobile-header .tv-karaoke-close {
-    position: static !important;
+  html body .tv-karaoke .tvk-mobile-header-actions .control-btn,
+  html body .tv-karaoke .tvk-mobile-header-actions .tvk-action-btn {
+    position: relative !important;
     top: auto !important;
     right: auto !important;
     bottom: auto !important;
     left: auto !important;
     transform: none !important;
     margin: 0 !important;
-    width: 36px !important;
-    height: 36px !important;
-    min-width: 36px !important;
-    min-height: 36px !important;
-    flex: 0 0 36px !important;
+    padding: 0 !important;
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+    flex: 0 0 38px !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     border-radius: 50% !important;
-    background: rgba(255, 255, 255, 0.12) !important;
+    background: rgba(255, 255, 255, 0.1) !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    color: #ffffff !important;
     opacity: 1 !important;
     visibility: visible !important;
     pointer-events: auto !important;
+    cursor: pointer !important;
+    box-sizing: border-box !important;
+    -webkit-tap-highlight-color: transparent !important;
   }
 
-  /* Upper side block (.tv-side) */
-  html body .tv-karaoke .tv-side {
+  html body .tv-karaoke #btn-close-tv-karaoke svg,
+  html body .tv-karaoke #btn-tvk-edit-lyrics svg,
+  html body .tv-karaoke #btn-tvk-sync-lyrics svg,
+  html body .tv-karaoke #btn-tvk-settings svg,
+  html body .tv-karaoke #btn-tvk-cover-mode svg {
+    width: 18px !important;
+    height: 18px !important;
+    stroke: currentColor !important;
+    pointer-events: none !important;
+  }
+
+  html body .tv-karaoke .tvk-mobile-header-actions .tvk-action-btn.active::after,
+  html body .tv-karaoke #btn-tvk-cover-mode.active::after,
+  html body .tv-karaoke #btn-tvk-settings.open::after {
+    content: '' !important;
+    position: absolute !important;
+    bottom: 3px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    width: 4px !important;
+    height: 4px !important;
+    border-radius: 50% !important;
+    background: #ffffff !important;
+    border: none !important;
+    box-shadow: none !important;
+    pointer-events: none !important;
+  }
+
+  /* Upper side block (.tv-side) — Spotify-style Left-Aligned Layout in all modes */
+  html body .tv-karaoke .tv-side,
+  html body .tv-karaoke.tv-nolyrics:not(.hidden) .tv-side,
+  html body .tv-karaoke.tv-cover-mode:not(.hidden) .tv-side {
     position: relative !important;
     order: 1 !important;
     display: flex !important;
     flex-direction: column !important;
-    align-items: center !important;
-    justify-content: center !important;
-    text-align: center !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    text-align: left !important;
     width: 100% !important;
     max-width: 100% !important;
-    padding: 0 4px !important;
+    padding: 0 16px !important;
     margin: 0 !important;
-    gap: 6px !important;
+    gap: 8px !important;
     box-sizing: border-box !important;
     z-index: 20 !important;
     flex-shrink: 0 !important;
   }
 
-  /* In no-lyrics mode: cover nearly full-screen top-left, title large, artist slightly smaller */
-  html body .tv-karaoke.tv-nolyrics:not(.hidden) .tv-side,
-  html body .tv-karaoke.tv-cover-mode:not(.hidden) .tv-side {
-    align-items: flex-start !important;
-    justify-content: flex-start !important;
-    text-align: left !important;
-    margin: 0 !important;
-    padding: 0 16px !important;
-    gap: 8px !important;
-    flex: 0 0 auto !important;
-  }
-
+  /* Large Spotify-style cover: aligned to the left, subtle squircle (12px) */
   html body:not(.m3-hero-covers-on) .tv-karaoke #tv-cover,
   html body .tv-karaoke #tv-cover,
-  html body .tv-karaoke .tv-cover {
-    width: 165px !important;
-    height: 165px !important;
-    min-width: 165px !important;
-    min-height: 165px !important;
-    max-width: 165px !important;
-    max-height: 165px !important;
-    border-radius: 10px !important;
-    margin: 0 auto !important;
-    align-self: center !important;
-    object-fit: cover !important;
-    display: block !important;
-    opacity: 1 !important;
-    visibility: visible !important;
-  }
-
-  /* No-lyrics cover: nearly full-screen top-left */
+  html body .tv-karaoke .tv-cover,
   html body:not(.m3-hero-covers-on) .tv-karaoke.tv-nolyrics:not(.hidden) #tv-cover,
   html body .tv-karaoke.tv-nolyrics:not(.hidden) #tv-cover,
   html body .tv-karaoke.tv-nolyrics:not(.hidden) .tv-cover,
   html body .tv-karaoke.tv-cover-mode:not(.hidden) #tv-cover,
   html body .tv-karaoke.tv-cover-mode:not(.hidden) .tv-cover {
-    width: min(280px, 72vw) !important;
-    height: min(280px, 72vw) !important;
-    min-width: min(280px, 72vw) !important;
-    min-height: min(280px, 72vw) !important;
-    max-width: min(280px, 72vw) !important;
-    max-height: min(280px, 72vw) !important;
-    border-radius: 16px !important;
-    margin: 0 0 10px 0 !important;
+    width: min(330px, 84vw) !important;
+    height: min(330px, 84vw) !important;
+    min-width: min(330px, 84vw) !important;
+    min-height: min(330px, 84vw) !important;
+    max-width: min(330px, 84vw) !important;
+    max-height: min(330px, 84vw) !important;
+    border-radius: 12px !important;
+    margin: 0 0 12px 0 !important;
     align-self: flex-start !important;
     object-fit: cover !important;
     display: block !important;
     opacity: 1 !important;
     visibility: visible !important;
+    box-shadow: none !important;
+    filter: none !important;
+  }
+
+  html body .tv-karaoke.tv-cover-mode:not(.hidden) #tv-cover,
+  html body .tv-karaoke.tv-cover-mode:not(.hidden) .tv-cover {
+    width: min(360px, 88vw) !important;
+    height: min(360px, 88vw) !important;
+    min-width: min(360px, 88vw) !important;
+    min-height: min(360px, 88vw) !important;
+    max-width: min(360px, 88vw) !important;
+    max-height: min(360px, 88vw) !important;
+    margin: 0 auto 16px auto !important;
+    align-self: center !important;
   }
 
   html body .tv-karaoke .tv-karaoke-meta,
-  html body .tv-karaoke #tv-karaoke-meta {
+  html body .tv-karaoke #tv-karaoke-meta,
+  html body .tv-karaoke.tv-nolyrics:not(.hidden) .tv-karaoke-meta,
+  html body .tv-karaoke.tv-cover-mode:not(.hidden) .tv-karaoke-meta {
     display: flex !important;
-    flex-direction: column !important;
+    flex-direction: row !important;
     align-items: center !important;
-    justify-content: center !important;
-    text-align: center !important;
+    justify-content: space-between !important;
+    text-align: left !important;
     width: 100% !important;
     max-width: 100% !important;
-    padding: 0 16px !important;
-    gap: 4px !important;
+    padding: 0 !important;
+    gap: 12px !important;
     opacity: 1 !important;
     box-sizing: border-box !important;
   }
 
-  html body .tv-karaoke.tv-nolyrics:not(.hidden) .tv-karaoke-meta,
-  html body .tv-karaoke.tv-cover-mode:not(.hidden) .tv-karaoke-meta {
+  html body .tv-karaoke-meta-text,
+  html body #tv-karaoke-meta-text {
+    display: flex !important;
+    flex-direction: column !important;
     align-items: flex-start !important;
+    justify-content: flex-start !important;
     text-align: left !important;
-    padding: 0 !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
     gap: 4px !important;
+    overflow: hidden !important;
   }
 
-  /* TVK Title with smooth marquee scrolling & gradient mask */
-  html body .tv-karaoke #tv-karaoke-title,
-  html body .tv-karaoke .tv-karaoke-title {
-    position: relative !important;
-    text-align: center !important;
-    align-self: center !important;
+  html body .tvk-track-save-btn {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    color: var(--md-sys-color-on-surface-variant, rgba(255, 255, 255, 0.7)) !important;
+    display: inline-flex !important;
+    align-items: center !important;
     justify-content: center !important;
+    flex-shrink: 0 !important;
+    cursor: pointer !important;
+    border-radius: 50% !important;
+    outline: none !important;
+    box-shadow: none !important;
+    -webkit-tap-highlight-color: transparent !important;
+    transition: transform 0.15s ease, color 0.15s ease !important;
+  }
+
+  html body .tvk-track-save-btn:active {
+    transform: scale(0.92) !important;
+  }
+
+  html body .tvk-track-save-btn svg {
+    width: 26px !important;
+    height: 26px !important;
+    pointer-events: none !important;
+  }
+
+  html body .tvk-track-save-btn.is-saved {
+    color: var(--md-sys-color-primary, #1ed760) !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  /* TVK Title with smooth marquee scrolling & gradient mask — Left aligned */
+  html body .tv-karaoke #tv-karaoke-title,
+  html body .tv-karaoke .tv-karaoke-title,
+  html body .tv-karaoke.tv-nolyrics:not(.hidden) #tv-karaoke-title,
+  html body .tv-karaoke.tv-cover-mode:not(.hidden) #tv-karaoke-title {
+    position: relative !important;
+    text-align: left !important;
+    align-self: flex-start !important;
+    justify-content: flex-start !important;
     padding: 0 !important;
     margin: 0 !important;
     width: 100% !important;
     max-width: 100% !important;
-    font-size: 22px !important;
-    font-weight: 700 !important;
+    font-size: 28px !important;
+    font-weight: 800 !important;
     line-height: 1.25 !important;
     overflow: hidden !important;
   }
@@ -4757,50 +4856,36 @@
     animation: tvkTitleMarquee var(--tvk-marquee-dur, 10s) ease-in-out infinite !important;
   }
 
-  /* In no-lyrics mode: title large */
-  html body .tv-karaoke.tv-nolyrics:not(.hidden) #tv-karaoke-title,
-  html body .tv-karaoke.tv-cover-mode:not(.hidden) #tv-karaoke-title {
-    text-align: left !important;
-    align-self: flex-start !important;
-    font-size: 26px !important;
-    font-weight: 800 !important;
-  }
-
   html body .tv-karaoke .tv-karaoke-artist-row,
   html body .tv-karaoke #tv-karaoke-artist,
-  html body .tv-karaoke .tv-karaoke-artist {
+  html body .tv-karaoke .tv-karaoke-artist,
+  html body .tv-karaoke.tv-nolyrics:not(.hidden) .tv-karaoke-artist-row,
+  html body .tv-karaoke.tv-nolyrics:not(.hidden) #tv-karaoke-artist,
+  html body .tv-karaoke.tv-cover-mode:not(.hidden) #tv-karaoke-artist {
     display: flex !important;
     align-items: center !important;
-    justify-content: center !important;
-    text-align: center !important;
-    align-self: center !important;
+    justify-content: flex-start !important;
+    text-align: left !important;
+    align-self: flex-start !important;
     padding: 0 !important;
     margin: 0 !important;
-    font-size: 15px !important;
-    width: auto !important;
+    font-size: 19px !important;
+    font-weight: 500 !important;
+    width: 100% !important;
     max-width: 100% !important;
     color: var(--md-sys-color-on-surface-variant) !important;
+    opacity: 0.8 !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
     white-space: nowrap !important;
   }
 
-  /* In no-lyrics mode: artist slightly smaller */
-  html body .tv-karaoke.tv-nolyrics:not(.hidden) .tv-karaoke-artist-row,
-  html body .tv-karaoke.tv-nolyrics:not(.hidden) #tv-karaoke-artist,
-  html body .tv-karaoke.tv-cover-mode:not(.hidden) #tv-karaoke-artist {
-    justify-content: flex-start !important;
+  html body .tv-karaoke .tv-karaoke-lyrics-status {
     text-align: left !important;
     align-self: flex-start !important;
-    font-size: 19px !important;
-    font-weight: 500 !important;
-  }
-
-  html body .tv-karaoke .tv-karaoke-lyrics-status {
-    text-align: center !important;
-    align-self: center !important;
     width: 100% !important;
-    font-size: 12.5px !important;
+    font-size: 13px !important;
+    opacity: 0.65 !important;
   }
 
   /* TVK Progress Row (always visible in normal and tv-idle) */
@@ -4809,59 +4894,94 @@
   html body .tv-karaoke.tv-idle #tvk-progress-row,
   html body .tv-karaoke.tv-idle .tvk-progress-row,
   html body .tv-karaoke.tv-nolyrics:not(.hidden) #tvk-progress-row,
-  html body .tv-karaoke.tv-cover-mode:not(.hidden) #tvk-progress-row {
+  html body .tv-karaoke.tv-cover-mode:not(.hidden) #tvk-progress-row,
+  html body #tvk-progress-row,
+  #tvk-progress-row,
+  .tvk-progress-row {
     position: relative !important;
     width: 100% !important;
     max-width: 100% !important;
-    height: 24px !important;
-    min-height: 24px !important;
-    max-height: 24px !important;
-    margin: 6px 0 16px 0 !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    max-height: 36px !important;
+    margin: 8px 0 22px 0 !important;
     padding: 0 !important;
     display: block !important;
     opacity: 1 !important;
     visibility: visible !important;
     pointer-events: auto !important;
+    touch-action: none !important;
+    box-sizing: border-box !important;
+    z-index: 25 !important;
+    order: 3 !important;
   }
 
   html body .tv-karaoke #tvk-progress-row .tvk-squiggly-canvas,
-  html body .tv-karaoke #tvk-squiggly-canvas {
+  html body .tv-karaoke #tvk-squiggly-canvas,
+  html body #tvk-squiggly-canvas,
+  #tvk-squiggly-canvas,
+  .tvk-squiggly-canvas {
     position: absolute !important;
     left: 0 !important;
     top: 0 !important;
     width: 100% !important;
-    height: 24px !important;
+    height: 36px !important;
+    display: block !important;
+    pointer-events: none !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    z-index: 5 !important;
   }
 
   html body .tv-karaoke #tvk-progress-row #tvk-time-current,
-  html body .tv-karaoke #tvk-time-current {
+  html body .tv-karaoke #tvk-time-current,
+  html body #tvk-time-current,
+  #tvk-time-current {
     position: absolute !important;
-    left: 0 !important;
+    left: 10px !important;
     right: auto !important;
-    top: calc(100% + 1px) !important;
+    top: calc(100% + 2px) !important;
     transform: none !important;
-    font-size: 11.5px !important;
+    font-size: 13px !important;
     line-height: 1 !important;
     width: auto !important;
     text-align: left !important;
-    opacity: 0.72 !important;
+    color: rgba(255, 255, 255, 0.75) !important;
+    opacity: 0.9 !important;
+    z-index: 6 !important;
+    display: block !important;
+    pointer-events: none !important;
   }
 
   html body .tv-karaoke #tvk-progress-row #tvk-time-duration,
-  html body .tv-karaoke #tvk-time-duration {
+  html body .tv-karaoke #tvk-time-duration,
+  html body #tvk-time-duration,
+  #tvk-time-duration {
     position: absolute !important;
-    right: 0 !important;
+    right: 10px !important;
     left: auto !important;
-    top: calc(100% + 1px) !important;
+    top: calc(100% + 2px) !important;
     transform: none !important;
-    font-size: 11.5px !important;
+    font-size: 13px !important;
     line-height: 1 !important;
     width: auto !important;
     text-align: right !important;
-    opacity: 0.72 !important;
+    color: rgba(255, 255, 255, 0.75) !important;
+    opacity: 0.9 !important;
+    z-index: 6 !important;
+    display: block !important;
+    pointer-events: none !important;
   }
 
-  /* TVK Controls: larger 64px row, 60px play button, 0 background */
+  html body #tvk-progress-row .sl,
+  html body #tvk-progress-row #tvk-seek-slider,
+  #tvk-progress-row .sl,
+  #tvk-progress-row #tvk-seek-slider,
+  #tvk-seek-slider {
+    display: none !important;
+  }
+
+  /* TVK Controls: larger 64px row, 60px play button, 0 background, minimal padding */
   html body .tv-karaoke #tvk-controls,
   html body .tv-karaoke .tvk-controls,
   html body .tv-karaoke.tv-idle #tvk-controls,
@@ -4887,6 +5007,37 @@
     visibility: visible !important;
   }
 
+  html body .tv-karaoke .tvk-controls .control-btn,
+  html body .tv-karaoke #tvk-controls .control-btn {
+    padding: 2px !important;
+    margin: 0 !important;
+    position: relative !important;
+  }
+
+  /* Active indicator dot for toggle buttons (Shuffle, Repeat, Cover Mode) */
+  html body .tv-karaoke #btn-tvk-shuffle.active,
+  html body .tv-karaoke #btn-tvk-repeat.active,
+  html body .tv-karaoke #btn-tvk-cover-mode.active {
+    color: var(--md-sys-color-primary, #1ed760) !important;
+    position: relative !important;
+  }
+
+  html body .tv-karaoke #btn-tvk-shuffle.active::after,
+  html body .tv-karaoke #btn-tvk-repeat.active::after,
+  html body .tv-karaoke #btn-tvk-cover-mode.active::after {
+    content: '' !important;
+    position: absolute !important;
+    bottom: 2px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    width: 4px !important;
+    height: 4px !important;
+    border-radius: 50% !important;
+    background-color: var(--md-sys-color-primary, #1ed760) !important;
+    display: block !important;
+    pointer-events: none !important;
+  }
+
   html body .tv-karaoke .tv-karaoke-content {
     order: 2 !important;
     flex: 1 1 0 !important;
@@ -4894,16 +5045,166 @@
     width: 100% !important;
   }
 
-  html body .tv-karaoke.tv-nolyrics:not(.hidden) .tv-karaoke-content,
+  /* In no-lyrics mode: Scrollable layout so user can read credits below player */
+  html body .tv-karaoke.tv-nolyrics:not(.hidden) .tv-karaoke-layout {
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  html body .tv-karaoke.tv-nolyrics:not(.hidden) .tv-side {
+    flex-shrink: 0 !important;
+  }
+
+  /* In no-lyrics mode: Show .tv-karaoke-content with PC-style credits/source card */
+  html body .tv-karaoke.tv-nolyrics:not(.hidden) .tv-karaoke-content {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    position: relative !important;
+    bottom: auto !important;
+    left: auto !important;
+    right: auto !important;
+    top: auto !important;
+    transform: none !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: auto !important;
+    max-height: none !important;
+    flex: 0 0 auto !important;
+    overflow: visible !important;
+    padding: 8px 16px 48px 16px !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    pointer-events: auto !important;
+    z-index: 10 !important;
+  }
+
+  html body .tv-karaoke.tv-nolyrics:not(.hidden) .tv-karaoke-content #lyrics-container {
+    display: none !important;
+  }
+
+  html body .tv-karaoke.tv-nolyrics:not(.hidden) .rp-credits-card,
+  html body .tv-karaoke .rp-credits-card,
+  html body .rp-credits-card {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    background: rgba(0, 0, 0, 0.5) !important;
+    background-color: rgba(0, 0, 0, 0.5) !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    border-radius: 16px !important;
+    padding: 20px 18px !important;
+    margin: 12px 0 28px 0 !important;
+    box-sizing: border-box !important;
+    pointer-events: auto !important;
+    color: #ffffff !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    font-size: 16px !important;
+  }
+
+  html body .tv-karaoke .rp-credits-heading,
+  html body .rp-credits-card .rp-credits-heading {
+    font-size: 19px !important;
+    font-weight: 700 !important;
+    color: #ffffff !important;
+    border: none !important;
+  }
+  html body .tv-karaoke .rp-credit-person-name,
+  html body .rp-credits-card .rp-credit-person-name {
+    font-size: 18px !important;
+    font-weight: 600 !important;
+    color: #ffffff !important;
+    border: none !important;
+  }
+  html body .tv-karaoke .rp-credits-album-name,
+  html body .rp-credits-card .rp-credits-album-name {
+    font-size: 17px !important;
+    font-weight: 600 !important;
+    color: #ffffff !important;
+    border: none !important;
+  }
+  html body .tv-karaoke .rp-credit-person-roles,
+  html body .rp-credits-card .rp-credit-person-roles {
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    color: rgba(255, 255, 255, 0.55) !important;
+    opacity: 1 !important;
+    border: none !important;
+  }
+  html body .tv-karaoke .rp-credits-source-row,
+  html body .rp-credits-card .rp-credits-source-row {
+    border: none !important;
+    border-top: none !important;
+    padding-top: 8px !important;
+  }
+  html body .tv-karaoke .rp-credits-source-badge,
+  html body .rp-credits-card .rp-credits-source-badge {
+    font-size: 17px !important;
+    font-weight: 600 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    color: #ffffff !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+  html body .tv-karaoke .rp-credits-source-badge span,
+  html body .rp-credits-card .rp-credits-source-badge span {
+    color: #ffffff !important;
+    font-size: 17px !important;
+    font-weight: 600 !important;
+  }
+  html body .tv-karaoke .rp-credit-follow-btn,
+  html body .rp-credits-card .rp-credit-follow-btn {
+    font-size: 15px !important;
+    height: 36px !important;
+    padding: 0 16px !important;
+    background: rgba(255, 255, 255, 0.1) !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    color: #ffffff !important;
+    border-radius: 18px !important;
+  }
+
   html body .tv-karaoke.tv-cover-mode:not(.hidden) .tv-karaoke-content {
     display: none !important;
     flex: 0 0 0 !important;
     height: 0 !important;
   }
 
-  /* TVK Visualizer: In no-lyrics mode, occupies all remaining space without distortion */
-  html body .tv-karaoke .tvk-visualizer,
-  html body.viz-swift .tv-karaoke .tvk-visualizer {
+  /* TVK Visualizer: HIDE completely when no lyrics OR when visualizer is turned OFF */
+  html body .tv-karaoke.tv-nolyrics .tvk-visualizer,
+  html body .tv-karaoke.tv-nolyrics #tvk-visualizer,
+  html body .tv-karaoke.tv-nolyrics #tvk-visualizer-canvas,
+  html body.viz-swift .tv-karaoke.tv-nolyrics .tvk-visualizer,
+  html body .tv-karaoke.no-tvk-visualizer .tvk-visualizer,
+  html body .tv-karaoke.no-tvk-visualizer #tvk-visualizer,
+  html body .tv-karaoke.no-tvk-visualizer #tvk-visualizer-canvas,
+  html body .tv-karaoke:not(.tvk-show-lyrics-visualizer) .tvk-visualizer,
+  html body .tv-karaoke:not(.tvk-show-lyrics-visualizer) #tvk-visualizer,
+  html body .tv-karaoke:not(.tvk-show-lyrics-visualizer) #tvk-visualizer-canvas {
+    display: none !important;
+  }
+
+  /* TVK Visualizer: Only show across bottom when BOTH lyrics visualizer is ENABLED and visualizer is ON */
+  html body .tv-karaoke:not(.tv-nolyrics):not(.no-tvk-visualizer).tvk-show-lyrics-visualizer .tvk-visualizer,
+  html body.viz-swift .tv-karaoke:not(.tv-nolyrics):not(.no-tvk-visualizer).tvk-show-lyrics-visualizer .tvk-visualizer {
     position: absolute !important;
     left: 0 !important;
     right: 0 !important;
@@ -4911,7 +5212,7 @@
     top: auto !important;
     transform: none !important;
     width: 100% !important;
-    height: 120px !important;
+    height: clamp(60px, 14vh, 120px) !important;
     max-height: 140px !important;
     display: flex !important;
     align-items: flex-end !important;
@@ -4920,41 +5221,62 @@
     pointer-events: none !important;
   }
 
-  html body .tv-karaoke #tvk-visualizer-canvas {
-    width: 100% !important;
-    height: auto !important;
-    max-width: 100vw !important;
-    max-height: 120px !important;
-    object-fit: contain !important;
-    display: block !important;
-    margin: 0 auto !important;
-  }
-
-  /* In no-lyrics mode: visualizer fills the remaining lower screen area */
-  html body .tv-karaoke.tv-nolyrics:not(.hidden) .tvk-visualizer,
-  html body.viz-swift .tv-karaoke.tv-nolyrics:not(.hidden) .tvk-visualizer {
-    position: absolute !important;
-    left: 0 !important;
-    right: 0 !important;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 12px) !important;
-    top: auto !important;
-    width: 100% !important;
-    height: 38dvh !important;
-    max-height: 42dvh !important;
-    display: flex !important;
-    align-items: flex-end !important;
-    justify-content: center !important;
-    z-index: 5 !important;
-    pointer-events: none !important;
-  }
-
-  html body .tv-karaoke.tv-nolyrics:not(.hidden) #tvk-visualizer-canvas {
+  html body .tv-karaoke:not(.tv-nolyrics):not(.no-tvk-visualizer).tvk-show-lyrics-visualizer #tvk-visualizer-canvas {
     width: 100% !important;
     height: 100% !important;
-    max-height: 100% !important;
-    object-fit: contain !important;
+    max-width: 100vw !important;
+    max-height: 140px !important;
+    object-fit: fill !important;
     display: block !important;
     margin: 0 auto !important;
+  }
+
+  /* Unclip lyrics glow, musical note (instrumental break) & letter ascenders */
+  html body .tv-karaoke .lyric-line,
+  html body .tv-karaoke .tv-karaoke-content,
+  html body .tv-karaoke #lyrics-container,
+  html body .tv-karaoke .lyrics-container,
+  html body .tv-karaoke .lyric-gap-wrap,
+  html body .tv-karaoke-content .lyric-gap-wrap,
+  html body .tv-karaoke .lyric-gap-note-wrap,
+  html body .tv-karaoke-content .lyric-gap-note-wrap,
+  html body .tv-karaoke .lyric-line.lyric-gap,
+  html body .tv-karaoke-content .lyric-line.lyric-gap {
+    overflow: visible !important;
+    contain: none !important;
+  }
+
+  html body .tv-karaoke .lyric-gap-wrap,
+  html body .tv-karaoke-content .lyric-gap-wrap {
+    width: auto !important;
+    max-width: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    overflow: visible !important;
+  }
+
+  html body .tv-karaoke-content .lyric-gap-note-wrap {
+    margin: 4px 16px !important;
+    overflow: visible !important;
+  }
+
+  html body .tv-karaoke-content .lyrics-container,
+  html body .tv-karaoke .lyrics-container {
+    padding-left: 20px !important;
+    padding-right: 20px !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Ensure controls & meta stay strictly above any ambient / visualizer effects */
+  html body .tv-karaoke #tvk-controls,
+  html body .tv-karaoke.tv-nolyrics:not(.hidden) #tvk-controls,
+  html body .tv-karaoke #tvk-progress-row,
+  html body .tv-karaoke.tv-nolyrics:not(.hidden) #tvk-progress-row,
+  html body .tv-karaoke .tv-side,
+  html body .tv-karaoke.tv-nolyrics:not(.hidden) .tv-side {
+    position: relative !important;
+    z-index: 15 !important;
   }
 
   /* 7. Liked Songs, Playlists & My Files Header: Centered Cover, Title & Meta + Unified Single-Row Actions & Search/Sort */
@@ -5381,7 +5703,80 @@
   }
 
   html body #sync-mode-overlay #btn-mobile-sync-next-line:active {
-    transform: scale(0.97) !important;
+    opacity: 0.85 !important;
+    transform: none !important;
+  }
+
+  /* Modal Overlays above Fullscreen TVK (z-index: 100100) */
+  html body #custom-lyrics-modal,
+  html body #sync-mode-overlay {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 100200 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: rgba(0, 0, 0, 0.6) !important;
+  }
+
+  html body #custom-lyrics-modal.visible,
+  html body #sync-mode-overlay.visible {
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    display: flex !important;
+  }
+
+  html body #custom-lyrics-modal .custom-lyrics-card,
+  html body #sync-mode-overlay .sync-mode-card {
+    background: #141416 !important;
+    background-color: #141416 !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    border-radius: 20px !important;
+    width: calc(100vw - 24px) !important;
+    max-width: 440px !important;
+    max-height: 85dvh !important;
+    padding: 20px 16px !important;
+    box-sizing: border-box !important;
+    color: #ffffff !important;
+  }
+
+  html body #custom-lyrics-modal.visible .custom-lyrics-card,
+  html body #sync-mode-overlay.visible .sync-mode-card {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  html body #custom-lyrics-modal .custom-lyrics-textarea {
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    color: #ffffff !important;
+    border-radius: 12px !important;
+    min-height: 160px !important;
+    max-height: 280px !important;
+    padding: 12px !important;
+    box-sizing: border-box !important;
+    font-size: 15px !important;
+  }
+
+  html body #custom-lyrics-modal .custom-lyrics-tip,
+  html body #custom-lyrics-modal .custom-lyrics-track-info {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    border-radius: 10px !important;
+  }
+
+  html body #custom-lyrics-modal button,
+  html body #sync-mode-overlay button {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
   }
 }
+
 

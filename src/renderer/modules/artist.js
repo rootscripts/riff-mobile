@@ -12,7 +12,9 @@
       return;
     }
 
-    if (!getAdv('track_credits', true)) {
+    const isTvNoLyrics = Boolean(state.isTvKaraokeOpen && (!state.syncedLyrics || state.syncedLyrics.length === 0));
+
+    if (!isTvNoLyrics && !getAdv('track_credits', true)) {
       card.classList.add('hidden');
       card.innerHTML = '';
       if (panel.classList.contains('has-credits')) {
@@ -31,8 +33,8 @@
     const isLocal = track.platform === 'local' || String(track.id || '').startsWith('local_') || Boolean(track.isLocal);
     const isTikTok = isStaticTikTokTrack(track) || (track && track.platform === 'tiktok');
 
-    const hasInlineLyrics = !isLyricsFullscreenOnly() && ((state.syncedLyrics && state.syncedLyrics.length > 0) || !panel.classList.contains('lyrics-empty'));
-    if (!isLocal && !isTikTok && hasInlineLyrics) {
+    const hasInlineLyrics = !isTvNoLyrics && !isLyricsFullscreenOnly() && ((state.syncedLyrics && state.syncedLyrics.length > 0) || !panel.classList.contains('lyrics-empty'));
+    if (!isTvNoLyrics && !isLocal && !isTikTok && hasInlineLyrics) {
       card.classList.add('hidden');
       card.innerHTML = '';
       if (panel.classList.contains('has-credits')) {
@@ -57,33 +59,39 @@
       let performers = track.artist ? [track.artist] : [];
 
       if (!isLocal && !isTikTok) {
-        const serverBase = state.serverPort ? `http://127.0.0.1:${state.serverPort}` : '';
-        const res = await fetch(`${serverBase}/api/track-credits?title=${encodeURIComponent(track.title || '')}&artist=${encodeURIComponent(track.artist || '')}`);
-        const data = await res.json();
-        if (token !== currentCreditsToken) return;
+        try {
+          const serverBase = state.serverPort ? `http://127.0.0.1:${state.serverPort}` : '';
+          const res = await fetch(`${serverBase}/api/track-credits?title=${encodeURIComponent(track.title || '')}&artist=${encodeURIComponent(track.artist || '')}`);
+          const data = await res.json();
+          if (token !== currentCreditsToken) return;
 
-        const hasInlineLyricsAfterFetch = !isLyricsFullscreenOnly() && ((state.syncedLyrics && state.syncedLyrics.length > 0) || !panel.classList.contains('lyrics-empty'));
-        if (!getAdv('track_credits', true) || hasInlineLyricsAfterFetch) {
-          card.classList.add('hidden');
-          card.innerHTML = '';
-          if (panel.classList.contains('has-credits')) {
-            const artworkBox = el.rightPanelArtworkBox || document.getElementById('right-panel-artwork-box');
-            if (artworkBox) {
-              flipAnimate([artworkBox], () => {
+          const hasInlineLyricsAfterFetch = !isTvNoLyrics && !isLyricsFullscreenOnly() && ((state.syncedLyrics && state.syncedLyrics.length > 0) || !panel.classList.contains('lyrics-empty'));
+          if (!isTvNoLyrics && (!getAdv('track_credits', true) || hasInlineLyricsAfterFetch)) {
+            card.classList.add('hidden');
+            card.innerHTML = '';
+            if (panel.classList.contains('has-credits')) {
+              const artworkBox = el.rightPanelArtworkBox || document.getElementById('right-panel-artwork-box');
+              if (artworkBox) {
+                flipAnimate([artworkBox], () => {
+                  panel.classList.remove('has-credits');
+                });
+              } else {
                 panel.classList.remove('has-credits');
-              });
-            } else {
-              panel.classList.remove('has-credits');
+              }
             }
+            return;
           }
-          return;
-        }
 
-        credits = data && data.success ? data.credits : null;
-        writers = (credits && credits.writers) || [];
-        composers = (credits && credits.composers) || [];
-        producers = (credits && credits.producers) || [];
-        performers = (credits && credits.performers && credits.performers.length) ? credits.performers : (track.artist ? [track.artist] : []);
+          credits = data && data.success ? data.credits : null;
+          writers = (credits && credits.writers) || [];
+          composers = (credits && credits.composers) || [];
+          producers = (credits && credits.producers) || [];
+          performers = (credits && credits.performers && credits.performers.length) ? credits.performers : (track.artist ? [track.artist] : []);
+        } catch (_) {
+          // Graceful fallback on network failure or mobile environment
+          credits = null;
+          performers = track.artist ? [track.artist] : [];
+        }
       }
 
       const matchedAlbum = (credits && credits.album && credits.album.title) ? credits.album : null;
@@ -92,21 +100,23 @@
       }
 
     const hasRealCredits = (composers.length > 0 || writers.length > 0 || producers.length > 0);
-    const useFallback = isLocal || isTikTok || (!hasRealCredits && getAdv('credits_fallback', true));
+    const useFallback = isTvNoLyrics || isLocal || isTikTok || (!hasRealCredits && getAdv('credits_fallback', true)) || !hasRealCredits;
     if (!hasRealCredits && !useFallback) {
-      card.classList.add('hidden');
-      card.innerHTML = '';
-      if (panel.classList.contains('has-credits')) {
-        const artworkBox = el.rightPanelArtworkBox || document.getElementById('right-panel-artwork-box');
-        if (artworkBox) {
-          flipAnimate([artworkBox], () => {
+      if (!isTvNoLyrics) {
+        card.classList.add('hidden');
+        card.innerHTML = '';
+        if (panel.classList.contains('has-credits')) {
+          const artworkBox = el.rightPanelArtworkBox || document.getElementById('right-panel-artwork-box');
+          if (artworkBox) {
+            flipAnimate([artworkBox], () => {
+              panel.classList.remove('has-credits');
+            });
+          } else {
             panel.classList.remove('has-credits');
-          });
-        } else {
-          panel.classList.remove('has-credits');
+          }
         }
+        return;
       }
-      return;
     }
 
       const peopleMap = new Map();
@@ -216,16 +226,18 @@
       }
     } catch (_) {
       if (token !== currentCreditsToken) return;
-      card.classList.add('hidden');
-      card.innerHTML = '';
-      if (panel.classList.contains('has-credits')) {
-        const artworkBox = el.rightPanelArtworkBox || document.getElementById('right-panel-artwork-box');
-        if (artworkBox) {
-          flipAnimate([artworkBox], () => {
+      if (!isTvNoLyrics) {
+        card.classList.add('hidden');
+        card.innerHTML = '';
+        if (panel.classList.contains('has-credits')) {
+          const artworkBox = el.rightPanelArtworkBox || document.getElementById('right-panel-artwork-box');
+          if (artworkBox) {
+            flipAnimate([artworkBox], () => {
+              panel.classList.remove('has-credits');
+            });
+          } else {
             panel.classList.remove('has-credits');
-          });
-        } else {
-          panel.classList.remove('has-credits');
+          }
         }
       }
     }

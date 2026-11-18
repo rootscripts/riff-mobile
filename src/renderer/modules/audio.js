@@ -1285,6 +1285,8 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     if (el.playIcon) el.playIcon.classList.remove('hidden');
     if (el.pauseIcon) el.pauseIcon.classList.remove('hidden');
     stopVisualizers();
+    if (typeof stopGradientLoop === 'function') stopGradientLoop();
+    if (typeof window.drawTvkScrubberNow === 'function') window.drawTvkScrubberNow();
     if (el.coverContainer) el.coverContainer.classList.remove('spinning');
     if ('mediaSession' in navigator) {
       navigator.mediaSession.playbackState = state.isPlaying ? 'playing' : 'paused';
@@ -2131,6 +2133,8 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       if (el.trackLoadingOverlay) el.trackLoadingOverlay.classList.add('hidden');
       hasDrawnPausedFrame = false;
       if (!animationFrameId) startVisualizers();
+      if (typeof startGradientLoop === 'function') startGradientLoop();
+      if (typeof window.drawTvkScrubberNow === 'function') window.drawTvkScrubberNow();
       if (audioEngine) {
         if (audioEngine.resumeAudioContext) audioEngine.resumeAudioContext();
         audioEngine._applyMasterVolume();
@@ -2243,6 +2247,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       if (state.isRightPanelOpen || state.isTvKaraokeOpen) {
         updateSyncedLyricsHighlight(el.nativeAudio.currentTime || 0);
       }
+      if (typeof window.drawTvkScrubberNow === 'function') window.drawTvkScrubberNow();
       sendDiscordRpcUpdate(state.currentTrack, true);
     });
 

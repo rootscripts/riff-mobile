@@ -106,7 +106,7 @@ window.customThemes = customThemes;
 
 
   const isMobilePlatform = window.innerWidth <= 768 || Boolean(window.Capacitor) || !window.electronAPI;
-  var savedScale = parseFloat(localStorage.getItem('devsize_ui_scale') || (isMobilePlatform ? '115' : '105'));
+  var savedScale = parseFloat(localStorage.getItem('devsize_ui_scale') || '105');
   applyScale(savedScale);
 
   function applyScale(scalePercent) {
@@ -118,8 +118,8 @@ window.customThemes = customThemes;
     } else {
       const isMob = window.innerWidth <= 768 || Boolean(window.Capacitor);
       if (isMob) {
-        const curFontScale = parseInt(localStorage.getItem('riff_font_scale') || '125', 10);
-        const effectiveFontScale = (curFontScale / 100) * factor * 1.18;
+        const curFontScale = parseInt(localStorage.getItem('riff_font_scale') || '100', 10);
+        const effectiveFontScale = (curFontScale / 100) * factor;
         document.documentElement.style.setProperty('--font-scale', effectiveFontScale.toString());
       } else {
         document.body.style.zoom = factor * 0.90;
@@ -292,12 +292,11 @@ window.customThemes = customThemes;
 
 
 
-  const isMobScreen = window.innerWidth <= 768 || Boolean(window.Capacitor) || !window.electronAPI;
-  var savedFontScale = localStorage.getItem('riff_font_scale') || (isMobScreen ? '125' : '100');
-  var fontVal = parseInt(savedFontScale, 10) || (isMobScreen ? 125 : 100);
+  var savedFontScale = localStorage.getItem('riff_font_scale') || '100';
+  var fontVal = parseInt(savedFontScale, 10) || 100;
   if (el.sliderFontScale) el.sliderFontScale.value = fontVal.toString();
   if (el.valFontScale) el.valFontScale.textContent = `${fontVal}%`;
-  document.documentElement.style.setProperty('--font-scale', ((fontVal / 100) * 0.95 * 1.25).toString());
+  document.documentElement.style.setProperty('--font-scale', (fontVal / 100).toString());
 
   var savedRadius = localStorage.getItem('riff_corner_radius') || '16';
   if (el.sliderCornerRadius) el.sliderCornerRadius.value = savedRadius;
@@ -611,6 +610,7 @@ window.customThemes = customThemes;
               }
             }
           };
+          el.playbarArtwork.referrerPolicy = 'no-referrer';
           el.playbarArtwork.src = thumb;
           if (typeof m3cSetImage === 'function') m3cSetImage(thumb);
         }
@@ -636,6 +636,7 @@ window.customThemes = customThemes;
       if (el.rightPanelCover) {
         if (el.rightPanelCover.dataset.loadedThumb !== thumb) {
           el.rightPanelCover.dataset.loadedThumb = thumb;
+          el.rightPanelCover.referrerPolicy = 'no-referrer';
           el.rightPanelCover.src = thumb;
         }
         el.rightPanelCover.style.display = 'block';
@@ -716,25 +717,70 @@ window.customThemes = customThemes;
 
   function updateRightPanelGradientColor(thumbUrl) {
     const panel = el.rightPanel || document.getElementById('right-panel');
-    if (!panel) return;
+    const tvk = el.tvKaraoke || document.getElementById('tv-karaoke');
     const setNeutralGray = () => {
-      panel.style.removeProperty('--rp-grad-top');
-      panel.style.removeProperty('--rp-grad-mid');
+      const defTop = 'rgba(165, 175, 190, 0.32)';
+      const defMid = 'rgba(120, 130, 145, 0.12)';
+      if (panel) {
+        panel.style.setProperty('--rp-grad-top', 'rgba(165, 175, 190, 0.22)');
+        panel.style.setProperty('--rp-grad-mid', 'rgba(120, 130, 145, 0.08)');
+      }
+      if (tvk) {
+        tvk.style.setProperty('--rp-grad-top', defTop);
+        tvk.style.setProperty('--rp-grad-mid', defMid);
+      }
+      if (document.documentElement) {
+        document.documentElement.style.setProperty('--rp-grad-top', defTop);
+        document.documentElement.style.setProperty('--rp-grad-mid', defMid);
+      }
     };
     if (!thumbUrl) {
       setNeutralGray();
       return;
     }
     analyzeCover(thumbUrl).then(analysis => {
-      if (!analysis || analysis.saturation < 0.14 || analysis.luminance < 0.06 || analysis.luminance > 0.88) {
+      if (!analysis) {
         setNeutralGray();
         return;
       }
-      const c = hexToRgb(analysis.accent || '#ffffff');
-      panel.style.setProperty('--rp-grad-top', 'rgba(' + c.r + ', ' + c.g + ', ' + c.b + ', 0.24)');
-      panel.style.setProperty('--rp-grad-mid', 'rgba(' + c.r + ', ' + c.g + ', ' + c.b + ', 0.08)');
+      let c = hexToRgb(analysis.accent || '#4a5568');
+      if (!c) c = { r: 165, g: 175, b: 190 };
+      const brightness = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+      const isDark = brightness < 32 || (c.r < 25 && c.g < 25 && c.b < 25);
+      const maxDiff = Math.max(Math.abs(c.r - c.g), Math.abs(c.g - c.b), Math.abs(c.r - c.b));
+      const isGrayscale = maxDiff < 12;
+
+      let topColor, midColor, panelTop, panelMid;
+      if (isDark || isGrayscale) {
+        // Fallback to subtle, soft slate-gray for dark / monochrome album covers
+        topColor = 'rgba(165, 175, 190, 0.32)';
+        midColor = 'rgba(120, 130, 145, 0.12)';
+        panelTop = 'rgba(165, 175, 190, 0.22)';
+        panelMid = 'rgba(120, 130, 145, 0.08)';
+      } else {
+        const topAlpha = 0.46;
+        const midAlpha = 0.18;
+        topColor = 'rgba(' + c.r + ', ' + c.g + ', ' + c.b + ', ' + topAlpha + ')';
+        midColor = 'rgba(' + c.r + ', ' + c.g + ', ' + c.b + ', ' + midAlpha + ')';
+        panelTop = 'rgba(' + c.r + ', ' + c.g + ', ' + c.b + ', 0.28)';
+        panelMid = 'rgba(' + c.r + ', ' + c.g + ', ' + c.b + ', 0.10)';
+      }
+
+      if (panel) {
+        panel.style.setProperty('--rp-grad-top', panelTop);
+        panel.style.setProperty('--rp-grad-mid', panelMid);
+      }
+      if (tvk) {
+        tvk.style.setProperty('--rp-grad-top', topColor);
+        tvk.style.setProperty('--rp-grad-mid', midColor);
+      }
+      if (document.documentElement) {
+        document.documentElement.style.setProperty('--rp-grad-top', topColor);
+        document.documentElement.style.setProperty('--rp-grad-mid', midColor);
+      }
     }).catch(() => setNeutralGray());
   }
+  window.updateRightPanelGradientColor = updateRightPanelGradientColor;
 
   function updateRightPanelBanner(thumbUrl) {
     const banner = document.getElementById('right-panel-banner');

@@ -1128,34 +1128,44 @@ window.HomeCache = HomeCache;
 
   function updateRpSaveButton() {
     const btn = document.getElementById('btn-rp-save-track');
-    if (!btn) return;
+    const tvkBtn = document.getElementById('btn-tvk-save-track');
+    const buttons = [btn, tvkBtn].filter(Boolean);
+    if (!buttons.length) return;
     if (!state.currentTrack) {
-      btn.style.display = 'none';
+      buttons.forEach(b => { b.style.display = 'none'; });
       return;
     }
-    btn.style.display = '';
+    buttons.forEach(b => { b.style.display = ''; });
     const inFav = (state.favorites || []).some(f => isSameTrack(f, state.currentTrack));
     const inPl = (state.playlists || []).some(p => (p.tracks || []).some(t => isSameTrack(t, state.currentTrack)));
     const saved = inFav || inPl;
-    btn.classList.toggle('is-saved', saved);
-    btn.innerHTML = saved
-      ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="currentColor"><path d="M10.53,12.93l-1.5-1.5Q8.6,11 7.98,11T6.93,11.43T6.51,12.48t0.44,1.05L9.4,15.98q0.48,0.47 1.13,0.47t1.12-0.47l5.28-5.28q0.43-0.43 0.43-1.04T16.93,8.63T15.88,8.2T14.83,8.63l-4.3,4.3ZM12,22.85q-2.27,0-4.25-0.85T4.31,19.69T2,16.25T1.15,12T2,7.75T4.31,4.31T7.75,2T12,1.15q2.28,0 4.25,0.85t3.44,2.31T22,7.75Q22.85,9.73 22.85,12q0,2.27-0.85,4.25t-2.31,3.44T16.25,22T12,22.85Z"/></svg>'
-      : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="currentColor"><path d="M10.8,13.2V16q0,0.51 0.35,0.86T12,17.2t0.85-0.34T13.2,16V13.2H16q0.51,0 0.86-0.35T17.2,12t-0.34-0.85T16,10.8H13.2V8q0-0.51-0.35-0.86T12,6.8T11.15,7.14T10.8,8v2.8H8q-0.51,0-0.86,0.35T6.8,12t0.34,0.85T8,13.2h2.8ZM12,22.85q-2.27,0-4.25-0.85T4.31,19.69T2,16.25T1.15,12T2,7.75T4.31,4.31T7.75,2T12,1.15q2.28,0 4.25,0.85t3.44,2.31T22,7.75Q22.85,9.73 22.85,12q0,2.27-0.85,4.25t-2.31,3.44T16.25,22T12,22.85Z"/></svg>';
+    buttons.forEach(b => {
+      b.classList.toggle('is-saved', saved);
+      b.innerHTML = saved
+        ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="currentColor"><path d="M10.53,12.93l-1.5-1.5Q8.6,11 7.98,11T6.93,11.43T6.51,12.48t0.44,1.05L9.4,15.98q0.48,0.47 1.13,0.47t1.12-0.47l5.28-5.28q0.43-0.43 0.43-1.04T16.93,8.63T15.88,8.2T14.83,8.63l-4.3,4.3ZM12,22.85q-2.27,0-4.25-0.85T4.31,19.69T2,16.25T1.15,12T2,7.75T4.31,4.31T7.75,2T12,1.15q2.28,0 4.25,0.85t3.44,2.31T22,7.75Q22.85,9.73 22.85,12q0,2.27-0.85,4.25t-2.31,3.44T16.25,22T12,22.85Z"/></svg>'
+        : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="currentColor"><path d="M10.8,13.2V16q0,0.51 0.35,0.86T12,17.2t0.85-0.34T13.2,16V13.2H16q0.51,0 0.86-0.35T17.2,12t-0.34-0.85T16,10.8H13.2V8q0-0.51-0.35-0.86T12,6.8T11.15,7.14T10.8,8v2.8H8q-0.51,0-0.86,0.35T6.8,12t0.34,0.85T8,13.2h2.8ZM12,22.85q-2.27,0-4.25-0.85T4.31,19.69T2,16.25T1.15,12T2,7.75T4.31,4.31T7.75,2T12,1.15q2.28,0 4.25,0.85t3.44,2.31T22,7.75Q22.85,9.73 22.85,12q0,2.27-0.85,4.25t-2.31,3.44T16.25,22T12,22.85Z"/></svg>';
+    });
+  }
+
+  function handleTrackSaveClick(e) {
+    e.stopPropagation();
+    if (!state.currentTrack) return;
+    const inFav = (state.favorites || []).some(f => isSameTrack(f, state.currentTrack));
+    const inPl = (state.playlists || []).some(p => (p.tracks || []).some(t => isSameTrack(t, state.currentTrack)));
+    if (!inFav && !inPl) {
+      toggleFavoriteTrack(state.currentTrack);
+    }
+    openAddToPlaylistModal(state.currentTrack);
+    updateRpSaveButton();
   }
 
   var btnRpSaveTrack = document.getElementById('btn-rp-save-track');
   if (btnRpSaveTrack) {
-    btnRpSaveTrack.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (!state.currentTrack) return;
-      const inFav = (state.favorites || []).some(f => isSameTrack(f, state.currentTrack));
-      const inPl = (state.playlists || []).some(p => (p.tracks || []).some(t => isSameTrack(t, state.currentTrack)));
-      if (!inFav && !inPl) {
-        toggleFavoriteTrack(state.currentTrack);
-      }
-      openAddToPlaylistModal(state.currentTrack);
-      updateRpSaveButton();
-    });
+    btnRpSaveTrack.addEventListener('click', handleTrackSaveClick);
+  }
+  var btnTvkSaveTrack = document.getElementById('btn-tvk-save-track');
+  if (btnTvkSaveTrack) {
+    btnTvkSaveTrack.addEventListener('click', handleTrackSaveClick);
   }
 
   function setNavCount(node, count) {
