@@ -2327,6 +2327,9 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       if (el.tvkSeekSlider && !isDraggingTvkSeek && dur > 0) {
         el.tvkSeekSlider.value = Math.round((cur / dur) * 1000);
       }
+      if (typeof window.drawTvkScrubberNow === 'function') {
+        window.drawTvkScrubberNow();
+      }
     });
   }
 

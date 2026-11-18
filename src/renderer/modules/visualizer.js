@@ -29,6 +29,7 @@ window.scrubProgress = scrubProgress;
   var cachedTvkWidth = 0;
   var cachedTvkHeight = 0;
   var cachedTvkProgWidth = 320;
+  var cachedTvkScrubber = null;
   var tvkSmoothedHeights = null;
   var barBgSmoothedHeights = null;
   var vizPrev = null;
@@ -603,7 +604,9 @@ window.scrubProgress = scrubProgress;
         updateActiveGapProgress(activeGap, curTime + lookAhead);
       }
 
-      if (!uiFrozen && !document.body.classList.contains('perf') && (isVisualizerVisible || isTvkVisualizerVisible || isBehindVizVisible || isNpVizVisible || needBassPulse)) {
+      const needBassPulse = Boolean(state.vfx && state.vfx.bassPulse);
+      try {
+        if (!uiFrozen && !document.body.classList.contains('perf') && (isVisualizerVisible || isTvkVisualizerVisible || isBehindVizVisible || isNpVizVisible || needBassPulse)) {
         if (!freqData && audioEngine && audioEngine.getAnalyserNode) {
           const an = audioEngine.getAnalyserNode();
           if (an && an.frequencyBinCount) {
@@ -971,6 +974,7 @@ window.scrubProgress = scrubProgress;
           }
         } catch (_) {}
       }
+    } catch (_) {}
 
       const tvkScrubber = cachedTvkScrubber || (cachedTvkScrubber = document.getElementById('tvk-squiggly-canvas'));
       let scrubberCanvas = el.scrubberCanvas || (el.scrubberCanvas = document.getElementById('squiggly-canvas'));

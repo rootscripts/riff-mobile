@@ -6320,6 +6320,7 @@ function bindCoverHoldZoom(wrapEl) {
   var RIFF_APP_ICONS = [
     { id: '01-default.svg', label: 'Default' },
     { id: '02-editor.svg', label: 'Editor' },
+    { id: '/assets/icon-gta.svg', label: 'GTA 6' },
     { id: '03-orbit.svg', label: 'Orbit' },
     { id: '04-vinyl.svg', label: 'Vinyl' },
     { id: '06-cosmos.svg', label: 'Cosmos' },
@@ -6340,9 +6341,11 @@ function bindCoverHoldZoom(wrapEl) {
   ];
 
   function resolveAppIconSrc(val) {
-    if (!val) return '../../assets/02-editor.svg';
+    if (!val) return 'assets/02-editor.svg';
     if (val.startsWith('file:') || val.startsWith('http') || val.startsWith('data:')) return val;
-    return '../../assets/' + val.replace(/^.*assets\//, '');
+    const clean = val.replace(/^.*assets\//, '');
+    const prefix = (typeof window !== 'undefined' && window.electronAPI) ? '../../assets/' : 'assets/';
+    return prefix + clean;
   }
   function updateHomeBannerColorsFromIcon(imgSrc) {
     const navBtn = document.getElementById('nav-discover');
@@ -6392,9 +6395,10 @@ function bindCoverHoldZoom(wrapEl) {
         navBtn.style.setProperty('--sb-ban-c4', picked[3]);
       } catch (_) {}
     };
+    img.onerror = () => {};
     img.src = imgSrc;
   }
-  function applyHomeAppIcon(val) {
+  function applyHomeAppIcon(val, fromUserClick = false) {
     const chosen = val || localStorage.getItem('riff_app_icon') || '02-editor.svg';
     localStorage.setItem('riff_app_icon', chosen);
     const resolved = resolveAppIconSrc(chosen);
@@ -6422,10 +6426,28 @@ function bindCoverHoldZoom(wrapEl) {
     const grid = document.getElementById('app-icon-picker-grid');
     if (grid) {
       grid.querySelectorAll('.app-icon-option').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.icon === chosen);
+        const isMatch = btn.dataset.icon === chosen || (btn.dataset.icon && btn.dataset.icon.includes('icon-gta') && chosen.includes('icon-gta'));
+        btn.classList.toggle('active', isMatch);
       });
     }
     updateHomeBannerColorsFromIcon(resolved);
+
+    // When clicked by user, dynamically update Android system launcher icon and restart
+    if (fromUserClick) {
+      const isGta = chosen.toLowerCase().includes('gta');
+      const iconKey = isGta ? 'gta' : 'default';
+      try {
+        const cap = window.Capacitor;
+        if (cap) {
+          const appIconPlugin = (cap.Plugins && cap.Plugins.AppIcon) || (cap.registerPlugin && cap.registerPlugin('AppIcon'));
+          if (appIconPlugin && typeof appIconPlugin.setAppIcon === 'function') {
+            appIconPlugin.setAppIcon({ icon: iconKey });
+          }
+        }
+      } catch (err) {
+        console.warn('Native setAppIcon error:', err);
+      }
+    }
   }
   function initAppIconPicker() {
     const grid = document.getElementById('app-icon-picker-grid');
@@ -6435,10 +6457,11 @@ function bindCoverHoldZoom(wrapEl) {
       RIFF_APP_ICONS.forEach(item => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'app-icon-option' + (saved === item.id ? ' active' : '');
+        const isMatch = (saved === item.id) || (saved.includes('icon-gta') && item.id.includes('icon-gta'));
+        btn.className = 'app-icon-option' + (isMatch ? ' active' : '');
         btn.dataset.icon = item.id;
-        btn.innerHTML = '<div class="app-icon-option-box"><img src="' + resolveAppIconSrc(item.id) + '" alt="' + item.label + '" draggable="false" /></div><span class="app-icon-option-label">' + item.label + '</span>';
-        btn.addEventListener('click', () => applyHomeAppIcon(item.id));
+        btn.innerHTML = '<div class="app-icon-option-box"><img src="' + resolveAppIconSrc(item.id) + '" alt="' + item.label + '" draggable="false" onerror="this.style.opacity=\'0.5\'" /></div><span class="app-icon-option-label">' + item.label + '</span>';
+        btn.addEventListener('click', () => applyHomeAppIcon(item.id, true));
         grid.appendChild(btn);
       });
     }
@@ -6446,10 +6469,10 @@ function bindCoverHoldZoom(wrapEl) {
     if (btnCustom && window.electronAPI && window.electronAPI.pickMedia) {
       btnCustom.addEventListener('click', async () => {
         const url = await window.electronAPI.pickMedia();
-        if (url) applyHomeAppIcon(url);
+        if (url) applyHomeAppIcon(url, true);
       });
     }
-    applyHomeAppIcon(saved);
+    applyHomeAppIcon(saved, false);
   }
   initAppIconPicker();
 
