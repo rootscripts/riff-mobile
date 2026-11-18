@@ -55,6 +55,13 @@
     -ms-overflow-style: none !important;
   }
 
+  /* Preserve app icon picker active ring on mobile */
+  html body .app-icon-option.active .app-icon-option-box,
+  .app-icon-option.active .app-icon-option-box {
+    outline: 2.5px solid var(--md-sys-color-primary, #ffffff) !important;
+    outline-offset: 3px !important;
+  }
+
   /* Desktop-only elements hidden completely on mobile */
   .m-desktop-only {
     display: none !important;
@@ -5936,6 +5943,26 @@
     outline: none !important;
     box-shadow: none !important;
   }
+
+  /* Restart Required Bottom Drawer (Compact Mobile Sheet) */
+  html body .restart-drawer-backdrop {
+    z-index: 100500 !important;
+  }
+  html body .restart-drawer {
+    width: 100% !important;
+    max-width: 100vw !important;
+    border-radius: 20px 20px 0 0 !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    padding: 8px 16px calc(14px + env(safe-area-inset-bottom, 0px)) 16px !important;
+  }
+  html body .restart-drawer-btn {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+  }
 }
+
 
 

@@ -61,12 +61,15 @@ public class AppIconPlugin extends Plugin {
             new Handler(Looper.getMainLooper()).postDelayed(() -> {
                 try {
                     Intent intent = pm.getLaunchIntentForPackage(pkg);
-                    if (intent != null) {
-                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                        context.startActivity(intent);
-                        android.os.Process.killProcess(android.os.Process.myPid());
-                        System.exit(0);
+                    if (intent == null) {
+                        intent = new Intent(Intent.ACTION_MAIN);
+                        intent.addCategory(Intent.CATEGORY_LAUNCHER);
+                        intent.setComponent(isGta ? gtaAlias : defaultAlias);
                     }
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    context.startActivity(intent);
+                    android.os.Process.killProcess(android.os.Process.myPid());
+                    System.exit(0);
                 } catch (Exception e) {
                     Log.e(TAG, "Failed to restart application", e);
                 }

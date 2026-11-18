@@ -6395,6 +6395,120 @@ function bindCoverHoldZoom(wrapEl) {
     };
     img.src = imgSrc;
   }
+  let pendingRestartIcon = null;
+  function initRestartDrawer() {
+    const backdrop = document.getElementById('restart-drawer-backdrop');
+    const drawer = document.getElementById('restart-drawer');
+    const btnOk = document.getElementById('btn-restart-ok');
+    const btnIgnore = document.getElementById('btn-restart-ignore');
+    if (!backdrop || !drawer) return;
+
+    let startY = 0;
+    let currentY = 0;
+    let isDragging = false;
+
+    window.showRestartRequiredDrawer = function(iconVal) {
+      pendingRestartIcon = iconVal;
+      drawer.style.transform = 'translateY(100%)';
+      drawer.classList.remove('closing');
+      backdrop.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        drawer.style.transform = 'translateY(0)';
+      });
+    };
+
+    function closeDrawer(callback) {
+      drawer.classList.add('closing');
+      drawer.style.transform = 'translateY(100%)';
+      backdrop.style.opacity = '0';
+      setTimeout(() => {
+        backdrop.classList.add('hidden');
+        backdrop.style.opacity = '';
+        drawer.classList.remove('closing');
+        drawer.style.transform = '';
+        if (typeof callback === 'function') callback();
+      }, 220);
+    }
+
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) closeDrawer();
+    });
+
+    if (btnIgnore) {
+      btnIgnore.addEventListener('click', () => closeDrawer());
+    }
+
+    if (btnOk) {
+      btnOk.addEventListener('click', () => {
+        const iconChosen = pendingRestartIcon;
+        closeDrawer(() => {
+          performAppRestart(iconChosen);
+        });
+      });
+    }
+
+    // Swipe down to dismiss
+    drawer.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      startY = e.touches[0].clientY;
+      currentY = startY;
+      isDragging = true;
+      drawer.style.transition = 'none';
+    }, { passive: true });
+
+    drawer.addEventListener('touchmove', (e) => {
+      if (!isDragging || e.touches.length !== 1) return;
+      currentY = e.touches[0].clientY;
+      const deltaY = currentY - startY;
+      if (deltaY > 0) {
+        drawer.style.transform = `translateY(${deltaY}px)`;
+      }
+    }, { passive: true });
+
+    const endDrag = () => {
+      if (!isDragging) return;
+      isDragging = false;
+      const deltaY = currentY - startY;
+      drawer.style.transition = '';
+      if (deltaY > 45) {
+        closeDrawer();
+      } else {
+        drawer.style.transform = 'translateY(0)';
+      }
+    };
+
+    drawer.addEventListener('touchend', endDrag, { passive: true });
+    drawer.addEventListener('touchcancel', endDrag, { passive: true });
+  }
+
+  function performAppRestart(chosen) {
+    const targetIcon = chosen || localStorage.getItem('riff_app_icon') || '02-editor.svg';
+    const clean = String(targetIcon).replace(/^.*[\\/]/, '');
+    const isGta = clean.toLowerCase().includes('gta');
+    const iconKey = isGta ? 'gta' : 'default';
+
+    if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
+      localStorage.setItem('riff_native_app_icon', iconKey);
+      try {
+        const cap = window.Capacitor;
+        const appIconPlugin = (cap.Plugins && cap.Plugins.AppIcon) || (cap.registerPlugin && cap.registerPlugin('AppIcon'));
+        if (appIconPlugin && typeof appIconPlugin.setAppIcon === 'function') {
+          appIconPlugin.setAppIcon({ icon: iconKey });
+        }
+      } catch (err) {
+        console.warn('Native setAppIcon error:', err);
+      }
+      setTimeout(() => {
+        window.location.reload();
+      }, 600);
+    } else {
+      if (window.electronAPI && typeof window.electronAPI.relaunch === 'function') {
+        try { window.electronAPI.relaunch(); return; } catch (_) {}
+      }
+      window.location.reload();
+    }
+  }
+
   function applyHomeAppIcon(val, fromUserClick = false) {
     const chosen = val || localStorage.getItem('riff_app_icon') || '02-editor.svg';
     localStorage.setItem('riff_app_icon', chosen);
@@ -6420,45 +6534,32 @@ function bindCoverHoldZoom(wrapEl) {
     if (window.electronAPI && typeof window.electronAPI.installLauncher === 'function') {
       try { window.electronAPI.installLauncher(); } catch (_) {}
     }
-    const cleanChosen = chosen.replace(/^.*assets\//, '');
+    const cleanChosen = chosen.replace(/^.*[\\/]/, '');
     const grid = document.getElementById('app-icon-picker-grid');
     if (grid) {
       grid.querySelectorAll('.app-icon-option').forEach(btn => {
-        const btnId = (btn.dataset.icon || '').replace(/^.*assets\//, '');
+        const btnId = (btn.dataset.icon || '').replace(/^.*[\\/]/, '');
         btn.classList.toggle('active', btnId === cleanChosen);
       });
     }
     updateHomeBannerColorsFromIcon(resolved);
 
-    // On native mobile platform, switch launcher icon and restart only when switching to/from GTA
-    if (fromUserClick && window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
-      const isGta = cleanChosen.toLowerCase().includes('gta');
-      const iconKey = isGta ? 'gta' : 'default';
-      const lastNative = localStorage.getItem('riff_native_app_icon') || 'default';
-      if (lastNative !== iconKey) {
-        localStorage.setItem('riff_native_app_icon', iconKey);
-        try {
-          const cap = window.Capacitor;
-          const appIconPlugin = (cap.Plugins && cap.Plugins.AppIcon) || (cap.registerPlugin && cap.registerPlugin('AppIcon'));
-          if (appIconPlugin && typeof appIconPlugin.setAppIcon === 'function') {
-            appIconPlugin.setAppIcon({ icon: iconKey });
-          }
-        } catch (err) {
-          console.warn('Native setAppIcon error:', err);
-        }
-      }
+    if (fromUserClick && typeof window.showRestartRequiredDrawer === 'function') {
+      window.showRestartRequiredDrawer(chosen);
     }
   }
+
   function initAppIconPicker() {
+    initRestartDrawer();
     const grid = document.getElementById('app-icon-picker-grid');
     const saved = localStorage.getItem('riff_app_icon') || '02-editor.svg';
-    const cleanSaved = saved.replace(/^.*assets\//, '');
+    const cleanSaved = saved.replace(/^.*[\\/]/, '');
     if (grid) {
       grid.innerHTML = '';
       RIFF_APP_ICONS.forEach(item => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        const cleanItemId = item.id.replace(/^.*assets\//, '');
+        const cleanItemId = item.id.replace(/^.*[\\/]/, '');
         const isMatch = (cleanSaved === cleanItemId);
         btn.className = 'app-icon-option' + (isMatch ? ' active' : '');
         btn.dataset.icon = item.id;
