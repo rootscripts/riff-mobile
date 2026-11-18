@@ -6484,8 +6484,7 @@ function bindCoverHoldZoom(wrapEl) {
   function performAppRestart(chosen) {
     const targetIcon = chosen || localStorage.getItem('riff_app_icon') || '02-editor.svg';
     const clean = String(targetIcon).replace(/^.*[\\/]/, '');
-    const isGta = clean.toLowerCase().includes('gta');
-    const iconKey = isGta ? 'gta' : 'default';
+    const iconKey = clean;
 
     if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
       localStorage.setItem('riff_native_app_icon', iconKey);
