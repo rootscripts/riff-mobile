@@ -909,7 +909,7 @@ body.is-window-resizing .platform-switch-container {
   transform: scale(0.91);
 }
 .app-icon-option.active .app-icon-option-box {
-  outline-color: var(--md-sys-color-primary);
+  outline-color: var(--md-sys-color-primary, #ffffff);
 }
 .app-icon-option-label {
   font-size: calc(11px * var(--font-scale, 1));

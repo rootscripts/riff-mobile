@@ -6320,7 +6320,7 @@ function bindCoverHoldZoom(wrapEl) {
   var RIFF_APP_ICONS = [
     { id: '01-default.svg', label: 'Default' },
     { id: '02-editor.svg', label: 'Editor' },
-    { id: '/assets/icon-gta.svg', label: 'GTA 6' },
+    { id: 'icon-gta.svg', label: 'GTA 6' },
     { id: '03-orbit.svg', label: 'Orbit' },
     { id: '04-vinyl.svg', label: 'Vinyl' },
     { id: '06-cosmos.svg', label: 'Cosmos' },
@@ -6341,11 +6341,9 @@ function bindCoverHoldZoom(wrapEl) {
   ];
 
   function resolveAppIconSrc(val) {
-    if (!val) return 'assets/02-editor.svg';
+    if (!val) return '../../assets/02-editor.svg';
     if (val.startsWith('file:') || val.startsWith('http') || val.startsWith('data:')) return val;
-    const clean = val.replace(/^.*assets\//, '');
-    const prefix = (typeof window !== 'undefined' && window.electronAPI) ? '../../assets/' : 'assets/';
-    return prefix + clean;
+    return '../../assets/' + val.replace(/^.*assets\//, '');
   }
   function updateHomeBannerColorsFromIcon(imgSrc) {
     const navBtn = document.getElementById('nav-discover');
@@ -6395,7 +6393,6 @@ function bindCoverHoldZoom(wrapEl) {
         navBtn.style.setProperty('--sb-ban-c4', picked[3]);
       } catch (_) {}
     };
-    img.onerror = () => {};
     img.src = imgSrc;
   }
   function applyHomeAppIcon(val, fromUserClick = false) {
@@ -6423,44 +6420,49 @@ function bindCoverHoldZoom(wrapEl) {
     if (window.electronAPI && typeof window.electronAPI.installLauncher === 'function') {
       try { window.electronAPI.installLauncher(); } catch (_) {}
     }
+    const cleanChosen = chosen.replace(/^.*assets\//, '');
     const grid = document.getElementById('app-icon-picker-grid');
     if (grid) {
       grid.querySelectorAll('.app-icon-option').forEach(btn => {
-        const isMatch = btn.dataset.icon === chosen || (btn.dataset.icon && btn.dataset.icon.includes('icon-gta') && chosen.includes('icon-gta'));
-        btn.classList.toggle('active', isMatch);
+        const btnId = (btn.dataset.icon || '').replace(/^.*assets\//, '');
+        btn.classList.toggle('active', btnId === cleanChosen);
       });
     }
     updateHomeBannerColorsFromIcon(resolved);
 
-    // When clicked by user, dynamically update Android system launcher icon and restart
-    if (fromUserClick) {
-      const isGta = chosen.toLowerCase().includes('gta');
+    // On native mobile platform, switch launcher icon and restart only when switching to/from GTA
+    if (fromUserClick && window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
+      const isGta = cleanChosen.toLowerCase().includes('gta');
       const iconKey = isGta ? 'gta' : 'default';
-      try {
-        const cap = window.Capacitor;
-        if (cap) {
+      const lastNative = localStorage.getItem('riff_native_app_icon') || 'default';
+      if (lastNative !== iconKey) {
+        localStorage.setItem('riff_native_app_icon', iconKey);
+        try {
+          const cap = window.Capacitor;
           const appIconPlugin = (cap.Plugins && cap.Plugins.AppIcon) || (cap.registerPlugin && cap.registerPlugin('AppIcon'));
           if (appIconPlugin && typeof appIconPlugin.setAppIcon === 'function') {
             appIconPlugin.setAppIcon({ icon: iconKey });
           }
+        } catch (err) {
+          console.warn('Native setAppIcon error:', err);
         }
-      } catch (err) {
-        console.warn('Native setAppIcon error:', err);
       }
     }
   }
   function initAppIconPicker() {
     const grid = document.getElementById('app-icon-picker-grid');
     const saved = localStorage.getItem('riff_app_icon') || '02-editor.svg';
+    const cleanSaved = saved.replace(/^.*assets\//, '');
     if (grid) {
       grid.innerHTML = '';
       RIFF_APP_ICONS.forEach(item => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        const isMatch = (saved === item.id) || (saved.includes('icon-gta') && item.id.includes('icon-gta'));
+        const cleanItemId = item.id.replace(/^.*assets\//, '');
+        const isMatch = (cleanSaved === cleanItemId);
         btn.className = 'app-icon-option' + (isMatch ? ' active' : '');
         btn.dataset.icon = item.id;
-        btn.innerHTML = '<div class="app-icon-option-box"><img src="' + resolveAppIconSrc(item.id) + '" alt="' + item.label + '" draggable="false" onerror="this.style.opacity=\'0.5\'" /></div><span class="app-icon-option-label">' + item.label + '</span>';
+        btn.innerHTML = '<div class="app-icon-option-box"><img src="' + resolveAppIconSrc(item.id) + '" alt="' + item.label + '" draggable="false" /></div><span class="app-icon-option-label">' + item.label + '</span>';
         btn.addEventListener('click', () => applyHomeAppIcon(item.id, true));
         grid.appendChild(btn);
       });
