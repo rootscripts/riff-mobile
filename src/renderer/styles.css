@@ -11499,9 +11499,56 @@ body[data-icon-pack="lucide"] svg[stroke="currentColor"] {
   stroke-linecap: round !important;
   stroke-linejoin: round !important;
 }
-body[data-icon-pack="solar"] svg[stroke="currentColor"] {
+body[data-icon-pack="solar"] svg[stroke="currentColor"]:not(.riff-heart-icon),
+body[data-icon-pack="solar"] svg:not(.riff-heart-icon) [stroke="currentColor"],
+body[data-icon-pack="solar"] svg:not(.riff-heart-icon) [stroke],
+svg[data-icon-style="linear"] [stroke],
+svg:not(.riff-heart-icon):has([stroke="currentColor"]) [stroke="currentColor"] {
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 1.5px !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+}
+
+body[data-icon-pack="solar"] svg:not(.play-pause-morph):not(.riff-heart-icon):not(#play-icon):not(#tvk-play-icon):not(:has([stroke])):not([stroke]) path:not(.morph-path-1):not(.morph-path-2),
+body[data-icon-pack="solar"] svg:not(.play-pause-morph):not(.riff-heart-icon):not(#play-icon):not(#tvk-play-icon):not(:has([stroke])):not([stroke]) circle,
+body[data-icon-pack="solar"] svg:not(.play-pause-morph):not(.riff-heart-icon):not(#play-icon):not(#tvk-play-icon):not(:has([stroke])):not([stroke]) rect {
+  stroke: none !important;
+  stroke-width: 0 !important;
+}
+
+/* Custom self-filling Heart Icon across Playbar, Track rows, Albums & Menus */
+svg.riff-heart-icon,
+#fav-icon.riff-heart-icon {
+  fill: none !important;
+  overflow: visible;
+}
+svg.riff-heart-icon path,
+#fav-icon.riff-heart-icon path {
+  fill: transparent !important;
+  stroke: currentColor !important;
   stroke-width: 1.9px !important;
-  fill: color-mix(in srgb, currentColor 22%, transparent) !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+  transition: fill 180ms ease, stroke 180ms ease !important;
+}
+svg.riff-heart-icon[fill="currentColor"] path,
+svg.riff-heart-icon.is-liked path,
+#btn-toggle-fav.active svg.riff-heart-icon path,
+#btn-save-album.active svg.riff-heart-icon path,
+.riff-ctx-item.is-active svg.riff-heart-icon path {
+  fill: var(--md-sys-color-primary, currentColor) !important;
+  stroke: var(--md-sys-color-primary, currentColor) !important;
+}
+
+/* Strictly preserve playbar playback controls morphology, rounding and stroke */
+.play-pause-morph path,
+.btn-play-pause svg path {
+  stroke: currentColor !important;
+  stroke-width: 2px !important;
+  stroke-linejoin: round !important;
+  stroke-linecap: round !important;
 }
 
 .dl-mode-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; border-radius: 10px; background: var(--md-sys-color-surface-container-high); border: none !important; box-shadow: none !important; filter: none !important; margin-bottom: 12px; }

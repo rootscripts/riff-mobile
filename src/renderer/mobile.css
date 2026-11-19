@@ -2333,7 +2333,6 @@
     height: 20px !important;
     min-width: 20px !important;
     min-height: 20px !important;
-    stroke: currentColor !important;
   }
 
   /* Explicitly hide legacy text action buttons on mobile - they are moved into #tvk-more-menu */
@@ -2433,7 +2432,6 @@
   #tvk-more-menu .tvk-menu-item svg {
     width: 20px !important;
     height: 20px !important;
-    stroke: currentColor !important;
     flex-shrink: 0 !important;
   }
 
@@ -3985,7 +3983,6 @@
   #mobile-top-search-trigger svg {
     width: 16px !important;
     height: 16px !important;
-    stroke: currentColor !important;
     flex-shrink: 0 !important;
   }
 
@@ -4077,7 +4074,6 @@
   html body .top-nav .search-box-wrapper.mobile-search-open #mobile-search-submit-btn svg {
     width: 14px !important;
     height: 14px !important;
-    stroke: currentColor !important;
     flex-shrink: 0 !important;
   }
 
@@ -4944,7 +4940,6 @@
   html body .tv-karaoke #btn-tvk-more svg {
     width: 20px !important;
     height: 20px !important;
-    stroke: currentColor !important;
     pointer-events: none !important;
   }
 
