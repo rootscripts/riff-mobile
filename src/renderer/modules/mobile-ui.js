@@ -928,16 +928,29 @@
     const updatePlaybarVisibility = () => {
       if (!playbar) return;
       const cur = window.state && window.state.currentTrack;
-      const hasTrack = Boolean(cur && (cur.id || cur.title));
+      const titleEl = document.getElementById('playbar-title');
+      const titleText = titleEl ? (titleEl.textContent || '').trim() : '';
+      const isPlaceholderTitle = !titleText ||
+        titleText === 'No track playing' ||
+        titleText === 'No Track' ||
+        titleText === 'No track' ||
+        titleText === 'Track title';
+      const hasTrack = Boolean((cur && (cur.id || cur.title)) || (!isPlaceholderTitle && titleText.length > 0));
       if (hasTrack) {
         document.body.classList.add('has-track');
         document.body.classList.remove('no-track');
         playbar.classList.remove('hidden');
+        playbar.classList.remove('is-empty');
         playbar.removeAttribute('data-empty');
       } else {
         document.body.classList.remove('has-track');
         document.body.classList.add('no-track');
-        playbar.classList.add('hidden');
+        if (typeof isMobile === 'function' && isMobile()) {
+          playbar.classList.remove('hidden');
+        } else {
+          playbar.classList.add('hidden');
+        }
+        playbar.classList.add('is-empty');
         playbar.setAttribute('data-empty', 'true');
       }
     };
@@ -1030,11 +1043,26 @@
     if (btnPlaybarMore && !btnPlaybarMore._mobileBound) {
       btnPlaybarMore._mobileBound = true;
       btnPlaybarMore.addEventListener('click', (e) => {
+        if (!isMobile()) return;
         e.stopPropagation();
-        if (window.state && window.state.currentTrack && typeof window.openTrackContextMenu === 'function') {
-          window.openTrackContextMenu(e, window.state.currentTrack, { row: btnPlaybarMore, index: window.state.queueIndex });
+        e.stopImmediatePropagation();
+        const menu = document.getElementById('riff-context-menu') || document.querySelector('.riff-ctx-menu');
+        if (menu && menu.classList.contains('open')) {
+          window._lastPlaybarMenuDismissedAt = Date.now();
+          if (typeof window.closeTrackContextMenu === 'function') {
+            window.closeTrackContextMenu();
+          } else {
+            menu.classList.remove('open');
+          }
+          return;
         }
-      });
+        if (Date.now() - (window._lastPlaybarMenuDismissedAt || 0) < 280) {
+          return;
+        }
+        if (window.state && window.state.currentTrack && typeof window.openTrackContextMenu === 'function') {
+          window.openTrackContextMenu(e, window.state.currentTrack, { row: btnPlaybarMore, index: window.state.queueIndex, isPlaybarMore: true });
+        }
+      }, { capture: true });
     }
 
     addSwipeGestures(playbar, () => {
@@ -2096,7 +2124,84 @@
         if (isMobile()) {
           const menu = document.getElementById('riff-context-menu') || document.querySelector('.riff-ctx-menu') || document.querySelector('.context-menu');
           if (menu) {
-            requestAnimationFrame(() => {
+            const isFromPlaybar = Boolean(
+              (options && (options.isPlaybarMore || options.row?.id === 'btn-playbar-more' || options.row?.closest?.('#playbar'))) ||
+              (e && e.target && (e.target.closest('#btn-playbar-more') || e.target.closest('#playbar')))
+            );
+
+            const positionMenu = () => {
+              if (isFromPlaybar) {
+                const btnMore = document.getElementById('btn-playbar-more');
+                const playbarEl = document.getElementById('playbar');
+                const btnRect = btnMore ? btnMore.getBoundingClientRect() : null;
+                const playbarRect = playbarEl ? playbarEl.getBoundingClientRect() : null;
+
+                // The upper boundary of the playbar / button hitbox to NEVER touch or overlap
+                const avoidTop = Math.min(
+                  btnRect && btnRect.top > 0 ? btnRect.top : window.innerHeight,
+                  playbarRect && playbarRect.top > 0 ? playbarRect.top : window.innerHeight
+                );
+
+                const gap = 10; // Clean 10px spacing above the 3-dots button and playbar
+                const topSafe = 52 + 10; // Clearance under the 52px top-nav bar
+                const bottomDist = Math.max(0, window.innerHeight - (avoidTop - gap));
+                const availableHeight = Math.max(160, (avoidTop - gap) - topSafe);
+
+                menu.style.top = 'auto';
+                menu.style.bottom = `${Math.round(bottomDist)}px`;
+                menu.style.maxHeight = `${Math.round(availableHeight)}px`;
+                menu.style.overflowY = 'auto';
+                menu.style.webkitOverflowScrolling = 'touch';
+
+                const menuWidth = menu.offsetWidth || 230;
+                let left = (btnRect && btnRect.right > 0 ? btnRect.right : window.innerWidth) - menuWidth;
+                left = Math.max(10, Math.min(window.innerWidth - menuWidth - 10, left));
+
+                menu.style.left = `${Math.round(left)}px`;
+                menu.style.right = 'auto';
+                menu.style.transformOrigin = 'bottom right';
+                menu.classList.add('playbar-ctx-menu');
+              } else {
+                menu.style.bottom = 'auto';
+                menu.style.maxHeight = '';
+                menu.classList.remove('playbar-ctx-menu');
+                menu.style.transformOrigin = 'center center';
+
+                const rect = menu.getBoundingClientRect();
+                let left = parseFloat(menu.style.left) || 8;
+                let top = parseFloat(menu.style.top) || 8;
+                if (left + rect.width > window.innerWidth - 8) {
+                  left = Math.max(8, window.innerWidth - rect.width - 8);
+                }
+                if (top + rect.height > window.innerHeight - 8) {
+                  top = Math.max(8, window.innerHeight - rect.height - 8);
+                }
+                menu.style.left = `${left}px`;
+                menu.style.top = `${top}px`;
+              }
+            };
+
+            positionMenu();
+            requestAnimationFrame(positionMenu);
+          }
+        }
+      };
+    }
+
+    const origShowInApp = window.showInAppContextMenu;
+    if (typeof origShowInApp === 'function') {
+      window.showInAppContextMenu = function (e, items) {
+        origShowInApp.call(this, e, items);
+        if (isMobile()) {
+          const menu = document.getElementById('riff-context-menu') || document.querySelector('.riff-ctx-menu');
+          if (menu) {
+            menu.classList.remove('playbar-ctx-menu');
+            menu.style.bottom = '';
+            menu.style.height = 'auto';
+            menu.style.maxHeight = '80vh';
+            menu.style.transformOrigin = 'top left';
+
+            const clamp = () => {
               const rect = menu.getBoundingClientRect();
               let left = parseFloat(menu.style.left) || 8;
               let top = parseFloat(menu.style.top) || 8;
@@ -2106,9 +2211,11 @@
               if (top + rect.height > window.innerHeight - 8) {
                 top = Math.max(8, window.innerHeight - rect.height - 8);
               }
-              menu.style.left = `${left}px`;
-              menu.style.top = `${top}px`;
-            });
+              menu.style.left = `${Math.round(left)}px`;
+              menu.style.top = `${Math.round(top)}px`;
+            };
+            clamp();
+            requestAnimationFrame(clamp);
           }
         }
       };
@@ -2119,6 +2226,11 @@
       if (!isMobile()) return;
       const menu = document.getElementById('riff-context-menu') || document.querySelector('.riff-ctx-menu');
       if (menu && menu.classList.contains('open') && !menu.contains(e.target)) {
+        window._lastPlaybarMenuDismissedAt = Date.now();
+        menu.classList.remove('playbar-ctx-menu');
+        menu.style.bottom = '';
+        menu.style.height = '';
+        menu.style.maxHeight = '';
         if (typeof window.closeTrackContextMenu === 'function') {
           window.closeTrackContextMenu();
         } else {
@@ -2128,18 +2240,76 @@
     }, { capture: true });
   }
 
-  // --- Compact Audio Editor Modal Sheet Listener ---
+  // --- Universal Mobile Bottom-Sheet Modal Dismiss (Backdrop Tap & Swipe Down) ---
   function initAudioEditorModalDismiss() {
-    const modal = document.getElementById('audio-settings-modal');
-    if (!modal) return;
-    modal.addEventListener('click', (e) => {
+    document.addEventListener('click', (e) => {
       if (!isMobile()) return;
-      if (e.target === modal) {
-        modal.classList.add('hidden');
-        modal.style.display = 'none';
-        if (typeof window.closeModal === 'function') window.closeModal(modal);
+      if (e.target && e.target.classList && e.target.classList.contains('modal-backdrop')) {
+        if (e.target.id === 'tools-install-modal') return;
+        if (typeof window.closeModal === 'function') {
+          window.closeModal(e.target);
+        } else {
+          e.target.classList.add('hidden');
+          e.target.classList.remove('visible');
+        }
       }
     });
+
+    let modalTouchStartY = 0;
+    let modalTouchTarget = null;
+    let modalIsDragging = false;
+
+    document.addEventListener('touchstart', (e) => {
+      if (!isMobile()) return;
+      const backdrop = e.target.closest('.modal-backdrop');
+      if (!backdrop || backdrop.classList.contains('hidden') || backdrop.id === 'tools-install-modal') return;
+      const card = backdrop.querySelector(':scope > :is(.dialog-card, .modal-card, .settings-card, .audio-menu-card, .download-modal-card, .cache-modal-card, .custom-lyrics-card, .ota-update-sheet)') || e.target.closest('.dialog-card, .modal-card, .settings-card, .audio-menu-card, .download-modal-card, .cache-modal-card, .custom-lyrics-card, .ota-update-sheet');
+      if (!card) return;
+
+      if (card.scrollTop <= 2 && e.touches && e.touches.length === 1) {
+        modalTouchStartY = e.touches[0].clientY;
+        modalTouchTarget = card;
+        modalIsDragging = true;
+      }
+    }, { passive: true });
+
+    document.addEventListener('touchmove', (e) => {
+      if (!modalIsDragging || !modalTouchTarget || !e.touches || e.touches.length !== 1) return;
+      const dy = e.touches[0].clientY - modalTouchStartY;
+      if (dy > 0) {
+        modalTouchTarget.style.transform = `translateY(${dy}px)`;
+        modalTouchTarget.style.transition = 'none';
+      }
+    }, { passive: true });
+
+    document.addEventListener('touchend', (e) => {
+      if (!modalIsDragging || !modalTouchTarget) return;
+      const backdrop = modalTouchTarget.closest('.modal-backdrop');
+      const dy = (e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientY : 0) - modalTouchStartY;
+      modalIsDragging = false;
+
+      if (dy > 70 && backdrop) {
+        modalTouchTarget.style.transform = 'translateY(100%)';
+        modalTouchTarget.style.transition = 'transform 200ms cubic-bezier(0.4, 0, 1, 1)';
+        const cardRef = modalTouchTarget;
+        setTimeout(() => {
+          if (cardRef) {
+            cardRef.style.transform = '';
+            cardRef.style.transition = '';
+          }
+          if (typeof window.closeModal === 'function') {
+            window.closeModal(backdrop);
+          } else {
+            backdrop.classList.add('hidden');
+            backdrop.classList.remove('visible');
+          }
+        }, 180);
+      } else {
+        modalTouchTarget.style.transform = '';
+        modalTouchTarget.style.transition = '';
+      }
+      modalTouchTarget = null;
+    }, { passive: true });
   }
 
   // --- Local Files Cover & Theme Filter Sync ---
@@ -2201,6 +2371,10 @@
 
       document.documentElement.style.setProperty('--theme-intensity', `${intensity}%`);
       document.documentElement.style.setProperty('--local-cover-filter', filterStr);
+      const localFx = document.getElementById('local-hero-fx');
+      if (localFx) {
+        localFx.style.setProperty('--playlist-accent-color', accent);
+      }
     } catch (_) {}
   }
 

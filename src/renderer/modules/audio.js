@@ -775,6 +775,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       track.isUnavailable = false;
       delete track._unavailNotice;
       delete track._errorRetryStage;
+      delete track._playNext;
       if (typeof removeFailedTrack === 'function') {
         removeFailedTrack(track);
       }
@@ -1877,6 +1878,17 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         if (await startAutoplay()) return;
       }
 
+      if (state.queueIndex + 1 < state.queue.length && state.queue[state.queueIndex + 1]?._playNext) {
+        let nextIdx = state.queueIndex + 1;
+        delete state.queue[nextIdx]._playNext;
+        if (!isTrackBlocked(state.queue[nextIdx]) && !isArtistBlocked(state.queue[nextIdx]?.artist)) {
+          state.queueIndex = nextIdx;
+          recordPlayedIndex(nextIdx);
+          playTrack(state.queue[nextIdx], state.queue, nextIdx, state.currentTrackContext);
+          return;
+        }
+      }
+
       if (state.isShuffle) {
         const provider = shuffleProvider;
         let nextIdx = -1;
@@ -2458,6 +2470,68 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     showToast(typeof t === 'function' ? t('Added to queue') : 'Added to queue', 'success');
   }
   window.addTrackToQueue = addTrackToQueue;
+
+  function playTrackNext(track) {
+    if (!track) return;
+    const cloned = Object.assign({}, track);
+    cloned._playNext = true;
+    if (!state.currentTrack || !Array.isArray(state.queue) || state.queue.length === 0) {
+      state.queue = [cloned];
+      state.queueIndex = 0;
+      if (el.queueCount) el.queueCount.textContent = '1';
+      playTrack(cloned, 0);
+      showToast(typeof t === 'function' ? t('Added to queue') : 'Added to queue', 'success');
+      return;
+    }
+
+    let curIdx = state.queueIndex;
+    if (curIdx < 0 || curIdx >= state.queue.length || !isSameTrack(state.queue[curIdx], state.currentTrack)) {
+      curIdx = state.queue.findIndex(t => isSameTrack(t, state.currentTrack));
+    }
+
+    const insertIdx = (curIdx >= 0 && curIdx < state.queue.length)
+      ? (curIdx + 1)
+      : (state.queueIndex >= 0 && state.queueIndex <= state.queue.length ? state.queueIndex + 1 : 0);
+
+    state.queue.splice(insertIdx, 0, cloned);
+
+    if (Array.isArray(state.queueHistory)) {
+      state.queueHistory = state.queueHistory.map(idx => (idx >= insertIdx ? idx + 1 : idx));
+    }
+    if (state._shufflePlayedIndices && state._shufflePlayedIndices.size > 0) {
+      const updated = new Set();
+      for (const idx of state._shufflePlayedIndices) {
+        updated.add(idx >= insertIdx ? idx + 1 : idx);
+      }
+      state._shufflePlayedIndices = updated;
+    }
+
+    if (el.queueCount) el.queueCount.textContent = String(state.queue.length);
+    updateQueueBadge();
+
+    if (state.currentView === 'queue' && typeof renderQueueView === 'function') {
+      renderQueueView();
+      if (el.queueTracksList) {
+        const rows = el.queueTracksList.querySelectorAll('.track-row');
+        if (rows[insertIdx]) {
+          rows[insertIdx].classList.add('track-row-adding');
+          setTimeout(() => {
+            rows[insertIdx]?.classList.remove('track-row-adding');
+          }, 280);
+        }
+      }
+    }
+    if (typeof window.refreshQueuePanel === 'function') {
+      try { window.refreshQueuePanel(); } catch (_) {}
+    }
+
+    if (typeof prefetchUpcomingQueueStreams === 'function') {
+      try { prefetchUpcomingQueueStreams(); } catch (_) {}
+    }
+
+    showToast(typeof t === 'function' ? t('Playing next') : 'Playing next', 'success');
+  }
+  window.playTrackNext = playTrackNext;
 
 
   async function resetTrackAudioSource(track) {
@@ -3928,6 +4002,7 @@ window.togglePlayPause = togglePlayPause;
 window.playNext = playNext;
 window.playPrev = playPrev;
 window.addTrackToQueue = addTrackToQueue;
+window.playTrackNext = playTrackNext;
 window.renderQueue = renderQueue;
 window.getSmoothAudioTime = getSmoothAudioTime;
 
