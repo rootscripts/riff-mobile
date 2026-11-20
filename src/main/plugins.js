@@ -68,6 +68,19 @@ function register(getWindow) {
     delete s[file];
     writeState(s);
   });
+  ipcMain.handle('plugins-install-raw', (e, payload) => {
+    try {
+      ensureDir();
+      const file = String(payload && payload.file || '');
+      const code = String(payload && payload.code || '');
+      if (!safeName(file) || !code || Buffer.byteLength(code, 'utf8') > MAX_BYTES) return null;
+      fs.writeFileSync(path.join(PLUGINS_DIR, file), code);
+      const s = readState();
+      if (payload && payload.enabled) s[file] = true; else delete s[file];
+      writeState(s);
+      return { file, ...parseMeta(code, file.replace(/\.js$/i, '')), enabled: !!s[file], code };
+    } catch (err) { return null; }
+  });
   ipcMain.handle('plugins-import', async () => {
     ensureDir();
     const result = await dialog.showOpenDialog(getWindow(), { title: 'Add plugin', properties: ['openFile', 'multiSelections'], filters: [{ name: 'JavaScript plugin', extensions: ['js'] }] });

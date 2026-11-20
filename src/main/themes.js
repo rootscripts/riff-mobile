@@ -71,6 +71,28 @@ function register(getWindow) {
     try { fs.unlinkSync(path.join(THEMES_DIR, `${id}.css`)); } catch (err) {}
     writeIndex(readIndex().filter((t) => t.id !== id));
   });
+  ipcMain.handle('themes-install-raw', (e, payload) => {
+    try {
+      const css = String(payload && payload.css || '');
+      if (!css || Buffer.byteLength(css, 'utf8') > MAX_BYTES) return null;
+      const themes = readIndex();
+      let id = payload && safeId(payload.id) ? String(payload.id) : `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+      fs.mkdirSync(THEMES_DIR, { recursive: true });
+      fs.writeFileSync(path.join(THEMES_DIR, `${id}.css`), css);
+      const meta = parseMeta(css, String(payload && payload.name || 'Theme'));
+      const entry = {
+        id,
+        name: String(payload && payload.name || meta.name || 'Theme'),
+        author: String(payload && payload.author || meta.author || ''),
+        description: String(payload && payload.description || meta.description || ''),
+        enabled: !!(payload && payload.enabled)
+      };
+      const idx = themes.findIndex((t) => t.id === id);
+      if (idx >= 0) themes[idx] = entry; else themes.push(entry);
+      writeIndex(themes);
+      return { ...entry, css };
+    } catch (err) { return null; }
+  });
   ipcMain.handle('read-app-css', () => {
     try { return fs.readFileSync(path.join(__dirname, '../renderer/styles.css'), 'utf8'); } catch (e) { return ''; }
   });
