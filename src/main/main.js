@@ -36,16 +36,45 @@ function encryptAccount(dataObj) {
 }
 
 function decryptAccount(buffer) {
-  if (!Buffer.isBuffer(buffer) || buffer.length < 32) throw new Error('Invalid account file');
-  if (buffer.subarray(0, 4).toString('utf8') !== 'RFAC') throw new Error('Invalid file header');
-  const iv = buffer.subarray(4, 16);
-  const tag = buffer.subarray(16, 32);
-  const encrypted = buffer.subarray(32);
-  const decipher = crypto.createDecipheriv('aes-256-gcm', RFACC_KEY, iv);
-  decipher.setAuthTag(tag);
-  const decrypted = Buffer.concat([decipher.update(encrypted), decipher.final()]);
-  const decompressed = zlib.inflateRawSync(decrypted);
-  return JSON.parse(decompressed.toString('utf8'));
+  const buf = Buffer.isBuffer(buffer) ? buffer : Buffer.from(buffer || []);
+  if (buf.length < 2) throw new Error('Invalid account file');
+  if (buf.length >= 33 && buf.subarray(0, 4).toString('utf8') === 'RFAC') {
+    const iv = buf.subarray(4, 16);
+    let decrypted = null;
+    try {
+      const tag = buf.subarray(16, 32);
+      const encrypted = buf.subarray(32);
+      const decipher = crypto.createDecipheriv('aes-256-gcm', RFACC_KEY, iv);
+      decipher.setAuthTag(tag);
+      decrypted = Buffer.concat([decipher.update(encrypted), decipher.final()]);
+    } catch (_) {
+      const encrypted = buf.subarray(16, buf.length - 16);
+      const tag = buf.subarray(buf.length - 16);
+      const decipher = crypto.createDecipheriv('aes-256-gcm', RFACC_KEY, iv);
+      decipher.setAuthTag(tag);
+      decrypted = Buffer.concat([decipher.update(encrypted), decipher.final()]);
+    }
+    let text = '';
+    try {
+      text = zlib.inflateRawSync(decrypted).toString('utf8');
+    } catch (_) {
+      try {
+        text = zlib.inflateSync(decrypted).toString('utf8');
+      } catch (_) {
+        try {
+          text = zlib.gunzipSync(decrypted).toString('utf8');
+        } catch (_) {
+          text = decrypted.toString('utf8');
+        }
+      }
+    }
+    return JSON.parse(text.replace(/^\uFEFF/, '').trim());
+  }
+  const rawText = buf.toString('utf8').replace(/^\uFEFF/, '').trim();
+  if (rawText.startsWith('{') || rawText.startsWith('[')) {
+    return JSON.parse(rawText);
+  }
+  throw new Error('Invalid file header');
 }
 const { LIBRARY_DIR, DATA_DIR, resolveBinary, tutorialDone, markTutorialDone, readStartupConfig, writeStartupConfig, cookieJarHasYtLogin } = require('../shared/platform');
 const { getLauncherInfo, installLauncher } = require('./launcher');

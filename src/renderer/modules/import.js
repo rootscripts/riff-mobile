@@ -2973,7 +2973,7 @@
     btnImportJsonPlaylists.addEventListener('click', triggerJsonPlaylistImport);
   }
 
-  function confirmChain({ title = 'Import Riff account', message = 'Importing an account will replace your existing playlists, favorites, custom styles, and settings. Riff will restart immediately.', confirmLabel = 'Import & Restart', seconds = 3 } = {}) {
+  function confirmChain({ title = 'Import Riff account', message = 'Importing an account will replace your existing playlists, favorites, custom styles, and settings. Riff will restart immediately.', confirmLabel = 'Import & Restart', seconds = 3, onConfirm = null } = {}) {
     return new Promise((resolve) => {
       let modal = document.getElementById('confirm-chain-modal');
       if (!modal) {
@@ -3027,11 +3027,779 @@
       btnAction.onclick = () => {
         if (btnAction.disabled) return;
         cleanup();
+        if (typeof onConfirm === 'function') {
+          try { onConfirm(); } catch (_) {}
+        }
         resolve(true);
       };
     });
   }
   window.confirmChain = confirmChain;
+
+  function isMobileAccountRuntime() {
+    if (typeof window === 'undefined') return false;
+    if (window.Capacitor) return true;
+    if (!window.electronAPI || typeof window.electronAPI.accountImport !== 'function') return true;
+    if (typeof Object.isFrozen === 'function' && !Object.isFrozen(window.electronAPI)) return true;
+    return false;
+  }
+
+  function sha256Pure(msgBytes) {
+    const primes = [];
+    for (let n = 2; primes.length < 64; n++) {
+      let isP = true;
+      for (let d = 2; d * d <= n; d++) {
+        if (n % d === 0) { isP = false; break; }
+      }
+      if (isP) primes.push(n);
+    }
+    const h = new Uint32Array(8);
+    for (let i = 0; i < 8; i++) h[i] = Math.floor((Math.pow(primes[i], 0.5) % 1) * 4294967296) >>> 0;
+    const k = new Uint32Array(64);
+    for (let i = 0; i < 64; i++) k[i] = Math.floor((Math.pow(primes[i], 1 / 3) % 1) * 4294967296) >>> 0;
+    const bitLen = msgBytes.length * 8;
+    const padLen = (msgBytes.length + 9 + 63) & ~63;
+    const padded = new Uint8Array(padLen);
+    padded.set(msgBytes, 0);
+    padded[msgBytes.length] = 0x80;
+    const dv = new DataView(padded.buffer);
+    dv.setUint32(padLen - 8, Math.floor(bitLen / 4294967296), false);
+    dv.setUint32(padLen - 4, bitLen >>> 0, false);
+    const w = new Uint32Array(64);
+    const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+    for (let off = 0; off < padLen; off += 64) {
+      for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4, false);
+      for (let i = 16; i < 64; i++) {
+        const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+        const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+      }
+      let a = h[0], b = h[1], c = h[2], d = h[3], e = h[4], f = h[5], g = h[6], hh = h[7];
+      for (let i = 0; i < 64; i++) {
+        const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        const ch = (e & f) ^ (~e & g);
+        const t1 = (hh + S1 + ch + k[i] + w[i]) >>> 0;
+        const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const t2 = (S0 + maj) >>> 0;
+        hh = g; g = f; f = e; e = (d + t1) >>> 0;
+        d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+      }
+      h[0] = (h[0] + a) >>> 0; h[1] = (h[1] + b) >>> 0; h[2] = (h[2] + c) >>> 0; h[3] = (h[3] + d) >>> 0;
+      h[4] = (h[4] + e) >>> 0; h[5] = (h[5] + f) >>> 0; h[6] = (h[6] + g) >>> 0; h[7] = (h[7] + hh) >>> 0;
+    }
+    const out = new Uint8Array(32);
+    const odv = new DataView(out.buffer);
+    for (let i = 0; i < 8; i++) odv.setUint32(i * 4, h[i], false);
+    return out;
+  }
+
+  function buildAesSbox() {
+    const sbox = new Uint8Array(256);
+    const rotl8 = (x, s) => ((x << s) | (x >>> (8 - s))) & 0xff;
+    let p = 1, q = 1;
+    do {
+      p = (p ^ (p << 1) ^ (p & 0x80 ? 0x1b : 0)) & 0xff;
+      q ^= (q << 1) & 0xff;
+      q ^= (q << 2) & 0xff;
+      q ^= (q << 4) & 0xff;
+      q = (q ^ (q & 0x80 ? 0x09 : 0)) & 0xff;
+      const xf = q ^ rotl8(q, 1) ^ rotl8(q, 2) ^ rotl8(q, 3) ^ rotl8(q, 4);
+      sbox[p] = (xf ^ 0x63) & 0xff;
+    } while (p !== 1);
+    sbox[0] = 0x63;
+    return sbox;
+  }
+
+  function aes256ExpandKey(key) {
+    const sbox = buildAesSbox();
+    const w = new Uint32Array(60);
+    for (let i = 0; i < 8; i++) {
+      w[i] = ((key[4 * i] << 24) | (key[4 * i + 1] << 16) | (key[4 * i + 2] << 8) | key[4 * i + 3]) >>> 0;
+    }
+    const subWord = (x) => ((sbox[(x >>> 24) & 0xff] << 24) | (sbox[(x >>> 16) & 0xff] << 16) | (sbox[(x >>> 8) & 0xff] << 8) | sbox[x & 0xff]) >>> 0;
+    for (let i = 8; i < 60; i++) {
+      let temp = w[i - 1];
+      if (i % 8 === 0) {
+        temp = (subWord(((temp << 8) | (temp >>> 24)) >>> 0) ^ ((1 << ((i / 8) - 1)) << 24)) >>> 0;
+      } else if (i % 8 === 4) {
+        temp = subWord(temp);
+      }
+      w[i] = (w[i - 8] ^ temp) >>> 0;
+    }
+    const rk = new Uint8Array(240);
+    const rdv = new DataView(rk.buffer);
+    for (let i = 0; i < 60; i++) rdv.setUint32(i * 4, w[i], false);
+    return { rk, sbox };
+  }
+
+  function aes256EncryptBlock(exp, input) {
+    const { rk, sbox } = exp;
+    const s = input.slice();
+    const xt = (x) => ((x << 1) ^ (x & 0x80 ? 0x1b : 0)) & 0xff;
+    for (let i = 0; i < 16; i++) s[i] ^= rk[i];
+    for (let r = 1; r <= 14; r++) {
+      for (let i = 0; i < 16; i++) s[i] = sbox[s[i]];
+      let t = s[1]; s[1] = s[5]; s[5] = s[9]; s[9] = s[13]; s[13] = t;
+      t = s[2]; s[2] = s[10]; s[10] = t; t = s[6]; s[6] = s[14]; s[14] = t;
+      t = s[15]; s[15] = s[11]; s[11] = s[7]; s[7] = s[3]; s[3] = t;
+      if (r < 14) {
+        for (let c = 0; c < 16; c += 4) {
+          const a0 = s[c], a1 = s[c + 1], a2 = s[c + 2], a3 = s[c + 3];
+          const x = a0 ^ a1 ^ a2 ^ a3;
+          s[c] = a0 ^ x ^ xt(a0 ^ a1);
+          s[c + 1] = a1 ^ x ^ xt(a1 ^ a2);
+          s[c + 2] = a2 ^ x ^ xt(a2 ^ a3);
+          s[c + 3] = a3 ^ x ^ xt(a3 ^ a0);
+        }
+      }
+      const ro = r * 16;
+      for (let i = 0; i < 16; i++) s[i] ^= rk[ro + i];
+    }
+    return s;
+  }
+
+  function gf128Mul(x, y) {
+    const z = new Uint8Array(16);
+    const v = y.slice();
+    for (let i = 0; i < 128; i++) {
+      if ((x[i >> 3] & (0x80 >> (i & 7))) !== 0) {
+        for (let j = 0; j < 16; j++) z[j] ^= v[j];
+      }
+      const lsb = v[15] & 1;
+      for (let j = 15; j > 0; j--) v[j] = (v[j] >>> 1) | ((v[j - 1] & 1) << 7);
+      v[0] >>>= 1;
+      if (lsb) v[0] ^= 0xe1;
+    }
+    return z;
+  }
+
+  function ghashPure(h, ct) {
+    const y = new Uint8Array(16);
+    const block = new Uint8Array(16);
+    for (let off = 0; off < ct.length; off += 16) {
+      block.fill(0);
+      block.set(ct.subarray(off, Math.min(off + 16, ct.length)), 0);
+      for (let j = 0; j < 16; j++) y[j] ^= block[j];
+      y.set(gf128Mul(y, h), 0);
+    }
+    block.fill(0);
+    const cBits = ct.length * 8;
+    const bdv = new DataView(block.buffer);
+    bdv.setUint32(8, Math.floor(cBits / 4294967296), false);
+    bdv.setUint32(12, cBits >>> 0, false);
+    for (let j = 0; j < 16; j++) y[j] ^= block[j];
+    return gf128Mul(y, h);
+  }
+
+  function inc32Ctr(ctr) {
+    let carry = 1;
+    for (let i = 15; i >= 12 && carry; i--) {
+      const sum = ctr[i] + carry;
+      ctr[i] = sum & 0xff;
+      carry = sum >>> 8;
+    }
+  }
+
+  function aes256GcmCryptCtrPure(exp, j0, data) {
+    const ctr = j0.slice();
+    const out = new Uint8Array(data.length);
+    for (let off = 0; off < data.length; off += 16) {
+      inc32Ctr(ctr);
+      const ks = aes256EncryptBlock(exp, ctr);
+      const end = Math.min(16, data.length - off);
+      for (let j = 0; j < end; j++) out[off + j] = data[off + j] ^ ks[j];
+    }
+    return out;
+  }
+
+  function aes256GcmDecryptPure(keyBytes, iv, tag, ct) {
+    const exp = aes256ExpandKey(keyBytes);
+    const h = aes256EncryptBlock(exp, new Uint8Array(16));
+    const j0 = new Uint8Array(16);
+    j0.set(iv, 0);
+    j0[15] = 1;
+    const s = ghashPure(h, ct);
+    const e0 = aes256EncryptBlock(exp, j0);
+    let diff = 0;
+    for (let i = 0; i < 16; i++) diff |= (s[i] ^ e0[i]) ^ tag[i];
+    if (diff !== 0) throw new Error('Account file authentication failed');
+    return aes256GcmCryptCtrPure(exp, j0, ct);
+  }
+
+  function aes256GcmEncryptPure(keyBytes, iv, plain) {
+    const exp = aes256ExpandKey(keyBytes);
+    const h = aes256EncryptBlock(exp, new Uint8Array(16));
+    const j0 = new Uint8Array(16);
+    j0.set(iv, 0);
+    j0[15] = 1;
+    const ct = aes256GcmCryptCtrPure(exp, j0, plain);
+    const s = ghashPure(h, ct);
+    const e0 = aes256EncryptBlock(exp, j0);
+    const tag = new Uint8Array(16);
+    for (let i = 0; i < 16; i++) tag[i] = s[i] ^ e0[i];
+    return { ct, tag };
+  }
+
+  function inflateRawPure(src) {
+    let pos = 0;
+    let bitBuf = 0;
+    let bitCnt = 0;
+    const readBits = (n) => {
+      while (bitCnt < n) {
+        if (pos >= src.length) throw new Error('Unexpected end of compressed account data');
+        bitBuf |= src[pos++] << bitCnt;
+        bitCnt += 8;
+      }
+      const val = bitBuf & ((1 << n) - 1);
+      bitBuf >>>= n;
+      bitCnt -= n;
+      return val;
+    };
+    const alignByte = () => {
+      pos -= (bitCnt >> 3);
+      bitBuf = 0;
+      bitCnt = 0;
+    };
+    const buildHuffman = (lengths) => {
+      const counts = new Int32Array(16);
+      let maxLen = 0;
+      for (let i = 0; i < lengths.length; i++) {
+        const l = lengths[i];
+        if (l > 0) {
+          counts[l]++;
+          if (l > maxLen) maxLen = l;
+        }
+      }
+      const firstCode = new Int32Array(16);
+      const firstSym = new Int32Array(16);
+      let code = 0;
+      let symIdx = 0;
+      for (let len = 1; len <= 15; len++) {
+        code = (code + counts[len - 1]) << 1;
+        firstCode[len] = code;
+        firstSym[len] = symIdx;
+        symIdx += counts[len];
+      }
+      const offsets = firstSym.slice();
+      const symbols = new Int32Array(symIdx);
+      for (let i = 0; i < lengths.length; i++) {
+        const l = lengths[i];
+        if (l > 0) symbols[offsets[l]++] = i;
+      }
+      return { counts, firstCode, firstSym, symbols, maxLen };
+    };
+    const decodeSym = (tree) => {
+      let code = 0;
+      for (let len = 1; len <= tree.maxLen; len++) {
+        code = (code << 1) | readBits(1);
+        const count = tree.counts[len];
+        if (count > 0 && code >= tree.firstCode[len] && code - tree.firstCode[len] < count) {
+          return tree.symbols[tree.firstSym[len] + (code - tree.firstCode[len])];
+        }
+      }
+      throw new Error('Invalid Huffman code in account data');
+    };
+    const fixedLitLens = new Uint8Array(288);
+    fixedLitLens.fill(8, 0, 144);
+    fixedLitLens.fill(9, 144, 256);
+    fixedLitLens.fill(7, 256, 280);
+    fixedLitLens.fill(8, 280, 288);
+    const fixedLitTree = buildHuffman(fixedLitLens);
+    const fixedDistLens = new Uint8Array(32);
+    fixedDistLens.fill(5);
+    const fixedDistTree = buildHuffman(fixedDistLens);
+    const lenBase = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
+    const lenExtra = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+    const distBase = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+    const distExtra = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+    const clOrder = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+    let out = new Uint8Array(Math.max(512, src.length * 4));
+    let outPos = 0;
+    const ensureOut = (extra) => {
+      if (outPos + extra <= out.length) return;
+      let nextLen = out.length * 2;
+      while (nextLen < outPos + extra) nextLen *= 2;
+      const next = new Uint8Array(nextLen);
+      next.set(out.subarray(0, outPos), 0);
+      out = next;
+    };
+    let bfinal = 0;
+    while (!bfinal) {
+      bfinal = readBits(1);
+      const btype = readBits(2);
+      if (btype === 0) {
+        alignByte();
+        if (pos + 4 > src.length) throw new Error('Truncated stored deflate block');
+        const len = src[pos] | (src[pos + 1] << 8);
+        const nlen = src[pos + 2] | (src[pos + 3] << 8);
+        pos += 4;
+        if ((len ^ 0xffff) !== nlen) throw new Error('Invalid stored deflate block length');
+        if (pos + len > src.length) throw new Error('Truncated stored deflate payload');
+        ensureOut(len);
+        out.set(src.subarray(pos, pos + len), outPos);
+        outPos += len;
+        pos += len;
+      } else if (btype === 1 || btype === 2) {
+        let litTree = fixedLitTree;
+        let distTree = fixedDistTree;
+        if (btype === 2) {
+          const hlit = readBits(5) + 257;
+          const hdist = readBits(5) + 1;
+          const hclen = readBits(4) + 4;
+          const clLens = new Uint8Array(19);
+          for (let i = 0; i < hclen; i++) clLens[clOrder[i]] = readBits(3);
+          const clTree = buildHuffman(clLens);
+          const totalLens = hlit + hdist;
+          const lens = new Uint8Array(totalLens);
+          let idx = 0;
+          while (idx < totalLens) {
+            const sym = decodeSym(clTree);
+            if (sym < 16) {
+              lens[idx++] = sym;
+            } else if (sym === 16) {
+              if (idx === 0) throw new Error('Invalid deflate repeat');
+              const rep = 3 + readBits(2);
+              const prev = lens[idx - 1];
+              for (let r = 0; r < rep && idx < totalLens; r++) lens[idx++] = prev;
+            } else if (sym === 17) {
+              const rep = 3 + readBits(3);
+              for (let r = 0; r < rep && idx < totalLens; r++) lens[idx++] = 0;
+            } else if (sym === 18) {
+              const rep = 11 + readBits(7);
+              for (let r = 0; r < rep && idx < totalLens; r++) lens[idx++] = 0;
+            } else {
+              throw new Error('Invalid deflate code length symbol');
+            }
+          }
+          litTree = buildHuffman(lens.subarray(0, hlit));
+          distTree = buildHuffman(lens.subarray(hlit, totalLens));
+        }
+        for (;;) {
+          const sym = decodeSym(litTree);
+          if (sym < 256) {
+            ensureOut(1);
+            out[outPos++] = sym;
+          } else if (sym === 256) {
+            break;
+          } else if (sym <= 285) {
+            const li = sym - 257;
+            const length = lenBase[li] + (lenExtra[li] ? readBits(lenExtra[li]) : 0);
+            const ds = decodeSym(distTree);
+            if (ds > 29) throw new Error('Invalid deflate distance');
+            const dist = distBase[ds] + (distExtra[ds] ? readBits(distExtra[ds]) : 0);
+            if (dist > outPos) throw new Error('Invalid deflate distance offset');
+            ensureOut(length);
+            for (let k = 0; k < length; k++) {
+              out[outPos] = out[outPos - dist];
+              outPos++;
+            }
+          } else {
+            throw new Error('Invalid deflate literal symbol');
+          }
+        }
+      } else {
+        throw new Error('Invalid deflate block type');
+      }
+    }
+    return out.subarray(0, outPos);
+  }
+
+  function deflateRawStoredPure(src) {
+    const maxChunk = 65535;
+    const blocks = Math.max(1, Math.ceil(src.length / maxChunk));
+    const out = new Uint8Array(src.length + blocks * 5);
+    let inPos = 0;
+    let outPos = 0;
+    for (let b = 0; b < blocks; b++) {
+      const len = Math.min(maxChunk, src.length - inPos);
+      const isLast = b === blocks - 1 ? 1 : 0;
+      const nlen = len ^ 0xffff;
+      out[outPos++] = isLast;
+      out[outPos++] = len & 0xff;
+      out[outPos++] = (len >>> 8) & 0xff;
+      out[outPos++] = nlen & 0xff;
+      out[outPos++] = (nlen >>> 8) & 0xff;
+      if (len > 0) {
+        out.set(src.subarray(inPos, inPos + len), outPos);
+        inPos += len;
+        outPos += len;
+      }
+    }
+    return out.subarray(0, outPos);
+  }
+
+  async function runStreamTransform(u8, Ctor, format) {
+    if (typeof Ctor === 'undefined') throw new Error('Stream codec unavailable');
+    const stream = new Ctor(format);
+    const writer = stream.writable.getWriter();
+    const writePromise = writer.write(u8).then(() => writer.close()).catch(() => {});
+    const ab = await new Response(stream.readable).arrayBuffer();
+    await writePromise;
+    return new Uint8Array(ab);
+  }
+
+  async function decompressAccountPayload(bytes) {
+    const decoder = new TextDecoder('utf-8');
+    const tryParseJsonBytes = (buf) => {
+      const text = decoder.decode(buf).replace(/^\uFEFF/, '').trim();
+      if (!text || (text[0] !== '{' && text[0] !== '[')) return null;
+      return JSON.parse(text);
+    };
+    try {
+      const direct = tryParseJsonBytes(bytes);
+      if (direct && typeof direct === 'object') return direct;
+    } catch (_) {}
+
+    const attempts = [];
+    if (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b) {
+      attempts.push(() => runStreamTransform(bytes, typeof DecompressionStream !== 'undefined' ? DecompressionStream : undefined, 'gzip'));
+    }
+    attempts.push(() => runStreamTransform(bytes, typeof DecompressionStream !== 'undefined' ? DecompressionStream : undefined, 'deflate-raw'));
+    attempts.push(async () => inflateRawPure(bytes));
+    attempts.push(() => runStreamTransform(bytes, typeof DecompressionStream !== 'undefined' ? DecompressionStream : undefined, 'deflate'));
+    if (bytes.length > 6 && (bytes[0] & 0x0f) === 8) {
+      attempts.push(async () => inflateRawPure(bytes.subarray(2, bytes.length - 4)));
+    }
+    let lastErr = null;
+    for (const fn of attempts) {
+      try {
+        const plain = await fn();
+        const parsed = tryParseJsonBytes(plain);
+        if (parsed && typeof parsed === 'object') return parsed;
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    throw new Error(`Account decompression failed: ${lastErr && lastErr.message ? lastErr.message : 'invalid data'}`);
+  }
+
+  async function getRfaccKeyBytes() {
+    const seed = new TextEncoder().encode('riff-account-key-v1');
+    if (window.crypto && window.crypto.subtle && typeof window.crypto.subtle.digest === 'function') {
+      try {
+        const dig = await window.crypto.subtle.digest('SHA-256', seed);
+        return new Uint8Array(dig);
+      } catch (_) {}
+    }
+    return sha256Pure(seed);
+  }
+
+  async function decryptAes256GcmBytes(keyBytes, iv, tag, ct) {
+    if (window.crypto && window.crypto.subtle && typeof window.crypto.subtle.importKey === 'function') {
+      try {
+        const cryptoKey = await window.crypto.subtle.importKey('raw', keyBytes, { name: 'AES-GCM' }, false, ['decrypt']);
+        const combined = new Uint8Array(ct.length + tag.length);
+        combined.set(ct, 0);
+        combined.set(tag, ct.length);
+        const plainBuf = await window.crypto.subtle.decrypt({ name: 'AES-GCM', iv, tagLength: 128 }, cryptoKey, combined);
+        return new Uint8Array(plainBuf);
+      } catch (webErr) {
+        try {
+          return aes256GcmDecryptPure(keyBytes, iv, tag, ct);
+        } catch (_) {
+          throw webErr;
+        }
+      }
+    }
+    return aes256GcmDecryptPure(keyBytes, iv, tag, ct);
+  }
+
+  async function encodeRfaccBuffer(dataObj) {
+    const jsonStr = typeof dataObj === 'string' ? dataObj : JSON.stringify(dataObj);
+    const utf8 = new TextEncoder().encode(jsonStr);
+    let compressed;
+    try {
+      compressed = await runStreamTransform(utf8, typeof CompressionStream !== 'undefined' ? CompressionStream : undefined, 'deflate-raw');
+    } catch (_) {
+      compressed = deflateRawStoredPure(utf8);
+    }
+    const keyBytes = await getRfaccKeyBytes();
+    const iv = new Uint8Array(12);
+    if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+      window.crypto.getRandomValues(iv);
+    } else {
+      for (let i = 0; i < 12; i++) iv[i] = Math.floor(Math.random() * 256);
+    }
+    let ct;
+    let tag;
+    if (window.crypto && window.crypto.subtle && typeof window.crypto.subtle.importKey === 'function') {
+      try {
+        const cryptoKey = await window.crypto.subtle.importKey('raw', keyBytes, { name: 'AES-GCM' }, false, ['encrypt']);
+        const encBuf = await window.crypto.subtle.encrypt({ name: 'AES-GCM', iv, tagLength: 128 }, cryptoKey, compressed);
+        const encBytes = new Uint8Array(encBuf);
+        ct = encBytes.subarray(0, encBytes.length - 16);
+        tag = encBytes.subarray(encBytes.length - 16);
+      } catch (_) {
+        const pure = aes256GcmEncryptPure(keyBytes, iv, compressed);
+        ct = pure.ct;
+        tag = pure.tag;
+      }
+    } else {
+      const pure = aes256GcmEncryptPure(keyBytes, iv, compressed);
+      ct = pure.ct;
+      tag = pure.tag;
+    }
+    const out = new Uint8Array(4 + 12 + 16 + ct.length);
+    out[0] = 0x52; out[1] = 0x46; out[2] = 0x41; out[3] = 0x43;
+    out.set(iv, 4);
+    out.set(tag, 16);
+    out.set(ct, 32);
+    return out;
+  }
+
+  async function decodeRfaccBuffer(input) {
+    const bytes = input instanceof Uint8Array ? input : new Uint8Array(input || 0);
+    if (!bytes || bytes.length < 2) throw new Error('Account file is empty or truncated');
+    const isRfacHeader = bytes.length >= 33 && bytes[0] === 0x52 && bytes[1] === 0x46 && bytes[2] === 0x41 && bytes[3] === 0x43;
+    if (isRfacHeader) {
+      const keyBytes = await getRfaccKeyBytes();
+      const iv = bytes.subarray(4, 16);
+      let decrypted = null;
+      let firstErr = null;
+      try {
+        const tag = bytes.subarray(16, 32);
+        const ct = bytes.subarray(32);
+        decrypted = await decryptAes256GcmBytes(keyBytes, iv, tag, ct);
+      } catch (err) {
+        firstErr = err;
+        try {
+          const ct = bytes.subarray(16, bytes.length - 16);
+          const tag = bytes.subarray(bytes.length - 16);
+          decrypted = await decryptAes256GcmBytes(keyBytes, iv, tag, ct);
+        } catch (_) {
+          throw new Error(`Could not decrypt account file: ${firstErr && firstErr.message ? firstErr.message : 'authentication failed'}`);
+        }
+      }
+      return await decompressAccountPayload(decrypted);
+    }
+
+    const text = new TextDecoder('utf-8').decode(bytes).replace(/^\uFEFF/, '').trim();
+    if (text.startsWith('{') || text.startsWith('[')) {
+      return JSON.parse(text);
+    }
+    if (text.startsWith('UkZBQ')) {
+      const binStr = atob(text.replace(/\s+/g, ''));
+      const decoded = new Uint8Array(binStr.length);
+      for (let i = 0; i < binStr.length; i++) decoded[i] = binStr.charCodeAt(i);
+      return await decodeRfaccBuffer(decoded);
+    }
+    if (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b) {
+      return await decompressAccountPayload(bytes);
+    }
+    throw new Error('Invalid account file header (expected RFAC)');
+  }
+
+  async function readFileBytesReliable(file) {
+    if (!file) throw new Error('No file selected');
+    let lastErr = null;
+    if (typeof file.arrayBuffer === 'function') {
+      try {
+        const ab = await file.arrayBuffer();
+        if (ab && ab.byteLength > 0) return new Uint8Array(ab);
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    try {
+      const ab = await new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(fr.result);
+        fr.onerror = () => reject(fr.error || new Error('FileReader failed'));
+        fr.onabort = () => reject(new Error('FileReader aborted'));
+        fr.readAsArrayBuffer(file);
+      });
+      if (ab && ab.byteLength > 0) return new Uint8Array(ab);
+    } catch (err) {
+      lastErr = err;
+    }
+    try {
+      const ab = await new Response(file).arrayBuffer();
+      if (ab && ab.byteLength > 0) return new Uint8Array(ab);
+    } catch (err) {
+      lastErr = err;
+    }
+    throw new Error(`Could not read selected file: ${lastErr && lastErr.message ? lastErr.message : 'empty file'}`);
+  }
+
+  function uint8ToBase64(u8) {
+    let bin = '';
+    const step = 0x8000;
+    for (let i = 0; i < u8.length; i += step) {
+      bin += String.fromCharCode.apply(null, u8.subarray(i, Math.min(i + step, u8.length)));
+    }
+    return btoa(bin);
+  }
+
+  async function mobileAccountExport(payload) {
+    try {
+      const bytes = await encodeRfaccBuffer(payload || {});
+      const capPlugins = window.Capacitor && window.Capacitor.Plugins;
+      if (capPlugins && capPlugins.Filesystem && capPlugins.Share) {
+        try {
+          const b64 = uint8ToBase64(bytes);
+          const fileName = 'riff-account.rfacc';
+          const writeRes = await capPlugins.Filesystem.writeFile({
+            path: fileName,
+            data: b64,
+            directory: 'CACHE'
+          });
+          let fileUri = writeRes && writeRes.uri ? writeRes.uri : '';
+          if (!fileUri && typeof capPlugins.Filesystem.getUri === 'function') {
+            const uriRes = await capPlugins.Filesystem.getUri({ path: fileName, directory: 'CACHE' });
+            fileUri = uriRes && uriRes.uri ? uriRes.uri : '';
+          }
+          if (fileUri) {
+            await capPlugins.Share.share({
+              title: 'Export Riff account',
+              url: fileUri,
+              files: [fileUri]
+            });
+            return { success: true, filePath: fileUri };
+          }
+        } catch (shareErr) {
+          const msg = String(shareErr && shareErr.message ? shareErr.message : shareErr || '');
+          if (/cancel/i.test(msg)) return { canceled: true };
+        }
+      }
+      const blob = new Blob([bytes], { type: 'application/octet-stream' });
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = 'riff-account.rfacc';
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        try { URL.revokeObjectURL(blobUrl); } catch (_) {}
+        try { a.remove(); } catch (_) {}
+      }, 2000);
+      return { success: true };
+    } catch (err) {
+      console.error('[rfacc] export failed:', err);
+      return { success: false, error: err && err.message ? err.message : 'Account export failed' };
+    }
+  }
+
+  function mobileAccountImport() {
+    return new Promise((resolve) => {
+      const oldInput = document.getElementById('riff-rfacc-mobile-picker');
+      if (oldInput && oldInput.parentNode) oldInput.parentNode.removeChild(oldInput);
+      const input = document.createElement('input');
+      input.id = 'riff-rfacc-mobile-picker';
+      input.type = 'file';
+      input.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;';
+      document.body.appendChild(input);
+
+      let settled = false;
+      const finish = (result) => {
+        if (settled) return;
+        settled = true;
+        setTimeout(() => {
+          try { if (input.parentNode) input.parentNode.removeChild(input); } catch (_) {}
+        }, 500);
+        resolve(result);
+      };
+
+      input.addEventListener('cancel', () => finish({ canceled: true }));
+      input.addEventListener('change', async () => {
+        const file = input.files && input.files[0];
+        if (!file) {
+          finish({ canceled: true });
+          return;
+        }
+        try {
+          const bytes = await readFileBytesReliable(file);
+          const data = await decodeRfaccBuffer(bytes);
+          if (!data || typeof data !== 'object') {
+            throw new Error('Decoded account payload is not an object');
+          }
+          finish({ success: true, data, filePath: file.name || 'riff-account.rfacc' });
+        } catch (err) {
+          console.error('[rfacc] import failed:', err);
+          finish({ success: false, error: err && err.message ? err.message : 'Failed to read account file' });
+        }
+      });
+
+      try {
+        input.click();
+      } catch (err) {
+        console.error('[rfacc] picker failed:', err);
+        finish({ success: false, error: err && err.message ? err.message : 'Could not open file picker' });
+      }
+    });
+  }
+
+  function restoreAccountStorageCleanly(rawData) {
+    let parsed = rawData;
+    if (typeof parsed === 'string') {
+      parsed = JSON.parse(parsed.replace(/^\uFEFF/, '').trim());
+    }
+    const store = parsed && typeof parsed.localStorage === 'object' && parsed.localStorage !== null
+      ? parsed.localStorage
+      : parsed;
+    if (!store || typeof store !== 'object') {
+      throw new Error('Account backup contains no storage entries');
+    }
+    const blockedKeys = new Set(['length', 'key', 'getItem', 'setItem', 'removeItem', 'clear', '__proto__', 'constructor', 'prototype']);
+    const isLowPriorityCache = (k) => (
+      k === 'riff_lottie_lib_cache' ||
+      k === 'riff_trending_cache' ||
+      k === 'riff_my_wave_cache' ||
+      k === 'riff_daily_mixes' ||
+      k === 'riff_artist_meta_cache' ||
+      k.startsWith('riff_i18n_')
+    );
+    const entries = Object.entries(store).filter(([k, v]) => typeof k === 'string' && k.length > 0 && !blockedKeys.has(k) && v !== undefined && v !== null);
+    entries.sort(([ka], [kb]) => {
+      const pa = isLowPriorityCache(ka) ? 1 : 0;
+      const pb = isLowPriorityCache(kb) ? 1 : 0;
+      return pa - pb;
+    });
+
+    try { localStorage.clear(); } catch (_) {}
+    if (window.__RIFF_STORAGE_MAP__ && typeof window.__RIFF_STORAGE_MAP__ === 'object') {
+      for (const existingKey of Object.keys(window.__RIFF_STORAGE_MAP__)) {
+        try { delete window.__RIFF_STORAGE_MAP__[existingKey]; } catch (_) {}
+      }
+    }
+
+    let restoredCount = 0;
+    for (const [key, val] of entries) {
+      let strVal;
+      try {
+        strVal = typeof val === 'string' ? val : JSON.stringify(val);
+      } catch (_) {
+        continue;
+      }
+      if (typeof strVal !== 'string') continue;
+      if (isLowPriorityCache(key) && strVal.length > 262144) continue;
+      try {
+        localStorage.setItem(key, strVal);
+        restoredCount++;
+      } catch (err) {
+        console.warn('[rfacc] skipped key due to storage limit:', key, err && err.message ? err.message : err);
+      }
+      if (window.__RIFF_STORAGE_MAP__ && typeof window.__RIFF_STORAGE_MAP__ === 'object') {
+        try { window.__RIFF_STORAGE_MAP__[key] = strVal; } catch (_) {}
+      }
+    }
+    if (window.electronAPI && window.electronAPI.storageSaveSync && window.__RIFF_STORAGE_MAP__) {
+      try { window.electronAPI.storageSaveSync(window.__RIFF_STORAGE_MAP__); } catch (_) {}
+    }
+    if (restoredCount === 0 && entries.length > 0) {
+      throw new Error('Could not save imported account data to device storage');
+    }
+  }
+
+  window.decodeRfaccBuffer = decodeRfaccBuffer;
+  window.encodeRfaccBuffer = encodeRfaccBuffer;
+  if (isMobileAccountRuntime() && window.electronAPI && !Object.isFrozen(window.electronAPI)) {
+    try {
+      window.electronAPI.accountImport = mobileAccountImport;
+      window.electronAPI.accountExport = mobileAccountExport;
+    } catch (_) {}
+  }
 
   var btnExportAccount = document.getElementById('btn-export-account');
   if (btnExportAccount) {
@@ -3049,8 +3817,16 @@
         exportedAt: Date.now(),
         localStorage: dump
       };
-      if (window.electronAPI && window.electronAPI.accountExport) {
+      const useMobile = isMobileAccountRuntime();
+      if (!useMobile && window.electronAPI && window.electronAPI.accountExport) {
         const res = await window.electronAPI.accountExport(payload);
+        if (res && res.success) {
+          showToast('Account exported successfully', 'success');
+        } else if (res && !res.canceled) {
+          showToast(res.error || 'Account export failed', 'error');
+        }
+      } else {
+        const res = await mobileAccountExport(payload);
         if (res && res.success) {
           showToast('Account exported successfully', 'success');
         } else if (res && !res.canceled) {
@@ -3063,39 +3839,42 @@
   var btnImportAccount = document.getElementById('btn-import-account');
   if (btnImportAccount) {
     btnImportAccount.onclick = async () => {
+      const useMobile = isMobileAccountRuntime();
+      let mobilePickPromise = null;
       const confirmed = await confirmChain({
         title: 'Import Riff account',
         message: 'Importing an account will replace your existing playlists, favorites, custom styles, and settings. Riff will restart immediately.',
         confirmLabel: 'Import & Restart',
-        seconds: 3
+        seconds: 3,
+        onConfirm: useMobile ? () => { mobilePickPromise = mobileAccountImport(); } : null
       });
       if (!confirmed) return;
 
-      if (!window.electronAPI || !window.electronAPI.accountImport) return;
-      const res = await window.electronAPI.accountImport();
+      let res;
+      if (useMobile) {
+        res = await (mobilePickPromise || mobileAccountImport());
+      } else {
+        if (!window.electronAPI || !window.electronAPI.accountImport) return;
+        res = await window.electronAPI.accountImport();
+      }
       if (res && res.canceled) return;
       if (!res || !res.success || !res.data) {
-        showToast((res && res.error) || 'Failed to read account file', 'error');
+        const errMsg = (res && res.error) || 'Failed to read account file';
+        console.error('[rfacc] account import error:', errMsg, res);
+        showToast(errMsg, 'error');
         return;
       }
-      const data = res.data;
-      const store = data.localStorage || data;
-      if (typeof store === 'object' && store !== null) {
-        try { localStorage.clear(); } catch (_) {}
-        for (const [key, val] of Object.entries(store)) {
-          if (val !== undefined && val !== null) {
-            try {
-              localStorage.setItem(key, typeof val === 'string' ? val : JSON.stringify(val));
-            } catch (_) {}
-          }
-        }
-        if (window.electronAPI.storageSaveSync && window.__RIFF_STORAGE_MAP__) {
-          try { window.electronAPI.storageSaveSync(window.__RIFF_STORAGE_MAP__); } catch (_) {}
-        }
+      try {
+        restoreAccountStorageCleanly(res.data);
+      } catch (err) {
+        const errMsg = err && err.message ? err.message : 'Failed to restore account data';
+        console.error('[rfacc] restore error:', err);
+        showToast(errMsg, 'error');
+        return;
       }
       showToast('Account imported! Restarting...', 'success');
       setTimeout(() => {
-        if (window.electronAPI && window.electronAPI.restartApp) {
+        if (!useMobile && window.electronAPI && window.electronAPI.restartApp) {
           window.electronAPI.restartApp();
         } else {
           window.location.reload();
