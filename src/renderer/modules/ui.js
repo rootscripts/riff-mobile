@@ -3264,6 +3264,12 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       openSettingsModal();
     }
 
+    document.querySelectorAll('[data-tg-nav="1"]').forEach((btn) => {
+      const v = btn.dataset.view || btn.dataset.tab || '';
+      if (v && v === viewName) navAnimPlay(btn);
+    });
+    const topH = document.getElementById('btn-top-search-home');
+    if (topH && viewName === 'discover') navAnimPlay(topH);
     refreshNavBadges();
     highlightPlayingRow();
     if (typeof syncHomeAmbientVisibility === 'function') syncHomeAmbientVisibility();
@@ -5042,11 +5048,158 @@ function bindCoverHoldZoom(wrapEl) {
   ensureTrackRowHeightSliderDOM();
 
 
+  const NAV_ANIM_SVGS = {
+    home: '<svg class="tg-nav-ico riff-home-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path class="tg-stroke tg-hide-on-fill home-stroke" d="M3.2 8.4C2.75 9.25 2.75 10.25 2.75 12.25V13.6C2.75 17.1 2.75 18.85 3.8 19.95C4.85 21.05 6.55 21.05 10 21.05H14C17.45 21.05 19.15 21.05 20.2 19.95C21.25 18.85 21.25 17.1 21.25 13.6V12.25C21.25 10.25 21.25 9.25 20.8 8.4C20.33 7.55 19.48 7.02 17.78 5.96L15.95 4.82C14.1 3.67 13.15 3.1 12 3.1C10.85 3.1 9.9 3.67 8.05 4.82L6.22 5.96C4.52 7.02 3.67 7.55 3.2 8.4Z"/><path class="tg-stroke tg-hide-on-fill tg-home-door home-door" d="M12 14.75V17.75"/><path class="tg-fill tg-home-fill home-fill" fill-rule="evenodd" clip-rule="evenodd" d="M2.5192 7.82274C2 8.77128 2 9.91549 2 12.2039V13.725C2 17.6258 2 19.5763 3.17157 20.7881C4.34315 22 6.22876 22 10 22H14C17.7712 22 19.6569 22 20.8284 20.7881C22 19.5763 22 17.6258 22 13.725V12.2039C22 9.91549 22 8.77128 21.4808 7.82274C20.9616 6.87421 20.0131 6.28551 18.116 5.10812L16.116 3.86687C14.1106 2.62229 13.1079 2 12 2C10.8921 2 9.88939 2.62229 7.88403 3.86687L5.88403 5.10813C3.98695 6.28551 3.0384 6.87421 2.5192 7.82274ZM11.25 18C11.25 18.4142 11.5858 18.75 12 18.75C12.4142 18.75 12.75 18.4142 12.75 18V15C12.75 14.5858 12.4142 14.25 12 14.25C11.5858 14.25 11.25 14.5858 11.25 15V18Z"/></svg>',
+    library: '<svg class="tg-nav-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect class="tg-stroke tg-fillable tg-lib-1" x="4" y="4.5" width="3.6" height="15.5" rx="1.3"/><rect class="tg-stroke tg-fillable tg-lib-2" x="10.2" y="3.2" width="3.6" height="16.8" rx="1.3"/><rect class="tg-stroke tg-fillable tg-lib-3" x="16.4" y="5.5" width="3.6" height="14.5" rx="1.3"/></svg>',
+    favorites: '<svg class="tg-nav-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><g class="tg-fav-heart"><path class="tg-stroke tg-hide-on-fill" d="M12 20.6l-1.35-1.23C5.6 14.8 2.5 11.98 2.5 8.5A5.2 5.2 0 0 1 7.7 3.3c1.66 0 3.25.78 4.3 2.02A5.56 5.56 0 0 1 16.3 3.3a5.2 5.2 0 0 1 5.2 5.2c0 3.48-3.1 6.3-8.15 10.87L12 20.6Z"/><path class="tg-fill tg-fav-fill" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35Z"/></g><path class="tg-spark" d="M4.2 3.2L5.6 4.6M19.8 3.2L18.4 4.6M2.4 13.4L4.2 12.8M21.6 13.4L19.8 12.8"/></svg>',
+    queue: '<svg class="tg-nav-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect class="tg-stroke tg-fillable tg-q1" x="3.5" y="5" width="17" height="2.4" rx="1.2"/><rect class="tg-stroke tg-fillable tg-q2" x="3.5" y="10.6" width="14" height="2.4" rx="1.2"/><rect class="tg-stroke tg-fillable tg-q3" x="3.5" y="16.2" width="9.5" height="2.4" rx="1.2"/><path class="tg-stroke tg-fillable tg-qp" d="M16 14.2L20.8 17L16 19.8Z"/></svg>',
+    history: '<svg class="tg-nav-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><g class="tg-h-ring"><circle class="tg-fill" cx="12" cy="12" r="9.4"/><path class="tg-stroke tg-hide-on-fill" d="M3.2 12a8.8 8.8 0 1 0 2.5-6.1L3.2 8.4"/><path class="tg-stroke tg-hide-on-fill" d="M3.2 4.2v4.2h4.2"/></g><line class="tg-cut tg-cut-on-active tg-h-min" x1="12" y1="12" x2="12" y2="6.8"/><line class="tg-cut tg-cut-on-active tg-h-min tg-h-hr" x1="12" y1="12" x2="15.8" y2="14.2"/></svg>',
+    presets: '<svg class="tg-nav-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><line class="tg-stroke" x1="5.5" y1="4" x2="5.5" y2="20"/><line class="tg-stroke" x1="12" y1="4" x2="12" y2="20"/><line class="tg-stroke" x1="18.5" y1="4" x2="18.5" y2="20"/><circle class="tg-knob tg-p1" cx="5.5" cy="15" r="2.3"/><circle class="tg-knob tg-p2" cx="12" cy="9" r="2.3"/><circle class="tg-knob tg-p3" cx="18.5" cy="14" r="2.3"/></svg>',
+    local: '<svg class="tg-nav-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path class="tg-stroke tg-hide-on-fill" d="M3 7.5A2.5 2.5 0 0 1 5.5 5h4.1l1.8 2h7.1A2.5 2.5 0 0 1 21 9.5V17.5A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5Z"/><rect class="tg-stroke tg-fillable tg-f-sheet" x="7.5" y="7.5" width="9" height="4.2" rx="1.2"/><path class="tg-stroke tg-fillable tg-f-flap" d="M2.8 10.5A2 2 0 0 1 4.8 8.5h14.4a2 2 0 0 1 2 2v7A2.5 2.5 0 0 1 18.7 20H5.3a2.5 2.5 0 0 1-2.5-2.5Z"/></svg>',
+    search: '<svg class="tg-nav-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><g class="tg-s-glass"><circle class="tg-stroke tg-fillable" cx="11" cy="11" r="7.2"/><circle class="tg-cut tg-cut-on-active" cx="11" cy="11" r="3.4" opacity="0.9"/><line class="tg-stroke" x1="16.5" y1="16.5" x2="20.8" y2="20.8"/></g></svg>',
+    settings: '<svg class="tg-nav-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><g class="tg-g-wheel"><path class="tg-stroke tg-fillable" d="M10.3 3.2h3.4l.6 2.1c.5.2 1 .4 1.5.7l2-1 2.4 2.4-1 2c.3.5.5 1 .7 1.5l2.1.6v3.4l-2.1.6c-.2.5-.4 1-.7 1.5l1 2-2.4 2.4-2-1c-.5.3-1 .5-1.5.7l-.6 2.1h-3.4l-.6-2.1c-.5-.2-1-.4-1.5-.7l-2 1-2.4-2.4 1-2c-.3-.5-.5-1-.7-1.5l-2.1-.6v-3.4l2.1-.6c.2-.5.4-1 .7-1.5l-1-2 2.4-2.4 2 1c.5-.3 1-.5 1.5-.7l.6-2.1Z"/></g><circle class="tg-cut tg-cut-on-active tg-g-core" cx="12" cy="12" r="3"/></svg>'
+  };
+
+  function navAnimKind(btn) {
+    if (!btn) return '';
+    const v = String(btn.dataset.view || btn.dataset.tab || btn.dataset.nav || btn.dataset.libFilter || '').toLowerCase();
+    const id = String(btn.id || '').toLowerCase();
+    const txt = String(btn.title || btn.getAttribute('aria-label') || btn.textContent || '').toLowerCase();
+    if (v === 'discover' || v === 'home' || id.includes('home') || id.includes('discover')) return 'home';
+    if (v === 'search' || id.includes('search') && !id.includes('clear') && !id.includes('lib-search')) return 'search';
+    if (v === 'favorites' || v === 'liked' || id.includes('favorite') || id.includes('liked')) return 'favorites';
+    if (v === 'albums' || v === 'library' || v === 'playlists' || id.includes('album') || id.includes('library') || id.includes('playlists-drawer')) return 'library';
+    if (v === 'local' || id.includes('nav-local')) return 'local';
+    if (v === 'queue' || id.includes('queue')) return 'queue';
+    if (v === 'history' || id.includes('history')) return 'history';
+    if (v === 'presets' || id.includes('preset') || id === 'btn-open-settings') return 'presets';
+    if (v === 'settings' || id === 'nav-settings' || id === 'btn-sb-settings' || txt.includes('setting')) return 'settings';
+    if (txt.includes('home') || txt.includes('главн')) return 'home';
+    if (txt.includes('library') || txt.includes('библиот') || txt.includes('album') || txt.includes('playlist')) return 'library';
+    if (txt.includes('queue') || txt.includes('очеред')) return 'queue';
+    if (txt.includes('preset') || txt.includes('пресет')) return 'presets';
+    if (txt.includes('history') || txt.includes('истор')) return 'history';
+    if (txt.includes('fav') || txt.includes('liked') || txt.includes('любим')) return 'favorites';
+    if (txt.includes('search') || txt.includes('поиск')) return 'search';
+    return '';
+  }
+
+  function navAnimPlay(btn) {
+    if (!btn || document.body.classList.contains('perf')) return;
+    btn.classList.remove('nav-anim-play');
+    void btn.offsetWidth;
+    btn.classList.add('nav-anim-play');
+    clearTimeout(btn._navAnimT);
+    btn._navAnimT = setTimeout(() => btn.classList.remove('nav-anim-play'), 620);
+  }
+  window.navAnimPlay = navAnimPlay;
+
+  function navUpgradeBtn(btn, forceKind) {
+    if (!btn || btn.closest('#view-settings') || btn.closest('.mkt-wrap')) return;
+    if (btn.id === 'nav-discover' || btn.querySelector('img')) return;
+    const kind = forceKind || btn.dataset.navKind || navAnimKind(btn);
+    if (!kind || !NAV_ANIM_SVGS[kind]) return;
+    if (kind === 'home' && btn.id === 'btn-top-search-home' && localStorage.getItem('riff_home_icon_riff') === 'true') {
+      btn.innerHTML = RIFF_FLAME_SVG;
+      return;
+    }
+    btn.dataset.tgNav = '1';
+    btn.dataset.navKind = kind;
+    const existing = btn.querySelector('svg.tg-nav-ico');
+    if (existing && existing.dataset.tgKind === kind) return;
+    const tpl = document.createElement('span');
+    tpl.innerHTML = NAV_ANIM_SVGS[kind];
+    const svg = tpl.firstElementChild;
+    svg.dataset.tgKind = kind;
+    const host = btn.querySelector('.nav-indicator') || btn;
+    const oldIco = host.querySelector('svg, .material-symbols-rounded, .material-symbols-outlined, .material-symbols-sharp, .ms-injected-icon');
+    if (oldIco) oldIco.replaceWith(svg);
+    else if (btn.id === 'btn-top-search-home') btn.innerHTML = '', btn.appendChild(svg);
+    else host.prepend(svg);
+  }
+
+  function navUpgrade() {
+    const selectors = [
+      '#btn-top-search-home',
+      '#sidebar .nav-item:not(#nav-discover)',
+      '#sidebar .rail-icon-btn',
+      '#sb-bottom-icon-bar .sb-bottom-icon-btn',
+      '#sb-lib-tabs-icons .sb-lib-icon-tab',
+      '#btn-toggle-queue-panel',
+      '#btn-open-settings',
+      'nav button[data-view]',
+      'nav button[data-tab]',
+      '[class*="mob-nav"] button',
+      '[class*="mobile-nav"] button',
+      '[class*="bottom-nav"] button',
+      '[id*="mob-nav"] button',
+      '[id*="mobile-nav"] button',
+      '[id*="bottom-nav"] button'
+    ];
+    const seen = new Set();
+    document.querySelectorAll(selectors.join(',')).forEach((btn) => {
+      if (!btn || seen.has(btn)) return;
+      seen.add(btn);
+      if (btn.id === 'btn-sb-new-playlist' || btn.id === 'btn-rail-expand-lib') return;
+      navUpgradeBtn(btn);
+    });
+    const topBtn = document.getElementById('btn-top-search-home');
+    if (topBtn) topBtn.classList.toggle('active', state.currentView === 'discover');
+  }
+  window.navUpgrade = navUpgrade;
+
+  function navAnimInit() {
+    navUpgrade();
+    if (!window._tgNavClickBound) {
+      window._tgNavClickBound = true;
+      document.addEventListener('click', (ev) => {
+        const btn = ev.target && ev.target.closest ? ev.target.closest('[data-tg-nav="1"]') : null;
+        if (btn) navAnimPlay(btn);
+      }, true);
+    }
+  }
+  window.navAnimInit = navAnimInit;
+
+  function syncHomeIcons() {
+    navUpgrade();
+  }
+  window.syncHomeIcons = syncHomeIcons;
+
+  function fixSettingsTopbar() {
+    const root = document.getElementById('view-settings');
+    if (!root) return;
+    const stopSet = new Set([root, root.querySelector('.settings-view'), root.querySelector('.settings-layout'), root.querySelector('.settings-pane'), document.body, document.documentElement]);
+    const bars = new Set();
+    document.querySelectorAll('#view-settings header, #view-settings [class*="topbar"], #view-settings [class*="top-bar"], #view-settings [class*="settings-header"], #view-settings [class*="settings-bar"], #view-settings [class*="mobile-header"], #view-settings [class*="mob-header"], [id*="settings"][id*="header"], [id*="settings"][id*="topbar"]').forEach((n) => {
+      if (!stopSet.has(n) && !n.closest('.m3-group') && !n.closest('.setting-item')) bars.add(n);
+    });
+    root.querySelectorAll('button').forEach((b) => {
+      if (b.closest('.m3-group') || b.closest('.setting-item') || b.closest('.settings-nav') || b.closest('.ct-head') || b.closest('.mkt-wrap')) return;
+      const meta = ((b.id || '') + ' ' + (b.className || '') + ' ' + (b.getAttribute('aria-label') || '') + ' ' + (b.title || '') + ' ' + (b.textContent || '')).toLowerCase();
+      const html = (b.innerHTML || '').toLowerCase();
+      const isBack = meta.includes('back') || html.includes('arrow_back') || html.includes('chevron_left') || html.includes('15 18 9 12 15 6') || html.includes('12 19 5 12 12 5') || html.includes('19 12 5 12');
+      if (!isBack) return;
+      let p = b.parentElement;
+      while (p && !stopSet.has(p) && !p.classList.contains('settings-section')) {
+        bars.add(p);
+        p = p.parentElement;
+      }
+    });
+    bars.forEach((bar) => {
+      bar.style.setProperty('background', 'transparent', 'important');
+      bar.style.setProperty('background-color', 'transparent', 'important');
+      bar.style.setProperty('background-image', 'none', 'important');
+      bar.style.setProperty('backdrop-filter', 'none', 'important');
+      bar.style.setProperty('-webkit-backdrop-filter', 'none', 'important');
+      bar.style.setProperty('border', 'none', 'important');
+      bar.style.setProperty('border-bottom', 'none', 'important');
+      bar.style.setProperty('box-shadow', 'none', 'important');
+    });
+  }
+  window.fixSettingsTopbar = fixSettingsTopbar;
+
   function applyHomeButtonIcon() {
-    const btn = document.getElementById('btn-top-search-home');
-    if (!btn) return;
-    const isRiffIcon = localStorage.getItem('riff_home_icon_riff') === 'true';
-    btn.innerHTML = isRiffIcon ? RIFF_FLAME_SVG : DEFAULT_HOME_SVG;
+    syncHomeIcons();
   }
   window.applyHomeButtonIcon = applyHomeButtonIcon;
 
@@ -6595,7 +6748,7 @@ function bindCoverHoldZoom(wrapEl) {
     if (searchBox && nav.firstElementChild !== searchBox) {
       nav.insertBefore(searchBox, nav.firstElementChild);
     }
-    const order = ['interface', 'theme', 'banners', 'tracks', 'integrations', 'storage', 'about', 'advanced', 'custom-themes', 'plugins'];
+    const order = ['interface', 'theme', 'banners', 'tracks', 'integrations', 'storage', 'about', 'advanced', 'custom-themes', 'plugins', 'marketplace'];
     const buttons = Array.from(nav.querySelectorAll('.settings-nav-btn'));
     if (!buttons.length) return;
     const btnMap = new Map();
@@ -6649,8 +6802,11 @@ function bindCoverHoldZoom(wrapEl) {
     });
     document.querySelectorAll('#settings-nav .settings-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.cat === cat));
     const pane = document.querySelector('#view-settings .settings-pane'); if (pane) pane.scrollTop = 0;
-    if (cat === 'custom-themes' && typeof renderThemeCards === 'function' && !document.getElementById('custom-themes-list')?.children.length) renderThemeCards();
-    if (cat === 'plugins' && typeof reloadPluginsList === 'function') reloadPluginsList();
+    if (cat === 'custom-themes') loadThemes().then(() => renderThemeCards());
+    if (cat === 'plugins') reloadPluginsList();
+    if (cat === 'marketplace') mktLoad();
+    fixSettingsTopbar();
+    requestAnimationFrame(fixSettingsTopbar);
     if (cat === 'account' && typeof syncLocalAccountUI === 'function') syncLocalAccountUI();
     requestAnimationFrame(() => {
       refreshStacks();
@@ -6880,86 +7036,675 @@ function bindCoverHoldZoom(wrapEl) {
       }
     };
   }
+  const MOB_THEMES_KEY = 'riff_mobile_themes';
+  const MOB_PLUGINS_KEY = 'riff_mobile_plugins';
+  const MKT_API_URL = 'https://riffmarketplace.pythonanywhere.com/api/items';
+  const MKT_ORIGIN = 'https://riffmarketplace.pythonanywhere.com';
+
+  function parseHeaderMeta(src, fallbackName) {
+    const str = String(src || '');
+    const pick = (k) => {
+      const m = str.match(new RegExp('@' + k + '[ \\t]+([^\\r\\n*]+)'));
+      return m ? m[1].trim() : '';
+    };
+    return {
+      name: pick('name') || fallbackName,
+      author: pick('author'),
+      version: pick('version'),
+      description: pick('description')
+    };
+  }
+
+  function readStoredArr(key) {
+    try {
+      const raw = JSON.parse(localStorage.getItem(key) || '[]');
+      return Array.isArray(raw) ? raw : [];
+    } catch (_) { return []; }
+  }
+
+  function writeStoredArr(key, arr) {
+    try { localStorage.setItem(key, JSON.stringify(Array.isArray(arr) ? arr : [])); } catch (_) {}
+  }
+
+  function applyCustomStyles() {
+    document.querySelectorAll('style[data-riff-custom="theme"], style[data-theme-id], style[data-riff-theme]').forEach((n) => n.remove());
+    let themeEl = document.getElementById('riff-custom-theme-style');
+    const activeCss = (customThemes || []).filter((x) => x && x.enabled && x.css).map((x) => x.css).join('\n');
+    if (activeCss) {
+      if (!themeEl) {
+        themeEl = document.createElement('style');
+        themeEl.id = 'riff-custom-theme-style';
+        document.head.appendChild(themeEl);
+      }
+      themeEl.textContent = activeCss;
+    } else {
+      if (themeEl) themeEl.remove();
+      if (typeof updateThemeFromState === 'function') updateThemeFromState();
+    }
+    const rawCss = localStorage.getItem('riff_custom_css') || '';
+    let cssEl = document.getElementById('riff-custom-css-style');
+    if (rawCss.trim()) {
+      if (!cssEl) {
+        cssEl = document.createElement('style');
+        cssEl.id = 'riff-custom-css-style';
+        document.head.appendChild(cssEl);
+      }
+      cssEl.textContent = rawCss;
+    } else if (cssEl) {
+      cssEl.remove();
+    }
+  }
+  window.applyCustomStyles = applyCustomStyles;
+
+  async function loadThemes() {
+    if (window.electronAPI && window.electronAPI.listThemes) {
+      try {
+        const list = await window.electronAPI.listThemes();
+        if (Array.isArray(list)) {
+          customThemes = list;
+          writeStoredArr(MOB_THEMES_KEY, customThemes);
+        }
+      } catch (_) {
+        customThemes = readStoredArr(MOB_THEMES_KEY);
+      }
+    } else {
+      customThemes = readStoredArr(MOB_THEMES_KEY);
+    }
+    window.customThemes = customThemes;
+    applyCustomStyles();
+    return customThemes;
+  }
+
+  function tglTheme(id, forceOn) {
+    const item = (customThemes || []).find((x) => x && x.id === id);
+    if (!item) return;
+    item.enabled = forceOn !== undefined ? !!forceOn : !item.enabled;
+    writeStoredArr(MOB_THEMES_KEY, customThemes);
+    if (window.electronAPI && window.electronAPI.setThemeEnabled) {
+      window.electronAPI.setThemeEnabled(item.id, item.enabled);
+    }
+    applyCustomStyles();
+    renderThemeCards();
+    if (mktState.items.length) mktRender();
+  }
+  window.tglTheme = tglTheme;
+
+  function rmTheme(id) {
+    customThemes = (customThemes || []).filter((x) => x && x.id !== id);
+    window.customThemes = customThemes;
+    writeStoredArr(MOB_THEMES_KEY, customThemes);
+    if (window.electronAPI && window.electronAPI.removeTheme) {
+      window.electronAPI.removeTheme(id);
+    }
+    applyCustomStyles();
+    renderThemeCards();
+    if (mktState.items.length) mktRender();
+  }
+
+  function renderThemeCards() {
+    const list = document.getElementById('custom-themes-list');
+    if (!list) return;
+    list.innerHTML = '';
+    if (!customThemes || !customThemes.length) {
+      const empty = document.createElement('div');
+      empty.className = 'ct-empty';
+      empty.textContent = 'No custom themes yet. Tap Add or install from Marketplace.';
+      list.appendChild(empty);
+      return;
+    }
+    customThemes.forEach((th) => {
+      const card = document.createElement('div');
+      card.className = 'ct-card';
+      card.innerHTML = '<div class="ct-info"><div class="ct-name"></div><div class="ct-meta"></div></div><div class="ct-card-actions"><button type="button" class="effect-switch-btn"><span class="thumb"></span></button><button type="button" class="btn-icon-pill ct-remove" title="Delete theme"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button></div>';
+      card.querySelector('.ct-name').textContent = th.name || 'Theme';
+      card.querySelector('.ct-meta').textContent = [th.author && `by ${th.author}`, th.description].filter(Boolean).join(' · ') || 'CSS theme';
+      const toggle = card.querySelector('.effect-switch-btn');
+      toggle.classList.toggle('active', !!th.enabled);
+      toggle.setAttribute('aria-pressed', String(!!th.enabled));
+      toggle.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        tglTheme(th.id);
+      });
+      card.querySelector('.ct-remove').addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        rmTheme(th.id);
+        showToast('Theme deleted', 'info');
+      });
+      list.appendChild(card);
+    });
+  }
+  window.renderThemeCards = renderThemeCards;
+
+  function getLoadedPluginsMap() {
+    if (typeof loadedPlugins !== 'undefined' && loadedPlugins) return loadedPlugins;
+    window.loadedPlugins = window.loadedPlugins || new Map();
+    return window.loadedPlugins;
+  }
+
+  function getPluginListenersArr() {
+    if (typeof pluginListeners !== 'undefined' && Array.isArray(pluginListeners)) return pluginListeners;
+    window.pluginListeners = window.pluginListeners || [];
+    return window.pluginListeners;
+  }
+
   function runPlugin(p) {
-    if (loadedPlugins.has(p.file)) return;
+    if (!p || !p.file || !p.code) return;
+    const lp = getLoadedPluginsMap();
+    if (lp.has(p.file)) return;
     try {
       const api = createPluginApi(p);
-      const fn = new Function('Riff', 'plugin', `${p.code}\n//# sourceURL=riff-plugin-${p.file}`);
+      const fn = new Function('Riff', 'plugin', String(p.code));
       const result = fn(api, api.plugin);
-      loadedPlugins.set(p.file, { stop: result && typeof result.stop === 'function' ? result.stop : null });
+      lp.set(p.file, { stop: result && typeof result.stop === 'function' ? result.stop : null });
     } catch (e) { reportPluginError(p.file, e); }
   }
+
   function stopPlugin(p, silent) {
-    const entry = loadedPlugins.get(p.file);
+    if (!p || !p.file) return;
+    const lp = getLoadedPluginsMap();
+    const pl = getPluginListenersArr();
+    const entry = lp.get(p.file);
     try { if (entry && entry.stop) entry.stop(); } catch (e) { reportPluginError(p.file, e); }
-    for (let i = pluginListeners.length - 1; i >= 0; i--) if (pluginListeners[i].file === p.file) pluginListeners.splice(i, 1);
-    if (shuffleProvider && shuffleProvider.file === p.file) shuffleProvider = null;
-    document.querySelectorAll(`style[data-plugin="${p.file}"]`).forEach((n) => n.remove());
+    for (let i = pl.length - 1; i >= 0; i--) {
+      if (pl[i] && pl[i].file === p.file) pl.splice(i, 1);
+    }
+    if (typeof shuffleProvider !== 'undefined' && shuffleProvider && shuffleProvider.file === p.file) shuffleProvider = null;
+    try {
+      const esc = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(p.file) : p.file.replace(/"/g, '\\"');
+      document.querySelectorAll(`style[data-plugin="${esc}"], [data-riff-plugin-node="${esc}"]`).forEach((n) => n.remove());
+    } catch (_) {}
     const hadStop = !!(entry && entry.stop);
-    loadedPlugins.delete(p.file);
-    if (!silent && !hadStop) showToast(`Restart Riff to fully unload "${p.name}"`, 'info');
+    lp.delete(p.file);
+    if (!silent && !hadStop && entry) showToast(`Restart Riff to fully unload "${p.name || p.file}"`, 'info');
   }
-  var pluginsCache = [];
+
+  function tglPlugin(file, forceOn) {
+    const p = (pluginsCache || []).find((x) => x && x.file === file);
+    if (!p) return;
+    p.enabled = forceOn !== undefined ? !!forceOn : !p.enabled;
+    writeStoredArr(MOB_PLUGINS_KEY, pluginsCache);
+    if (window.electronAPI && window.electronAPI.setPluginEnabled) {
+      window.electronAPI.setPluginEnabled(p.file, p.enabled);
+    }
+    if (p.enabled) runPlugin(p); else stopPlugin(p, true);
+    renderPluginCards();
+    if (mktState.items.length) mktRender();
+  }
+  window.tglPlugin = tglPlugin;
+
+  function rmPlugin(file) {
+    const p = (pluginsCache || []).find((x) => x && x.file === file) || { file, name: file };
+    stopPlugin(p, true);
+    pluginsCache = (pluginsCache || []).filter((x) => x && x.file !== file);
+    window.pluginsCache = pluginsCache;
+    writeStoredArr(MOB_PLUGINS_KEY, pluginsCache);
+    if (window.electronAPI && window.electronAPI.removePlugin) {
+      window.electronAPI.removePlugin(file);
+    }
+    renderPluginCards();
+    if (mktState.items.length) mktRender();
+  }
+
   function renderPluginCards() {
     const list = document.getElementById('plugins-list');
     if (!list) return;
     list.innerHTML = '';
-    if (!pluginsCache.length) {
+    if (!pluginsCache || !pluginsCache.length) {
       const empty = document.createElement('div');
       empty.className = 'ct-empty';
-      empty.textContent = 'No plugins. Put .js files into the plugins folder or click Add.';
+      empty.textContent = 'No plugins yet. Tap Add or install from Marketplace.';
       list.appendChild(empty);
       return;
     }
     pluginsCache.forEach((p) => {
       const card = document.createElement('div');
       card.className = 'ct-card plugin-card';
-      card.innerHTML = '<div class="ct-info"><div class="ct-name"></div><div class="ct-meta"></div></div><button class="btn-icon-pill ct-remove" title="Delete file"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button><button class="effect-switch-btn"><span class="thumb"></span></button>';
-      card.querySelector('.ct-name').textContent = `${p.name}${p.version ? ' v' + p.version : ''}`;
+      card.innerHTML = '<div class="ct-info"><div class="ct-name"></div><div class="ct-meta"></div></div><div class="ct-card-actions"><button type="button" class="effect-switch-btn"><span class="thumb"></span></button><button type="button" class="btn-icon-pill ct-remove" title="Delete plugin"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button></div>';
+      card.querySelector('.ct-name').textContent = `${p.name || p.file}${p.version ? ' v' + p.version : ''}`;
       card.querySelector('.ct-meta').textContent = [p.author && `by ${p.author}`, p.description, p.file].filter(Boolean).join(' · ');
       const toggle = card.querySelector('.effect-switch-btn');
       toggle.classList.toggle('active', !!p.enabled);
-      toggle.addEventListener('click', () => {
-        p.enabled = !p.enabled;
-        toggle.classList.toggle('active', p.enabled);
-        window.electronAPI.setPluginEnabled(p.file, p.enabled);
-        if (p.enabled) runPlugin(p); else stopPlugin(p, false);
+      toggle.setAttribute('aria-pressed', String(!!p.enabled));
+      toggle.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        tglPlugin(p.file);
       });
-      card.querySelector('.ct-remove').addEventListener('click', () => {
-        stopPlugin(p, true);
-        window.electronAPI.removePlugin(p.file);
-        pluginsCache = pluginsCache.filter((x) => x.file !== p.file);
-        renderPluginCards();
-        showToast('Plugin file deleted', 'info');
+      card.querySelector('.ct-remove').addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        rmPlugin(p.file);
+        showToast('Plugin deleted', 'info');
       });
       list.appendChild(card);
     });
   }
+  window.renderPluginCards = renderPluginCards;
+
   async function loadPlugins() {
-    if (!window.electronAPI || !window.electronAPI.listPlugins) return;
-    pluginsCache = await window.electronAPI.listPlugins();
-    pluginsCache.filter((p) => p.enabled).forEach(runPlugin);
-    renderPluginCards();
-  }
-  var pluginsApi = window.electronAPI;
-  async function reloadPluginsList() {
-    if (pluginsApi && pluginsApi.listPlugins) {
-      pluginsCache = await pluginsApi.listPlugins();
-      const present = new Set(pluginsCache.map((x) => x.file));
-      [...loadedPlugins.keys()].filter((f) => !present.has(f)).forEach((f) => stopPlugin({ file: f, name: f }, true));
+    if (window.electronAPI && window.electronAPI.listPlugins) {
+      try {
+        const list = await window.electronAPI.listPlugins();
+        if (Array.isArray(list)) {
+          pluginsCache = list;
+          writeStoredArr(MOB_PLUGINS_KEY, pluginsCache);
+        }
+      } catch (_) {
+        pluginsCache = readStoredArr(MOB_PLUGINS_KEY);
+      }
+    } else {
+      pluginsCache = readStoredArr(MOB_PLUGINS_KEY);
     }
+    window.pluginsCache = pluginsCache;
+    const enabledFiles = new Set(pluginsCache.filter((p) => p && p.enabled).map((p) => p.file));
+    const lp = getLoadedPluginsMap();
+    [...lp.keys()].filter((f) => !enabledFiles.has(f)).forEach((f) => stopPlugin({ file: f, name: f }, true));
+    pluginsCache.filter((p) => p && p.enabled).forEach(runPlugin);
     renderPluginCards();
+    return pluginsCache;
   }
-  if (pluginsApi && pluginsApi.listPlugins) {
-    document.getElementById('btn-plugins-folder').addEventListener('click', () => pluginsApi.openPluginsFolder());
-    document.getElementById('btn-plugins-reload').addEventListener('click', reloadPluginsList);
-    document.getElementById('btn-add-plugin').addEventListener('click', async () => {
-      const added = await pluginsApi.importPlugins();
-      if (!added) return;
-      pluginsCache = await pluginsApi.listPlugins();
-      renderPluginCards();
-      showToast(`Added ${added} plugin${added > 1 ? 's' : ''}. Turn one on to run it`, 'info');
+
+  async function reloadPluginsList() {
+    await loadPlugins();
+  }
+  window.reloadPluginsList = reloadPluginsList;
+
+  function rebindBtn(id, fn) {
+    const oldEl = document.getElementById(id);
+    if (!oldEl || !oldEl.parentNode) return null;
+    const nextEl = oldEl.cloneNode(true);
+    oldEl.parentNode.replaceChild(nextEl, oldEl);
+    if (fn) nextEl.addEventListener('click', fn);
+    return nextEl;
+  }
+
+  function bindThemePluginInputs() {
+    const themeInput = document.getElementById('mob-theme-file-input');
+    const pluginInput = document.getElementById('mob-plugin-file-input');
+    const folderBtn = document.getElementById('btn-plugins-folder');
+    if (folderBtn) {
+      if (window.electronAPI && window.electronAPI.openPluginsFolder) {
+        rebindBtn('btn-plugins-folder', () => window.electronAPI.openPluginsFolder());
+      } else {
+        folderBtn.style.display = 'none';
+      }
+    }
+    rebindBtn('btn-plugins-reload', () => reloadPluginsList());
+    rebindBtn('btn-add-theme', async () => {
+      if (window.electronAPI && window.electronAPI.importThemes) {
+        const added = await window.electronAPI.importThemes();
+        if (added && added.length) {
+          await loadThemes();
+          renderThemeCards();
+          showToast(`Added ${added.length} theme${added.length > 1 ? 's' : ''}`, 'info');
+        }
+      } else if (themeInput) {
+        themeInput.value = '';
+        themeInput.click();
+      }
     });
+    rebindBtn('btn-add-plugin', async () => {
+      if (window.electronAPI && window.electronAPI.importPlugins) {
+        const added = await window.electronAPI.importPlugins();
+        if (added) {
+          await loadPlugins();
+          showToast(`Added ${added} plugin${added > 1 ? 's' : ''}`, 'info');
+        }
+      } else if (pluginInput) {
+        pluginInput.value = '';
+        pluginInput.click();
+      }
+    });
+    if (themeInput && !themeInput._bound) {
+      themeInput._bound = true;
+      themeInput.addEventListener('change', async () => {
+        const files = Array.from(themeInput.files || []);
+        let added = 0;
+        for (const f of files) {
+          try {
+            const css = await f.text();
+            if (!css || css.length > 2 * 1024 * 1024) continue;
+            const meta = parseHeaderMeta(css, f.name.replace(/\.css$/i, ''));
+            const id = `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+            customThemes.push({ id, name: meta.name, author: meta.author, description: meta.description, enabled: false, css });
+            added++;
+          } catch (_) {}
+        }
+        if (added) {
+          writeStoredArr(MOB_THEMES_KEY, customThemes);
+          renderThemeCards();
+          showToast(`Added ${added} theme${added > 1 ? 's' : ''}`, 'info');
+        }
+      });
+    }
+    if (pluginInput && !pluginInput._bound) {
+      pluginInput._bound = true;
+      pluginInput.addEventListener('change', async () => {
+        const files = Array.from(pluginInput.files || []);
+        let added = 0;
+        for (const f of files) {
+          try {
+            const code = await f.text();
+            if (!code || code.length > 1024 * 1024) continue;
+            const cleanFile = f.name.replace(/[^\w.\- ]+/g, '_').replace(/\.js$/i, '') + '.js';
+            const meta = parseHeaderMeta(code, cleanFile.replace(/\.js$/i, ''));
+            const entry = { file: cleanFile, name: meta.name, author: meta.author, version: meta.version, description: meta.description, enabled: false, code };
+            const idx = pluginsCache.findIndex((x) => x && x.file === cleanFile);
+            if (idx >= 0) pluginsCache[idx] = entry; else pluginsCache.push(entry);
+            added++;
+          } catch (_) {}
+        }
+        if (added) {
+          writeStoredArr(MOB_PLUGINS_KEY, pluginsCache);
+          renderPluginCards();
+          showToast(`Added ${added} plugin${added > 1 ? 's' : ''}`, 'info');
+        }
+      });
+    }
+  }
+
+  var mktState = { tab: 'themes', items: [], loading: false, error: '', undoFn: null, undoTimer: null };
+
+  function mktAbsUrl(u) {
+    const s = String(u || '').trim();
+    if (!s) return '';
+    if (/^https?:\/\//i.test(s) || s.startsWith('data:')) return s;
+    return MKT_ORIGIN + (s.startsWith('/') ? s : '/' + s);
+  }
+
+  function mktNormItem(raw, idx) {
+    if (!raw || typeof raw !== 'object') return null;
+    const dlUrl = mktAbsUrl(raw.download_url || raw.url || raw.file_url || '');
+    const rawType = String(raw.type || raw.category || raw.kind || '').toLowerCase();
+    const isPlugin = rawType.includes('plugin') || rawType.includes('script') || rawType === 'js' || /\.js(\?|$)/i.test(dlUrl);
+    const ver = raw.version ? String(raw.version).replace(/^v/i, '') : '';
+    return {
+      id: String(raw.id || raw.slug || `mkt_${idx}`),
+      kind: isPlugin ? 'plugins' : 'themes',
+      name: String(raw.name || raw.title || 'Untitled'),
+      version: ver ? 'v' + ver : '',
+      author: String(raw.author || raw.creator || ''),
+      description: String(raw.description || raw.desc || ''),
+      cover: mktAbsUrl(raw.cover_url || raw.cover || raw.image_url || raw.image || raw.thumbnail || raw.preview_url || raw.preview || ''),
+      download_url: dlUrl
+    };
+  }
+
+  function mktTab(tab) {
+    mktState.tab = tab === 'plugins' ? 'plugins' : 'themes';
+    const seg = document.getElementById('mkt-seg');
+    if (seg) {
+      seg.dataset.active = mktState.tab;
+      seg.querySelectorAll('.mkt-seg-btn').forEach((b) => {
+        const on = b.dataset.mktTab === mktState.tab;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-selected', String(on));
+      });
+    }
+    mktRender();
+  }
+  window.mktTab = mktTab;
+
+  async function mktLoad(force) {
+    if (mktState.loading) return;
+    if (!force && mktState.items.length > 0) {
+      mktRender();
+      return;
+    }
+    mktState.loading = true;
+    mktState.error = '';
+    mktRender();
+    try {
+      const res = await fetch(MKT_API_URL, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const rawList = Array.isArray(data)
+        ? data
+        : Array.isArray(data && data.items)
+          ? data.items
+          : Array.isArray(data && data.data)
+            ? data.data
+            : [
+                ...(Array.isArray(data && data.themes) ? data.themes.map((x) => ({ ...x, type: x.type || 'theme' })) : []),
+                ...(Array.isArray(data && data.plugins) ? data.plugins.map((x) => ({ ...x, type: x.type || 'plugin' })) : [])
+              ];
+      mktState.items = rawList.map(mktNormItem).filter(Boolean);
+    } catch (err) {
+      mktState.error = err && err.message ? err.message : 'Failed to load Marketplace';
+    } finally {
+      mktState.loading = false;
+      mktRender();
+    }
+  }
+  window.mktLoad = mktLoad;
+
+  function mktIsApplied(item) {
+    if (item.kind === 'themes') {
+      return (customThemes || []).some((x) => x && x.enabled && (x.mktId === item.id || x.name === item.name));
+    }
+    const slugFile = `mkt-${String(item.id).replace(/[^\w.\-]+/g, '_')}.js`;
+    return (pluginsCache || []).some((x) => x && x.enabled && (x.mktId === item.id || x.file === slugFile || x.name === item.name));
+  }
+
+  function mktRender() {
+    const grid = document.getElementById('mkt-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    if (mktState.loading) {
+      grid.innerHTML = '<div class="mkt-state"><span class="riff-dots-loader lg" aria-hidden="true"><i></i><i></i><i></i></span></div>';
+      return;
+    }
+    if (mktState.error) {
+      grid.innerHTML = `<div class="mkt-state"><span>${escapeHtml(mktState.error)}</span><button type="button" class="btn-pill-primary" id="mkt-retry-btn">Retry</button></div>`;
+      const retry = grid.querySelector('#mkt-retry-btn');
+      if (retry) retry.addEventListener('click', () => mktLoad(true));
+      return;
+    }
+    const list = mktState.items.filter((x) => x.kind === mktState.tab);
+    if (!list.length) {
+      grid.innerHTML = '<div class="mkt-state">Nothing here yet</div>';
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    list.forEach((item) => {
+      const card = document.createElement('div');
+      card.className = 'mkt-card';
+      const applied = mktIsApplied(item);
+      card.innerHTML = `
+        <div class="mkt-cover-wrap">
+          ${item.cover ? `<img class="mkt-cover" src="${escapeHtml(item.cover)}" alt="" loading="lazy">` : '<span class="mkt-riff-ico mkt-cover-fb" aria-hidden="true"></span>'}
+        </div>
+        <div class="mkt-body">
+          <div class="mkt-meta-top">
+            <span class="mkt-name"></span>
+            ${item.version ? `<span class="mkt-ver">${escapeHtml(item.version)}</span>` : ''}
+          </div>
+          ${item.author ? `<span class="mkt-author">${escapeHtml('by ' + item.author)}</span>` : ''}
+          ${item.description ? `<p class="mkt-desc"></p>` : ''}
+        </div>
+        <button type="button" class="mkt-apply-btn${applied ? ' is-applied' : ''}">${applied ? 'Applied' : 'Apply'}</button>
+      `;
+      card.querySelector('.mkt-name').textContent = item.name;
+      const descEl = card.querySelector('.mkt-desc');
+      if (descEl) descEl.textContent = item.description;
+      const img = card.querySelector('.mkt-cover');
+      if (img) {
+        img.addEventListener('error', () => {
+          const wrap = card.querySelector('.mkt-cover-wrap');
+          if (wrap) wrap.innerHTML = '<span class="mkt-riff-ico mkt-cover-fb" aria-hidden="true"></span>';
+        });
+      }
+      const btn = card.querySelector('.mkt-apply-btn');
+      btn.addEventListener('click', () => mktApply(item, btn));
+      frag.appendChild(card);
+    });
+    grid.appendChild(frag);
+  }
+  window.mktRender = mktRender;
+
+  function mktHideUndo() {
+    if (mktState.undoTimer) {
+      clearTimeout(mktState.undoTimer);
+      mktState.undoTimer = null;
+    }
+    mktState.undoFn = null;
+    const bar = document.getElementById('mkt-undo-bar');
+    if (bar) bar.classList.add('hidden');
+  }
+
+  function mktShowUndo(msg, undoFn) {
+    mktHideUndo();
+    const bar = document.getElementById('mkt-undo-bar');
+    const txt = document.getElementById('mkt-undo-msg');
+    if (!bar || !txt) return;
+    mktState.undoFn = undoFn;
+    txt.textContent = msg;
+    bar.classList.remove('hidden');
+    mktState.undoTimer = setTimeout(() => {
+      mktHideUndo();
+    }, 3000);
+  }
+
+  function mktUndo() {
+    const fn = mktState.undoFn;
+    mktHideUndo();
+    if (typeof fn === 'function') fn();
+  }
+  window.mktUndo = mktUndo;
+
+  async function mktApply(item, btn) {
+    if (!item || !item.download_url) {
+      showToast('Missing download URL', 'error');
+      return;
+    }
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = '...';
+    }
+    try {
+      const res = await fetch(item.download_url, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const content = await res.text();
+      if (!content) throw new Error('Empty file');
+
+      if (item.kind === 'themes') {
+        const prevEnabledIds = (customThemes || []).filter((x) => x && x.enabled).map((x) => x.id);
+        const existingIdx = (customThemes || []).findIndex((x) => x && (x.mktId === item.id || x.name === item.name));
+        const prevEntry = existingIdx >= 0 ? { ...customThemes[existingIdx] } : null;
+        const themeId = prevEntry ? prevEntry.id : `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+        customThemes.forEach((x) => {
+          if (x && x.enabled) {
+            x.enabled = false;
+            if (window.electronAPI && window.electronAPI.setThemeEnabled) window.electronAPI.setThemeEnabled(x.id, false);
+          }
+        });
+        const newEntry = {
+          id: themeId,
+          mktId: item.id,
+          name: item.name,
+          author: item.author,
+          description: item.description,
+          enabled: true,
+          css: content
+        };
+        if (window.electronAPI && window.electronAPI.installThemeRaw) {
+          const saved = await window.electronAPI.installThemeRaw(newEntry);
+          if (saved && saved.id) newEntry.id = saved.id;
+        }
+        if (existingIdx >= 0) customThemes[existingIdx] = newEntry; else customThemes.push(newEntry);
+        window.customThemes = customThemes;
+        writeStoredArr(MOB_THEMES_KEY, customThemes);
+        applyCustomStyles();
+        renderThemeCards();
+        mktRender();
+        mktShowUndo(`Applied "${item.name}"`, () => {
+          if (prevEntry) {
+            const idx = customThemes.findIndex((x) => x && x.id === newEntry.id);
+            if (idx >= 0) customThemes[idx] = prevEntry;
+            if (window.electronAPI && window.electronAPI.installThemeRaw) window.electronAPI.installThemeRaw(prevEntry);
+          } else {
+            customThemes = customThemes.filter((x) => x && x.id !== newEntry.id);
+            if (window.electronAPI && window.electronAPI.removeTheme) window.electronAPI.removeTheme(newEntry.id);
+          }
+          customThemes.forEach((x) => {
+            if (!x) return;
+            const restoreOn = prevEnabledIds.includes(x.id);
+            x.enabled = restoreOn;
+            if (window.electronAPI && window.electronAPI.setThemeEnabled) window.electronAPI.setThemeEnabled(x.id, restoreOn);
+          });
+          window.customThemes = customThemes;
+          writeStoredArr(MOB_THEMES_KEY, customThemes);
+          applyCustomStyles();
+          renderThemeCards();
+          mktRender();
+        });
+      } else {
+        const file = `mkt-${String(item.id).replace(/[^\w.\-]+/g, '_')}.js`;
+        const existingIdx = (pluginsCache || []).findIndex((x) => x && (x.mktId === item.id || x.file === file));
+        const prevEntry = existingIdx >= 0 ? { ...pluginsCache[existingIdx] } : null;
+        if (prevEntry) stopPlugin(prevEntry, true);
+        const newEntry = {
+          file,
+          mktId: item.id,
+          name: item.name,
+          author: item.author,
+          version: item.version.replace(/^v/i, ''),
+          description: item.description,
+          enabled: true,
+          code: content
+        };
+        if (window.electronAPI && window.electronAPI.installPluginRaw) {
+          await window.electronAPI.installPluginRaw(newEntry);
+        }
+        if (existingIdx >= 0) pluginsCache[existingIdx] = newEntry; else pluginsCache.push(newEntry);
+        window.pluginsCache = pluginsCache;
+        writeStoredArr(MOB_PLUGINS_KEY, pluginsCache);
+        runPlugin(newEntry);
+        renderPluginCards();
+        mktRender();
+        mktShowUndo(`Applied "${item.name}"`, () => {
+          stopPlugin(newEntry, true);
+          if (prevEntry) {
+            const idx = pluginsCache.findIndex((x) => x && x.file === file);
+            if (idx >= 0) pluginsCache[idx] = prevEntry;
+            if (window.electronAPI && window.electronAPI.installPluginRaw) window.electronAPI.installPluginRaw(prevEntry);
+            if (prevEntry.enabled) runPlugin(prevEntry);
+          } else {
+            pluginsCache = pluginsCache.filter((x) => x && x.file !== file);
+            if (window.electronAPI && window.electronAPI.removePlugin) window.electronAPI.removePlugin(file);
+          }
+          window.pluginsCache = pluginsCache;
+          writeStoredArr(MOB_PLUGINS_KEY, pluginsCache);
+          renderPluginCards();
+          mktRender();
+        });
+      }
+    } catch (err) {
+      showToast(`Failed to apply: ${err && err.message ? err.message : err}`, 'error');
+      mktRender();
+    }
+  }
+  window.mktApply = mktApply;
+
+  function mktBindNav() {
+    const seg = document.getElementById('mkt-seg');
+    if (seg && !seg._mktBound) {
+      seg._mktBound = true;
+      seg.querySelectorAll('.mkt-seg-btn').forEach((b) => {
+        b.addEventListener('click', () => mktTab(b.dataset.mktTab));
+      });
+    }
+    const undoBtn = document.getElementById('mkt-undo-btn');
+    if (undoBtn && !undoBtn._mktBound) {
+      undoBtn._mktBound = true;
+      undoBtn.addEventListener('click', () => mktUndo());
+    }
+    reorderSettingsNav();
+    navAnimInit();
+    fixSettingsTopbar();
+    const vs = document.getElementById('view-settings');
+    if (vs && !vs._topbarObs) {
+      vs._topbarObs = new MutationObserver(() => fixSettingsTopbar());
+      vs._topbarObs.observe(vs, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    }
   }
 
   var cssEditorInstance = null;
@@ -7653,6 +8398,11 @@ function bindCoverHoldZoom(wrapEl) {
   function showTopAppMenu(e) {
     if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
     showInAppContextMenu(e, [
+      {
+        label: typeof t === 'function' ? t('Marketplace') : 'Marketplace',
+        icon: '<i class="mkt-riff-ico" style="width:18px;height:18px;"></i>',
+        action: () => openSettingsModal('marketplace')
+      },
       {
         label: typeof t === 'function' ? t('Settings') : 'Settings',
         icon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>',
@@ -10982,7 +11732,12 @@ function bindCoverHoldZoom(wrapEl) {
   updateDownloadFolderUI();
   if (!state.currentTrack) setLyricsEmpty(true);
   updateLyricsTranslationUI();
-  applyCustomStyles();
+  bindThemePluginInputs();
+  loadThemes();
+  loadPlugins();
+  mktBindNav();
+  setTimeout(mktBindNav, 350);
+  setTimeout(mktBindNav, 1200);
   initProxyManager();
   initSongQualitySetting();
   var initCat = localStorage.getItem('riff_settings_cat');
