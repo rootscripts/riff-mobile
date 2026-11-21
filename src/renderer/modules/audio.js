@@ -468,15 +468,15 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
   setInterval(() => {
     const audio = el.nativeAudio;
     if (!audioEngine || !audioEngine.getLevelDb || !audio || audio.paused || !state.isPlaying) return;
+    if (!normalizeEnabled()) {
+      if (levelAvgDb > -120) resetLevelWatcher();
+      return;
+    }
     const db = audioEngine.getLevelDb();
-    if (normalizeEnabled()) {
-      if (db > -50) {
-        levelAvgDb = levelAvgDb <= -120 ? db : levelAvgDb + (db - levelAvgDb) * 0.05;
-        const gainDb = Math.max(-9, Math.min(9, -17 - levelAvgDb));
-        audioEngine.setNormalizeGainDb(gainDb);
-      }
-    } else if (levelAvgDb > -120) {
-      resetLevelWatcher();
+    if (db > -50) {
+      levelAvgDb = levelAvgDb <= -120 ? db : levelAvgDb + (db - levelAvgDb) * 0.05;
+      const gainDb = Math.max(-9, Math.min(9, -17 - levelAvgDb));
+      audioEngine.setNormalizeGainDb(gainDb);
     }
   }, 100);
 
@@ -2076,6 +2076,11 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
     el.nativeAudio.addEventListener('loadstart', () => {
       state.audioDurationStale = true;
+      lastTimeupdateSec = -1;
+      lastCurFormatted = '';
+      lastDurFormatted = '';
+      lastTvkSeekVal = -1;
+      lastAudioProgressRatio = -1;
     });
 
     el.nativeAudio.addEventListener('loadedmetadata', () => {
@@ -2264,47 +2269,62 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     });
 
     var lastTimeupdateSec = -1;
+    var lastCurFormatted = '';
+    var lastDurFormatted = '';
+    var lastTvkSeekVal = -1;
+    var lastAudioProgressRatio = -1;
     var lastPlaybackStateSaveTime = 0;
+    var cachedCrossfadeSec = parseInt(localStorage.getItem('riff_crossfade') || '0', 10) || 0;
+    var cachedTimeCurrentEl = el.timeCurrent || null;
+    var cachedTvkTimeCurrentEl = el.tvkTimeCurrent || null;
+    var cachedTimeDurationEl = el.timeDuration || null;
+    var cachedTvkTimeDurationEl = el.tvkTimeDuration || null;
+    var cachedTvkSeekSliderEl = el.tvkSeekSlider || null;
+    var cachedPlaybarFillEl = null;
+
     el.nativeAudio.addEventListener('timeupdate', () => {
       if (state.isLoadingTrack) return;
-      lastKnownAudioTime = el.nativeAudio.currentTime || 0;
+      const audioEl = el.nativeAudio;
+      const cur = (audioEl && Number.isFinite(audioEl.currentTime)) ? audioEl.currentTime : 0;
+      lastKnownAudioTime = cur;
       lastAudioTimePerf = performance.now();
-      if (Date.now() - lastPlaybackStateSaveTime >= 5000) {
-        lastPlaybackStateSaveTime = Date.now();
+      const nowMs = Date.now();
+      if (nowMs - lastPlaybackStateSaveTime >= 5000) {
+        lastPlaybackStateSaveTime = nowMs;
         saveLastPlaybackState();
       }
-      if (!preloadedTrack10sFired && el.nativeAudio && el.nativeAudio.currentTime >= 10) {
+      if (!preloadedTrack10sFired && cur >= 10) {
         preloadedTrack10sFired = true;
         prefetchUpcomingQueueStreams();
       }
       try { onLastFmTimeUpdate(); } catch (_) {}
-      updateMediaPositionState();
-      try {
-        const activeTrim = state.currentTrack ? getTrackTrim(state.currentTrack) : null;
-        if (!state.isLoadingTrack && state.isPlaying && activeTrim && Number.isFinite(activeTrim.end) && activeTrim.end > (activeTrim.start || 0) + 1.5 && el.nativeAudio && !isDraggingScrubber) {
-          if (activeTrim.start > 0 && el.nativeAudio.currentTime < activeTrim.start - 0.25) {
-            el.nativeAudio.currentTime = activeTrim.start;
-          } else if (activeTrim.end > activeTrim.start && el.nativeAudio.currentTime >= activeTrim.end) {
-            if (state.isRepeat) {
-              el.nativeAudio.currentTime = activeTrim.start;
-              playSmooth();
-            } else {
-              state._isNaturalEnding = true;
-              try { playNext(); } finally { state._isNaturalEnding = false; }
-            }
-            return;
-          }
-        }
-      } catch (_) {}
 
-      const cur = (el.nativeAudio && Number.isFinite(el.nativeAudio.currentTime)) ? el.nativeAudio.currentTime : 0;
+      if (state.isPlaying && state.currentTrack && !isDraggingScrubber) {
+        try {
+          const activeTrim = getTrackTrim(state.currentTrack);
+          if (activeTrim && Number.isFinite(activeTrim.end) && activeTrim.end > (activeTrim.start || 0) + 1.5) {
+            if (activeTrim.start > 0 && cur < activeTrim.start - 0.25) {
+              audioEl.currentTime = activeTrim.start;
+            } else if (activeTrim.end > activeTrim.start && cur >= activeTrim.end) {
+              if (state.isRepeat) {
+                audioEl.currentTime = activeTrim.start;
+                playSmooth();
+              } else {
+                state._isNaturalEnding = true;
+                try { playNext(); } finally { state._isNaturalEnding = false; }
+              }
+              return;
+            }
+          }
+        } catch (_) {}
+      }
+
       const dur = getReliableTrackDuration();
 
-      const X = parseInt(localStorage.getItem('riff_crossfade') || '0', 10);
-      if (!state.isLoadingTrack && state.isPlaying && X > 0 && !crossfadeTriggered && !state.isRepeat && dur > Math.max(X * 2, 20) && cur >= dur - X && (!audioEngine || !audioEngine.isLiveStream(el.nativeAudio))) {
+      if (state.isPlaying && cachedCrossfadeSec > 0 && !crossfadeTriggered && !state.isRepeat && dur > Math.max(cachedCrossfadeSec * 2, 20) && cur >= dur - cachedCrossfadeSec && (!audioEngine || !audioEngine.isLiveStream(audioEl))) {
         crossfadeTriggered = true;
         crossfadeFadeInPending = true;
-        startCrossfadeTailFromCurrent(X);
+        startCrossfadeTailFromCurrent(cachedCrossfadeSec);
         state._isNaturalEnding = true;
         try {
           playNext();
@@ -2324,23 +2344,61 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       }
 
       if (isPauseFading || isDraggingScrubber) return;
+
+      if (dur > 0) {
+        const ratio = Math.max(0, Math.min(1, cur / dur));
+        if (Math.abs(ratio - lastAudioProgressRatio) >= 0.0015) {
+          lastAudioProgressRatio = ratio;
+          if (!cachedPlaybarFillEl || !cachedPlaybarFillEl.isConnected) {
+            cachedPlaybarFillEl = document.querySelector('#playbar > .mobile-playbar-progress-fill');
+          }
+          if (cachedPlaybarFillEl) {
+            cachedPlaybarFillEl.style.transform = `scaleX(${ratio.toFixed(4)})`;
+          }
+        }
+      }
+
       const roundedSec = Math.floor(cur);
       if (lastTimeupdateSec === roundedSec) return;
       lastTimeupdateSec = roundedSec;
-      if (state.isRightPanelOpen || state.isTvKaraokeOpen) {
+      updateMediaPositionState();
+
+      const isMob = typeof window.isMobile === 'function' && window.isMobile();
+      if (state.isTvKaraokeOpen || (!isMob && state.isRightPanelOpen)) {
         updateSyncedLyricsHighlight(cur);
       }
+
+      if (!cachedTimeCurrentEl || !cachedTimeCurrentEl.isConnected) cachedTimeCurrentEl = el.timeCurrent;
+      if (!cachedTvkTimeCurrentEl || !cachedTvkTimeCurrentEl.isConnected) cachedTvkTimeCurrentEl = el.tvkTimeCurrent;
+      if (!cachedTimeDurationEl || !cachedTimeDurationEl.isConnected) cachedTimeDurationEl = el.timeDuration;
+      if (!cachedTvkTimeDurationEl || !cachedTvkTimeDurationEl.isConnected) cachedTvkTimeDurationEl = el.tvkTimeDuration;
+      if (!cachedTvkSeekSliderEl || !cachedTvkSeekSliderEl.isConnected) cachedTvkSeekSliderEl = el.tvkSeekSlider;
+
       const curFormatted = formatDuration(cur);
-      const durFormatted = formatDuration(dur);
-      if (el.timeCurrent) el.timeCurrent.textContent = curFormatted;
-      if (el.tvkTimeCurrent) el.tvkTimeCurrent.textContent = curFormatted;
-      if (el.timeDuration) el.timeDuration.textContent = durFormatted;
-      if (el.tvkTimeDuration) el.tvkTimeDuration.textContent = durFormatted;
-      if (el.tvkSeekSlider && !isDraggingTvkSeek && dur > 0) {
-        el.tvkSeekSlider.value = Math.round((cur / dur) * 1000);
+      if (curFormatted !== lastCurFormatted) {
+        lastCurFormatted = curFormatted;
+        if (cachedTimeCurrentEl) cachedTimeCurrentEl.textContent = curFormatted;
+        if (cachedTvkTimeCurrentEl) cachedTvkTimeCurrentEl.textContent = curFormatted;
       }
-      if (typeof window.drawTvkScrubberNow === 'function') {
-        window.drawTvkScrubberNow();
+
+      const durFormatted = formatDuration(dur);
+      if (durFormatted !== lastDurFormatted) {
+        lastDurFormatted = durFormatted;
+        if (cachedTimeDurationEl) cachedTimeDurationEl.textContent = durFormatted;
+        if (cachedTvkTimeDurationEl) cachedTvkTimeDurationEl.textContent = durFormatted;
+      }
+
+      if (state.isTvKaraokeOpen) {
+        if (cachedTvkSeekSliderEl && !isDraggingTvkSeek && dur > 0) {
+          const nextSeekVal = Math.round((cur / dur) * 1000);
+          if (nextSeekVal !== lastTvkSeekVal) {
+            lastTvkSeekVal = nextSeekVal;
+            cachedTvkSeekSliderEl.value = nextSeekVal;
+          }
+        }
+        if (typeof window.drawTvkScrubberNow === 'function') {
+          window.drawTvkScrubberNow();
+        }
       }
     });
   }
@@ -2778,11 +2836,13 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
   var sliderCrossfade = document.getElementById('slider-crossfade');
   var valCrossfade = document.getElementById('val-crossfade');
   if (sliderCrossfade) {
-    const cf = parseInt(localStorage.getItem('riff_crossfade') || '0', 10);
+    const cf = parseInt(localStorage.getItem('riff_crossfade') || '0', 10) || 0;
+    cachedCrossfadeSec = cf;
     sliderCrossfade.value = cf;
     if (valCrossfade) valCrossfade.textContent = cf > 0 ? `${cf}s` : 'Off';
     sliderCrossfade.addEventListener('input', (e) => {
-      const v = parseInt(e.target.value, 10);
+      const v = parseInt(e.target.value, 10) || 0;
+      cachedCrossfadeSec = v;
       if (valCrossfade) valCrossfade.textContent = v > 0 ? `${v}s` : 'Off';
       localStorage.setItem('riff_crossfade', String(v));
     });

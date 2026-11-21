@@ -6427,7 +6427,6 @@ window.HomeCache = HomeCache;
     if (typeof currentSidebarLibFilter === 'undefined' || !currentSidebarLibFilter) currentSidebarLibFilter = 'playlists';
     const feed = document.getElementById('sidebar-library-feed');
     if (!feed) return;
-    feed.dataset.tab = currentSidebarLibFilter;
 
     const sbSortMode = localStorage.getItem('riff_sb_lib_sort') || 'Recents';
     const structureSig = [
@@ -6441,45 +6440,69 @@ window.HomeCache = HomeCache;
       currentSidebarLibFilter === 'queue' ? `${state.currentTrack?.id || ''}:${state.queueIndex}:${(state.queue || []).length}:${(state.history || []).length}:${typeof autoplayEnabled === 'function' && autoplayEnabled() ? '1' : '0'}` : ''
     ].join('::');
     if (!forceAnim && feed._lastSig === structureSig && feed.children.length > 0) {
+      if (feed.dataset.tab !== currentSidebarLibFilter) feed.dataset.tab = currentSidebarLibFilter;
       const curId = state.currentTrack ? getTrackCanonicalId(state.currentTrack) : '';
       const pinSvg = '<svg class="sb-lib-pin-icon" viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path fill="currentColor" d="M19.1835 7.80516L16.2188 4.83755C14.1921 2.8089 13.1788 1.79457 12.0904 2.03468C11.0021 2.2748 10.5086 3.62155 9.5217 6.31506L8.85373 8.1381C8.59063 8.85617 8.45908 9.2152 8.22239 9.49292C8.11619 9.61754 7.99536 9.72887 7.86251 9.82451C7.56644 10.0377 7.19811 10.1392 6.46145 10.3423C4.80107 10.8 3.97088 11.0289 3.65804 11.5721C3.5228 11.8069 3.45242 12.0735 3.45413 12.3446C3.45809 12.9715 4.06698 13.581 5.28476 14.8L6.69935 16.2163L2.22345 20.6964C1.92552 20.9946 1.92552 21.4782 2.22345 21.7764C2.52138 22.0746 3.00443 22.0746 3.30236 21.7764L7.77841 17.2961L9.24441 18.7635C10.4699 19.9902 11.0827 20.6036 11.7134 20.6045C11.9792 20.6049 12.2404 20.5358 12.4713 20.4041C13.0192 20.0914 13.2493 19.2551 13.7095 17.5825C13.9119 16.8472 14.013 16.4795 14.2254 16.1835C14.3184 16.054 14.4262 15.9358 14.5468 15.8314C14.8221 15.593 15.1788 15.459 15.8922 15.191L17.7362 14.4981C20.4 13.4973 21.7319 12.9969 21.9667 11.9115C22.2014 10.826 21.1954 9.81905 19.1835 7.80516Z"/></svg>';
-      feed.querySelectorAll('.sb-lib-row').forEach(r => {
+      const plMap = new Map();
+      const pls = state.playlists || [];
+      for (let i = 0; i < pls.length; i++) {
+        if (pls[i]) plMap.set(pls[i].id, pls[i]);
+      }
+      const rows = feed.children;
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        if (!r.classList.contains('sb-lib-row')) continue;
         if (r.dataset.viewTarget) {
-          r.classList.toggle('active', state.currentView === r.dataset.viewTarget);
+          const isAct = state.currentView === r.dataset.viewTarget;
+          if (r.classList.contains('active') !== isAct) r.classList.toggle('active', isAct);
           if (r.dataset.viewTarget === 'favorites') {
             const favCount = (state.favorites || []).length;
+            const nextTxt = `${favCount} ${favCount === 1 ? 'song' : 'songs'}`;
             const subSpan = r.querySelector('.sb-lib-sub span');
-            if (subSpan) subSpan.textContent = `${favCount} ${favCount === 1 ? 'song' : 'songs'}`;
+            if (subSpan && subSpan.textContent !== nextTxt) subSpan.textContent = nextTxt;
           } else if (r.dataset.viewTarget === 'local') {
             const localCnt = (state.localTracks && state.localTracks.length) || 0;
+            const nextTxt = `${localCnt} ${localCnt === 1 ? 'file' : 'files'}`;
             const sub = r.querySelector('.sb-lib-sub');
-            if (sub) sub.textContent = `${localCnt} ${localCnt === 1 ? 'file' : 'files'}`;
+            if (sub && sub.textContent !== nextTxt) sub.textContent = nextTxt;
           }
         } else if (r.dataset.playlistId) {
-          r.classList.toggle('active', state.currentView === 'playlist-detail' && state.currentPlaylistId === r.dataset.playlistId);
-          const pl = (state.playlists || []).find(p => p.id === r.dataset.playlistId);
+          const isAct = state.currentView === 'playlist-detail' && state.currentPlaylistId === r.dataset.playlistId;
+          if (r.classList.contains('active') !== isAct) r.classList.toggle('active', isAct);
+          const pl = plMap.get(r.dataset.playlistId);
           if (pl) {
             const cnt = (pl.tracks || []).length;
-            r.title = `${pl.name || 'Untitled'} (${cnt})`;
-            const sub = r.querySelector('.sb-lib-sub');
-            if (sub) {
-              const isPinned = isPlaylistPinned(pl.id);
-              sub.innerHTML = `${isPinned ? pinSvg : ''}${cnt} ${cnt === 1 ? 'track' : 'tracks'}`;
+            const isPinned = isPlaylistPinned(pl.id);
+            const nextTitle = `${pl.name || 'Untitled'} (${cnt})`;
+            if (r._lastTitle !== nextTitle) {
+              r._lastTitle = nextTitle;
+              r.title = nextTitle;
+            }
+            const subKey = `${isPinned ? 1 : 0}:${cnt}`;
+            if (r._lastSubKey !== subKey) {
+              r._lastSubKey = subKey;
+              const sub = r.querySelector('.sb-lib-sub');
+              if (sub) sub.innerHTML = `${isPinned ? pinSvg : ''}${cnt} ${cnt === 1 ? 'track' : 'tracks'}`;
             }
           }
         } else if (r.dataset.canonicalId) {
-          r.classList.toggle('playing', Boolean(curId && r.dataset.canonicalId === curId));
+          const isPlay = Boolean(curId && r.dataset.canonicalId === curId);
+          if (r.classList.contains('playing') !== isPlay) r.classList.toggle('playing', isPlay);
         }
-      });
+      }
       const btnSbSet = document.getElementById('btn-sb-settings');
-      if (btnSbSet) btnSbSet.classList.toggle('active', state.currentView === 'settings');
-      if (typeof window.applySidebarLibFilter === 'function') window.applySidebarLibFilter();
+      if (btnSbSet) {
+        const isSet = state.currentView === 'settings';
+        if (btnSbSet.classList.contains('active') !== isSet) btnSbSet.classList.toggle('active', isSet);
+      }
+      if (feed._hadSearchFilter && typeof window.applySidebarLibFilter === 'function') window.applySidebarLibFilter();
       return;
     }
     feed._lastSig = structureSig;
 
     const prevScrollTop = feed.scrollTop;
-    const isFeedFadeTop = feed.scrollTop > 6;
+    const isFeedFadeTop = prevScrollTop > 6;
+    if (feed.dataset.tab !== currentSidebarLibFilter) feed.dataset.tab = currentSidebarLibFilter;
 
     feed.innerHTML = '';
     const frag = document.createDocumentFragment();
@@ -6801,16 +6824,32 @@ window.HomeCache = HomeCache;
       }
     }
 
-    Array.from(frag.querySelectorAll('.sb-lib-row')).forEach((r, i) => r.style.setProperty('--i', String(i)));
-    feed.appendChild(frag);
+    let rowCount = 0;
+    const fragChildren = frag.children;
+    for (let i = 0; i < fragChildren.length; i++) {
+      const child = fragChildren[i];
+      if (child.classList.contains('sb-lib-row')) {
+        if (forceAnim) child.style.setProperty('--i', String(rowCount));
+        rowCount++;
+      }
+    }
+    feed.replaceChildren(frag);
     if (prevScrollTop > 0) feed.scrollTop = prevScrollTop;
-    feed.classList.toggle('fade-top', isFeedFadeTop);
+    if (feed.classList.contains('fade-top') !== isFeedFadeTop) {
+      feed.classList.toggle('fade-top', isFeedFadeTop);
+    }
     const btnSbSettings = document.getElementById('btn-sb-settings');
-    if (btnSbSettings) btnSbSettings.classList.toggle('active', state.currentView === 'settings');
+    if (btnSbSettings) {
+      const isSet = state.currentView === 'settings';
+      if (btnSbSettings.classList.contains('active') !== isSet) btnSbSettings.classList.toggle('active', isSet);
+    }
     if (typeof window.applySidebarLibFilter === 'function') {
       window.applySidebarLibFilter();
     } else {
-      feed.classList.toggle('sb-feed-sparse', feed.querySelectorAll('.sb-lib-row').length <= 4);
+      const isSparse = rowCount <= 4;
+      if (feed.classList.contains('sb-feed-sparse') !== isSparse) {
+        feed.classList.toggle('sb-feed-sparse', isSparse);
+      }
     }
   }
   window.renderSidebarLibraryFeed = renderSidebarLibraryFeed;

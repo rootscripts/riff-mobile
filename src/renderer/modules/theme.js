@@ -326,6 +326,10 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
   var cachedPrimaryColor = '';
   var cachedDimColor = '';
   var cachedSurfaceColor = '';
+  var cachedPrimaryRgb = { r: 182, g: 157, b: 248 };
+  var cachedDimRgb = { r: 230, g: 224, b: 233 };
+  var cachedSurfaceRgb = { r: 34, g: 34, b: 38 };
+  var cachedThemeColorSig = '';
   var animationFrameId = null;
   var _tempColorCanvas = null;
   var _tempColorCtx = null;
@@ -349,22 +353,71 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     }
   }
 
-  function refreshCachedThemeColors() {
-    const btn = document.getElementById('btn-play-pause');
-    const btnBg = btn ? getComputedStyle(btn).backgroundColor : '';
-    const bodyStyle = getComputedStyle(document.body);
-    const rootStyle = getComputedStyle(document.documentElement);
-    const rawPri = (btnBg && btnBg !== 'rgba(0, 0, 0, 0)' && btnBg !== 'transparent')
-      ? btnBg
-      : (bodyStyle.getPropertyValue('--md-sys-color-primary').trim() || rootStyle.getPropertyValue('--md-sys-color-primary').trim() || state.themeAccent || '#B69DF8');
-    const rawDim = bodyStyle.getPropertyValue('--md-sys-color-on-surface-solid').trim() || rootStyle.getPropertyValue('--md-sys-color-on-surface-solid').trim() || '#E6E0E9';
-    const rawSurf = bodyStyle.getPropertyValue('--md-sys-color-surface-container-highest-solid').trim() || rootStyle.getPropertyValue('--md-sys-color-surface-container-highest-solid').trim() || '#222226';
+  function parseCachedRgb(colorStr, fallback) {
+    if (!colorStr) return fallback;
+    const s = String(colorStr).trim();
+    if (s.startsWith('#')) return hexToRgb(s);
+    const m = s.match(/rgba?\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+    if (m) {
+      return { r: parseInt(m[1], 10), g: parseInt(m[2], 10), b: parseInt(m[3], 10) };
+    }
+    return fallback;
+  }
+
+  function buildThemeColorSig() {
+    const mode = typeof currentEffectiveMode === 'string' ? currentEffectiveMode : ((state && state.themeMode) || 'dark');
+    const acc = (state && state.themeAccent) || '';
+    const inten = (state && state.themeIntensity) ?? 85;
+    const br = (state && state.themeBrightness) ?? 20;
+    const mono = (state && state.monoBrightness) ?? 100;
+    const styleKey = (state && state.paletteStyle) || 'classic';
+    const cssVer = window.__customCssVersion || 0;
+    return `${mode}|${acc}|${inten}|${br}|${mono}|${styleKey}|${cssVer}`;
+  }
+
+  function refreshCachedThemeColors(force = false) {
+    const sig = buildThemeColorSig();
+    if (!force && cachedPrimaryColor && cachedDimColor && cachedSurfaceColor && cachedThemeColorSig === sig) {
+      return;
+    }
+    cachedThemeColorSig = sig;
+    const hasCustomCss = Boolean(document.querySelector('style[data-riff-custom], #riff-custom-theme-style, #riff-custom-css-style'));
+    const inlineRoot = document.documentElement.style;
+    let rawPri = '';
+    let rawDim = '';
+    let rawSurf = '';
+    if (!hasCustomCss) {
+      rawPri = inlineRoot.getPropertyValue('--md-sys-color-primary').trim();
+      rawDim = inlineRoot.getPropertyValue('--md-sys-color-on-surface-solid').trim();
+      rawSurf = inlineRoot.getPropertyValue('--md-sys-color-surface-container-highest-solid').trim();
+    }
+    if (!rawPri || !rawDim || !rawSurf) {
+      const rootStyle = getComputedStyle(document.documentElement);
+      if (!rawPri) rawPri = rootStyle.getPropertyValue('--md-sys-color-primary').trim() || (state && state.themeAccent) || '#B69DF8';
+      if (!rawDim) rawDim = rootStyle.getPropertyValue('--md-sys-color-on-surface-solid').trim() || '#E6E0E9';
+      if (!rawSurf) rawSurf = rootStyle.getPropertyValue('--md-sys-color-surface-container-highest-solid').trim() || '#222226';
+    }
 
     cachedPrimaryColor = resolveCssColor(rawPri, '#B69DF8');
     cachedDimColor = resolveCssColor(rawDim, '#E6E0E9');
     cachedSurfaceColor = resolveCssColor(rawSurf, '#222226');
+    cachedPrimaryRgb = parseCachedRgb(cachedPrimaryColor, { r: 182, g: 157, b: 248 });
+    cachedDimRgb = parseCachedRgb(cachedDimColor, { r: 230, g: 224, b: 233 });
+    cachedSurfaceRgb = parseCachedRgb(cachedSurfaceColor, { r: 34, g: 34, b: 38 });
     hasDrawnPausedFrame = false;
   }
+
+  try {
+    const schemeQuery = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+    if (schemeQuery) {
+      const onSchemeChange = () => refreshCachedThemeColors(true);
+      if (typeof schemeQuery.addEventListener === 'function') {
+        schemeQuery.addEventListener('change', onSchemeChange);
+      } else if (typeof schemeQuery.addListener === 'function') {
+        schemeQuery.addListener(onSchemeChange);
+      }
+    }
+  } catch (_) {}
 
   function boundMap(map, maxSize = 30) {
     if (!map) return;
@@ -897,7 +950,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
 
     const mono = intensity < 8;
     updateMeshGradient(mono ? '#9E9E9E' : hexColor, mono ? '#757575' : resolvedAccent2, mode);
-    refreshCachedThemeColors();
+    refreshCachedThemeColors(true);
     updateLikedCoverTint(hexColor, mode, intensity, brightness);
   }
 
@@ -2186,7 +2239,8 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       s.textContent = userCss;
       document.head.appendChild(s);
     }
-    if (typeof refreshCachedThemeColors === 'function') refreshCachedThemeColors();
+    window.__customCssVersion = (window.__customCssVersion || 0) + 1;
+    if (typeof refreshCachedThemeColors === 'function') refreshCachedThemeColors(true);
   }
 
   function resetCustomStyling() {

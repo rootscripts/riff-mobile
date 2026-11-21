@@ -28,8 +28,16 @@ window.scrubProgress = scrubProgress;
   var cachedTrackHeight = 40;
   var cachedTvkWidth = 0;
   var cachedTvkHeight = 0;
+  var cachedBarBgWidth = 0;
+  var cachedBarBgHeight = 88;
+  var cachedNpWidth = 320;
+  var cachedNpHeight = 480;
   var cachedTvkProgWidth = 320;
   var cachedTvkScrubber = null;
+  var cachedTopMomentPin = null;
+  var cachedTvkTopMomentPin = null;
+  var cachedIsMobileScreen = Boolean(window.Capacitor) || !window.electronAPI || (document.documentElement && document.documentElement.classList.contains('is-mobile')) || window.innerWidth <= 768;
+  var resizeCanvasesRaf = 0;
   var tvkSmoothedHeights = null;
   var barBgSmoothedHeights = null;
   var vizPrev = null;
@@ -43,138 +51,217 @@ window.scrubProgress = scrubProgress;
     return Math.min(window.devicePixelRatio || 1, 2);
   };
 
+  function applyCanvasDimensions(canvas, cssW, cssH, dpr, setCssPx) {
+    if (!canvas || cssW <= 0 || cssH <= 0) return false;
+    const targetW = Math.max(1, Math.round(cssW * dpr));
+    const targetH = Math.max(1, Math.round(cssH * dpr));
+    if (canvas._lastWidth === targetW && canvas._lastHeight === targetH && canvas._lastDpr === dpr && (!setCssPx || (canvas._lastCssW === cssW && canvas._lastCssH === cssH))) {
+      return false;
+    }
+    if (canvas.width !== targetW) canvas.width = targetW;
+    if (canvas.height !== targetH) canvas.height = targetH;
+    canvas._lastWidth = targetW;
+    canvas._lastHeight = targetH;
+    canvas._lastDpr = dpr;
+    if (setCssPx) {
+      if (canvas._lastCssW !== cssW) {
+        canvas.style.width = `${cssW}px`;
+        canvas._lastCssW = cssW;
+      }
+      if (canvas._lastCssH !== cssH) {
+        canvas.style.height = `${cssH}px`;
+        canvas._lastCssH = cssH;
+      }
+    }
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    return true;
+  }
+
+  function scheduleResizeCanvases() {
+    if (resizeCanvasesRaf) return;
+    resizeCanvasesRaf = requestAnimationFrame(() => {
+      resizeCanvasesRaf = 0;
+      resizeCanvases();
+    });
+  }
+
   function resizeCanvases() {
+    if (document.hidden) return;
     const dpr = window.__getDpr();
-    if (el.scrubberTrack) {
+    const winW = window.innerWidth || 0;
+    const winH = window.innerHeight || 0;
+    cachedIsMobileScreen = Boolean(window.Capacitor) || !window.electronAPI || (typeof isMobile === 'function' && isMobile()) || (document.documentElement && document.documentElement.classList.contains('is-mobile')) || (document.body && document.body.classList.contains('is-mobile')) || winW <= 768;
+
+    const tvEl = el.tvKaraoke || document.getElementById('tv-karaoke');
+    const isTvkVisible = Boolean(state && state.isTvKaraokeOpen && tvEl && !tvEl.classList.contains('hidden'));
+    const isPlaybarVisible = Boolean(!cachedIsMobileScreen && !isTvkVisible && el.playbar && !el.playbar.classList.contains('hidden'));
+    const isMiniVisible = Boolean(isPlaybarVisible && cachedBarWaveEnabled && !cachedBarVizBehind);
+    const isBarBgVisible = Boolean(isPlaybarVisible && cachedBarWaveEnabled && (cachedBarVizBehind || document.body.classList.contains('viz-swift')));
+    const isRpVisible = Boolean(!cachedIsMobileScreen && !isTvkVisible && state && state.isRightPanelOpen && cachedNpVizEnabled && el.rightPanel && !el.rightPanel.classList.contains('hidden'));
+
+    const scrubberTrack = isPlaybarVisible ? el.scrubberTrack : null;
+    const tvkCanvas = isTvkVisible ? document.getElementById('tvk-visualizer-canvas') : null;
+    const barBgCanvas = isBarBgVisible ? (document.getElementById('bottom-visualizer') || document.getElementById('playbar-bg-visualizer')) : null;
+    const npCanvas = isRpVisible ? document.getElementById('np-visualizer-canvas') : null;
+    const tvkProgRow = isTvkVisible ? (document.getElementById('tvk-progress-row') || document.querySelector('.tvk-progress-row')) : null;
+
+    const rawTrackW = scrubberTrack ? Math.round(scrubberTrack.clientWidth || 0) : 0;
+    const tvkParent = tvkCanvas ? tvkCanvas.parentElement : null;
+    const tvkParentW = tvkParent ? Math.round(tvkParent.clientWidth || 0) : 0;
+    const tvkParentH = tvkParent ? Math.round(tvkParent.clientHeight || 0) : 0;
+    const rawBarW = (barBgCanvas && el.playbar) ? Math.round(el.playbar.clientWidth || 0) : 0;
+    const rawBarH = (barBgCanvas && el.playbar) ? Math.round(el.playbar.clientHeight || 88) : 88;
+    const rawNpW = (npCanvas && el.rightPanel) ? Math.round(el.rightPanel.clientWidth || 0) : 0;
+    const rawNpH = (npCanvas && el.rightPanel) ? Math.round(el.rightPanel.clientHeight || 0) : 0;
+    const rawTvkProgW = tvkProgRow ? Math.round(tvkProgRow.clientWidth || 0) : 0;
+
+    if (scrubberTrack) {
       let scrubberCanvas = el.scrubberCanvas || document.getElementById('squiggly-canvas');
       if (!scrubberCanvas) {
         scrubberCanvas = document.createElement('canvas');
         scrubberCanvas.id = 'squiggly-canvas';
         scrubberCanvas.className = 'squiggly-canvas';
-        el.scrubberTrack.appendChild(scrubberCanvas);
+        scrubberTrack.appendChild(scrubberCanvas);
       }
       el.scrubberCanvas = scrubberCanvas;
-      if (!el.scrubberTrack._roBound && window.ResizeObserver) {
-        el.scrubberTrack._roBound = true;
-        new ResizeObserver(() => resizeCanvases()).observe(el.scrubberTrack);
+      if (!scrubberTrack._roBound && window.ResizeObserver) {
+        scrubberTrack._roBound = true;
+        new ResizeObserver((entries) => {
+          const w = entries && entries[0] && entries[0].contentRect ? Math.round(entries[0].contentRect.width) : 0;
+          if (w > 0 && w !== cachedTrackWidth) scheduleResizeCanvases();
+        }).observe(scrubberTrack);
       }
-      const rw = Math.max(100, el.scrubberTrack.clientWidth || Math.round(el.scrubberTrack.getBoundingClientRect().width) || 300);
-      const rh = 40;
-      cachedTrackWidth = rw;
-      cachedTrackHeight = rh;
-      hasDrawnPausedFrame = false;
-      scrubberCanvas.width = Math.round(rw * dpr);
-      scrubberCanvas.height = Math.round(rh * dpr);
-      scrubberCanvas.style.width = `${rw}px`;
-      scrubberCanvas.style.height = '40px';
-      const ctx = scrubberCanvas.getContext('2d');
-      ctx.resetTransform();
-      ctx.scale(dpr, dpr);
+      if (rawTrackW > 0) {
+        const rw = Math.max(100, rawTrackW);
+        const rh = 40;
+        cachedTrackWidth = rw;
+        cachedTrackHeight = rh;
+        if (applyCanvasDimensions(scrubberCanvas, rw, rh, dpr, true)) {
+          hasDrawnPausedFrame = false;
+        }
+      } else {
+        cachedTrackWidth = 0;
+      }
     }
-    if (el.visualizerCanvas) {
-      el.visualizerCanvas.width = 60 * dpr;
-      el.visualizerCanvas.height = 24 * dpr;
-      el.visualizerCanvas.style.width = '60px';
-      el.visualizerCanvas.style.height = '24px';
-      const ctx = el.visualizerCanvas.getContext('2d');
-      ctx.resetTransform();
-      ctx.scale(dpr, dpr);
+    if (isMiniVisible && el.visualizerCanvas) {
+      applyCanvasDimensions(el.visualizerCanvas, 60, 24, dpr, true);
     }
-    const tvkCanvas = document.getElementById('tvk-visualizer-canvas');
     if (tvkCanvas) {
-      const isNoLyrics = el.tvKaraoke && el.tvKaraoke.classList.contains('tv-nolyrics');
+      if (tvkParent && !tvkParent._tvkRoBound && window.ResizeObserver) {
+        tvkParent._tvkRoBound = true;
+        new ResizeObserver((entries) => {
+          const rect = entries && entries[0] && entries[0].contentRect;
+          const w = rect ? Math.round(rect.width) : 0;
+          const h = rect ? Math.round(rect.height) : 0;
+          if ((w > 0 && w !== tvkParent._lastRoW) || (h > 0 && h !== tvkParent._lastRoH)) {
+            tvkParent._lastRoW = w;
+            tvkParent._lastRoH = h;
+            scheduleResizeCanvases();
+          }
+        }).observe(tvkParent);
+      }
+      const isNoLyrics = tvEl && tvEl.classList.contains('tv-nolyrics');
       const isSwift = isNoLyrics || (typeof getVizStyle === 'function' && getVizStyle() === 'swift');
-      const isMobileScreen = (document.documentElement && document.documentElement.classList.contains('is-mobile')) || window.innerWidth <= 768;
       let cssW, cssH;
-      if (isMobileScreen) {
-        const parent = tvkCanvas.parentElement;
-        const pw = parent ? parent.clientWidth : 0;
-        const ph = parent ? parent.clientHeight : 0;
+      if (cachedIsMobileScreen) {
         if (isNoLyrics) {
-          cssW = pw > 50 ? pw : Math.max(260, Math.round(window.innerWidth - 32));
-          cssH = ph > 50 ? ph : Math.min(280, Math.max(120, Math.round(window.innerHeight * 0.25)));
+          cssW = tvkParentW > 50 ? tvkParentW : Math.max(260, Math.round(winW - 32));
+          cssH = tvkParentH > 50 ? tvkParentH : Math.min(280, Math.max(120, Math.round(winH * 0.25)));
         } else {
-          cssW = pw > 50 ? pw : Math.round(window.innerWidth);
+          cssW = tvkParentW > 50 ? tvkParentW : Math.round(winW);
           cssH = isSwift
-            ? Math.min(220, Math.max(140, Math.round(window.innerHeight * 0.22)))
-            : Math.min(130, Math.max(88, Math.round(window.innerHeight * 0.13)));
+            ? Math.min(220, Math.max(140, Math.round(winH * 0.22)))
+            : Math.min(130, Math.max(88, Math.round(winH * 0.13)));
         }
       } else if (isNoLyrics) {
-        const sideW = Math.min(620, Math.max(340, Math.round(window.innerWidth * 0.42)));
+        const sideW = Math.min(620, Math.max(340, Math.round(winW * 0.42)));
         cssW = sideW;
         cssH = sideW;
       } else {
         cssW = isSwift
-          ? Math.min(1200, Math.max(640, Math.round(window.innerWidth * 0.85)))
-          : Math.min(760, Math.max(360, Math.round(window.innerWidth * 0.64)));
+          ? Math.min(1200, Math.max(640, Math.round(winW * 0.85)))
+          : Math.min(760, Math.max(360, Math.round(winW * 0.64)));
         cssH = isSwift
-          ? Math.min(360, Math.max(220, Math.round(window.innerHeight * 0.38)))
-          : Math.min(84, Math.max(52, Math.round(window.innerHeight * 0.085)));
+          ? Math.min(360, Math.max(220, Math.round(winH * 0.38)))
+          : Math.min(84, Math.max(52, Math.round(winH * 0.085)));
       }
       cachedTvkWidth = cssW;
       cachedTvkHeight = cssH;
-      tvkCanvas.width = Math.round(cssW * dpr);
-      tvkCanvas.height = Math.round(cssH * dpr);
-      tvkCanvas.style.width = `${cssW}px`;
-      tvkCanvas.style.height = `${cssH}px`;
-      const ctx = tvkCanvas.getContext('2d');
-      if (ctx) {
-        ctx.resetTransform();
-        ctx.scale(dpr, dpr);
+      applyCanvasDimensions(tvkCanvas, cssW, cssH, dpr, true);
+    }
+    if (barBgCanvas && el.playbar) {
+      if (!el.playbar._barRoBound && window.ResizeObserver) {
+        el.playbar._barRoBound = true;
+        new ResizeObserver((entries) => {
+          const rect = entries && entries[0] && entries[0].contentRect;
+          const w = rect ? Math.round(rect.width) : 0;
+          const h = rect ? Math.round(rect.height) : 0;
+          if ((w > 0 && w !== cachedBarBgWidth) || (h > 0 && h !== cachedBarBgHeight)) {
+            scheduleResizeCanvases();
+          }
+        }).observe(el.playbar);
+      }
+      if (rawBarW > 0) {
+        cachedBarBgWidth = rawBarW;
+        cachedBarBgHeight = rawBarH || 88;
+        applyCanvasDimensions(barBgCanvas, cachedBarBgWidth, cachedBarBgHeight, dpr, true);
       }
     }
-    const barBgCanvas = document.getElementById('bottom-visualizer') || document.getElementById('playbar-bg-visualizer');
-    if (barBgCanvas && el.playbar) {
-      const dpr = window.devicePixelRatio || 1;
-      const bw = el.playbar.clientWidth;
-      const bh = el.playbar.clientHeight || 88;
-      barBgCanvas.width = Math.round(bw * dpr);
-      barBgCanvas.height = Math.round(bh * dpr);
-      barBgCanvas.style.width = `${bw}px`;
-      barBgCanvas.style.height = `${bh}px`;
-      const bctx = barBgCanvas.getContext('2d');
-      if (bctx) { bctx.resetTransform(); bctx.scale(dpr, dpr); }
-    }
-    const npCanvas = document.getElementById('np-visualizer-canvas');
     if (npCanvas && el.rightPanel) {
-      const nw = el.rightPanel.clientWidth || 320;
-      const nh = el.rightPanel.clientHeight || 480;
-      npCanvas.width = Math.round(nw * dpr);
-      npCanvas.height = Math.round(nh * dpr);
-      npCanvas.style.width = nw + 'px';
-      npCanvas.style.height = nh + 'px';
-      const nctx = npCanvas.getContext('2d');
-      if (nctx) { nctx.resetTransform(); nctx.scale(dpr, dpr); }
+      if (!el.rightPanel._npRoBound && window.ResizeObserver) {
+        el.rightPanel._npRoBound = true;
+        new ResizeObserver((entries) => {
+          const rect = entries && entries[0] && entries[0].contentRect;
+          const w = rect ? Math.round(rect.width) : 0;
+          const h = rect ? Math.round(rect.height) : 0;
+          if ((w > 0 && w !== cachedNpWidth) || (h > 0 && h !== cachedNpHeight)) {
+            scheduleResizeCanvases();
+          }
+        }).observe(el.rightPanel);
+      }
+      if (rawNpW > 0 && rawNpH > 0) {
+        cachedNpWidth = rawNpW;
+        cachedNpHeight = rawNpH;
+        applyCanvasDimensions(npCanvas, cachedNpWidth, cachedNpHeight, dpr, true);
+      }
     }
-    const tvkProgRow = document.getElementById('tvk-progress-row') || document.querySelector('.tvk-progress-row');
     if (tvkProgRow) {
-      let tvkSquiggly = document.getElementById('tvk-squiggly-canvas');
+      let tvkSquiggly = cachedTvkScrubber || document.getElementById('tvk-squiggly-canvas');
       if (!tvkSquiggly) {
         tvkSquiggly = document.createElement('canvas');
         tvkSquiggly.id = 'tvk-squiggly-canvas';
         tvkSquiggly.className = 'tvk-squiggly-canvas';
+        tvkSquiggly.style.width = '100%';
+        tvkSquiggly.style.height = '100%';
         tvkProgRow.appendChild(tvkSquiggly);
       }
       cachedTvkScrubber = tvkSquiggly;
-      const rect = tvkProgRow.getBoundingClientRect();
-      cachedTvkProgWidth = Math.max(220, Math.round(rect.width || tvkProgRow.clientWidth || 320));
-      const rw = cachedTvkProgWidth;
-      const rh = 36;
-      tvkSquiggly.width = Math.round(rw * dpr);
-      tvkSquiggly.height = Math.round(rh * dpr);
-      tvkSquiggly.style.width = '100%';
-      tvkSquiggly.style.height = '100%';
-      const tctx = tvkSquiggly.getContext('2d');
-      if (tctx) {
-        tctx.resetTransform();
-        tctx.scale(dpr, dpr);
+      if (!tvkProgRow._roBound && window.ResizeObserver) {
+        tvkProgRow._roBound = true;
+        new ResizeObserver((entries) => {
+          const w = entries && entries[0] && entries[0].contentRect ? Math.round(entries[0].contentRect.width) : 0;
+          if (w > 0 && Math.abs(w - cachedTvkProgWidth) > 1) {
+            cachedTvkProgWidth = Math.max(120, w);
+            scheduleResizeCanvases();
+          }
+        }).observe(tvkProgRow);
       }
-      if (typeof window.drawTvkScrubberNow === 'function') {
+      if (rawTvkProgW > 0) {
+        cachedTvkProgWidth = Math.max(120, rawTvkProgW);
+      }
+      const rw = cachedTvkProgWidth || 320;
+      const rh = 36;
+      const resized = applyCanvasDimensions(tvkSquiggly, rw, rh, dpr, false);
+      if ((resized || !tvkSquiggly._drawnOnce) && typeof window.drawTvkScrubberNow === 'function') {
+        tvkSquiggly._drawnOnce = true;
         window.drawTvkScrubberNow();
       }
     }
   }
-  window.addEventListener('resize', resizeCanvases);
+  window.addEventListener('resize', scheduleResizeCanvases);
   setTimeout(resizeCanvases, 100);
 
   var smoothAmplitude = 0;
@@ -201,8 +288,9 @@ window.scrubProgress = scrubProgress;
     if (!tvkCanvas) return;
     const tvkCtx = tvkCanvas.getContext('2d');
     if (!tvkCtx) return;
-    const w = cachedTvkWidth || (tvkCanvas.width / (window.devicePixelRatio || 1)) || 500;
-    const h = cachedTvkHeight || (tvkCanvas.height / (window.devicePixelRatio || 1)) || 64;
+    const dpr = window.__getDpr();
+    const w = cachedTvkWidth || (tvkCanvas.width / dpr) || 500;
+    const h = cachedTvkHeight || (tvkCanvas.height / dpr) || 64;
     let fadeStep = 0;
     function decay() {
       if (state.isPlaying) {
@@ -526,6 +614,29 @@ window.scrubProgress = scrubProgress;
         return;
       }
 
+      const isMob = cachedIsMobileScreen;
+      const isPerf = document.body.classList.contains('perf');
+      const tvEl = el.tvKaraoke || document.getElementById('tv-karaoke');
+      const isTvkOpen = Boolean(state.isTvKaraokeOpen && tvEl && !tvEl.classList.contains('hidden'));
+      const isTvkNoLyrics = Boolean(tvEl && tvEl.classList.contains('tv-nolyrics'));
+      const tvkVisEnabled = cachedTvkVisEnabled && !(tvEl && tvEl.classList.contains('no-tvk-visualizer'));
+      const tvkVisLyricsEnabled = cachedTvkVisLyricsEnabled && Boolean(tvEl && tvEl.classList.contains('tvk-show-lyrics-visualizer'));
+      const isVisualizerVisible = Boolean(miniCanvas && !cachedBarVizBehind && !isTvkOpen && !isMob && cachedBarWaveEnabled);
+      const isTvkVisualizerVisible = Boolean(isTvkOpen && tvkCanvas && tvkVisEnabled && (isTvkNoLyrics ? true : tvkVisLyricsEnabled));
+      const isBehindVizVisible = Boolean((cachedBarVizBehind || document.body.classList.contains('viz-swift')) && cachedBarWaveEnabled && !document.body.classList.contains('mini') && !isMob);
+      const isNpOpen = Boolean(!isMob && state.isRightPanelOpen && el.rightPanel && !el.rightPanel.classList.contains('hidden'));
+      const isNpVizVisible = Boolean(cachedNpVizEnabled && isNpOpen && !isTvkOpen);
+      const needBassPulse = Boolean(state.vfx && state.vfx.bassPulse && !isMob);
+      let scrubberCanvas = el.scrubberCanvas || (el.scrubberCanvas = document.getElementById('squiggly-canvas'));
+      const hasDesktopScrubber = Boolean(!isMob && !isTvkOpen && scrubberCanvas && el.scrubberTrack && cachedTrackWidth > 0);
+      const hasActiveVisualWork = isTvkOpen || isVisualizerVisible || isTvkVisualizerVisible || isBehindVizVisible || isNpVizVisible || needBassPulse || hasDesktopScrubber || isNpOpen || isDraggingScrubber;
+
+      if (!hasActiveVisualWork) {
+        animationFrameId = null;
+        if (audioEngine && audioEngine.setAnalyserEnabled) audioEngine.setAnalyserEnabled(false);
+        return;
+      }
+
       if (!state.isPlaying && !isDraggingScrubber) {
         if (hasDrawnPausedFrame) {
           animationFrameId = null;
@@ -533,12 +644,18 @@ window.scrubProgress = scrubProgress;
           return;
         }
         hasDrawnPausedFrame = true;
+        animationFrameId = null;
       } else {
         hasDrawnPausedFrame = false;
+        animationFrameId = requestAnimationFrame(renderLoop);
       }
 
-      animationFrameId = requestAnimationFrame(renderLoop);
-      const dpr = (typeof window.__getDpr === 'function') ? window.__getDpr() : Math.min(window.devicePixelRatio || 1, 2);
+      const isPerfOrUnfocused = isPerf || (!isMob && !document.hasFocus());
+      const minFrameInterval = isPerfOrUnfocused ? 32 : 15.5;
+      if ((state.isPlaying || isDraggingScrubber) && minFrameInterval > 0 && (timestamp - lastFrameTime < minFrameInterval)) return;
+      lastFrameTime = timestamp;
+
+      const dpr = window.__getDpr();
 
       try {
         const activeTrim = state.currentTrack ? getTrackTrim(state.currentTrack) : null;
@@ -565,31 +682,15 @@ window.scrubProgress = scrubProgress;
         if (ccPlayhead.style.transform) ccPlayhead.style.transform = '';
       }
 
-      const isMob = Boolean(window.Capacitor) || !window.electronAPI || (typeof isMobile === 'function' && isMobile()) || document.documentElement.classList.contains('is-mobile') || document.body.classList.contains('is-mobile') || window.innerWidth <= 768;
-      const isPerfOrUnfocused = document.body.classList.contains('perf') || (!isMob && !document.hasFocus());
-      const minFrameInterval = isPerfOrUnfocused ? 32 : (isMob ? 0 : 15.5);
-      if (minFrameInterval > 0 && (timestamp - lastFrameTime < minFrameInterval)) return;
-      lastFrameTime = timestamp;
-
-      const isVisualizerVisible = miniCanvas && !cachedBarVizBehind && !state.isTvKaraokeOpen && !document.hidden && cachedBarWaveEnabled;
-      const tvEl = el.tvKaraoke || document.getElementById('tv-karaoke');
-      const isTvkNoLyrics = Boolean(tvEl && tvEl.classList.contains('tv-nolyrics'));
-      const tvkVisEnabled = cachedTvkVisEnabled && !(tvEl && tvEl.classList.contains('no-tvk-visualizer'));
-      const tvkVisLyricsEnabled = cachedTvkVisLyricsEnabled && Boolean(tvEl && tvEl.classList.contains('tvk-show-lyrics-visualizer'));
-      const isTvkVisualizerVisible = Boolean(state.isTvKaraokeOpen && tvkCanvas && !document.hidden && tvkVisEnabled && (isTvkNoLyrics ? true : tvkVisLyricsEnabled));
-      const isBehindVizVisible = (cachedBarVizBehind || document.body.classList.contains('viz-swift')) && cachedBarWaveEnabled && !document.body.classList.contains('mini') && !document.hidden;
-      const isNpOpen = Boolean(state.isRightPanelOpen && el.rightPanel && !el.rightPanel.classList.contains('hidden'));
-      const isNpVizVisible = cachedNpVizEnabled && isNpOpen && !state.isTvKaraokeOpen && !document.hidden;
       const activeGap = cachedActiveGapEl;
       const uiFrozen = typeof isUIFrozen === 'function' ? isUIFrozen() : false;
 
-      // Always update synced lyrics & TVK time labels on every RAF frame whenever playing:
       if (!uiFrozen && state.isPlaying) {
         const smoothCur = typeof getSmoothAudioTime === 'function' ? getSmoothAudioTime() : ((el.nativeAudio && el.nativeAudio.currentTime) || 0);
-        if ((state.isTvKaraokeOpen || (state.isRightPanelOpen && el.rightPanel && !el.rightPanel.classList.contains('hidden'))) && state.syncedLyrics && state.syncedLyrics.length > 0) {
+        if ((isTvkOpen || isNpOpen) && state.syncedLyrics && state.syncedLyrics.length > 0) {
           updateSyncedLyricsHighlight(smoothCur);
         }
-        if (state.isTvKaraokeOpen) {
+        if (isTvkOpen) {
           if (el.tvkTimeCurrent) {
             const t = formatDuration(smoothCur);
             if (el.tvkTimeCurrent.textContent !== t) el.tvkTimeCurrent.textContent = t;
@@ -608,9 +709,8 @@ window.scrubProgress = scrubProgress;
         updateActiveGapProgress(activeGap, curTime + lookAhead);
       }
 
-      const needBassPulse = Boolean(state.vfx && state.vfx.bassPulse);
       try {
-        if (!uiFrozen && !document.body.classList.contains('perf') && (isVisualizerVisible || isTvkVisualizerVisible || isBehindVizVisible || isNpVizVisible || needBassPulse)) {
+        if (!uiFrozen && !isPerf && (isVisualizerVisible || isTvkVisualizerVisible || isBehindVizVisible || isNpVizVisible || needBassPulse)) {
         if (!freqData && audioEngine && audioEngine.getAnalyserNode) {
           const an = audioEngine.getAnalyserNode();
           if (an && an.frequencyBinCount) {
@@ -633,7 +733,7 @@ window.scrubProgress = scrubProgress;
           }
 
           try {
-            if (miniCtx && miniCanvas && isVisualizerVisible && !state.isTvKaraokeOpen) {
+            if (miniCtx && miniCanvas && isVisualizerVisible && !isTvkOpen) {
               miniCanvasHasDrawn = true;
               miniCtx.clearRect(0, 0, 60, 24);
               if (state.isPlaying) {
@@ -673,16 +773,12 @@ window.scrubProgress = scrubProgress;
               if (isTvkVisualizerVisible) {
                 tvkCanvasHasDrawn = true;
               const tvkVisColor = (state && state.tvkFg) || '#ffffff';
-              if (!cachedTvkWidth && typeof resizeCanvases === 'function') {
-                resizeCanvases();
-              }
-              const w = cachedTvkWidth || (tvkCanvas.width / (window.devicePixelRatio || 1)) || 600;
-              const h = cachedTvkHeight || (tvkCanvas.height / (window.devicePixelRatio || 1)) || 64;
+              const w = cachedTvkWidth || (tvkCanvas.width / dpr) || 600;
+              const h = cachedTvkHeight || (tvkCanvas.height / dpr) || 64;
 
               tvkCtx.clearRect(0, 0, w, h);
 
               const vizStyle = getVizStyle();
-              const isTvkNoLyrics = Boolean(el.tvKaraoke && el.tvKaraoke.classList.contains('tv-nolyrics'));
               if (isTvkNoLyrics || vizStyle === 'swift') {
                 drawSwiftVisualizer(tvkCtx, w, h, (state.isPlaying ? freqData : null), tvkVisColor);
               } else if (state.isPlaying && freqData) {
@@ -773,8 +869,8 @@ window.scrubProgress = scrubProgress;
                 }
               }
             } else if (tvkCanvasHasDrawn) {
-              const w = cachedTvkWidth || (tvkCanvas.width / (window.devicePixelRatio || 1)) || 600;
-              const h = cachedTvkHeight || (tvkCanvas.height / (window.devicePixelRatio || 1)) || 64;
+              const w = cachedTvkWidth || (tvkCanvas.width / dpr) || 600;
+              const h = cachedTvkHeight || (tvkCanvas.height / dpr) || 64;
               tvkCtx.clearRect(0, 0, w, h);
               tvkCanvasHasDrawn = false;
               tvkSmoothedHeights = null;
@@ -783,10 +879,10 @@ window.scrubProgress = scrubProgress;
         } catch (_) {}
 
           try {
-            if (barBgCtx && barBgCanvas && isBehindVizVisible && !state.isTvKaraokeOpen) {
+            if (barBgCtx && barBgCanvas && isBehindVizVisible && !isTvkOpen) {
               barBgCanvasHasDrawn = true;
-              const bw = (barBgCanvas.width / (window.devicePixelRatio || 1)) || 200;
-              const bh = (barBgCanvas.height / (window.devicePixelRatio || 1)) || 88;
+              const bw = cachedBarBgWidth || (barBgCanvas.width / dpr) || 200;
+              const bh = cachedBarBgHeight || (barBgCanvas.height / dpr) || 88;
               barBgCtx.clearRect(0, 0, bw, bh);
 
               const vizStyle = getVizStyle();
@@ -877,11 +973,10 @@ window.scrubProgress = scrubProgress;
           } catch (_) {}
 
           try {
-            if (npCtx && npCanvas && isNpVizVisible && !state.isTvKaraokeOpen) {
+            if (npCtx && npCanvas && isNpVizVisible && !isTvkOpen) {
               npCanvasHasDrawn = true;
-              const dpr = window.devicePixelRatio || 1;
-              const nw = (npCanvas.width / dpr) || 320;
-              const nh = (npCanvas.height / dpr) || 480;
+              const nw = cachedNpWidth || (npCanvas.width / dpr) || 320;
+              const nh = cachedNpHeight || (npCanvas.height / dpr) || 480;
               npCtx.clearRect(0, 0, nw, nh);
 
               const vizH = Math.min(115, Math.round(nh * 0.22));
@@ -955,24 +1050,24 @@ window.scrubProgress = scrubProgress;
         try { if (miniCtx && miniCanvas && miniCanvasHasDrawn) { miniCtx.clearRect(0, 0, 60, 24); miniCanvasHasDrawn = false; } } catch (_) {}
         try {
           if (tvkCtx && tvkCanvas && tvkCanvasHasDrawn) {
-            const w = cachedTvkWidth || (tvkCanvas.width / (window.devicePixelRatio || 1)) || 500;
-            const h = cachedTvkHeight || (tvkCanvas.height / (window.devicePixelRatio || 1)) || 64;
+            const w = cachedTvkWidth || (tvkCanvas.width / dpr) || 500;
+            const h = cachedTvkHeight || (tvkCanvas.height / dpr) || 64;
             tvkCtx.clearRect(0, 0, w, h);
             tvkCanvasHasDrawn = false;
           }
         } catch (_) {}
         try {
           if (barBgCtx && barBgCanvas && barBgCanvasHasDrawn) {
-            const bw = (barBgCanvas.width / (window.devicePixelRatio || 1)) || 200;
-            const bh = (barBgCanvas.height / (window.devicePixelRatio || 1)) || 88;
+            const bw = cachedBarBgWidth || (barBgCanvas.width / dpr) || 200;
+            const bh = cachedBarBgHeight || (barBgCanvas.height / dpr) || 88;
             barBgCtx.clearRect(0, 0, bw, bh);
             barBgCanvasHasDrawn = false;
           }
         } catch (_) {}
         try {
           if (npCtx && npCanvas && npCanvasHasDrawn) {
-            const nw = (npCanvas.width / (window.devicePixelRatio || 1)) || 320;
-            const nh = (npCanvas.height / (window.devicePixelRatio || 1)) || 480;
+            const nw = cachedNpWidth || (npCanvas.width / dpr) || 320;
+            const nh = cachedNpHeight || (npCanvas.height / dpr) || 480;
             npCtx.clearRect(0, 0, nw, nh);
             npCanvasHasDrawn = false;
           }
@@ -981,16 +1076,11 @@ window.scrubProgress = scrubProgress;
     } catch (_) {}
 
       const tvkScrubber = cachedTvkScrubber || (cachedTvkScrubber = document.getElementById('tvk-squiggly-canvas'));
-      let scrubberCanvas = el.scrubberCanvas || (el.scrubberCanvas = document.getElementById('squiggly-canvas'));
-      if ((scrubberCanvas && el.scrubberTrack) || (state.isTvKaraokeOpen && tvkScrubber)) {
-        const liveW = el.scrubberTrack ? el.scrubberTrack.clientWidth : 0;
-        if (liveW > 0 && Math.abs(liveW - cachedTrackWidth) > 1) {
-          resizeCanvases();
-        }
-        const sCtx = scrubberCanvas ? scrubberCanvas.getContext('2d') : null;
-        const sw = cachedTrackWidth || liveW || 0;
+      if (hasDesktopScrubber || (isTvkOpen && tvkScrubber)) {
+        const sCtx = hasDesktopScrubber ? scrubberCanvas.getContext('2d') : null;
+        const sw = cachedTrackWidth;
         const sh = cachedTrackHeight || 40;
-        if (!state.isTvKaraokeOpen && sCtx) sCtx.clearRect(0, 0, sw, sh);
+        if (!isTvkOpen && sCtx) sCtx.clearRect(0, 0, sw, sh);
 
         const nowMs = performance.now();
         const dt = (scrubLastTime <= 0 || nowMs <= scrubLastTime) ? 0.016 : Math.min((nowMs - scrubLastTime) / 1000, 0.05);
@@ -1034,59 +1124,30 @@ window.scrubProgress = scrubProgress;
             state.nextTrackPrefetched = true;
             prefetchNextQueueTrack();
           }
-          if (!uiFrozen && (state.isTvKaraokeOpen || (state.isRightPanelOpen && el.rightPanel && !el.rightPanel.classList.contains('hidden'))) && state.syncedLyrics && state.syncedLyrics.length > 0) {
-            const smoothCur = state.isPlaying ? getSmoothAudioTime() : cur;
-            updateSyncedLyricsHighlight(smoothCur);
-          }
         }
 
-        if (!uiFrozen && state.currentTrack) {
-          const momentTime = typeof getTopMoment === 'function' ? getTopMoment(state.currentTrack) : null;
-          if (momentTime !== null && dur > 0) {
-            const pin1 = document.getElementById('top-moment-pin');
+        const momentTime = (!uiFrozen && state.currentTrack && dur > 0 && typeof getTopMoment === 'function')
+          ? getTopMoment(state.currentTrack)
+          : null;
+
+        if (!isTvkOpen && sCtx) {
+          if (momentTime !== null && sw > 0) {
+            const pin1 = (cachedTopMomentPin && cachedTopMomentPin.isConnected) ? cachedTopMomentPin : (cachedTopMomentPin = document.getElementById('top-moment-pin'));
             if (pin1 && pin1.classList.contains('visible')) {
-              const trackW = sw || (el.scrubberTrack ? el.scrubberTrack.clientWidth : 0);
-              if (trackW > 0) {
-                const padLeft = 5.5;
-                const padRight = 5.5;
-                const trackWidth = Math.max(0, trackW - padLeft - padRight);
-                const curPx = padLeft + Math.max(0, Math.min(1, cur / dur)) * trackWidth;
-                const momentPx = padLeft + Math.max(0, Math.min(1, momentTime / dur)) * trackWidth;
-                const fillPct = Math.max(0, Math.min(100, ((curPx - (momentPx - 9)) / 18) * 100));
-                const fillStr = `${fillPct.toFixed(1)}%`;
-                if (pin1._lastFill !== fillStr) {
-                  pin1._lastFill = fillStr;
-                  pin1.style.setProperty('--fill-pct', fillStr);
-                }
-              }
-            }
-            const pin2 = document.getElementById('tvk-top-moment-pin');
-            if (pin2 && pin2.classList.contains('visible')) {
-              const tvkW = cachedTvkProgWidth || 0;
-              if (tvkW > 0) {
-                const padLeft = 10;
-                const padRight = 10;
-                const trackWidth = Math.max(0, tvkW - padLeft - padRight);
-                const tvkCurPx = padLeft + Math.max(0, Math.min(1, cur / dur)) * trackWidth;
-                const tvkMomentPx = padLeft + Math.max(0, Math.min(1, momentTime / dur)) * trackWidth;
-                const tvkFillPct = Math.max(0, Math.min(100, ((tvkCurPx - (tvkMomentPx - 9)) / 18) * 100));
-                const fillStr = `${tvkFillPct.toFixed(1)}%`;
-                if (pin2._lastFill !== fillStr) {
-                  pin2._lastFill = fillStr;
-                  pin2.style.setProperty('--fill-pct', fillStr);
-                }
-                const leftStr = `${tvkMomentPx}px`;
-                if (pin2._lastLeft !== leftStr) {
-                  pin2._lastLeft = leftStr;
-                  pin2.style.left = leftStr;
-                  pin2.style.top = '50%';
-                }
+              const padLeft = 5.5;
+              const padRight = 5.5;
+              const trackWidth = Math.max(0, sw - padLeft - padRight);
+              const curPx = padLeft + Math.max(0, Math.min(1, cur / dur)) * trackWidth;
+              const momentPx = padLeft + Math.max(0, Math.min(1, momentTime / dur)) * trackWidth;
+              const fillPct = Math.max(0, Math.min(100, ((curPx - (momentPx - 9)) / 18) * 100));
+              const fillStr = `${fillPct.toFixed(1)}%`;
+              if (pin1._lastFill !== fillStr) {
+                pin1._lastFill = fillStr;
+                pin1.style.setProperty('--fill-pct', fillStr);
               }
             }
           }
-        }
 
-        if (!state.isTvKaraokeOpen) {
           const targetProgress = dur > 0 ? Math.max(0, Math.min(1, cur / dur)) : 0;
           if (isDraggingScrubber) {
             scrubProgress = targetProgress;
@@ -1098,9 +1159,6 @@ window.scrubProgress = scrubProgress;
           const targetAnim = isDraggingScrubber ? 1 : 0;
           scrubKnobAnim += (targetAnim - scrubKnobAnim) * Math.min(1, Math.max(0, dt * 16));
           scrubKnobAnim = Math.max(0, Math.min(1, Number.isFinite(scrubKnobAnim) ? scrubKnobAnim : 0));
-          const curKnobW = 7.5 + (9.0 - 7.5) * scrubKnobAnim;
-          const curKnobH = 24 + (32 - 24) * scrubKnobAnim;
-          const curKnobR = Math.max(0, 3.75 + (4.5 - 3.75) * scrubKnobAnim);
 
           const targetThick = (isDraggingScrubber || isHoveringScrubber) ? 1 : 0;
           scrubThicknessAnim += (targetThick - scrubThicknessAnim) * Math.min(1, Math.max(0, dt * 14));
@@ -1113,7 +1171,6 @@ window.scrubProgress = scrubProgress;
           const knobCenterX = Math.max(padLeft, Math.min(sw - padRight, padLeft + scrubProgress * trackWidth));
 
           if (scrubPrevKnobX === null) scrubPrevKnobX = knobCenterX;
-          const deltaX = knobCenterX - scrubPrevKnobX;
           scrubPrevKnobX = knobCenterX;
 
           const k = (2 * Math.PI) / 42;
@@ -1126,10 +1183,6 @@ window.scrubProgress = scrubProgress;
           const waveStart = padLeft;
           const waveEnd = knobCenterX;
           const bgEndX = sw - padRight;
-
-          if (!cachedPrimaryColor) refreshCachedThemeColors();
-          const primaryColor = cachedPrimaryColor;
-          const dimColor = cachedDimColor;
 
           const centerY = sh / 2;
 
@@ -1185,29 +1238,19 @@ window.scrubProgress = scrubProgress;
             sCtx.restore();
           }
 
-          if (state.currentTrack) {
-            const momentTime = typeof getTopMoment === 'function' ? getTopMoment(state.currentTrack) : null;
-            if (momentTime !== null && dur > 0) {
-              const pin1 = document.getElementById('top-moment-pin');
-              if (pin1 && pin1.classList.contains('visible')) {
-                const trackW = sw || (el.scrubberTrack ? el.scrubberTrack.clientWidth : 0);
-                if (trackW > 0) {
-                  const padLeft = 5.5;
-                  const padRight = 5.5;
-                  const trackWidth = Math.max(0, trackW - padLeft - padRight);
-                  const momentPx = padLeft + Math.max(0, Math.min(1, momentTime / dur)) * trackWidth;
-                  sCtx.save();
-                  sCtx.globalCompositeOperation = 'destination-out';
-                  sCtx.beginPath();
-                  sCtx.arc(momentPx, centerY, 9.5, 0, Math.PI * 2);
-                  sCtx.fill();
-                  sCtx.restore();
-                }
-              }
+          if (momentTime !== null && sw > 0) {
+            const pin1 = (cachedTopMomentPin && cachedTopMomentPin.isConnected) ? cachedTopMomentPin : (cachedTopMomentPin = document.getElementById('top-moment-pin'));
+            if (pin1 && pin1.classList.contains('visible')) {
+              const momentPx = padLeft + Math.max(0, Math.min(1, momentTime / dur)) * trackWidth;
+              sCtx.save();
+              sCtx.globalCompositeOperation = 'destination-out';
+              sCtx.beginPath();
+              sCtx.arc(momentPx, centerY, 9.5, 0, Math.PI * 2);
+              sCtx.fill();
+              sCtx.restore();
             }
           }
 
-          
           const isKnobExplicit = !noKnob && localStorage.getItem('riff_progress_knob') === 'true';
           const showKnob = isKnobExplicit && (isDraggingScrubber || isHoveringScrubber);
           if (showKnob) {
@@ -1216,141 +1259,122 @@ window.scrubProgress = scrubProgress;
             sCtx.fillStyle = '#ffffff';
             sCtx.fill();
           }
-        } else {
-          const tvkScrubber = cachedTvkScrubber || (cachedTvkScrubber = document.getElementById('tvk-squiggly-canvas'));
-          if (tvkScrubber) {
-            const tCtx = tvkScrubber.getContext('2d');
-            const tvkRow = document.getElementById('tvk-progress-row');
-            const actualTvkW = (tvkRow && tvkRow.clientWidth > 0) ? Math.round(tvkRow.clientWidth) : (cachedTvkProgWidth || 320);
-            const curDpr = (typeof window.__getDpr === 'function') ? window.__getDpr() : (window.devicePixelRatio || 1);
-            const targetCanvasW = Math.round(actualTvkW * curDpr);
-            const targetCanvasH = Math.round(36 * curDpr);
-            if (actualTvkW > 0 && (tvkScrubber.width !== targetCanvasW || tvkScrubber.height !== targetCanvasH)) {
-              cachedTvkProgWidth = actualTvkW;
-              tvkScrubber.width = targetCanvasW;
-              tvkScrubber.height = targetCanvasH;
-            }
-            tCtx.setTransform(curDpr, 0, 0, curDpr, 0, 0);
-            const tw = actualTvkW;
-            const th = 36;
-            tCtx.clearRect(0, 0, tw, th);
+        } else if (isTvkOpen && tvkScrubber) {
+          const tCtx = tvkScrubber.getContext('2d');
+          const tw = cachedTvkProgWidth || 320;
+          const th = 36;
+          applyCanvasDimensions(tvkScrubber, tw, th, dpr, false);
+          tCtx.clearRect(0, 0, tw, th);
 
-            const targetProgress = dur > 0 ? Math.max(0, Math.min(1, cur / dur)) : 0;
-            if (isDraggingScrubber) {
-              scrubProgress = targetProgress;
-            } else {
-              scrubProgress += (targetProgress - scrubProgress) * Math.min(1, dt * 45);
-            }
-            scrubProgress = Math.max(0, Math.min(1, Number.isFinite(scrubProgress) ? scrubProgress : 0));
+          const targetProgress = dur > 0 ? Math.max(0, Math.min(1, cur / dur)) : 0;
+          if (isDraggingScrubber) {
+            scrubProgress = targetProgress;
+          } else {
+            scrubProgress += (targetProgress - scrubProgress) * Math.min(1, dt * 45);
+          }
+          scrubProgress = Math.max(0, Math.min(1, Number.isFinite(scrubProgress) ? scrubProgress : 0));
 
-            const targetAnim = isDraggingScrubber ? 1 : 0;
-            scrubKnobAnim += (targetAnim - scrubKnobAnim) * Math.min(1, Math.max(0, dt * 16));
-            scrubKnobAnim = Math.max(0, Math.min(1, Number.isFinite(scrubKnobAnim) ? scrubKnobAnim : 0));
-            const curKnobW = 7.5 + (9.0 - 7.5) * scrubKnobAnim;
-            const curKnobH = 24 + (32 - 24) * scrubKnobAnim;
-            const curKnobR = Math.max(0, 3.75 + (4.5 - 3.75) * scrubKnobAnim);
+          const targetAnim = isDraggingScrubber ? 1 : 0;
+          scrubKnobAnim += (targetAnim - scrubKnobAnim) * Math.min(1, Math.max(0, dt * 16));
+          scrubKnobAnim = Math.max(0, Math.min(1, Number.isFinite(scrubKnobAnim) ? scrubKnobAnim : 0));
 
-            const isMob = Boolean(window.Capacitor) || !window.electronAPI || (typeof isMobile === 'function' && isMobile()) || document.documentElement.classList.contains('is-mobile') || document.body.classList.contains('is-mobile') || window.innerWidth <= 768;
-            const targetTvkThick = (isDraggingScrubber || isHoveringTvkScrubber || isMob) ? 1 : 0;
-            tvkThicknessAnim += (targetTvkThick - tvkThicknessAnim) * Math.min(1, Math.max(0, dt * 14));
-            tvkThicknessAnim = Math.max(0, Math.min(1, Number.isFinite(tvkThicknessAnim) ? tvkThicknessAnim : 0));
-            const currentTvkLineWidth = isMob ? 5.5 : (5.5 + (8.5 - 5.5) * tvkThicknessAnim);
+          const targetTvkThick = (isDraggingScrubber || isHoveringTvkScrubber || isMob) ? 1 : 0;
+          tvkThicknessAnim += (targetTvkThick - tvkThicknessAnim) * Math.min(1, Math.max(0, dt * 14));
+          tvkThicknessAnim = Math.max(0, Math.min(1, Number.isFinite(tvkThicknessAnim) ? tvkThicknessAnim : 0));
+          const currentTvkLineWidth = isMob ? 5.5 : (5.5 + (8.5 - 5.5) * tvkThicknessAnim);
 
-            const padLeft = 10;
-            const padRight = 10;
-            const trackWidth = Math.max(0, tw - padLeft - padRight);
-            const knobCenterX = Math.max(padLeft, Math.min(tw - padRight, padLeft + scrubProgress * trackWidth));
+          const padLeft = 10;
+          const padRight = 10;
+          const trackWidth = Math.max(0, tw - padLeft - padRight);
+          const knobCenterX = Math.max(padLeft, Math.min(tw - padRight, padLeft + scrubProgress * trackWidth));
 
-            if (scrubPrevKnobX === null) scrubPrevKnobX = knobCenterX;
-            const deltaX = knobCenterX - scrubPrevKnobX;
-            scrubPrevKnobX = knobCenterX;
+          if (scrubPrevKnobX === null) scrubPrevKnobX = knobCenterX;
+          scrubPrevKnobX = knobCenterX;
 
-            const k = (2 * Math.PI) / 42;
+          const k = (2 * Math.PI) / 42;
 
-            if (state.isPlaying) {
-              scrubPhase = (scrubPhase + 3.5 * dt) % (Math.PI * 200);
-            }
+          if (state.isPlaying) {
+            scrubPhase = (scrubPhase + 3.5 * dt) % (Math.PI * 200);
+          }
 
-            const noKnob = document.body.classList.contains('no-knob');
-            const waveStart = padLeft;
-            const waveEnd = knobCenterX;
-            const bgEndX = tw - padRight;
+          const waveStart = padLeft;
+          const waveEnd = knobCenterX;
+          const bgEndX = tw - padRight;
+          const centerY = th / 2;
 
-            const centerY = th / 2;
-            const tvkFgColor = (state && state.tvkFg) || '#ffffff';
+          tCtx.save();
+          tCtx.shadowBlur = 0;
+          tCtx.shadowColor = 'transparent';
+          tCtx.globalAlpha = 0.28;
+          tCtx.beginPath();
+          tCtx.lineWidth = currentTvkLineWidth;
+          tCtx.lineCap = 'round';
+          tCtx.strokeStyle = '#ffffff';
+          tCtx.moveTo(padLeft, centerY);
+          tCtx.lineTo(bgEndX, centerY);
+          tCtx.stroke();
+          tCtx.restore();
 
+          if (waveEnd > waveStart) {
             tCtx.save();
             tCtx.shadowBlur = 0;
             tCtx.shadowColor = 'transparent';
-            tCtx.globalAlpha = 0.28;
             tCtx.beginPath();
             tCtx.lineWidth = currentTvkLineWidth;
             tCtx.lineCap = 'round';
+            tCtx.lineJoin = 'round';
             tCtx.strokeStyle = '#ffffff';
-            tCtx.moveTo(padLeft, centerY);
-            tCtx.lineTo(bgEndX, centerY);
-            tCtx.stroke();
-            tCtx.restore();
 
-            if (waveEnd > waveStart) {
-              tCtx.save();
-              tCtx.shadowBlur = 0;
-              tCtx.shadowColor = 'transparent';
-              tCtx.beginPath();
-              tCtx.lineWidth = currentTvkLineWidth;
-              tCtx.lineCap = 'round';
-              tCtx.lineJoin = 'round';
-              tCtx.strokeStyle = '#ffffff';
-
-              const isTvkWavy = !isMob && !document.body.classList.contains('no-wavy') && localStorage.getItem('riff_wavy_progress') === 'true';
-              if (!isTvkWavy) {
-                tCtx.moveTo(waveStart, centerY);
-                tCtx.lineTo(waveEnd, centerY);
-                tCtx.stroke();
-              } else {
-                const step = 2;
-                for (let x = waveStart; x <= waveEnd; x += step) {
-                  const angle = (x - waveStart) * k + scrubPhase;
-                  const y = centerY + Math.sin(angle) * 3;
-                  if (x === waveStart) {
-                    tCtx.moveTo(x, y);
-                  } else {
-                    tCtx.lineTo(x, y);
-                  }
+            const isTvkWavy = !isMob && !document.body.classList.contains('no-wavy') && localStorage.getItem('riff_wavy_progress') === 'true';
+            if (!isTvkWavy) {
+              tCtx.moveTo(waveStart, centerY);
+              tCtx.lineTo(waveEnd, centerY);
+              tCtx.stroke();
+            } else {
+              const step = 2;
+              for (let x = waveStart; x <= waveEnd; x += step) {
+                const angle = (x - waveStart) * k + scrubPhase;
+                const y = centerY + Math.sin(angle) * 3;
+                if (x === waveStart) {
+                  tCtx.moveTo(x, y);
+                } else {
+                  tCtx.lineTo(x, y);
                 }
-                const finalY = centerY + Math.sin((waveEnd - waveStart) * k + scrubPhase) * 3;
-                tCtx.lineTo(waveEnd, finalY);
-                tCtx.stroke();
               }
-              tCtx.restore();
+              const finalY = centerY + Math.sin((waveEnd - waveStart) * k + scrubPhase) * 3;
+              tCtx.lineTo(waveEnd, finalY);
+              tCtx.stroke();
             }
+            tCtx.restore();
+          }
 
-            if (state.currentTrack) {
-              const tvkMomentTime = typeof getTopMoment === 'function' ? getTopMoment(state.currentTrack) : null;
-              if (tvkMomentTime !== null && dur > 0) {
-                const pin2 = document.getElementById('tvk-top-moment-pin');
-                if (pin2 && pin2.classList.contains('visible')) {
-                  const padLeft = 10;
-                  const padRight = 10;
-                  const trackWidth = Math.max(0, tw - padLeft - padRight);
-                  const tvkCurPx = padLeft + Math.max(0, Math.min(1, cur / dur)) * trackWidth;
-                  const tvkMomentPx = padLeft + Math.max(0, Math.min(1, tvkMomentTime / dur)) * trackWidth;
-                  tCtx.save();
-                  tCtx.globalCompositeOperation = 'destination-out';
-                  tCtx.beginPath();
-                  tCtx.arc(tvkMomentPx, centerY, 9.5, 0, Math.PI * 2);
-                  tCtx.fill();
-                  tCtx.restore();
+          if (momentTime !== null) {
+            const pin2 = (cachedTvkTopMomentPin && cachedTvkTopMomentPin.isConnected) ? cachedTvkTopMomentPin : (cachedTvkTopMomentPin = document.getElementById('tvk-top-moment-pin'));
+            if (pin2 && pin2.classList.contains('visible')) {
+              const tvkCurPx = padLeft + Math.max(0, Math.min(1, cur / dur)) * trackWidth;
+              const tvkMomentPx = padLeft + Math.max(0, Math.min(1, momentTime / dur)) * trackWidth;
+              tCtx.save();
+              tCtx.globalCompositeOperation = 'destination-out';
+              tCtx.beginPath();
+              tCtx.arc(tvkMomentPx, centerY, 9.5, 0, Math.PI * 2);
+              tCtx.fill();
+              tCtx.restore();
 
-                  pin2.style.left = tvkMomentPx + 'px';
-                  pin2.style.top = centerY + 'px';
-                  const tvkFillPct = Math.max(0, Math.min(100, ((tvkCurPx - (tvkMomentPx - 9)) / 18) * 100));
-                  const fillStr = `${tvkFillPct.toFixed(1)}%`;
-                  if (pin2._lastFill !== fillStr) {
-                    pin2._lastFill = fillStr;
-                    pin2.style.setProperty('--fill-pct', fillStr);
-                  }
-                }
+              const leftStr = `${tvkMomentPx}px`;
+              const topStr = `${centerY}px`;
+              if (pin2._lastLeft !== leftStr) {
+                pin2._lastLeft = leftStr;
+                pin2.style.left = leftStr;
+              }
+              if (pin2._lastTop !== topStr) {
+                pin2._lastTop = topStr;
+                pin2.style.top = topStr;
+              }
+              const tvkFillPct = Math.max(0, Math.min(100, ((tvkCurPx - (tvkMomentPx - 9)) / 18) * 100));
+              const fillStr = `${tvkFillPct.toFixed(1)}%`;
+              if (pin2._lastFill !== fillStr) {
+                pin2._lastFill = fillStr;
+                pin2.style.setProperty('--fill-pct', fillStr);
               }
             }
           }
@@ -1369,19 +1393,11 @@ window.scrubProgress = scrubProgress;
     if (isDraggingScrubber && state.scrubberDragTargetTime !== undefined) cur = state.scrubberDragTargetTime;
 
     const tCtx = tvkScrubber.getContext('2d');
-    const tvkRow = document.getElementById('tvk-progress-row');
-    const actualTvkW = (tvkRow && tvkRow.clientWidth > 0) ? Math.round(tvkRow.clientWidth) : (cachedTvkProgWidth || 320);
-    const curDpr = (typeof window.__getDpr === 'function') ? window.__getDpr() : (window.devicePixelRatio || 1);
-    const targetCanvasW = Math.round(actualTvkW * curDpr);
-    const targetCanvasH = Math.round(36 * curDpr);
-    if (actualTvkW > 0 && (tvkScrubber.width !== targetCanvasW || tvkScrubber.height !== targetCanvasH)) {
-      cachedTvkProgWidth = actualTvkW;
-      tvkScrubber.width = targetCanvasW;
-      tvkScrubber.height = targetCanvasH;
-    }
-    tCtx.setTransform(curDpr, 0, 0, curDpr, 0, 0);
-    const tw = actualTvkW;
+    if (!tCtx) return;
+    const curDpr = window.__getDpr();
+    const tw = cachedTvkProgWidth || 320;
     const th = 36;
+    applyCanvasDimensions(tvkScrubber, tw, th, curDpr, false);
     tCtx.clearRect(0, 0, tw, th);
 
     const padLeft = 10;
@@ -1393,7 +1409,6 @@ window.scrubProgress = scrubProgress;
     const currentTvkLineWidth = 5.5;
     const centerY = th / 2;
 
-    // Background track
     tCtx.save();
     tCtx.shadowBlur = 0;
     tCtx.shadowColor = 'transparent';
@@ -1407,7 +1422,6 @@ window.scrubProgress = scrubProgress;
     tCtx.stroke();
     tCtx.restore();
 
-    // Active progress line
     if (knobCenterX > padLeft) {
       tCtx.save();
       tCtx.shadowBlur = 0;
@@ -1425,7 +1439,7 @@ window.scrubProgress = scrubProgress;
     if (state.currentTrack) {
       const tvkMomentTime = typeof getTopMoment === 'function' ? getTopMoment(state.currentTrack) : null;
       if (tvkMomentTime !== null && dur > 0) {
-        const pin2 = document.getElementById('tvk-top-moment-pin');
+        const pin2 = (cachedTvkTopMomentPin && cachedTvkTopMomentPin.isConnected) ? cachedTvkTopMomentPin : (cachedTvkTopMomentPin = document.getElementById('tvk-top-moment-pin'));
         if (pin2 && pin2.classList.contains('visible')) {
           const tvkCurPx = knobCenterX;
           const tvkMomentPx = padLeft + Math.max(0, Math.min(1, tvkMomentTime / dur)) * trackWidth;
@@ -1436,8 +1450,16 @@ window.scrubProgress = scrubProgress;
           tCtx.fill();
           tCtx.restore();
 
-          pin2.style.left = tvkMomentPx + 'px';
-          pin2.style.top = centerY + 'px';
+          const leftStr = `${tvkMomentPx}px`;
+          const topStr = `${centerY}px`;
+          if (pin2._lastLeft !== leftStr) {
+            pin2._lastLeft = leftStr;
+            pin2.style.left = leftStr;
+          }
+          if (pin2._lastTop !== topStr) {
+            pin2._lastTop = topStr;
+            pin2.style.top = topStr;
+          }
           const tvkFillPct = Math.max(0, Math.min(100, ((tvkCurPx - (tvkMomentPx - 9)) / 18) * 100));
           const fillStr = `${tvkFillPct.toFixed(1)}%`;
           if (pin2._lastFill !== fillStr) {
@@ -1530,11 +1552,12 @@ window.scrubProgress = scrubProgress;
   setInterval(triggerRendererMemoryTrim, 30 * 1000);
 
 
+  var cachedScrubberDragRect = null;
   function updateScrubberPositionFromEvent(e) {
     if (!el.scrubberTrack) return 0;
-    const rect = el.scrubberTrack.getBoundingClientRect();
-    const scale = rect.width > 0 && el.scrubberTrack.clientWidth > 0
-      ? (rect.width / el.scrubberTrack.clientWidth)
+    const rect = cachedScrubberDragRect || el.scrubberTrack.getBoundingClientRect();
+    const scale = rect.width > 0 && cachedTrackWidth > 0
+      ? (rect.width / cachedTrackWidth)
       : 1;
     const padLeft = 5.5 * scale;
     const trackWidth = Math.max(1, rect.width - 2 * padLeft);
@@ -1562,6 +1585,7 @@ window.scrubProgress = scrubProgress;
     });
     el.scrubberTrack.addEventListener('mousedown', (e) => {
       if (e.button === 2) return;
+      cachedScrubberDragRect = el.scrubberTrack.getBoundingClientRect();
       isDraggingScrubber = true;
       hasDrawnPausedFrame = false;
       if (!animationFrameId) startVisualizers();
@@ -1572,6 +1596,7 @@ window.scrubProgress = scrubProgress;
       e.preventDefault();
       e.stopPropagation();
       if (!state.currentTrack) return;
+      cachedScrubberDragRect = null;
       const targetTime = updateScrubberPositionFromEvent(e);
       openTrackContextMenu(e, state.currentTrack, { timestamp: targetTime });
     });
@@ -1587,6 +1612,7 @@ window.scrubProgress = scrubProgress;
     isDraggingScrubber = false;
     if (el.scrubberTrack) el.scrubberTrack.classList.remove('dragging');
     const targetTime = updateScrubberPositionFromEvent(e);
+    cachedScrubberDragRect = null;
     if (!isNaN(targetTime) && el.nativeAudio) {
       el.nativeAudio.currentTime = targetTime;
       updateMediaPositionState();
@@ -1595,10 +1621,14 @@ window.scrubProgress = scrubProgress;
   });
 
   var isDraggingTvkScrubber = false;
+  var cachedTvkRowDragRect = null;
   function updateTvkScrubberPositionFromEvent(e) {
-    const row = document.getElementById('tvk-progress-row');
+    const row = tvkProgRowEl || document.getElementById('tvk-progress-row');
     if (!row) return 0;
-    const rect = row.getBoundingClientRect();
+    const rect = cachedTvkRowDragRect || row.getBoundingClientRect();
+    if (rect.width > 0 && Math.abs(Math.round(rect.width) - cachedTvkProgWidth) > 1) {
+      cachedTvkProgWidth = Math.max(120, Math.round(rect.width));
+    }
     const padLeft = 10;
     const trackWidth = Math.max(1, rect.width - 2 * padLeft);
     let clientX = e.clientX;
@@ -1639,6 +1669,8 @@ window.scrubProgress = scrubProgress;
       }
       return;
     }
+    const row = tvkProgRowEl || document.getElementById('tvk-progress-row');
+    cachedTvkRowDragRect = row ? row.getBoundingClientRect() : null;
     isDraggingTvkScrubber = true;
     isDraggingScrubber = true;
     hasDrawnPausedFrame = false;
@@ -1662,6 +1694,7 @@ window.scrubProgress = scrubProgress;
     isDraggingTvkScrubber = false;
     isDraggingScrubber = false;
     const targetTime = updateTvkScrubberPositionFromEvent(e);
+    cachedTvkRowDragRect = null;
     if (!isNaN(targetTime) && el.nativeAudio) {
       el.nativeAudio.currentTime = targetTime;
       updateMediaPositionState();
@@ -1821,7 +1854,7 @@ window.scrubProgress = scrubProgress;
   function m3cInit() {
     m3c.canvas = document.getElementById('m3c-canvas');
     if (!m3c.canvas) return;
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = window.__getDpr();
     m3c.canvas.width = CANVAS_PX * dpr;
     m3c.canvas.height = CANVAS_PX * dpr;
     m3c.ctx = m3c.canvas.getContext('2d');
