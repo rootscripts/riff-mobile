@@ -5,7 +5,7 @@ const ANDROID_VR_UA = 'com.google.android.apps.youtube.vr.oculus/1.61.48 (Linux;
 const TV_UA = 'Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.5) AppleWebKit/537.36 (KHTML, like Gecko) 85.0.4183.93/6.5 TV Safari/537.36';
 const YTM_CLIENT_VERSION = '1.20250101.01.00';
 const YTM_SONGS_PARAMS = 'EgWKAQIIAWoMEA4QChADEAQQCRAF';
-const SYNTHETIC_ID_RE = /^(cand_|dz_|it_|sp_|ym_|alb_|local_|track_|dz-|it-|gn_|lfm_|mb_|ia_|tt_|vk_|trk_)/i;
+const SYNTHETIC_ID_RE = /^(cand_|dz_|it_|sp_|ym_|alb_|local_|track_|dz-|it-|sp-|sc_|sc-|gn_|lfm_|mb_|ia_|tt_|vk_|trk_|riff-|spotify:)/i;
 
 const netFetch = (...a) => (globalThis.__riffFetch || globalThis.fetch)(...a);
 
@@ -30,12 +30,16 @@ function yt() {
   return ytPromise;
 }
 
+const isValidYtId = (v) => {
+  const s = String(v || '').trim();
+  return s.length === 11 && !SYNTHETIC_ID_RE.test(s) && !/^\d{11}$/.test(s) && /^[a-zA-Z0-9_-]{11}$/.test(s);
+};
 const ytId = (u) => {
   const s = String(u || '').trim();
   if (!s || SYNTHETIC_ID_RE.test(s)) return null;
-  if (/^[a-zA-Z0-9_-]{11}$/.test(s)) return s;
-  const m = s.match(/(?:v=|youtu\.be\/|\/embed\/|\/v\/|\/shorts\/)([a-zA-Z0-9_-]{11})/);
-  return m && !SYNTHETIC_ID_RE.test(m[1]) ? m[1] : null;
+  if (isValidYtId(s)) return s;
+  const m = s.match(/(?:youtube\.com\/(?:watch\?[^#\s]*v=|embed\/|v\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+  return m && isValidYtId(m[1]) ? m[1] : null;
 };
 const stripTopic = (s) => String(s || '').replace(/\s*-\s*Topic$/i, '').trim();
 const thumbs = (arr) => (arr || []).map((t) => ({ url: t.url, width: t.width, height: t.height })).sort((a, b) => (a.width || 0) - (b.width || 0));
@@ -59,7 +63,6 @@ function walkObjects(root, visit) {
 function normalizeSearchQuery(raw) {
   return String(raw || '')
     .replace(/[\u2018\u2019\u02bc\u2032]/g, "'")
-    .replace(/\s+[\u2010-\u2015\u2212-]\s+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -537,13 +540,17 @@ function normalizeScUrl(rawUrl) {
 const scEntry = (t) => {
   const rawThumb = t.artwork_url || (t.user && t.user.avatar_url) || '';
   const thumb = rawThumb ? rawThumb.replace('-large', '-t500x500') : '';
+  const scUploader = (t.user && (t.user.username || t.user.name)) || '';
+  const scArtist = (t.publisher_metadata && t.publisher_metadata.artist) || scUploader;
   return {
     id: String(t.id),
     title: t.title,
-    uploader: (t.user && (t.user.username || t.user.name)) || (t.publisher_metadata && t.publisher_metadata.artist) || '',
+    artist: scArtist,
+    uploader: scUploader || scArtist,
     duration: Math.round((t.full_duration || t.duration || 0) / 1000),
     thumbnails: thumb ? [{ url: thumb }] : [],
     webpage_url: normalizeScUrl(t.permalink_url || (t.id ? `https://api.soundcloud.com/tracks/${t.id}` : '')),
+    platform: 'soundcloud',
   };
 };
 
@@ -631,12 +638,14 @@ async function resolveAudio(target) {
   const s = normalizeScUrl(String(target || ''));
   let m = s.match(/^(yt|sc)search\d*:(.*)$/);
   if (m) {
-    const cleanQ = normalizeSearchQuery(m[2].replace(/\s+(?:official\s+)?audio$/i, '')) || m[2];
+    const cleanQ = normalizeSearchQuery(m[2]) || m[2];
     let hit = null;
     if (m[1] === 'sc') {
       hit = (await soundcloudSearch(cleanQ, 1))[0];
     } else {
-      hit = (await ytMusicSearch(cleanQ, 1).catch(() => []))[0] || (await youtubeSearch(cleanQ, 1))[0];
+      hit = (await ytMusicSearch(cleanQ, 1).catch(() => []))[0]
+        || (await soundcloudSearch(cleanQ, 1).catch(() => []))[0]
+        || (await youtubeSearch(cleanQ, 1))[0];
     }
     if (!hit) throw new Error('no search results');
     return resolveAudio(hit.webpage_url);

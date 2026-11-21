@@ -21,7 +21,6 @@ function normalizeInnertubeQuery(value) {
   if (typeof value !== 'string') return '';
   return value
     .replace(/[\u2018\u2019\u02bc\u2032]/g, "'")
-    .replace(/\s+[\u2010-\u2015\u2212-]\s+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
