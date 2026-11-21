@@ -136,7 +136,26 @@ if (window.state && !window.state.serverPort) {
   window.state.serverPort = PORT;
 }
 
-const streamResolver = createStreamResolver({ fs, childProcess, extract, crypto, port: PORT });
+const fileUrls = new Map();
+async function fileUrlFor(vpath) {
+  if (!fileUrls.has(vpath)) {
+    await fs._flush();
+    fileUrls.set(vpath, store.fileUrl(vpath, mimeOf(vpath)));
+  }
+  return fileUrls.get(vpath);
+}
+
+const streamResolver = createStreamResolver({
+  fs,
+  childProcess,
+  extract,
+  crypto,
+  port: PORT,
+  onCacheInvalidate(vpath) {
+    if (vpath) fileUrls.delete(vpath);
+    else fileUrls.clear();
+  },
+});
 
 function normalizeLocalUrl(rawUrl) {
   if (!rawUrl) return null;
@@ -166,26 +185,22 @@ function call(urlPath, init = {}) {
 
 const abortError = () => new DOMException('The operation was aborted.', 'AbortError');
 
-const fileUrls = new Map();
-async function fileUrlFor(vpath) {
-  if (!fileUrls.has(vpath)) {
-    await fs._flush();
-    fileUrls.set(vpath, store.fileUrl(vpath, mimeOf(vpath)));
-  }
-  return fileUrls.get(vpath);
-}
-
 function fallbackLocalFile(urlPath) {
   try {
     const parsed = new URL(urlPath, BASE);
     if (parsed.pathname !== '/api/local-track' && parsed.pathname !== '/api/library-file') return null;
     const rawId = parsed.searchParams.get('id') || '';
-    const cleanId = rawId.replace(/[^a-zA-Z0-9_-]/g, '');
-    if (!cleanId) return null;
-    for (const dir of ['/data/tracks', '/data/library']) {
-      for (const ext of AUDIO_EXTS) {
-        const candidate = `${dir}/${cleanId}${ext}`;
-        if (fs.existsSync(candidate)) return candidate;
+    const ids = Array.from(new Set([
+      rawId.replace(/[^a-zA-Z0-9_-]/g, ''),
+      rawId.replace(/[^a-zA-Z0-9_-]/g, '_'),
+    ].filter(Boolean)));
+    if (!ids.length) return null;
+    for (const cleanId of ids) {
+      for (const dir of ['/data/tracks', '/data/library']) {
+        for (const ext of AUDIO_EXTS) {
+          const candidate = `${dir}/${cleanId}${ext}`;
+          if (fs.existsSync(candidate)) return candidate;
+        }
       }
     }
   } catch (_) {}
@@ -235,6 +250,9 @@ window.fetch = async (input, init = {}) => {
 
   const r = await call(urlPath, init);
   if (r.aborted || (init.signal && init.signal.aborted)) throw abortError();
+  if (urlPath.startsWith('/api/offline-delete') || urlPath.startsWith('/api/clear-offline-library') || urlPath.startsWith('/api/save-track-source')) {
+    fileUrls.clear();
+  }
   if (r.file) return pageFetch(await fileUrlFor(r.file));
   if (r.status === 404) {
     const fallback = fallbackLocalFile(urlPath);

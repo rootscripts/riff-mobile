@@ -11,7 +11,7 @@ const url = require('url');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { spawn } = require("child_process");
+const { spawn, execFile } = require("child_process");
 const { StringDecoder } = require("string_decoder");
 const dns = require('dns');
 const net = require('net');
@@ -335,9 +335,12 @@ function riffFetch(...args) {
   if (serverActiveProxy && typeof global.riffSessionFetch === 'function') {
     return global.riffSessionFetch(...args);
   }
+  if (typeof globalThis.__riffFetch === 'function') {
+    return globalThis.__riffFetch(...args);
+  }
   return _nativeFetch ? _nativeFetch(...args) : Promise.reject(new Error('fetch not available'));
 }
-globalThis.fetch = riffFetch;
+if (typeof window === 'undefined') globalThis.fetch = riffFetch;
 const fetch = riffFetch;
 
 function stripYoutubeTopic(artist) {
@@ -7495,7 +7498,26 @@ function fetchLyricsDirect(title, artist) {
   });
 }
 
+function curlFetch(url, headers = {}, timeoutSec = 10) {
+  if (typeof execFile !== 'function' || typeof window !== 'undefined') return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const headerArgs = [];
+    for (const [k, v] of Object.entries(headers)) {
+      headerArgs.push('-H', `${k}: ${v}`);
+    }
+    const defaultHeaders = [
+      '-A', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+    ];
+    const args = ['-s', '-L', ...defaultHeaders, ...headerArgs, '--max-time', String(timeoutSec), url];
+    execFile('curl', args, { maxBuffer: 10 * 1024 * 1024 }, (err, stdout) => {
+      if (err) return resolve(null);
+      resolve(stdout);
+    });
+  });
+}
+
 function extractGeniusLyrics(html) {
+  if (!html || typeof html !== 'string') return '';
   let lyrics = '';
   const marker = 'data-lyrics-container="true"';
   let pos = 0;
@@ -7545,14 +7567,18 @@ function extractGeniusLyrics(html) {
   const lines = text.split('\n')
     .map(l => l.trim())
     .filter(l => {
+      if (!l) return false;
+      if (/Read More/i.test(l)) return false;
+      if (/\b(?:Contributors|Translations|Romanization)\b/i.test(l)) return false;
       if (/^\d*\s*Contributors/i.test(l)) return false;
       if (/(?:Lyrics|Текст песни)\s*$/i.test(l)) return false;
+      if (/\b(?:Lyrics|Текст песни)\b/i.test(l) && (l.length > 40 || /Read More/i.test(l))) return false;
       if (/^You might also like$/i.test(l)) return false;
       if (/^\d*\s*Embed$/i.test(l)) return false;
       return true;
     });
   let cleanLyrics = lines.join('\n').trim();
-  cleanLyrics = cleanLyrics.replace(/^(?:\[[^\]]*\]\s*)?.*?(?:Lyrics|Текст песни)\s*\n+/i, '').trim();
+  cleanLyrics = cleanLyrics.replace(/^[^\n]*\b(?:Lyrics|Текст песни)\b[^\n]*\n+/i, '').trim();
   const splitted = cleanLyrics.split('\n');
   if (splitted.length >= 8) {
     const half = Math.floor(splitted.length / 2);
@@ -7561,6 +7587,61 @@ function extractGeniusLyrics(html) {
     }
   }
   return cleanLyrics;
+}
+
+const GENIUS_BROWSER_HEADERS = {
+  'Accept': 'application/json, text/plain, */*',
+  'Referer': 'https://genius.com/',
+  'Origin': 'https://genius.com',
+  'Sec-Fetch-Dest': 'empty',
+  'Sec-Fetch-Mode': 'cors',
+  'Sec-Fetch-Site': 'same-origin',
+  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+};
+
+async function fetchGeniusApiJson(endpointUrl, timeoutMs = 7000) {
+  try {
+    const raw = await curlFetch(endpointUrl, GENIUS_BROWSER_HEADERS, Math.ceil(timeoutMs / 1000));
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed) return parsed;
+    }
+  } catch (_) {}
+  return await httpGetJson(endpointUrl, timeoutMs, GENIUS_BROWSER_HEADERS);
+}
+
+async function fetchGeniusPageHtml(pageUrl, timeoutMs = 8000) {
+  try {
+    const raw = await curlFetch(pageUrl, {
+      'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      'Referer': 'https://genius.com/'
+    }, Math.ceil(timeoutMs / 1000));
+    if (raw && raw.length > 500) return raw;
+  } catch (_) {}
+  const res = await fetchHtmlWithRedirects(pageUrl, 5, timeoutMs).catch(() => null);
+  return res?.body || null;
+}
+
+function isGeniusLyricMatch(reqTitle, reqArtist, candTitle, candArtist) {
+  if (isInstrumentalOrBreakcore(reqTitle, reqArtist) || isInstrumentalOrBreakcore(candTitle, candArtist)) {
+    return false;
+  }
+  const t1 = normalizeLyricMeta(reqTitle);
+  const t2 = normalizeLyricMeta(candTitle);
+  if (!t1 || !t2) return false;
+
+  const a1 = normalizeLyricMeta(reqArtist);
+  const a2 = normalizeLyricMeta(candArtist);
+
+  if (a1 && a2) {
+    const artistMatch = a1 === a2 || a1.includes(a2) || a2.includes(a1);
+    if (!artistMatch) return false;
+  }
+
+  if (t1 === t2) return true;
+  if (t2.startsWith(t1) || t1.startsWith(t2)) return true;
+  if (t2.includes(t1) || t1.includes(t2)) return true;
+  return false;
 }
 
 async function fetchGeniusCandidates(title, artist, duration = 0) {
@@ -7642,71 +7723,12 @@ async function fetchGeniusCandidates(title, artist, duration = 0) {
 
 async function fetchGeniusLyrics(title, artist) {
   try {
-    if (isInstrumentalOrBreakcore(title, artist)) return null;
-    const { cleanTitle, cleanArtist } = sanitizeForLyrics(title, artist);
-    const query = (cleanTitle + ' ' + cleanArtist).trim() || ((title || '') + ' ' + (artist || '')).trim();
-    if (!query) return null;
-
-    const geniusHeaders = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' };
-    let hits = [];
-    try {
-      const multiData = await httpGetJson('https://genius.com/api/search/multi?q=' + encodeURIComponent(query), 6000, geniusHeaders);
-      const sections = multiData?.response?.sections || [];
-      for (const sec of sections) {
-        if (Array.isArray(sec?.hits)) {
-          for (const h of sec.hits) {
-            const url = h?.result?.url;
-            if (typeof url === 'string' && url.endsWith('-lyrics')) {
-              hits.push(h);
-            }
-          }
-        }
-      }
-    } catch (_) {}
-
-    if (hits.length === 0) {
-      try {
-        const songData = await httpGetJson('https://genius.com/api/search/song?q=' + encodeURIComponent(query), 6000, geniusHeaders);
-        const secHits = songData?.response?.sections?.[0]?.hits || songData?.response?.hits;
-        if (Array.isArray(secHits)) {
-          for (const h of secHits) {
-            const url = h?.result?.url;
-            if (typeof url === 'string' && url.endsWith('-lyrics')) {
-              hits.push(h);
-            }
-          }
-        }
-      } catch (_) {}
-    }
-
-    if (isInstrumentalOrBreakcore(title, artist)) return null;
-
-    if (hits.length > 0) {
-      const matchingHits = hits.filter(h => h?.result?.url && !h?.result?.instrumental && (isStrictLyricMatch(title, artist, h.result.title, h.result.artist_names) || isStrictLyricMatch(title, artist, h.result.title, h.result.primary_artist?.name)));
-      if (matchingHits.length > 0) {
-        const songUrl = matchingHits[0].result.url;
-        try {
-          const fetched = await fetchHtmlWithRedirects(songUrl, 5, 7000);
-          if (fetched && fetched.body) {
-            const lyrics = extractGeniusLyrics(fetched.body);
-            if (lyrics) return lyrics;
-          }
-        } catch (_) {}
-      }
-    }
-
-    const fb = await fetchLrcLib(title, artist).catch(() => null);
-    if (fb) {
-      return typeof fb === 'string' ? fb : (fb.plainLyrics || fb.syncedLyrics || null);
+    const candidates = await fetchGeniusCandidates(title, artist, 0);
+    if (candidates && candidates.length > 0) {
+      return candidates[0].plainLyrics || null;
     }
     return null;
   } catch (_) {
-    try {
-      const fb = await fetchLrcLib(title, artist).catch(() => null);
-      if (fb) {
-        return typeof fb === 'string' ? fb : (fb.plainLyrics || fb.syncedLyrics || null);
-      }
-    } catch (__) {}
     return null;
   }
 }
@@ -8267,7 +8289,11 @@ async function handleLyrics(req, res, title, artist, allowOnline = true, source 
 
     let fetchedLyricsPath = getFetchedLyricsPath(title, artist, normSource);
 
-    if (fs.existsSync(fetchedLyricsPath)) {
+    if (bust && fs.existsSync(fetchedLyricsPath)) {
+      try {
+        await fs.promises.unlink(fetchedLyricsPath);
+      } catch (e) {}
+    } else if (fs.existsSync(fetchedLyricsPath)) {
       try {
         const diskLyrics = await fs.promises.readFile(fetchedLyricsPath, 'utf-8');
         if (hasBrokenLyricText(diskLyrics)) {
@@ -10315,7 +10341,7 @@ const spotifySafeStorage = process.versions.electron ? require('electron').safeS
 
 function canStoreSpotifyAuth() {
   return spotifySafeStorage?.isEncryptionAvailable() &&
-    (process.platform !== 'linux' || spotifySafeStorage.getSelectedStorageBackend() !== 'basic_text');
+    (process.platform !== 'linux' || (typeof spotifySafeStorage.getSelectedStorageBackend === 'function' ? spotifySafeStorage.getSelectedStorageBackend() !== 'basic_text' : true));
 }
 
 function loadSpotifyAuth() {
@@ -10428,17 +10454,23 @@ async function getSpotifyAccessToken(forceRefresh = false) {
   return spotifyRefreshPromise;
 }
 
-function spotifyApiGet(requestUrl, token) {
+function spotifyApiGet(requestUrl, token, timeoutMs = 7000) {
   return new Promise((resolve, reject) => {
     const u = new URL(requestUrl);
     if (u.protocol !== 'https:' || u.hostname !== 'api.spotify.com') return reject(new Error('Invalid Spotify API URL'));
-    const req = https.get(u, {
+    const options = {
       headers: {
         'Authorization': `Bearer ${token}`,
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
       },
-      timeout: 15000
-    }, (resp) => {
+      timeout: timeoutMs
+    };
+    if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) {
+      try {
+        options.signal = AbortSignal.timeout(timeoutMs);
+      } catch (_) {}
+    }
+    const req = https.get(u, options, (resp) => {
       let body = '';
       resp.on('data', c => body += c);
       resp.on('end', () => {
@@ -10450,18 +10482,20 @@ function spotifyApiGet(requestUrl, token) {
   });
 }
 
-async function spotifyGetWithRetry(requestUrl) {
+async function spotifyGetWithRetry(requestUrl, timeoutMs = 7000, deadline = 0) {
   let token = await getSpotifyAccessToken();
-  let resp = await spotifyApiGet(requestUrl, token);
+  let resp = await spotifyApiGet(requestUrl, token, timeoutMs);
   if (resp.status === 401 && spotifyAuth.refreshToken) {
     token = await getSpotifyAccessToken(true);
-    resp = await spotifyApiGet(requestUrl, token);
+    resp = await spotifyApiGet(requestUrl, token, timeoutMs);
   }
   for (let attempt = 0; resp.status === 429 && attempt < 3; attempt++) {
     const retryAfter = spotifyRetryAfterSeconds(resp);
-    if (retryAfter > 30) return resp;
+    if (retryAfter > 15 || (deadline > 0 && Date.now() + (retryAfter * 1000) >= deadline)) {
+      return resp;
+    }
     await new Promise(r => setTimeout(r, retryAfter * 1000));
-    resp = await spotifyApiGet(requestUrl, token);
+    resp = await spotifyApiGet(requestUrl, token, timeoutMs);
   }
   return resp;
 }
@@ -10500,13 +10534,22 @@ async function handleSpotifyLibrary(req, res, query) {
   let likes = [];
   let playlists = [];
   const skippedPlaylists = [];
+  const startTime = Date.now();
+  const deadline = startTime + 20000;
 
   try {
     if (wantLikes) {
       let nextUrl = 'https://api.spotify.com/v1/me/tracks?limit=50';
+      const seenLikes = new Set();
       while (nextUrl && likes.length < 5000) {
-        const resp = await spotifyGetWithRetry(nextUrl);
-        if (resp.status < 200 || resp.status >= 300) throw spotifyApiFailure(resp, 'saved tracks');
+        if (seenLikes.has(nextUrl)) break;
+        seenLikes.add(nextUrl);
+        if (Date.now() >= deadline) break;
+        const resp = await spotifyGetWithRetry(nextUrl, 6000, deadline);
+        if (resp.status < 200 || resp.status >= 300) {
+          if (likes.length > 0) break;
+          throw spotifyApiFailure(resp, 'saved tracks');
+        }
         const data = JSON.parse(resp.body);
         if (!Array.isArray(data.items)) throw new Error('Invalid Spotify saved tracks response');
         const items = data.items;
@@ -10526,9 +10569,16 @@ async function handleSpotifyLibrary(req, res, query) {
     if (wantPlaylists) {
       let userPlaylists = [];
       let plNext = 'https://api.spotify.com/v1/me/playlists?limit=50';
-      while (plNext) {
-        const resp = await spotifyGetWithRetry(plNext);
-        if (resp.status < 200 || resp.status >= 300) throw spotifyApiFailure(resp, 'playlists');
+      const seenPlaylists = new Set();
+      while (plNext && userPlaylists.length < 200) {
+        if (seenPlaylists.has(plNext)) break;
+        seenPlaylists.add(plNext);
+        if (Date.now() >= deadline) break;
+        const resp = await spotifyGetWithRetry(plNext, 6000, deadline);
+        if (resp.status < 200 || resp.status >= 300) {
+          if (userPlaylists.length > 0) break;
+          throw spotifyApiFailure(resp, 'playlists');
+        }
         const data = JSON.parse(resp.body);
         if (!Array.isArray(data.items)) throw new Error('Invalid Spotify playlists response');
         const items = data.items;
@@ -10541,19 +10591,26 @@ async function handleSpotifyLibrary(req, res, query) {
       }
 
       playlistLoop: for (const pl of userPlaylists) {
+        if (Date.now() >= deadline) {
+          skippedPlaylists.push({ name: pl.name, error: 'Import time limit reached; playlist deferred.' });
+          continue;
+        }
         const plTracks = [];
         let itemUrl = `https://api.spotify.com/v1/playlists/${encodeURIComponent(pl.id)}/items?limit=50`;
-        let resp = await spotifyGetWithRetry(itemUrl);
+        let resp = await spotifyGetWithRetry(itemUrl, 6000, deadline);
         if (resp.status === 404 || resp.status === 400) {
           itemUrl = `https://api.spotify.com/v1/playlists/${encodeURIComponent(pl.id)}/tracks?limit=50`;
-          resp = await spotifyGetWithRetry(itemUrl);
+          resp = await spotifyGetWithRetry(itemUrl, 6000, deadline);
         }
 
         if (resp.status === 403) {
           skippedPlaylists.push({ name: pl.name, error: spotifyApiFailure(resp, `playlist items (${pl.name})`).message });
           continue;
         }
-        if (resp.status < 200 || resp.status >= 300) throw spotifyApiFailure(resp, `playlist items (${pl.name})`);
+        if (resp.status < 200 || resp.status >= 300) {
+          skippedPlaylists.push({ name: pl.name, error: spotifyApiFailure(resp, `playlist items (${pl.name})`).message });
+          continue;
+        }
 
         const pageData = JSON.parse(resp.body);
         if (!Array.isArray(pageData.items)) throw new Error(`Invalid Spotify playlist items (${pl.name}) response`);
@@ -10567,13 +10624,23 @@ async function handleSpotifyLibrary(req, res, query) {
           if (title) plTracks.push({ title, artist, duration });
         }
         let trackNext = pageData.next || null;
-        while (trackNext) {
-          const nextResp = await spotifyGetWithRetry(trackNext);
+        const seenTracks = new Set();
+        while (trackNext && plTracks.length < 1000) {
+          if (seenTracks.has(trackNext)) break;
+          seenTracks.add(trackNext);
+          if (Date.now() >= deadline) {
+            skippedPlaylists.push({ name: pl.name, error: 'Import time limit reached; partial tracks loaded.' });
+            break;
+          }
+          const nextResp = await spotifyGetWithRetry(trackNext, 6000, deadline);
           if (nextResp.status === 403) {
             skippedPlaylists.push({ name: pl.name, error: spotifyApiFailure(nextResp, `playlist items (${pl.name})`).message });
             continue playlistLoop;
           }
-          if (nextResp.status < 200 || nextResp.status >= 300) throw spotifyApiFailure(nextResp, `playlist items (${pl.name})`);
+          if (nextResp.status < 200 || nextResp.status >= 300) {
+            skippedPlaylists.push({ name: pl.name, error: spotifyApiFailure(nextResp, `playlist items (${pl.name})`).message });
+            break;
+          }
           const nextData = JSON.parse(nextResp.body);
           if (!Array.isArray(nextData.items)) throw new Error(`Invalid Spotify playlist items (${pl.name}) response`);
           const nextItems = nextData.items;
@@ -11601,7 +11668,7 @@ let activeReqSeq = 0;
 const LONG_LIVED_ROUTES = new Set([
   '/api/audio-proxy', '/api/lyrics-stream', '/api/local-track', '/api/downloaded-track',
   '/api/library-file', '/api/download', '/api/encode',
-  '/api/playlist-import', '/api/spotify-import', '/api/apple-import', '/api/yandex-import',
+  '/api/playlist-import', '/api/spotify-import', '/api/spotify-library', '/api/apple-import', '/api/yandex-import',
   '/api/tiktok-import', '/api/vk-import'
 ]);
 setInterval(() => {
