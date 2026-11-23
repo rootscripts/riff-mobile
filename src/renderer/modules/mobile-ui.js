@@ -482,7 +482,10 @@
       viewLib.innerHTML = `
         <div class="mobile-lib-header">
           <h2 class="mobile-lib-title">Your Library</h2>
-          <button type="button" class="btn-outline-pill" id="btn-mobile-lib-create" style="height:32px;padding:0 12px;font-size:calc(12px * var(--font-scale, 1));">+ Create</button>
+          <div class="mobile-lib-header-actions">
+            <button type="button" class="btn-outline-pill" id="btn-mobile-lib-new-folder" aria-label="New Folder" style="height:32px;padding:0 10px;font-size:calc(12px * var(--font-scale, 1));gap:5px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M2.06935 5.00839C2 5.37595 2 5.81722 2 6.69975V13.75C2 17.5212 2 19.4069 3.17157 20.5784C4.34315 21.75 6.22876 21.75 10 21.75H14C17.7712 21.75 19.6569 21.75 20.8284 20.5784C22 19.4069 22 17.5212 22 13.75V11.5479C22 8.91554 22 7.59935 21.2305 6.74383C21.1598 6.66514 21.0849 6.59024 21.0062 6.51946C20.1506 5.75 18.8345 5.75 16.2021 5.75H15.8284C14.6747 5.75 14.0979 5.75 13.5604 5.59678C13.2651 5.5126 12.9804 5.39471 12.7121 5.24543C12.2237 4.97367 11.8158 4.56578 11 3.75L10.4497 3.19975C10.1763 2.92633 10.0396 2.78961 9.89594 2.67051C9.27652 2.15704 8.51665 1.84229 7.71557 1.76738C7.52976 1.75 7.33642 1.75 6.94975 1.75C6.06722 1.75 5.62595 1.75 5.25839 1.81935C3.64031 2.12464 2.37464 3.39031 2.06935 5.00839ZM12 11C12.4142 11 12.75 11.3358 12.75 11.75V13H14C14.4142 13 14.75 13.3358 14.75 13.75C14.75 14.1642 14.4142 14.5 14 14.5H12.75V15.75C12.75 16.1642 12.4142 16.5 12 16.5C11.5858 16.5 11.25 16.1642 11.25 15.75V14.5H10C9.58579 14.5 9.25 14.1642 9.25 13.75C9.25 13.3358 9.58579 13 10 13H11.25V11.75C11.25 11.3358 11.5858 11 12 11Z" clip-rule="evenodd"/></svg><span>Folder</span></button>
+            <button type="button" class="btn-outline-pill" id="btn-mobile-lib-create" style="height:32px;padding:0 12px;font-size:calc(12px * var(--font-scale, 1));">+ Create</button>
+          </div>
         </div>
         <div class="mobile-lib-toolbar">
           <div class="mobile-lib-search-box">
@@ -547,12 +550,20 @@
         });
       }
 
-      // Create playlist button
       const createBtn = viewLib.querySelector('#btn-mobile-lib-create');
       if (createBtn) {
         createBtn.addEventListener('click', () => {
           const btnNewPlaylist = document.getElementById('btn-new-playlist') || document.getElementById('btn-sb-new-playlist');
           if (btnNewPlaylist) btnNewPlaylist.click();
+        });
+      }
+
+      const newFolderBtn = viewLib.querySelector('#btn-mobile-lib-new-folder');
+      if (newFolderBtn) {
+        newFolderBtn.addEventListener('click', () => {
+          if (typeof window.createPlaylistFolder === 'function') {
+            window.createPlaylistFolder('', [], true);
+          }
         });
       }
     }
@@ -770,7 +781,6 @@
     // --- Collect Custom Items (Playlists, Pinned Tracks, Saved Albums) ---
     const customItems = [];
 
-    // Playlists
     let playlists = [];
     if (window.state && Array.isArray(window.state.playlists) && window.state.playlists.length > 0) {
       playlists = [...window.state.playlists];
@@ -778,7 +788,170 @@
       playlists = Array.from(getPlaylistsSafe());
     }
 
+    const solarMusicSvg = '<svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M13.75 2C13.75 1.58579 13.4142 1.25 13 1.25C12.5858 1.25 12.25 1.58579 12.25 2V14.5359C11.4003 13.7384 10.2572 13.25 9 13.25C6.37665 13.25 4.25 15.3766 4.25 18C4.25 20.6234 6.37665 22.75 9 22.75C11.6234 22.75 13.75 20.6234 13.75 18V6.243C14.9875 7.77225 16.8795 8.75 19 8.75C19.4142 8.75 19.75 8.41421 19.75 8C19.75 7.58579 19.4142 7.25 19 7.25C16.1005 7.25 13.75 4.8995 13.75 2Z"/></svg>';
+    const solarAlbumSvg = '<svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M4.92893 19.0711C8.83418 22.9763 15.1658 22.9763 19.0711 19.0711C22.9763 15.1658 22.9763 8.83418 19.0711 4.92893C15.1658 1.02369 8.83418 1.02369 4.92893 4.92893C1.02369 8.83418 1.02369 15.1658 4.92893 19.0711ZM12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15C13.6569 15 15 13.6569 15 12C15 10.3431 13.6569 9 12 9Z" clip-rule="evenodd"/></svg>';
+    const solarFolderSvg = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M2.06935 5.00839C2 5.37595 2 5.81722 2 6.69975V13.75C2 17.5212 2 19.4069 3.17157 20.5784C4.34315 21.75 6.22876 21.75 10 21.75H14C17.7712 21.75 19.6569 21.75 20.8284 20.5784C22 19.4069 22 17.5212 22 13.75V11.5479C22 8.91554 22 7.59935 21.2305 6.74383C21.1598 6.66514 21.0849 6.59024 21.0062 6.51946C20.1506 5.75 18.8345 5.75 16.2021 5.75H15.8284C14.6747 5.75 14.0979 5.75 13.5604 5.59678C13.2651 5.5126 12.9804 5.39471 12.7121 5.24543C12.2237 4.97367 11.8158 4.56578 11 3.75L10.4497 3.19975C10.1763 2.92633 10.0396 2.78961 9.89594 2.67051C9.27652 2.15704 8.51665 1.84229 7.71557 1.76738C7.52976 1.75 7.33642 1.75 6.94975 1.75C6.06722 1.75 5.62595 1.75 5.25839 1.81935C3.64031 2.12464 2.37464 3.39031 2.06935 5.00839ZM12 11C12.4142 11 12.75 11.3358 12.75 11.75V13H14C14.4142 13 14.75 13.3358 14.75 13.75C14.75 14.1642 14.4142 14.5 14 14.5H12.75V15.75C12.75 16.1642 12.4142 16.5 12 16.5C11.5858 16.5 11.25 16.1642 11.25 15.75V14.5H10C9.58579 14.5 9.25 14.1642 9.25 13.75C9.25 13.3358 9.58579 13 10 13H11.25V11.75C11.25 11.3358 11.5858 11 12 11Z" clip-rule="evenodd"/></svg>';
+    const solarChevronSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M8.51192 4.43057C8.82641 4.161 9.29989 4.19743 9.56946 4.51192L15.5695 11.5119C15.8102 11.7928 15.8102 12.2072 15.5695 12.4881L9.56946 19.4881C9.29989 19.8026 8.82641 19.839 8.51192 19.5695C8.19743 19.2999 8.161 18.8264 8.43057 18.5119L14.0122 12L8.43057 5.48811C8.161 5.17361 8.19743 4.70014 8.51192 4.43057Z"/></svg>';
+    const moreDotsSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+
+    const buildMobilePlaylistCard = (pl, allowDrag) => {
+      const count = pl.tracks ? pl.tracks.length : 0;
+      const isPinned = typeof window.isPlaylistPinned === 'function' ? window.isPlaylistPinned(pl.id) : false;
+      const card = document.createElement('div');
+      card.className = 'mobile-lib-card';
+      card.dataset.cardId = `playlist_${pl.id}`;
+
+      const artBox = document.createElement('div');
+      artBox.className = 'mobile-lib-card-art';
+      if (typeof window.renderPlaylistCover === 'function') {
+        window.renderPlaylistCover(artBox, pl, 120);
+      } else {
+        artBox.classList.add('playlist-cover-art', 'cover-empty');
+        artBox.innerHTML = solarMusicSvg;
+      }
+
+      const metaRow = document.createElement('div');
+      metaRow.className = 'mobile-lib-card-meta-row';
+
+      const metaBox = document.createElement('div');
+      metaBox.className = 'mobile-lib-card-meta';
+      metaBox.innerHTML = `
+        <span class="mobile-lib-card-title">${escapeHtml(pl.name || 'Untitled Playlist')}</span>
+        <span class="mobile-lib-card-sub">${isPinned ? pinSvg : ''}<span>${count} ${count === 1 ? 'track' : 'tracks'}</span></span>
+      `;
+
+      const moreBtn = document.createElement('button');
+      moreBtn.type = 'button';
+      moreBtn.className = 'mobile-lib-card-more';
+      moreBtn.setAttribute('aria-label', 'Playlist options');
+      moreBtn.innerHTML = moreDotsSvg;
+      moreBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (typeof window.installPlaylistFolderContextMenuHook === 'function') {
+          window.installPlaylistFolderContextMenuHook();
+        }
+        if (typeof window.openPlaylistInAppMenu === 'function') {
+          window.openPlaylistInAppMenu(e, pl.id);
+        }
+      });
+
+      metaRow.append(metaBox, moreBtn);
+      card.append(artBox, metaRow);
+
+      card.addEventListener('click', () => {
+        if (isLibDragging) return;
+        if (typeof window.openPlaylistDetail === 'function') {
+          window.openPlaylistDetail(pl.id);
+        } else if (typeof window.switchView === 'function') {
+          if (window.state) window.state.currentPlaylistId = pl.id;
+          window.switchView('playlist-detail');
+        }
+      });
+
+      card.addEventListener('contextmenu', (e) => {
+        if (typeof window.installPlaylistFolderContextMenuHook === 'function') {
+          window.installPlaylistFolderContextMenuHook();
+        }
+        if (typeof window.openPlaylistInAppMenu === 'function') {
+          window.openPlaylistInAppMenu(e, pl.id);
+        }
+      });
+
+      if (allowDrag) attachCardDragEvents(card, `playlist_${pl.id}`);
+      return card;
+    };
+
+    const folders = typeof window.getPlaylistFolders === 'function' ? window.getPlaylistFolders() : [];
+    const plById = new Map(playlists.map(p => [String(p.id), p]));
+    const folderedIds = new Set();
+
+    folders.forEach(folder => {
+      const folderPlaylists = (folder.playlistIds || []).map(id => plById.get(String(id))).filter(Boolean);
+      folderPlaylists.forEach(pl => folderedIds.add(String(pl.id)));
+
+      if (query) {
+        const folderMatches = String(folder.name || '').toLowerCase().includes(query);
+        const matchingPls = folderPlaylists.filter(pl => String(pl.name || '').toLowerCase().includes(query));
+        if (!folderMatches && matchingPls.length === 0) return;
+      }
+
+      const group = document.createElement('div');
+      group.className = 'pl-folder-group mobile-lib-folder' + (folder.collapsed && !query ? ' is-collapsed' : '');
+      group.dataset.folderId = folder.id;
+
+      const header = document.createElement('div');
+      header.className = 'pl-folder-header';
+
+      const iconBox = document.createElement('div');
+      iconBox.className = 'pl-folder-icon-box' + (folder.cover ? ' has-cover' : '');
+      if (folder.cover) {
+        iconBox.innerHTML = `${solarFolderSvg}<img class="pl-folder-cover-img" src="${escapeHtml(folder.cover)}" alt="" loading="lazy" onerror="this.parentNode&&this.parentNode.classList.remove('has-cover');this.remove();">`;
+      } else {
+        iconBox.innerHTML = solarFolderSvg;
+      }
+
+      const info = document.createElement('div');
+      info.className = 'pl-folder-info';
+      info.innerHTML = `
+        <span class="pl-folder-name">${escapeHtml(folder.name || 'New Folder')}</span>
+        <span class="pl-folder-count">${folderPlaylists.length} ${folderPlaylists.length === 1 ? 'playlist' : 'playlists'}</span>
+      `;
+
+      const moreBtn = document.createElement('button');
+      moreBtn.type = 'button';
+      moreBtn.className = 'pl-folder-more-btn';
+      moreBtn.setAttribute('aria-label', 'Folder options');
+      moreBtn.innerHTML = moreDotsSvg;
+      moreBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (typeof window.openFolderInAppMenu === 'function') {
+          window.openFolderInAppMenu(e, folder.id, header);
+        }
+      });
+
+      const chev = document.createElement('span');
+      chev.className = 'pl-folder-chevron';
+      chev.innerHTML = solarChevronSvg;
+
+      header.append(iconBox, info, moreBtn, chev);
+      header.addEventListener('click', () => {
+        if (typeof window.togglePlaylistFolderCollapsed === 'function') {
+          window.togglePlaylistFolderCollapsed(folder.id);
+        } else {
+          group.classList.toggle('is-collapsed');
+        }
+      });
+
+      const collapseWrap = document.createElement('div');
+      collapseWrap.className = 'pl-folder-collapse-wrap';
+      const children = document.createElement('div');
+      children.className = 'pl-folder-children';
+
+      const visibleFolderPls = query && !String(folder.name || '').toLowerCase().includes(query)
+        ? folderPlaylists.filter(pl => String(pl.name || '').toLowerCase().includes(query))
+        : folderPlaylists;
+
+      if (visibleFolderPls.length === 0) {
+        const emptyHint = document.createElement('div');
+        emptyHint.className = 'pl-folder-empty';
+        emptyHint.textContent = typeof window.t === 'function' ? window.t('Empty folder') : 'Empty folder';
+        children.appendChild(emptyHint);
+      } else {
+        const folderGrid = document.createElement('div');
+        folderGrid.className = 'mobile-lib-folder-grid';
+        visibleFolderPls.forEach(pl => {
+          folderGrid.appendChild(buildMobilePlaylistCard(pl, false));
+        });
+        children.appendChild(folderGrid);
+      }
+
+      collapseWrap.appendChild(children);
+      group.append(header, collapseWrap);
+      listEl.appendChild(group);
+    });
+
     playlists.forEach(pl => {
+      if (folderedIds.has(String(pl.id))) return;
       if (query && !String(pl.name || '').toLowerCase().includes(query)) return;
       const count = pl.tracks ? pl.tracks.length : 0;
       const isPinned = typeof window.isPlaylistPinned === 'function' ? window.isPlaylistPinned(pl.id) : false;
@@ -869,17 +1042,18 @@
       }
     }
 
-    // --- Render Custom Item Cards ---
     customItems.forEach(item => {
+      if (item.type === 'playlist') {
+        listEl.appendChild(buildMobilePlaylistCard(item.raw, true));
+        return;
+      }
+
       const card = document.createElement('div');
       card.className = 'mobile-lib-card';
       card.dataset.cardId = item.id;
 
       let thumb = '';
-      if (item.type === 'playlist') {
-        const pl = item.raw;
-        thumb = pl.cover || (pl.tracks && pl.tracks[0] && (pl.tracks[0].cover || pl.tracks[0].thumbnail)) || '';
-      } else if (item.type === 'track') {
+      if (item.type === 'track') {
         const tr = item.raw;
         thumb = typeof window.getTrackThumbUrl === 'function' ? window.getTrackThumbUrl(tr) : (tr.thumbnail || tr.cover || '');
       } else if (item.type === 'album') {
@@ -889,14 +1063,20 @@
 
       const artBox = document.createElement('div');
       artBox.className = 'mobile-lib-card-art';
+      const fallbackSvg = item.type === 'album' ? solarAlbumSvg : solarMusicSvg;
       if (thumb) {
-        artBox.innerHTML = `<img src="${escapeHtml(thumb)}" alt="" loading="lazy">`;
-      } else if (item.type === 'playlist') {
-        artBox.innerHTML = '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15V6M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM12 12H3M16 6H3M12 18H3"></path></svg>';
-      } else if (item.type === 'album') {
-        artBox.innerHTML = '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>';
+        const img = document.createElement('img');
+        img.src = thumb;
+        img.alt = '';
+        img.loading = 'lazy';
+        img.onerror = () => {
+          artBox.classList.add('cover-empty');
+          artBox.innerHTML = fallbackSvg;
+        };
+        artBox.appendChild(img);
       } else {
-        artBox.innerHTML = '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
+        artBox.classList.add('cover-empty');
+        artBox.innerHTML = fallbackSvg;
       }
 
       const metaBox = document.createElement('div');
@@ -910,14 +1090,7 @@
 
       card.addEventListener('click', () => {
         if (isLibDragging) return;
-        if (item.type === 'playlist') {
-          if (typeof window.openPlaylistDetail === 'function') {
-            window.openPlaylistDetail(item.raw.id);
-          } else if (typeof window.switchView === 'function') {
-            if (window.state) window.state.currentPlaylistId = item.raw.id;
-            window.switchView('playlist-detail');
-          }
-        } else if (item.type === 'track') {
+        if (item.type === 'track') {
           if (typeof window.playTrack === 'function') {
             window.playTrack(item.raw, [item.raw], 0, 'mobile-library');
           }
@@ -927,16 +1100,11 @@
         }
       });
 
-      card.addEventListener('contextmenu', (e) => {
-        if (item.type === 'playlist' && typeof window.openPlaylistInAppMenu === 'function') {
-          window.openPlaylistInAppMenu(e, item.raw.id);
-        }
-      });
-
       attachCardDragEvents(card, item.id);
       listEl.appendChild(card);
     });
   }
+  window.renderMobileLibraryItems = renderMobileLibraryItems;
 
   function escapeHtml(str) {
     if (!str) return '';

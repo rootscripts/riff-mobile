@@ -2020,24 +2020,35 @@
     box-shadow: none !important;
   }
 
+  .mobile-lib-header-actions {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    flex-shrink: 0 !important;
+  }
+
   .mobile-lib-card-art,
   html body #view-library .mobile-lib-card-art {
     position: relative !important;
     width: 100% !important;
-    height: 0 !important;
-    padding-bottom: 100% !important;
+    aspect-ratio: 1 / 1 !important;
+    height: auto !important;
+    padding-bottom: 0 !important;
     border-radius: 6px !important;
     overflow: hidden !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
     background: var(--md-sys-color-surface-container) !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
     box-sizing: border-box !important;
     max-height: none !important;
   }
 
   .mobile-lib-card-art img,
-  html body #view-library .mobile-lib-card-art img {
+  .mobile-lib-card-art .cover-single-img,
+  html body #view-library .mobile-lib-card-art img,
+  html body #view-library .mobile-lib-card-art .cover-single-img {
     position: absolute !important;
     inset: 0 !important;
     width: 100% !important;
@@ -2049,7 +2060,6 @@
     display: block !important;
   }
 
-  /* Liked Songs and Local Files Covers in Library & View Headers */
   html body #view-library .mobile-lib-card-art.liked-cover-art,
   html body #card-liked-songs .mobile-lib-card-art,
   .mobile-lib-card-art.liked-cover-art,
@@ -2059,8 +2069,9 @@
     background: var(--liked-cover-img, url("../../assets/liked.png")) center / cover no-repeat !important;
     position: relative !important;
     width: 100% !important;
-    height: 0 !important;
-    padding-bottom: 100% !important;
+    aspect-ratio: 1 / 1 !important;
+    height: auto !important;
+    padding-bottom: 0 !important;
     border-radius: 6px !important;
     max-height: none !important;
   }
@@ -2176,10 +2187,51 @@
     margin: 0 0 0 auto !important;
   }
 
-  .mobile-lib-card-art svg {
-    width: 36px !important;
-    height: 36px !important;
-    opacity: 0.8 !important;
+  .mobile-lib-card-art svg,
+  .mobile-lib-card-art.cover-empty svg {
+    width: 48px !important;
+    height: 48px !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+    opacity: 0.72 !important;
+    display: block !important;
+    flex-shrink: 0 !important;
+  }
+
+  .mobile-lib-card-meta-row {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 4px !important;
+    margin-top: 6px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .mobile-lib-card-meta-row .mobile-lib-card-meta {
+    margin-top: 0 !important;
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+  }
+
+  .mobile-lib-card-more {
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    min-height: 28px !important;
+    padding: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 50% !important;
+    flex-shrink: 0 !important;
+    cursor: pointer !important;
+  }
+
+  .mobile-lib-card-more:active {
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent) !important;
   }
 
   .mobile-lib-card-meta {
@@ -2189,6 +2241,111 @@
     width: 100% !important;
     box-sizing: border-box !important;
     text-align: left !important;
+  }
+
+  .pl-folder-group.mobile-lib-folder {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    border-radius: 10px !important;
+    background: var(--md-sys-color-surface-container) !important;
+    padding: 6px !important;
+    box-sizing: border-box !important;
+  }
+
+  .pl-folder-group.mobile-lib-folder > .pl-folder-header {
+    gap: 12px !important;
+    padding: 6px 8px !important;
+    min-height: 54px !important;
+    border-radius: 8px !important;
+  }
+
+  .pl-folder-group.mobile-lib-folder > .pl-folder-header:hover {
+    background: transparent !important;
+  }
+
+  .pl-folder-group.mobile-lib-folder > .pl-folder-header:active {
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent) !important;
+  }
+
+  .pl-folder-group.mobile-lib-folder .pl-folder-icon-box {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    border-radius: 8px !important;
+  }
+
+  .pl-folder-group.mobile-lib-folder .pl-folder-info {
+    display: flex !important;
+    flex-direction: column !important;
+    min-width: 0 !important;
+    flex: 1 1 0 !important;
+    gap: 2px !important;
+    text-align: left !important;
+  }
+
+  .pl-folder-group.mobile-lib-folder .pl-folder-name {
+    font-size: calc(14px * var(--font-scale, 1)) !important;
+    font-weight: 600 !important;
+    color: var(--md-sys-color-on-surface) !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  .pl-folder-group.mobile-lib-folder .pl-folder-count {
+    font-size: calc(12px * var(--font-scale, 1)) !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+  }
+
+  .pl-folder-group.mobile-lib-folder .pl-folder-more-btn {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    min-height: 34px !important;
+    border: none !important;
+    background: transparent !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 50% !important;
+    flex-shrink: 0 !important;
+    padding: 0 !important;
+    cursor: pointer !important;
+  }
+
+  .pl-folder-group.mobile-lib-folder .pl-folder-chevron {
+    margin-left: 0 !important;
+  }
+
+  .pl-folder-group.mobile-lib-folder .pl-folder-children {
+    padding: 8px 4px 4px 4px !important;
+  }
+
+  .mobile-lib-folder-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .pl-folder-edit-backdrop {
+    align-items: flex-end !important;
+    padding: 0 !important;
+    z-index: 100300 !important;
+  }
+
+  .pl-folder-edit-modal {
+    max-width: 100vw !important;
+    border-radius: 20px 20px 0 0 !important;
+    padding: 18px 18px calc(18px + env(safe-area-inset-bottom, 0px)) 18px !important;
+  }
+
+  .pl-folder-edit-preview {
+    width: 88px !important;
+    height: 88px !important;
   }
 
   .mobile-lib-card-title {
