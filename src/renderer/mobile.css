@@ -1717,18 +1717,19 @@
     text-align: left !important;
   }
 
-  /* When setting item contains dropdown or segmented control, stack vertically to prevent 1-letter vertical text squeezing */
-  html body .setting-item-top:has(.m3-dropdown),
-  html body .setting-item-top:has(.theme-mode-toggle),
-  html body .setting-item-top:has(select),
-  html body .setting-item-top:has(.m3-segmented-btn),
-  .setting-item-top:has(.m3-dropdown),
-  .setting-item-top:has(.theme-mode-toggle),
-  .setting-item-top:has(select),
-  .setting-item-top:has(.m3-segmented-btn) {
-    flex-direction: column !important;
-    align-items: stretch !important;
-    gap: 8px !important;
+  /* Use flex-wrap to prevent 1-letter vertical text squeezing without :has() */
+  html body .setting-item-top,
+  .setting-item-top {
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 8px 12px !important;
+  }
+  html body .setting-item-top > .m3-dropdown,
+  html body .setting-item-top > .theme-mode-toggle,
+  html body .setting-item-top > select,
+  html body .setting-item-top > .m3-segmented-btn {
+    flex: 1 0 100% !important;
+    width: 100% !important;
   }
 
   html body .setting-info,
@@ -1775,21 +1776,14 @@
   .m3-group,
   .settings-section,
   .settings-pane,
-  .playlist-table-toolbar,
-  .setting-item:has(.m3-dropdown.open),
-  .m3-group:has(.m3-dropdown.open),
-  .settings-section:has(.m3-dropdown.open),
-  .settings-pane:has(.m3-dropdown.open),
-  .playlist-table-toolbar:has(.m3-dropdown.open) {
+  .playlist-table-toolbar {
     overflow: visible !important;
   }
 
-  html body .setting-item-top:has(.m3-dropdown) .m3-dropdown,
-  html body .setting-item-top:has(select) select,
   html body .setting-item .m3-dropdown,
-  .setting-item-top:has(.m3-dropdown) .m3-dropdown,
-  .setting-item-top:has(select) select,
-  .setting-item .m3-dropdown {
+  html body .setting-item select,
+  .setting-item .m3-dropdown,
+  .setting-item select {
     width: auto !important;
     min-width: 140px !important;
     max-width: 100% !important;
@@ -1914,18 +1908,7 @@
   #btn-no-hand-cursor,
   #btn-compact-engine-btns,
   #btn-hide-engine-btns,
-  [data-adv="connected_audio"],
-  .setting-item:has(#btn-hide-titlebar),
-  .setting-item:has(#btn-classic-sidebar),
-  .setting-item:has(#btn-tray-on-close),
-  .setting-item:has(#btn-multi-instance),
-  .setting-item:has(#btn-global-shortcuts),
-  .setting-item:has(#btn-open-shortcuts),
-  .setting-item:has(#btn-home-next-to-search),
-  .setting-item:has(#btn-no-hand-cursor),
-  .setting-item:has(#btn-compact-engine-btns),
-  .setting-item:has(#btn-hide-engine-btns),
-  .setting-item:has([data-adv="connected_audio"]) {
+  [data-adv="connected_audio"] {
     display: none !important;
   }
 
@@ -3357,9 +3340,7 @@
   }
 
   #rail-drawer.in-tvk,
-  body:has(#tv-karaoke:not(.hidden)) #rail-drawer,
-  html body #rail-drawer.in-tvk,
-  html body:has(#tv-karaoke:not(.hidden)) #rail-drawer {
+  html body #rail-drawer.in-tvk {
     z-index: 100250 !important;
     bottom: calc(env(safe-area-inset-bottom, 0px) + 24px) !important;
   }
@@ -4299,10 +4280,7 @@
   }
 
   html body .main-content,
-  html body #main-content,
-  html body .main-content:has(#view-album.active),
-  html body .main-content:has(#view-settings.active),
-  html body .main-content:has(#view-library.active) {
+  html body #main-content {
     flex: 1 1 0 !important;
     min-height: 0 !important;
     overflow-y: auto !important;
@@ -4637,7 +4615,7 @@
     inset: 0 !important;
   }
 
-  html body footer#playbar.playbar:has(> .mobile-playbar-progress-fill)::before {
+  html body footer#playbar.playbar::before {
     display: none !important;
     content: none !important;
   }
@@ -5108,33 +5086,29 @@
     min-width: 0 !important;
   }
 
-  /* CRITICAL: Stack setting-item-top vertically when it has dropdown/select/segmented buttons */
-  html body #view-settings .setting-item-top:has(.m3-dropdown),
-  html body #view-settings .setting-item-top:has(.theme-mode-toggle),
-  html body #view-settings .setting-item-top:has(select),
-  html body #view-settings .setting-item-top:has(#proxy-manager-box) {
-    flex-direction: column !important;
-    align-items: stretch !important;
-    justify-content: flex-start !important;
+  /* Stack setting-item-top elements cleanly without heavy :has() */
+  html body #view-settings .setting-item-top {
+    flex-wrap: wrap !important;
+    align-items: center !important;
     gap: 10px !important;
   }
-
-  html body #view-settings .setting-item-top:has(.m3-dropdown) > div:first-child,
-  html body #view-settings .setting-item-top:has(.m3-dropdown) > span.setting-name:first-child,
-  html body #view-settings .setting-item-top:has(.theme-mode-toggle) > div:first-child,
-  html body #view-settings .setting-item-top:has(.theme-mode-toggle) > span.setting-name:first-child,
-  html body #view-settings .setting-item-top:has(select) > div:first-child,
-  html body #view-settings .setting-item-top:has(select) > span.setting-name:first-child {
-    flex: 0 0 auto !important;
+  html body #view-settings .setting-item-top > .m3-dropdown,
+  html body #view-settings .setting-item-top > .theme-mode-toggle,
+  html body #view-settings .setting-item-top > select,
+  html body #view-settings .setting-item-top > #proxy-manager-box {
+    flex: 1 0 100% !important;
     width: 100% !important;
     max-width: 100% !important;
-    min-width: 100% !important;
+  }
+  html body #view-settings .setting-item-top > div:first-child,
+  html body #view-settings .setting-item-top > span.setting-name:first-child {
+    flex: 1 1 auto !important;
+    max-width: 100% !important;
     white-space: normal !important;
     word-break: normal !important;
     overflow-wrap: break-word !important;
   }
 
-  html body #view-settings .setting-item-top:has(.m3-dropdown) .m3-dropdown,
   html body #view-settings .setting-item .m3-dropdown,
   html body #view-settings #np-toolbar-pos-dropdown,
   html body #view-settings #icon-pack-dropdown,
@@ -5521,8 +5495,7 @@
                 gap 320ms cubic-bezier(0.22, 1, 0.36, 1) !important;
   }
 
-  html body .tv-karaoke #tvk-track-head:has(#tv-cover:not([src])) #tv-karaoke-meta,
-  html body .tv-karaoke #tvk-track-head:has(#tv-cover[src=""]) #tv-karaoke-meta {
+  html body .tv-karaoke #tvk-track-head.tvk-no-cover #tv-karaoke-meta {
     padding-top: 0 !important;
     padding-left: 0 !important;
   }
@@ -5795,6 +5768,7 @@
     z-index: 6 !important;
     display: block !important;
     pointer-events: none !important;
+    contain: layout style !important;
   }
 
   html body .tv-karaoke #tvk-progress-row #tvk-time-duration,
@@ -5815,6 +5789,7 @@
     z-index: 6 !important;
     display: block !important;
     pointer-events: none !important;
+    contain: layout style !important;
   }
 
   html body #tvk-progress-row .sl,
@@ -6072,8 +6047,7 @@
     gap: 6px !important;
   }
 
-  html body .tv-karaoke.tvk-lyrics-open:not(.tv-nolyrics) #tvk-track-head:has(#tv-cover:not([src])) #tv-karaoke-meta,
-  html body .tv-karaoke.tvk-lyrics-open:not(.tv-nolyrics) #tvk-track-head:has(#tv-cover[src=""]) #tv-karaoke-meta {
+  html body .tv-karaoke.tvk-lyrics-open:not(.tv-nolyrics) #tvk-track-head.tvk-no-cover #tv-karaoke-meta {
     padding-left: 0 !important;
   }
 
@@ -6615,8 +6589,7 @@
   html body #album-tracks-list .track-row:not(:hover) .track-row-actions,
   html body #search-tracks-list .track-row:not(:hover) .track-row-actions,
   html body .search-top-songs-list .track-row:not(:hover) .track-row-actions,
-  html body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row .track-row-actions,
-  html body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row:has(.btn-fav svg[fill="currentColor"]) .track-row-actions {
+  html body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list) .track-row .track-row-actions {
     order: 3 !important;
     display: inline-flex !important;
     align-items: center !important;
@@ -6674,7 +6647,7 @@
     opacity: 1 !important;
   }
 
-  html body :is(.tracks-list, .search-top-songs-list):has(> .mobile-track-active-pill.visible) > .track-row.playing:not(.is-dragging):not(.dragging) {
+  html body :is(.tracks-list, .search-top-songs-list).has-pill-active > .track-row.playing:not(.is-dragging):not(.dragging) {
     background-color: transparent !important;
   }
 
@@ -7132,18 +7105,18 @@
     pointer-events: none !important;
   }
 
-  html body #view-favorites #favorites-playlist-header .playlist-actions:has(.view-search-box.open) > :not(.playlist-table-toolbar),
-  html body #view-playlist-detail #playlist-detail-header .playlist-actions:has(.view-search-box.open) > :not(.playlist-table-toolbar),
-  html body #view-local #local-playlist-header .playlist-actions:has(.view-search-box.open) > :not(.playlist-table-toolbar),
-  html body #view-local .favorites-actions-toolbar:has(.view-search-box.open) > :not(.playlist-table-toolbar) {
+  html body #view-favorites #favorites-playlist-header .playlist-actions.mobile-search-open > :not(.playlist-table-toolbar),
+  html body #view-playlist-detail #playlist-detail-header .playlist-actions.mobile-search-open > :not(.playlist-table-toolbar),
+  html body #view-local #local-playlist-header .playlist-actions.mobile-search-open > :not(.playlist-table-toolbar),
+  html body #view-local .favorites-actions-toolbar.mobile-search-open > :not(.playlist-table-toolbar) {
     display: none !important;
   }
 
-  html body #view-favorites .playlist-actions .playlist-table-toolbar:has(.view-search-box.open),
-  html body #view-playlist-detail .playlist-actions .playlist-table-toolbar:has(.view-search-box.open),
-  html body #view-local .playlist-actions .playlist-table-toolbar:has(.view-search-box.open),
-  html body #view-local #local-table-toolbar:has(.view-search-box.open),
-  html body :is(#view-favorites, #view-playlist-detail, #view-local) .playlist-table-toolbar:has(.view-search-box.open) {
+  html body #view-favorites .playlist-actions .playlist-table-toolbar.mobile-search-open,
+  html body #view-playlist-detail .playlist-actions .playlist-table-toolbar.mobile-search-open,
+  html body #view-local .playlist-actions .playlist-table-toolbar.mobile-search-open,
+  html body #view-local #local-table-toolbar.mobile-search-open,
+  html body :is(#view-favorites, #view-playlist-detail, #view-local) .playlist-table-toolbar.mobile-search-open {
     display: flex !important;
     flex: 1 1 100% !important;
     width: 100% !important;
@@ -7156,8 +7129,8 @@
     box-sizing: border-box !important;
   }
 
-  html body :is(#view-favorites, #view-playlist-detail, #view-local) .playlist-table-toolbar:has(.view-search-box.open) > :is(button, .m3-dropdown, #btn-toggle-favorites-search, #btn-toggle-playlist-search, #btn-toggle-local-search, #favorites-sort-dropdown, #playlist-sort-dropdown, #local-sort-dropdown),
-  html body #view-artist .artist-tracks-toolbar:has(.view-search-box.open) > :is(button, .m3-dropdown, #btn-toggle-artist-search, #artist-sort-dropdown) {
+  html body :is(#view-favorites, #view-playlist-detail, #view-local) .playlist-table-toolbar.mobile-search-open > :is(button, .m3-dropdown, #btn-toggle-favorites-search, #btn-toggle-playlist-search, #btn-toggle-local-search, #favorites-sort-dropdown, #playlist-sort-dropdown, #local-sort-dropdown),
+  html body #view-artist .artist-tracks-toolbar.mobile-search-open > :is(button, .m3-dropdown, #btn-toggle-artist-search, #artist-sort-dropdown) {
     display: none !important;
   }
 

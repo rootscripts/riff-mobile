@@ -1139,6 +1139,71 @@
       playbar.insertBefore(cachedProgressFill, playbar.firstChild);
     }
 
+    // Hide desktop-only setting items directly once DOM is ready without costly CSS :has()
+    const hideDesktopSettings = () => {
+      const desktopIds = [
+        '#btn-hide-titlebar', '#btn-classic-sidebar', '#btn-tray-on-close',
+        '#btn-multi-instance', '#btn-global-shortcuts', '#btn-open-shortcuts',
+        '#btn-home-next-to-search', '#btn-no-hand-cursor', '#btn-compact-engine-btns',
+        '#btn-hide-engine-btns', '[data-adv="connected_audio"]'
+      ];
+      desktopIds.forEach(sel => {
+        document.querySelectorAll(sel).forEach(el => {
+          const item = el.closest('.setting-item');
+          if (item) item.style.setProperty('display', 'none', 'important');
+        });
+      });
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', hideDesktopSettings, { once: true });
+    } else {
+      hideDesktopSettings();
+    }
+
+    // Lightweight observers to replace dynamic :has()
+    const tvk = document.getElementById('tv-karaoke');
+    const railDrawer = document.getElementById('rail-drawer');
+    if (tvk && railDrawer) {
+      const syncTvkState = () => {
+        const isTvkOpen = !tvk.classList.contains('hidden');
+        railDrawer.classList.toggle('in-tvk', isTvkOpen);
+      };
+      new MutationObserver(syncTvkState).observe(tvk, { attributes: true, attributeFilter: ['class'] });
+      syncTvkState();
+    }
+
+    const tvkHead = document.getElementById('tvk-track-head');
+    const tvCover = document.getElementById('tv-cover');
+    if (tvkHead && tvCover) {
+      const syncCoverState = () => {
+        const src = tvCover.getAttribute('src');
+        tvkHead.classList.toggle('tvk-no-cover', !src || src.trim() === '');
+      };
+      new MutationObserver(syncCoverState).observe(tvCover, { attributes: true, attributeFilter: ['src'] });
+      syncCoverState();
+    }
+
+    // Sync search boxes state to replace :has(.view-search-box.open)
+    const observeSearchBoxes = () => {
+      const searchBoxes = document.querySelectorAll('.view-search-box');
+      searchBoxes.forEach(sb => {
+        const syncSearch = () => {
+          const isOpen = sb.classList.contains('open');
+          const toolbar = sb.closest('.playlist-table-toolbar, .favorites-actions-toolbar, .artist-tracks-toolbar');
+          const actions = sb.closest('.playlist-actions');
+          if (toolbar) toolbar.classList.toggle('mobile-search-open', isOpen);
+          if (actions) actions.classList.toggle('mobile-search-open', isOpen);
+        };
+        new MutationObserver(syncSearch).observe(sb, { attributes: true, attributeFilter: ['class'] });
+        syncSearch();
+      });
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', observeSearchBoxes, { once: true });
+    } else {
+      observeSearchBoxes();
+    }
+
     const updatePlaybarVisibility = () => {
       if (!playbar) return;
       const cur = window.state && window.state.currentTrack;
