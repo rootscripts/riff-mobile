@@ -4082,8 +4082,8 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     }
 
     const refresh = (animateSwitch = false) => {
-      syncAutoplaySwitch();
       if (!panel.classList.contains('open')) return;
+      syncAutoplaySwitch();
       const sig = currentSignature();
       if (sig === signature && !animateSwitch) return;
       signature = sig;

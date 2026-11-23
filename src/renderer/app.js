@@ -1,7 +1,7 @@
 
 'use strict';
 
-window.__getDpr = () => window.devicePixelRatio || 1;
+window.__getDpr = () => Math.min(window.devicePixelRatio || 1, 2);
 
 function dismissBootSkeleton() {
   const s = document.getElementById('boot-skeleton');
@@ -10,31 +10,42 @@ function dismissBootSkeleton() {
   setTimeout(() => { try { s.remove(); } catch (_) {} }, 180);
 }
 requestAnimationFrame(dismissBootSkeleton);
-setTimeout(dismissBootSkeleton, 80);
+setTimeout(dismissBootSkeleton, 50);
 
 var homeNextToSearch = localStorage.getItem('riff_home_next_to_search') !== '0';
 document.body.classList.toggle('home-next-to-search', homeNextToSearch);
 
 document.addEventListener('DOMContentLoaded', async () => {
+  const scheduleIdle = window.requestIdleCallback
+    ? (fn, timeout) => window.requestIdleCallback(fn, { timeout })
+    : (fn, timeout) => setTimeout(fn, Math.min(timeout, 120));
+
   const runDeferredStartup = () => {
     if (runDeferredStartup._ran) return;
     runDeferredStartup._ran = true;
-    if (typeof init10BandEqUI === 'function') init10BandEqUI();
-    if (typeof syncSettingsSlidersToState === 'function') syncSettingsSlidersToState();
+    const isMob = Boolean(window.Capacitor) || !window.electronAPI || window.innerWidth <= 768;
     if (typeof updateHqRouting === 'function') updateHqRouting();
-    if (typeof renderPresets === 'function') renderPresets();
-    if (typeof initHqSliders === 'function') initHqSliders();
-    if (typeof loadPlugins === 'function') loadPlugins();
     if (typeof fetchPersonalVibe === 'function') fetchPersonalVibe();
     if (typeof loadCustomThemes === 'function') loadCustomThemes();
-    if (typeof checkToolsStatus === 'function') checkToolsStatus(false);
+    scheduleIdle(() => {
+      if (typeof renderPresets === 'function') renderPresets();
+      if (typeof initHqSliders === 'function') initHqSliders();
+    }, 300);
+    scheduleIdle(() => {
+      if (typeof init10BandEqUI === 'function') init10BandEqUI();
+      if (typeof syncSettingsSlidersToState === 'function') syncSettingsSlidersToState();
+      if (!isMob) {
+        if (typeof loadPlugins === 'function') loadPlugins();
+        if (typeof checkToolsStatus === 'function') checkToolsStatus(false);
+      }
+    }, 800);
   };
 
   if (window.__riffSplashDone) {
-    setTimeout(runDeferredStartup, 50);
+    scheduleIdle(runDeferredStartup, 120);
   } else {
-    window.addEventListener('riff-splash-done', () => setTimeout(runDeferredStartup, 40), { once: true });
-    setTimeout(runDeferredStartup, 1000);
+    window.addEventListener('riff-splash-done', () => scheduleIdle(runDeferredStartup, 120), { once: true });
+    setTimeout(runDeferredStartup, 600);
   }
 
   requestAnimationFrame(() => {

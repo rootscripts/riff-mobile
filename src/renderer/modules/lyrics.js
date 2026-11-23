@@ -2810,7 +2810,7 @@ window.updateLyricsBadge = updateLyricsBadge;
       lineEl._kwEl.classList.toggle('keyword-active', isKwActive);
     }
 
-    if (Math.abs(k - (lineEl._lastK ?? -1)) < 0.0015) return;
+    if (Math.abs(k - (lineEl._lastK ?? -1)) < 0.004) return;
     lineEl._lastK = k;
 
     if (fillParen && parenStr.length > 0) {
@@ -2818,15 +2818,16 @@ window.updateLyricsBadge = updateLyricsBadge;
       const pEnd = Math.max(pStart + 0.1, parseFloat(fillParen.dataset.endRatio || '1.0'));
       const kMain = Math.min(1, Math.max(0, k));
       const kParen = Math.min(1, Math.max(0, (k - pStart) / (pEnd - pStart)));
-      fillMain.style.setProperty('--k', kMain.toFixed(4));
-      fillParen.style.setProperty('--k', kParen.toFixed(4));
+      fillMain.style.setProperty('--k', kMain.toFixed(3));
+      fillParen.style.setProperty('--k', kParen.toFixed(3));
     } else {
-      fillMain.style.setProperty('--k', k.toFixed(4));
+      fillMain.style.setProperty('--k', k.toFixed(3));
     }
   }
   function startGradientLoop() {
     if (gradientRaf) return;
-    function gradStep() {
+    let lastGradTs = 0;
+    function gradStep(ts) {
       const tvkEl = el.tvKaraoke || document.getElementById('tv-karaoke');
       const isMob = (typeof window.isMobile === 'function' && window.isMobile()) || (document.documentElement && document.documentElement.classList.contains('is-mobile')) || (document.body && document.body.classList.contains('is-mobile'));
       const isTvkOpen = Boolean(state.isTvKaraokeOpen && tvkEl && !tvkEl.classList.contains('hidden') && !tvkEl.classList.contains('tv-cover-mode') && (!isMob || tvkEl.classList.contains('tvk-lyrics-open')));
@@ -2836,6 +2837,9 @@ window.updateLyricsBadge = updateLyricsBadge;
         return;
       }
       gradientRaf = requestAnimationFrame(gradStep);
+      const nowTs = ts || performance.now();
+      if (isMob && nowTs - lastGradTs < 32) return;
+      lastGradTs = nowTs;
       if (isGradientMode() && state.syncedLyrics && state.syncedLyrics.length > 0) {
         const lineEl = (cachedActiveLyricEl && cachedActiveLyricEl.classList.contains('gradient-line'))
           ? cachedActiveLyricEl
@@ -4628,8 +4632,15 @@ window.updateLyricsBadge = updateLyricsBadge;
     tv.style.setProperty('--tvk-gap', `${gap}px`);
     tv.style.setProperty('--tvk-speed', `${speed}ms`);
     if (document.documentElement) {
-      document.documentElement.style.setProperty('--tvk-scale', String(scale));
-      document.documentElement.style.setProperty('--tvk-weight', String(weight));
+      const rootStyle = document.documentElement.style;
+      const scaleStr = String(scale);
+      const weightStr = String(weight);
+      if (rootStyle.getPropertyValue('--tvk-scale') !== scaleStr) {
+        rootStyle.setProperty('--tvk-scale', scaleStr);
+      }
+      if (rootStyle.getPropertyValue('--tvk-weight') !== weightStr) {
+        rootStyle.setProperty('--tvk-weight', weightStr);
+      }
     }
     const container = el.lyricsContainer || document.getElementById('lyrics-container') || document.querySelector('.lyrics-container');
     if (container) {

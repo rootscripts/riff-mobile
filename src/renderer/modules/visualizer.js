@@ -650,7 +650,7 @@ window.scrubProgress = scrubProgress;
         animationFrameId = requestAnimationFrame(renderLoop);
       }
 
-      const isPerfOrUnfocused = isPerf || (!isMob && !document.hasFocus());
+      const isPerfOrUnfocused = isPerf || (!isMob && !document.hasFocus()) || (isMob && !isDraggingScrubber);
       const minFrameInterval = isPerfOrUnfocused ? 32 : 15.5;
       if ((state.isPlaying || isDraggingScrubber) && minFrameInterval > 0 && (timestamp - lastFrameTime < minFrameInterval)) return;
       lastFrameTime = timestamp;
@@ -1381,7 +1381,6 @@ window.scrubProgress = scrubProgress;
         }
       }
     }
-    animationFrameId = requestAnimationFrame(renderLoop);
   }
 
   function drawTvkScrubberNow() {

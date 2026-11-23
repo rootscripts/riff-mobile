@@ -1184,29 +1184,9 @@
       cachedProgressFill.style.transform = `scaleX(${ratio.toFixed(4)})`;
     };
 
-    const tickProgress = (now) => {
-      if (document.hidden) {
-        rafId = null;
-        return;
-      }
-      if (now - lastTickMs >= 100) {
-        lastTickMs = now;
-        updatePlaybarProgress();
-      }
-      if (audio && !audio.paused && !audio.ended) {
-        rafId = requestAnimationFrame(tickProgress);
-      } else {
-        rafId = null;
-      }
-    };
-
     const startProgressLoop = () => {
       updatePlaybarProgress();
       updatePlaybarVisibility();
-      if (!rafId && !document.hidden && audio && !audio.paused) {
-        lastTickMs = 0;
-        rafId = requestAnimationFrame(tickProgress);
-      }
     };
 
     const stopProgressLoop = () => {
@@ -3138,8 +3118,14 @@
 
       isUpdatingLocalCoverFilter = true;
       try {
-        document.documentElement.style.setProperty('--theme-intensity', `${intensity}%`);
-        document.documentElement.style.setProperty('--local-cover-filter', 'none');
+        const rootStyle = document.documentElement.style;
+        const nextIntensity = `${intensity}%`;
+        if (rootStyle.getPropertyValue('--theme-intensity') !== nextIntensity) {
+          rootStyle.setProperty('--theme-intensity', nextIntensity);
+        }
+        if (rootStyle.getPropertyValue('--local-cover-filter') !== 'none') {
+          rootStyle.setProperty('--local-cover-filter', 'none');
+        }
         const localFx = document.getElementById('local-hero-fx');
         if (localFx && localFx.style.getPropertyValue('--playlist-accent-color')) {
           localFx.style.removeProperty('--playlist-accent-color');
@@ -3511,14 +3497,19 @@
       }
     };
 
+    let resizeTimer = null;
     window.addEventListener('resize', () => {
-      syncSettingsViewDOM();
-      preventDesktopMiniPlayer();
-      if (window.state && window.state.currentView) {
-        updateBottomNavActiveState(window.state.currentView);
-      }
-      updateLocalCoverFilter();
-    });
+      if (resizeTimer) cancelAnimationFrame(resizeTimer);
+      resizeTimer = requestAnimationFrame(() => {
+        resizeTimer = null;
+        syncSettingsViewDOM();
+        preventDesktopMiniPlayer();
+        if (window.state && window.state.currentView) {
+          updateBottomNavActiveState(window.state.currentView);
+        }
+        updateLocalCoverFilter();
+      });
+    }, { passive: true });
   }
 
   if (document.readyState === 'loading') {

@@ -3584,21 +3584,6 @@ function updateNavIndicator(animate) {
     const btn = el.btnPlayPause;
     const tvkBtn = document.getElementById('btn-tvk-play');
 
-    const tvkPlay = document.getElementById('tvk-play-icon');
-    const tvkPause = document.getElementById('tvk-pause-icon');
-    if (tvkPlay && tvkPlay.getAnimations) {
-      try { tvkPlay.getAnimations().forEach(a => a.cancel()); } catch (e) {}
-    }
-    if (tvkPause && tvkPause.getAnimations) {
-      try { tvkPause.getAnimations().forEach(a => a.cancel()); } catch (e) {}
-    }
-    if (el.playIcon && el.playIcon.getAnimations) {
-      try { el.playIcon.getAnimations().forEach(a => a.cancel()); } catch (e) {}
-    }
-    if (el.pauseIcon && el.pauseIcon.getAnimations) {
-      try { el.pauseIcon.getAnimations().forEach(a => a.cancel()); } catch (e) {}
-    }
-
     if (tvkBtn) {
       if (tvkBtn._morphAnim) {
         try { tvkBtn._morphAnim.cancel(); } catch (e) {}

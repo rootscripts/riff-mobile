@@ -75,15 +75,22 @@
     const ticks = wrap ? wrap.querySelectorAll('.sl-ruler i') : null;
     if (ticks && ticks.length) {
       const len = ticks.length;
-      ticks.forEach((tick, idx) => {
+      for (let idx = 0; idx < len; idx++) {
+        const tick = ticks[idx];
         const tickRatio = len > 1 ? idx / (len - 1) : 0;
         const dist = Math.abs(tickRatio - rawRatio);
         const proximity = Math.max(0, 1 - dist / 0.28);
-        const opacity = 0.22 + 0.78 * Math.pow(proximity, 1.6);
-        tick.style.setProperty('--th', '10px');
-        tick.style.setProperty('--to', opacity.toFixed(2));
-        tick.style.setProperty('--tc', '#ffffff');
-      });
+        const toStr = (0.22 + 0.78 * Math.pow(proximity, 1.6)).toFixed(2);
+        if (!tick._rulerInit) {
+          tick._rulerInit = true;
+          tick.style.setProperty('--th', '10px');
+          tick.style.setProperty('--tc', '#ffffff');
+        }
+        if (tick._lastTo !== toStr) {
+          tick._lastTo = toStr;
+          tick.style.setProperty('--to', toStr);
+        }
+      }
     }
   }
 

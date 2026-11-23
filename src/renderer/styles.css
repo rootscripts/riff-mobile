@@ -172,7 +172,7 @@ button:not(.btn-play-pause):not(.nav-item):not(.settings-nav-btn):active, .chip-
   pointer-events: none;
   opacity: 0;
   transition: opacity 500ms cubic-bezier(0.2, 0, 0, 1);
-  filter: blur(var(--mesh-blur, 0px));
+  filter: none;
   animation: meshFloat var(--mesh-speed, 0s) ease-in-out infinite alternate;
 }
 
@@ -263,10 +263,10 @@ body.hide-titlebar .titlebar {
   opacity: 0;
   pointer-events: none;
   z-index: 10001;
-  background: var(--md-sys-color-surface, rgba(24, 24, 27, 0.94)) !important;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-bottom: 1px solid var(--md-sys-color-outline-variant, rgba(255, 255, 255, 0.08));
+  background: rgba(14, 14, 16, 0.92) !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom: none;
   transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease;
 }
 body.hide-titlebar.titlebar-reveal .titlebar {
@@ -705,7 +705,6 @@ body.is-window-resizing .platform-switch-container {
   margin-left: -24px;
   top: 0;
   pointer-events: none;
-  will-change: transform, height, opacity;
   transform-origin: center top;
   opacity: 1;
   transition: opacity 220ms ease !important;
@@ -969,9 +968,9 @@ body.perf .app-icon-option-box {
   bottom: 0;
   width: 280px;
   max-width: 280px;
-  background: var(--md-sys-color-surface-container);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
+  background: rgba(14, 14, 16, 0.92);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   border: none;
   box-shadow: none;
   padding: 16px 12px;
@@ -1346,7 +1345,7 @@ main section[id^="view-"]:not(.active),
   inset: 0;
   background-size: cover;
   background-position: center;
-  filter: blur(70px) saturate(1.4);
+  filter: none;
   opacity: 0;
   transition: opacity 500ms ease;
   pointer-events: none;
@@ -1404,8 +1403,7 @@ body.perf .my-wave-ambient-light {
   display: flex;
   flex-direction: column;
   align-items: center;
-  transition: transform 220ms cubic-bezier(0.2, 0, 0, 1), opacity 220ms ease, filter 220ms ease;
-  will-change: transform, opacity;
+  transition: transform 220ms cubic-bezier(0.2, 0, 0, 1), opacity 220ms ease;
 }
 
 .my-wave-track-cover-wrap {
@@ -1453,7 +1451,7 @@ body.perf .my-wave-ambient-light {
 
 .my-wave-track-card.near {
   transform: scale(0.72);
-  filter: blur(4px);
+  filter: none;
   opacity: 0.6;
   cursor: pointer;
 }
@@ -1475,24 +1473,9 @@ body.perf .my-wave-ambient-light {
 }
 
 .skeleton-shimmer {
-  position: relative;
-  overflow: hidden;
-  background: var(--md-sys-color-surface-container-high) !important;
-}
-
-.skeleton-shimmer::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  transform: translateX(-100%);
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
-  animation: shimmerWave 1.4s infinite;
-}
-
-@keyframes shimmerWave {
-  100% {
-    transform: translateX(100%);
-  }
+  background: rgba(255,255,255,0.06);
+  animation: none;
+  border-radius: var(--md-shape-corner-m);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1882,6 +1865,7 @@ body.perf .track-row-thumb {
 .sp-playing-bars .bar {
   width: 2.5px;
   height: 100%;
+  transform-origin: bottom center;
   background: var(--md-sys-color-primary);
   border-radius: 1px;
   animation: spBarEq 0.8s ease-in-out infinite alternate;
@@ -1892,15 +1876,15 @@ body.perf .track-row-thumb {
 .sp-playing-bars .bar.b4 { animation-delay: 0.2s; animation-duration: 0.65s; }
 
 @keyframes spBarEq {
-  0% { height: 20%; }
-  100% { height: 100%; }
+  0% { transform: scaleY(0.2); }
+  100% { transform: scaleY(1); }
 }
 
 body:not(.is-playing) .sp-playing-bars .bar,
 body.app-paused .sp-playing-bars .bar,
 body.perf .sp-playing-bars .bar {
   animation-play-state: paused !important;
-  height: 35% !important;
+  transform: scaleY(0.35) !important;
 }
 .track-row-artist {
   display: inline-block;
@@ -2022,7 +2006,6 @@ body.perf .artist-link-part { transition: none !important; }
   width: 100%;
   height: 100%;
   transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
 }
 .artist-banner-slide {
   flex: 0 0 100%;
@@ -2092,7 +2075,7 @@ body.perf .artist-link-part { transition: none !important; }
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.4);
   cursor: pointer;
-  transition: all 200ms ease;
+  transition: width 200ms ease, background-color 200ms ease, border-radius 200ms ease;
 }
 .artist-banner-dot:hover {
   background: rgba(255, 255, 255, 0.75);
@@ -2109,10 +2092,10 @@ body.perf .artist-link-part { transition: none !important; }
   height: 36px;
   padding: 0 16px;
   border-radius: var(--md-shape-corner-full, 9999px);
-  background: color-mix(in srgb, #000 55%, transparent);
+  background: rgba(14, 14, 16, 0.92);
   color: #fff;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   border: none;
   display: inline-flex;
   align-items: center;
@@ -2171,7 +2154,7 @@ body.perf .btn-back-artist {
   inset: 0;
   background: var(--md-sys-color-primary) !important;
   clip-path: url(#m3-cookie-8);
-  animation: cookieBadgeRotate 14s linear infinite;
+  animation: none;
   box-shadow: none !important;
 }
 .artist-m3-cookie-badge .m3-cookie-check-icon {
@@ -2216,9 +2199,9 @@ body.perf .artist-m3-cookie-badge .m3-cookie-shape {
   width: min(380px, 34%);
   padding: 14px 16px;
   border-radius: 16px;
-  background: color-mix(in srgb, var(--md-sys-color-surface-container) 85%, transparent);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: rgba(14, 14, 16, 0.92);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   z-index: 2;
   box-sizing: border-box;
 }
@@ -2620,7 +2603,7 @@ body.perf .artist-about-card {
   background-repeat: no-repeat;
   object-fit: var(--banner-object-fit, cover);
   object-position: center center !important;
-  filter: blur(var(--banner-blur, 3px));
+  filter: none;
   opacity: var(--banner-opacity, 1);
   transform: var(--banner-scale, scale(1.06));
   pointer-events: none;
@@ -3106,9 +3089,9 @@ body.show-source-logo .track-source-logo-badge {
   gap: 6px !important;
   padding: 5px 10px !important;
   border-radius: 999px !important;
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-highest-solid, #2b2930) 78%, transparent) !important;
-  backdrop-filter: blur(14px) !important;
-  -webkit-backdrop-filter: blur(14px) !important;
+  background: rgba(14, 14, 16, 0.92) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   pointer-events: auto !important;
   opacity: 0;
   transform: translateY(-6px);
@@ -3188,10 +3171,8 @@ body.show-source-logo .track-source-logo-badge {
   box-sizing: border-box !important;
   transform: translateY(var(--y, 0px)) !important;
   opacity: var(--opacity, 0.45);
-  filter: blur(var(--blur, 0px));
-  will-change: transform, filter, opacity;
+  filter: none;
   transition: transform var(--duration, 1.15s) var(--bezier, cubic-bezier(0.22, 1, 0.36, 1)),
-              filter var(--duration, 1.15s) var(--bezier, cubic-bezier(0.22, 1, 0.36, 1)),
               opacity var(--duration, 1.15s) var(--bezier, cubic-bezier(0.22, 1, 0.36, 1)) !important;
   transition-delay: var(--delay, 0ms) !important;
   font-size: calc(18px * var(--font-scale, 1));
@@ -3314,12 +3295,12 @@ body.perf .lyric-paren-tail {
   max-width: 380px;
   padding: 8px 14px;
   border-radius: 9999px;
-  background: var(--md-sys-color-surface-container-high, rgba(255, 255, 255, 0.08));
+  background: rgba(14, 14, 16, 0.92);
   color: var(--md-sys-color-on-surface-variant, #ccc);
   font-size: 13px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   user-select: none;
 }
 .lyrics-notice-close {
@@ -3426,7 +3407,6 @@ body.perf .lyrics-notice {
   height: var(--gap-pct, 0%) !important;
   overflow: hidden !important;
   transition: none !important;
-  will-change: height !important;
 }
 .lyric-gap-note-fill svg {
   position: absolute !important;
@@ -3503,7 +3483,6 @@ body.perf .lyric-gap-bars .gap-bar {
   z-index: 9999 !important;
   border: none;
   transform: translateZ(0);
-  will-change: transform;
   transition: background-color var(--transition-emphasized), transform var(--transition-emphasized);
   overflow: visible !important;
 }
@@ -3900,12 +3879,15 @@ body.m3-cover-on .artwork-wrapper {
   border-radius: 50%;
   background: currentColor;
   display: block;
+  animation: none;
+}
+.is-loading .play-loading-dots i {
   animation: riffFingerWave 0.95s ease-in-out infinite;
 }
-.play-loading-dots i:nth-child(2) {
+.is-loading .play-loading-dots i:nth-child(2) {
   animation-delay: 0.14s;
 }
-.play-loading-dots i:nth-child(3) {
+.is-loading .play-loading-dots i:nth-child(3) {
   animation-delay: 0.28s;
 }
 @keyframes riffFingerWave {
@@ -4157,7 +4139,7 @@ body.perf .playbar .time-label { transition: none !important; }
   stroke-linecap: round;
   stroke-dasharray: 80, 200;
   stroke-dashoffset: 0;
-  animation: m3Dash 1.4s ease-in-out infinite;
+  animation: none;
 }
 @keyframes m3Rotate { 100% { transform: rotate(360deg); } }
 @keyframes m3Dash {
@@ -4171,9 +4153,9 @@ body.perf .playbar .time-label { transition: none !important; }
   inset: 0;
   width: 100vw;
   height: 100vh;
-  background: rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgba(0, 0, 0, 0.56);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -4182,7 +4164,6 @@ body.perf .playbar .time-label { transition: none !important; }
   pointer-events: none;
   visibility: hidden;
   transform: translateZ(0);
-  will-change: opacity;
   transition: opacity 250ms cubic-bezier(0.2, 0, 0, 1), visibility 0s 250ms;
 }
 .modal-backdrop.visible {
@@ -4207,9 +4188,9 @@ body.perf .playbar .time-label { transition: none !important; }
 .settings-card, .dialog-card, .modal-card {
   width: 440px;
   max-height: 85vh;
-  background: var(--md-sys-color-surface-container-high);
-  backdrop-filter: blur(24px) saturate(1.2);
-  -webkit-backdrop-filter: blur(24px) saturate(1.2);
+  background: rgba(14, 14, 16, 0.92);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   border: none;
   border-radius: var(--md-shape-corner-xl);
   padding: 24px;
@@ -4220,7 +4201,6 @@ body.perf .playbar .time-label { transition: none !important; }
   transform-origin: center center;
   transform: scale(0.96);
   opacity: 0;
-  will-change: transform, opacity;
   transition: transform 180ms cubic-bezier(0.2, 0, 0, 1), opacity 180ms cubic-bezier(0.2, 0, 0, 1), background-color var(--transition-emphasized);
 }
 .modal-backdrop.visible .settings-card,
@@ -5746,9 +5726,9 @@ body.perf .toast-badge { animation: none !important; }
   box-shadow: none !important;
   border: none !important;
   outline: none !important;
-  background: color-mix(in srgb, var(--md-sys-color-background-solid, #141418) var(--ui-alpha, 75%), transparent) !important;
-  backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
-  -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
+  background: rgba(14, 14, 16, 0.92) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   border-radius: 18px !important;
   padding: 6px !important;
   box-sizing: border-box !important;
@@ -5841,8 +5821,7 @@ body.perf .toast-badge { animation: none !important; }
 .full-width { width: 100%; }
 
 .btn-icon-pill, .pill-btn, button[class*="pill"] {
-  will-change: border-radius, transform;
-  transform: translateZ(0);
+  will-change: auto;
 }
 
 button:not(select):not(.m3-dropdown-trigger):not(.m3-dropdown-option):not(.btn-play-pause) {
@@ -6413,9 +6392,9 @@ button::after, .chip-btn::after, .mix-card::after, .track-row::after, .rail-icon
 *:focus, *:focus-visible { outline: none !important; }
 
 .cache-backdrop {
-  backdrop-filter: blur(12px) saturate(180%);
-  -webkit-backdrop-filter: blur(12px) saturate(180%);
-  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: rgba(0, 0, 0, 0.56);
 }
 .cache-modal-card {
   width: 100%;
@@ -6472,7 +6451,6 @@ button::after, .chip-btn::after, .mix-card::after, .track-row::after, .rail-icon
   color: var(--md-sys-color-on-primary-container);
   transform-origin: bottom center;
   animation: broomFloat 4s ease-in-out infinite;
-  will-change: transform;
 }
 
 @keyframes broomFloat {
@@ -6586,7 +6564,7 @@ button::after, .chip-btn::after, .mix-card::after, .track-row::after, .rail-icon
     transparent 20px
   );
   background-size: 28px 28px;
-  animation: snakeMove 1s linear infinite;
+  animation: none;
 }
 @keyframes snakeMove {
   0% { background-position: 0 0; }
@@ -6620,9 +6598,8 @@ svg.cache-snake-ring {
 }
 
 .skeleton-shimmer {
-  background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.09) 50%, rgba(255,255,255,0.03) 75%);
-  background-size: 200% 100%;
-  animation: skeleton-shimmer 1.8s infinite cubic-bezier(0.4, 0, 0.2, 1);
+  background: rgba(255,255,255,0.06);
+  animation: none;
   border-radius: var(--md-shape-corner-m);
 }
 @keyframes skeleton-shimmer {
@@ -7262,7 +7239,7 @@ button:not(.btn-play-pause):not(.nav-item):not(.settings-nav-btn).pressed, .chip
 button:not(.btn-play-pause):not(.nav-item):not(.settings-nav-btn).pressed svg, button:not(.btn-play-pause):not(.nav-item):not(.settings-nav-btn).pressed img, button:not(.btn-play-pause):not(.nav-item):not(.settings-nav-btn).pressed i { transform: none !important; }
 
 .g-spinner{width:40px;height:40px;animation:g-rot 1.4s linear infinite}
-.g-spinner circle{fill:none;stroke:var(--md-sys-color-primary);stroke-width:4;stroke-linecap:round;stroke-dasharray:1,200;animation:g-dash 1.4s ease-in-out infinite}
+.g-spinner circle{fill:none;stroke:var(--md-sys-color-primary);stroke-width:4;stroke-linecap:round;stroke-dasharray:80,200;animation:none}
 @keyframes g-rot{to{transform:rotate(360deg)}}
 @keyframes g-dash{0%{stroke-dasharray:1,200;stroke-dashoffset:0}50%{stroke-dasharray:90,200;stroke-dashoffset:-35}100%{stroke-dasharray:90,200;stroke-dashoffset:-124}}
 
@@ -7427,30 +7404,30 @@ body.intensity-zero .lyric-word.active-word { opacity: 1; color: var(--md-sys-co
   border-radius: 50% !important;
   opacity: 0.67 !important;
   mix-blend-mode: normal !important;
-  will-change: transform;
+  will-change: auto;
   transition: background-image 600ms ease, opacity 600ms ease;
 }
 .tvk-ambient-blob.b1 {
   width: 78%; height: 78%;
   top: -22%; left: -18%;
-  animation: tvkOrbit1 17s ease-in-out infinite alternate !important;
+  animation: none !important;
 }
 .tvk-ambient-blob.b2 {
   width: 74%; height: 74%;
   bottom: -24%; right: -16%;
-  animation: tvkOrbit2 4s ease-in-out infinite alternate !important;
+  animation: none !important;
 }
 .tvk-ambient-blob.b3 {
   width: 65%; height: 65%;
   top: 12%; right: 8%;
   opacity: 0.72 !important;
-  animation: tvkOrbit3 6s ease-in-out infinite alternate !important;
+  animation: none !important;
 }
 .tvk-ambient-blob.b4 {
   width: 68%; height: 68%;
   bottom: 8%; left: 12%;
   opacity: 0.68 !important;
-  animation: tvkOrbit4 22s ease-in-out infinite alternate !important;
+  animation: none !important;
 }
 .tv-karaoke.hidden #tvk-ambient-bg,
 .tv-karaoke.hidden .tvk-ambient-blob,
@@ -7543,7 +7520,8 @@ body.perf .tvk-ambient-blob {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  backdrop-filter: blur(12px);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   transition: opacity 0.3s ease, background 0.2s ease, transform 0.2s ease;
 }
 .tv-karaoke-close:hover {
@@ -8014,8 +7992,8 @@ body.viz-swift .tvk-visualizer {
   position: absolute;
   inset: -20px;
   pointer-events: none;
-  filter: blur(var(--mesh-blur, 0px));
-  animation: meshFloat var(--mesh-speed, 0s) ease-in-out infinite alternate;
+  filter: none;
+  animation: none;
 }
 .mesh-dot {
   position: absolute;
@@ -8519,9 +8497,9 @@ body.mini.mini-lyrics-on #btn-mini-lyrics {
   position: relative;
   width: min(1060px, 94vw);
   height: min(750px, 88vh);
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-low-solid, #18191c) min(var(--ui-alpha, 75%), 75%), transparent) !important;
-  backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
-  -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
+  background: rgba(14, 14, 16, 0.92) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   border-radius: 28px;
   padding: 0 !important;
   display: flex;
@@ -8662,10 +8640,8 @@ body.mini.mini-lyrics-on #btn-mini-lyrics {
 .ripple { position: absolute; border-radius: 50%;  blur: 5; background: currentColor; opacity: 0; transform: scale(0); animation: rippleOut .55s cubic-bezier(.2, 0, 0, 1) forwards; filter: blur(2px); }
 @keyframes rippleOut { 0% { transform: scale(0); opacity: .16; } 100% { transform: scale(1); opacity: 0; } }
 
-@property --hl { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
 :is(.btn-pill-primary, .btn-outline-pill, .chip-btn, .preset-chip, .settings-nav-btn, .theme-mode-btn, .btn-icon-pill, .control-btn, .rail-icon-btn, .titlebar-btn, .mix-card, .setting-item) {
-  background-image: linear-gradient(color-mix(in srgb, var(--md-sys-color-on-surface) var(--hl), transparent), color-mix(in srgb, var(--md-sys-color-on-surface) var(--hl), transparent));
-  transition: --hl .18s ease, background-color .18s ease, border-color .18s ease, color .18s ease, opacity .18s ease, border-radius .22s cubic-bezier(.2, 0, 0, 1), transform .2s cubic-bezier(.2, 0, 0, 1) !important;
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease, opacity .18s ease, border-radius .22s cubic-bezier(.2, 0, 0, 1), transform .2s cubic-bezier(.2, 0, 0, 1) !important;
 }
 :is(.btn-pill-primary, .btn-outline-pill, .chip-btn, .preset-chip, .theme-mode-btn, .format-chip, .quality-chip, .hq-preset-chip, .eq-preset-chip, .sp-preset-btn, .sp-modes button, .tvk-pill-btn) {
   border-radius: 10px !important;
@@ -8745,7 +8721,7 @@ body.highlight-buttons .btn-pill-primary { background: var(--md-sys-color-primar
 @keyframes connectedCollapse { 0% { clip-path: inset(0 -30px 0 -30px round 24px 24px 0 0); } 100% { clip-path: inset(100% -30px 0 -30px round 24px 24px 0 0); } }
 @keyframes connectedContentIn { 0%, 30% { opacity: 0; transform: translateY(8px); } 100% { opacity: 1; transform: translateY(0); } }
 @keyframes connectedContentOut { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(4px); } }
-.audio-menu-card.connected-editor { position: fixed; bottom: 104px; right: 64px; width: min(580px, calc(100vw - 60px)) !important; height: 480px !important; max-height: calc(100vh - 124px) !important; padding: 16px !important; border-radius: 24px 24px 0 0 !important; overflow: visible !important; backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important; -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important; transform: none !important; animation: connectedExpand 320ms cubic-bezier(0.2, 0, 0, 1) both; box-shadow: none !important; z-index: 9998 !important; opacity: 1 !important; }
+.audio-menu-card.connected-editor { position: fixed; bottom: 104px; right: 64px; width: min(580px, calc(100vw - 60px)) !important; height: 480px !important; max-height: calc(100vh - 124px) !important; padding: 16px !important; border-radius: 24px 24px 0 0 !important; overflow: visible !important; background: rgba(14, 14, 16, 0.92) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; transform: none !important; animation: connectedExpand 320ms cubic-bezier(0.2, 0, 0, 1) both; box-shadow: none !important; z-index: 9998 !important; opacity: 1 !important; }
 .audio-menu-card.connected-editor.connected-closing { animation: connectedCollapse 200ms cubic-bezier(0.2, 0, 0, 1) both; }
 .audio-menu-card.connected-editor .settings-card-header, .audio-menu-card.connected-editor .audio-modal-layout { animation: connectedContentIn 320ms cubic-bezier(0.2, 0, 0, 1) both; }
 .audio-menu-card.connected-editor.connected-closing .settings-card-header, .audio-menu-card.connected-editor.connected-closing .audio-modal-layout { animation: connectedContentOut 120ms cubic-bezier(0.2, 0, 0, 1) both; }
@@ -9704,9 +9680,10 @@ body.no-clip-fx .main-content { background: transparent !important; }
   filter: brightness(1.1);
 }
 .search-playlist-card .search-playlist-add-btn.saved {
-  background: rgba(30, 30, 30, 0.85);
+  background: rgba(14, 14, 16, 0.92);
   color: #4caf50;
-  backdrop-filter: blur(8px);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 :is(.sp-row, .sp-quick, .search-albums-row, .search-playlists-row, .fav-artists-row, .artist-albums-shelf, #sp-made, #sp-quick, #sp-trend, #sp-artists, #home-vibe-grid),
@@ -9855,9 +9832,9 @@ body.no-clip-fx .main-content { background: transparent !important; }
   overflow: visible !important;
   padding: 20px;
   border-radius: 24px;
-  background: color-mix(in srgb, var(--md-sys-color-surface-container) 72%, transparent);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: rgba(14, 14, 16, 0.92);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 body.perf .album-side {
   backdrop-filter: none !important;
@@ -11751,7 +11728,7 @@ body.perf .cc-float-time {
   height: 6px;
   border-radius: 50%;
   background: currentColor;
-  animation: sleepDot 2s ease-in-out infinite;
+  animation: none;
 }
 @keyframes sleepDot {
   0%, 100% { opacity: 0.35; transform: scale(0.75); }
@@ -11910,9 +11887,9 @@ body.perf .btn-proxy-remove {
   min-width: 216px;
   padding: 8px;
   border-radius: 20px;
-  background: color-mix(in srgb, var(--md-sys-color-background-solid, #121212) var(--ui-alpha, 75%), transparent) !important;
-  backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
-  -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
+  background: rgba(14, 14, 16, 0.92) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   color: var(--md-sys-color-on-surface, #f2f2f2);
   box-shadow: none !important;
   border: none !important;
@@ -11984,9 +11961,9 @@ body.perf .riff-ctx-menu {
   z-index: 99990;
   padding: 6px 11px;
   border-radius: 8px;
-  background: color-mix(in srgb, var(--md-sys-color-background-solid, #121212) 72%, transparent) !important;
-  backdrop-filter: blur(18px) !important;
-  -webkit-backdrop-filter: blur(18px) !important;
+  background: rgba(14, 14, 16, 0.92) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   color: color-mix(in srgb, var(--md-sys-color-on-surface, #ffffff) 82%, transparent) !important;
   font-size: 11.5px;
   font-weight: 500;
@@ -12079,9 +12056,9 @@ body.perf .bulk-select-bar {
   position: fixed !important;
   inset: 0 !important;
   z-index: 99990 !important;
-  background: rgba(6, 6, 9, 0.58) !important;
-  backdrop-filter: blur(18px) saturate(1.15) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(1.15) !important;
+  background: rgba(14, 14, 16, 0.92) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   display: flex !important;
   align-items: flex-end !important;
   justify-content: center !important;
@@ -12506,8 +12483,8 @@ body:is(.has-custom-bg, .has-video-bg) .bg-mesh-layer {
 
 body:is(.has-custom-bg, .has-video-bg, .cover-bg-on) .sidebar {
   background: var(--panel-bg) !important;
-  backdrop-filter: blur(24px) saturate(140%) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(140%) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 body:not(.classic-sidebar):not(.mini):not(.cover-bg-on):not(.has-video-bg):not(.has-custom-bg) {
@@ -12613,9 +12590,9 @@ body:not(.classic-sidebar):not(.mini) .rail-drawer {
   top: 44px !important;
   bottom: 96px !important;
   height: auto !important;
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #28292C) var(--ui-alpha, 75%), transparent) !important;
-  backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
-  -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
+  background: rgba(14, 14, 16, 0.92) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   border-radius: 0 28px 28px 0 !important;
   overflow: visible !important;
   z-index: 3500 !important;
@@ -12853,11 +12830,11 @@ body.classic-sidebar.sidebar-expanded:not(.mini) .rail-drawer {
   height: 100% !important;
   max-height: 100% !important;
   border-radius: 10px !important;
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #28292C) var(--ui-alpha, 75%), transparent) !important;
-  backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
-  -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5) !important;
-  border: 1px solid var(--md-sys-color-outline-variant, rgba(255, 255, 255, 0.08)) !important;
+  background: rgba(14, 14, 16, 0.92) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  border: none !important;
   z-index: 3500 !important;
   overflow: hidden !important;
 }
@@ -12923,9 +12900,9 @@ body.perf .m3-btn-shape-spinner,
   position: fixed;
   inset: 0;
   z-index: 100000;
-  background: rgba(8, 8, 12, 0.65);
-  backdrop-filter: blur(18px) saturate(1.2);
-  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  background: rgba(14, 14, 16, 0.92);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -12953,8 +12930,11 @@ body.perf .i18n-loading-overlay {
   display: flex;
   align-items: center;
   justify-content: center;
+  animation: none;
+  will-change: auto;
+}
+.i18n-loading-overlay.visible .i18n-shape-box {
   animation: i18nSpinScale 2.2s cubic-bezier(0.42, 0, 0.58, 1) infinite;
-  will-change: transform;
 }
 body.perf .i18n-shape-box {
   animation: none !important;
@@ -12989,9 +12969,9 @@ body.perf .i18n-shape-box {
   max-width: calc(100vw - 32px);
   display: flex;
   flex-direction: column;
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #28292C) var(--ui-alpha, 75%), transparent) !important;
-  backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
-  -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
+  background: rgba(14, 14, 16, 0.92) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   color: var(--md-sys-color-on-surface);
   border-radius: 24px;
   box-shadow: none !important;
@@ -13162,8 +13142,8 @@ body.theme-light .riff-orbit-center {
 .riff-orbit-ring {
   position: absolute;
   inset: 0;
-  animation: riff-orbit 28s linear infinite;
-  will-change: transform;
+  animation: none;
+  will-change: auto;
 }
 
 @keyframes riff-orbit {
@@ -13192,8 +13172,8 @@ body.theme-light .riff-orbit-center {
   width: 32px;
   height: 32px;
   object-fit: contain;
-  animation: riff-orbit-counter 28s linear infinite reverse;
-  will-change: transform;
+  animation: none;
+  will-change: auto;
 }
 
 @keyframes riff-orbit-counter {
@@ -13233,9 +13213,9 @@ body.perf .riff-orbit-item,
   z-index: 900;
   box-shadow: none !important;
   border: none !important;
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #28292C) var(--ui-alpha, 85%), transparent) !important;
-  backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
-  -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
+  background: rgba(14, 14, 16, 0.92) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   opacity: 0;
   transform: scale(0.92) translateZ(0);
   transform-origin: center center;
@@ -13254,9 +13234,9 @@ body.perf .search-history-panel {
   transition: none !important;
 }
 body:not(.perf) :is(.np-queue-panel, #np-queue-panel, #rail-drawer, .rail-drawer, .audio-menu-card, #audio-menu, .audio-menu-card.connected-editor, .m3-dropdown-menu, .m3-dropdown-panel, .riff-ctx-menu, .search-history-panel, .lyrics-action-sheet, .lyrics-panel-sheet, #view-settings .settings-view) {
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #28292C) min(var(--ui-alpha, 75%), 75%), transparent) !important;
-  backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
-  -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
+  background: rgba(14, 14, 16, 0.92) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   box-shadow: none !important;
 }
 .search-history-panel.hidden { display: none !important; opacity: 0; pointer-events: none; }
@@ -14118,9 +14098,9 @@ body:not(.cover-bg-on) .cover-bg-layer {
 .account-avatar-picker:hover .account-avatar-overlay { opacity: 1; }
 body.perf .account-avatar-overlay { transition: none !important; }
 body:not(.perf) :is(.np-queue-panel, #np-queue-panel, #rail-drawer, .rail-drawer, .audio-menu-card, #audio-menu, .audio-menu-card.connected-editor, .m3-dropdown-menu, .m3-dropdown-panel, .riff-ctx-menu, .search-history-panel, .lyrics-action-sheet, .lyrics-panel-sheet, #view-settings .settings-view) {
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #28292C) min(var(--ui-alpha, 75%), 75%), transparent) !important;
-  backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
-  -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
+  background: rgba(14, 14, 16, 0.92) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   box-shadow: none !important;
 }
 .tg-account-center,
@@ -14141,9 +14121,9 @@ body:not(.perf) :is(.np-queue-panel, #np-queue-panel, #rail-drawer, .rail-drawer
   will-change: auto !important;
 }
 #view-settings .settings-view {
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-low-solid, #18191c) min(var(--ui-alpha, 75%), 75%), transparent) !important;
-  backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
-  -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
+  background: rgba(14, 14, 16, 0.92) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 #view-settings .settings-nav {
   background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #121316) calc(min(var(--ui-alpha, 75%), 75%) * 0.55), transparent) !important;
@@ -14696,9 +14676,9 @@ body.perf .tg-pat-meme.switching {
   line-height: 1.35;
   padding: 8px 12px;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #121214) 72%, transparent) !important;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: rgba(14, 14, 16, 0.92) !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   color: var(--md-sys-color-on-surface, #fff);
   font-size: 11.5px;
   font-weight: 500;
@@ -14707,7 +14687,7 @@ body.perf .tg-pat-meme.switching {
   visibility: hidden;
   transition: opacity 180ms ease, transform 180ms ease, visibility 180ms;
   z-index: 50;
-  box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+  box-shadow: none;
 }
 
 .track-unavail-wrap:hover .track-unavail-tip {
@@ -15029,9 +15009,9 @@ body:not(.np-align-center) .right-panel .right-panel-meta {
   gap: 3px;
   padding: 3px 8px 3px 6px;
   border-radius: 999px;
-  background: rgba(14, 14, 18, 0.72);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(14, 14, 16, 0.92);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   color: #e3e3e3;
   font-size: 11px;
   font-weight: 700;
@@ -15924,11 +15904,7 @@ body.np-viz-on .right-panel #np-visualizer-canvas.np-bg-visualizer {
   height: 88px;
   fill: var(--md-sys-color-on-surface);
   opacity: 0.08;
-  animation: presetsMainFloat 4.2s ease-in-out infinite alternate;
-}
-@keyframes presetsMainFloat {
-  0% { transform: translate3d(0, -5px, 0); }
-  100% { transform: translate3d(0, 5px, 0); }
+  animation: none;
 }
 .presets-bg-note {
   position: absolute;
@@ -15937,17 +15913,7 @@ body.np-viz-on .right-panel #np-visualizer-canvas.np-bg-visualizer {
   fill: var(--md-sys-color-on-surface);
   opacity: 0;
   pointer-events: none;
-  animation: presetsNoteTg 3.6s cubic-bezier(0.25, 0.46, 0.45, 0.94) infinite;
-}
-.presets-bg-note.n1 { left: 34px; top: 36px; animation-delay: 0s; --nx: -14px; }
-.presets-bg-note.n2 { left: 62px; top: 32px; animation-delay: 0.9s; --nx: 16px; }
-.presets-bg-note.n3 { left: 46px; top: 28px; animation-delay: 1.8s; --nx: -8px; }
-.presets-bg-note.n4 { left: 56px; top: 38px; animation-delay: 2.7s; --nx: 12px; }
-@keyframes presetsNoteTg {
-  0% { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.45); }
-  25% { opacity: 0.14; transform: translate3d(calc(var(--nx, 10px) * 0.4), -14px, 0) scale(0.95); }
-  75% { opacity: 0.09; transform: translate3d(var(--nx, 10px), -42px, 0) scale(0.85); }
-  100% { opacity: 0; transform: translate3d(calc(var(--nx, 10px) * 1.2), -58px, 0) scale(0.55); }
+  animation: none;
 }
 body.perf .presets-bg-main-icon,
 body.perf .presets-bg-note {
@@ -16555,9 +16521,9 @@ body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list)
   line-height: 1.35 !important;
   padding: 8px 12px !important;
   border-radius: 12px !important;
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #121214) 75%, transparent) !important;
-  backdrop-filter: blur(16px) !important;
-  -webkit-backdrop-filter: blur(16px) !important;
+  background: rgba(14, 14, 16, 0.92) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   color: var(--md-sys-color-on-surface, #fff) !important;
   font-size: 11.5px !important;
   font-weight: 500 !important;
@@ -17300,9 +17266,9 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         height: 100% !important;
         max-height: 100% !important;
         border-radius: 10px !important;
-        background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #28292C) min(var(--ui-alpha, 75%), 75%), transparent) !important;
-        backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
-        -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
+        background: rgba(14, 14, 16, 0.92) !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
         box-shadow: none !important;
         border: none !important;
         outline: none !important;
@@ -18344,31 +18310,31 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         background-repeat: no-repeat !important;
         border-radius: 50% !important;
         opacity: 0.72 !important;
-        will-change: transform;
+        will-change: auto;
         backface-visibility: hidden !important;
         contain: layout paint !important;
       }
       .cover-bg-blob.b1 {
         width: 78%; height: 78%;
         top: -22%; left: -18%;
-        animation: tvkOrbit1 calc(var(--cover-bg-speed, 24s) * 0.7) ease-in-out infinite alternate !important;
+        animation: none !important;
       }
       .cover-bg-blob.b2 {
         width: 74%; height: 74%;
         bottom: -24%; right: -16%;
-        animation: tvkOrbit2 calc(var(--cover-bg-speed, 24s) * 0.45) ease-in-out infinite alternate !important;
+        animation: none !important;
       }
       .cover-bg-blob.b3 {
         width: 65%; height: 65%;
         top: 12%; right: 8%;
         opacity: 0.76 !important;
-        animation: tvkOrbit3 calc(var(--cover-bg-speed, 24s) * 0.55) ease-in-out infinite alternate !important;
+        animation: none !important;
       }
       .cover-bg-blob.b4 {
         width: 68%; height: 68%;
         bottom: 8%; left: 12%;
         opacity: 0.7 !important;
-        animation: tvkOrbit4 calc(var(--cover-bg-speed, 24s) * 0.9) ease-in-out infinite alternate !important;
+        animation: none !important;
       }
       body:not(.cover-bg-drift) .cover-bg-blob,
       body.perf .cover-bg-blob,
@@ -18376,8 +18342,8 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         animation-play-state: paused !important;
       }
       body.cover-bg-on :is(.np-queue-panel, #rail-drawer, .rail-drawer, .audio-menu-card.connected-editor, .m3-dropdown-menu, .riff-ctx-menu, #view-settings .settings-view) {
-        backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
-        -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
       }
 
 
@@ -20116,8 +20082,8 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         color: var(--md-sys-color-primary, #b388ff);
       }
       .support-lottie-placeholder svg {
-        animation: supportHeartBeat 1.8s ease-in-out infinite;
-        filter: drop-shadow(0 2px 8px rgba(179, 136, 255, 0.35));
+        animation: none;
+        filter: none;
       }
       @keyframes supportHeartBeat {
         0%, 100% { transform: scale(1); opacity: 0.82; }
@@ -20918,9 +20884,9 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
   position: fixed;
   inset: 0;
   z-index: 100500;
-  background: rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: rgba(0, 0, 0, 0.56);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -20936,9 +20902,9 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
 .restart-drawer {
   width: 100%;
   max-width: 480px;
-  background: rgba(20, 20, 24, 0.96);
-  backdrop-filter: blur(28px);
-  -webkit-backdrop-filter: blur(28px);
+  background: rgba(14, 14, 16, 0.92);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   border-radius: 20px 20px 0 0;
   border: none !important;
   box-shadow: none !important;
@@ -21304,9 +21270,9 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
   gap: 12px;
   padding: 10px 12px 10px 16px;
   border-radius: 14px;
-  background: rgba(0, 0, 0, 0.78) !important;
-  backdrop-filter: blur(20px) !important;
-  -webkit-backdrop-filter: blur(20px) !important;
+  background: rgba(14, 14, 16, 0.92) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   color: #ffffff;
   opacity: 1;
   transform: translateY(0);
