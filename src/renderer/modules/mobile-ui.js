@@ -106,7 +106,7 @@
       if (target.closest('.track-row, .customizer-drag-row, .playlist-item, .sb-lib-row, [draggable="true"], input[type="range"], .sl, .no-drag-scroll')) {
         return null;
       }
-      return target.closest('.main-content, .np-queue-body, .settings-pane, #audio-settings-modal .audio-menu-card, #tvk-lyrics-container, .lyrics-container, #lyrics-container, .tv-karaoke-content, #view-settings, .settings-nav, .mts-action-list');
+      return target.closest('.main-content, .np-queue-body, .settings-pane, #audio-settings-modal .audio-menu-card, #tvk-lyrics-container, .lyrics-container, #lyrics-container, .tv-karaoke-content, .tv-karaoke-layout, #view-settings, .settings-nav, .mts-action-list');
     };
 
     window.addEventListener('pointerdown', (e) => {
@@ -1379,6 +1379,11 @@
     window.closeTvkPanelMobile = closeTvkPanelMobile;
 
     const lyricsToggleBtn = document.getElementById('btn-tvk-lyrics-toggle');
+    const metaActions = document.getElementById('tvk-meta-actions');
+    const presetsOrderBtn = document.getElementById('btn-tvk-presets');
+    if (metaActions && lyricsToggleBtn && presetsOrderBtn && lyricsToggleBtn.nextElementSibling !== presetsOrderBtn) {
+      metaActions.insertBefore(lyricsToggleBtn, presetsOrderBtn);
+    }
 
     const updateLyricsToggleUI = () => {
       const isOpen = tvKaraoke.classList.contains('tvk-lyrics-open') && !tvKaraoke.classList.contains('tv-nolyrics');
@@ -1400,9 +1405,24 @@
         updateLyricsToggleUI();
         return;
       }
+      if (nextOpen && tvLayout && tvLayout.scrollTop > 0) {
+        tvLayout.scrollTop = 0;
+      }
       tvKaraoke.classList.remove('tv-cover-mode');
       tvKaraoke.classList.toggle('tvk-lyrics-open', Boolean(nextOpen));
       updateLyricsToggleUI();
+      if (!nextOpen) {
+        const rpCreditsCard = document.getElementById('rp-credits-card');
+        if (rpCreditsCard && rpCreditsCard.parentElement !== tvLayout) {
+          tvLayout.appendChild(rpCreditsCard);
+        }
+        if (window.state && window.state.currentTrack && typeof window.updateRightPanelCredits === 'function') {
+          window.updateRightPanelCredits(window.state.currentTrack);
+        }
+        if (rpCreditsCard && rpCreditsCard.children.length > 0) {
+          rpCreditsCard.classList.remove('hidden');
+        }
+      }
       if (typeof window.refreshTvkLyricsLayout === 'function') {
         window.refreshTvkLyricsLayout();
       } else if (typeof window.resizeCanvases === 'function') {
