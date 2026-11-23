@@ -9703,7 +9703,46 @@ function bindCoverHoldZoom(wrapEl) {
     return img;
   }
 
-  function spCard({ cover, gridCovers, title, sub, onClick, isExplicit = false }) {
+  function attachDailyMixOverlay(coverWrap, coverSources, mixNum) {
+    if (!coverWrap || !mixNum) return;
+    if (typeof ensureInterFontLoaded === 'function') ensureInterFontLoaded();
+    coverWrap.classList.add('dm-cover-wrap');
+    const prev = coverWrap.querySelector('.dm-cover-overlay');
+    if (prev) prev.remove();
+    const overlay = document.createElement('div');
+    overlay.className = 'dm-cover-overlay';
+    overlay.setAttribute('aria-hidden', 'true');
+    overlay.innerHTML = '<div class="dm-cover-gradient"></div>' +
+      '<div class="dm-cover-logo"></div>' +
+      '<div class="dm-cover-footer">' +
+      '<span class="dm-cover-label">MIX</span>' +
+      '<span class="dm-cover-num">' + escapeHtml(String(mixNum)) + '</span>' +
+      '</div>';
+    coverWrap.appendChild(overlay);
+    const firstCover = Array.isArray(coverSources) ? coverSources.find(u => typeof u === 'string' && u.trim()) : coverSources;
+    if (firstCover && typeof getCoverDominantColors === 'function') {
+      getCoverDominantColors(firstCover).then((colors) => {
+        const c1 = colors && colors[0];
+        if (!c1 || c1 === 'rgb(80, 100, 140)' || c1 === 'rgb(80, 80, 120)') return;
+        const m = typeof c1 === 'string' && c1.match(/(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
+        if (!m) return;
+        let r = parseInt(m[1], 10);
+        let g = parseInt(m[2], 10);
+        let b = parseInt(m[3], 10);
+        const lum = (r * 299 + g * 587 + b * 114) / 1000;
+        if (lum > 160) {
+          const f = 160 / lum;
+          r = Math.round(r * f);
+          g = Math.round(g * f);
+          b = Math.round(b * f);
+        }
+        coverWrap.style.setProperty('--dm-accent', `rgb(${r}, ${g}, ${b})`);
+        coverWrap.style.setProperty('--dm-accent-rgba', `rgba(${r}, ${g}, ${b}, 0.92)`);
+      }).catch(() => {});
+    }
+  }
+
+  function spCard({ cover, gridCovers, title, sub, onClick, isExplicit = false, mixIndex }) {
     const card = document.createElement('div');
     card.className = 'sp-card';
     applyCoverTintToCard(card, (gridCovers && gridCovers[0]) || cover);
@@ -9721,6 +9760,11 @@ function bindCoverHoldZoom(wrapEl) {
         grid.appendChild(gImg);
       });
       coverWrap.appendChild(grid);
+      const numMatch = typeof title === 'string' ? (title.match(/(\d+)\s*$/) || title.match(/\b(\d+)\b/)) : null;
+      const mixNum = mixIndex != null ? String(mixIndex) : (numMatch ? numMatch[1] : '');
+      if (mixNum) {
+        attachDailyMixOverlay(coverWrap, gridCovers, mixNum);
+      }
     } else {
       appendCoverImage(coverWrap, cover);
     }
