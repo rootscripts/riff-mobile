@@ -7613,6 +7613,112 @@
     text-overflow: ellipsis !important;
     min-width: 0 !important;
   }
+
+  html body .hd-nav-arrows {
+    display: none !important;
+  }
+
+  html body .hd-sec-head {
+    margin: 0 0 10px 0 !important;
+    gap: 8px !important;
+  }
+
+  html body .hd-sec-title {
+    font-size: calc(18px * var(--font-scale, 1)) !important;
+    gap: 8px !important;
+  }
+
+  html body .hd-sec-ico {
+    width: 18px !important;
+    height: 18px !important;
+  }
+
+  html body .hd-row,
+  html body .comm-row,
+  html body .hd-artist-row,
+  html body #sp-community,
+  html body #sp-something-new,
+  html body #sp-similar-artists {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    grid-auto-flow: unset !important;
+    grid-auto-columns: unset !important;
+    width: calc(100% + 16px) !important;
+    max-width: calc(100% + 16px) !important;
+    margin-left: -8px !important;
+    margin-right: -8px !important;
+    padding: 4px 20px 10px 12px !important;
+    gap: 12px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scroll-behavior: auto !important;
+    touch-action: pan-x pan-y !important;
+    -webkit-overflow-scrolling: touch !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+    box-sizing: border-box !important;
+  }
+
+  html body .hd-row > .hd-card,
+  html body #sp-community > .hd-card,
+  html body #sp-something-new > .hd-card {
+    flex: 0 0 144px !important;
+    width: 144px !important;
+    min-width: 144px !important;
+    max-width: 144px !important;
+    padding: 4px !important;
+    border-radius: 10px !important;
+    background: transparent !important;
+  }
+
+  html body .hd-card-footer {
+    margin-top: 8px !important;
+    gap: 4px !important;
+  }
+
+  html body .hd-card-title {
+    font-size: calc(13px * var(--font-scale, 1)) !important;
+  }
+
+  html body .hd-card-sub {
+    font-size: calc(11.5px * var(--font-scale, 1)) !important;
+  }
+
+  html body .hd-play-btn,
+  html body .hd-add-btn {
+    width: 24px !important;
+    height: 24px !important;
+    min-width: 24px !important;
+    min-height: 24px !important;
+  }
+
+  html body .hd-artist-row > .hd-artist-card,
+  html body #sp-similar-artists > .hd-artist-card {
+    flex: 0 0 116px !important;
+    width: 116px !important;
+    min-width: 116px !important;
+    max-width: 116px !important;
+    padding: 6px 4px !important;
+    border-radius: 10px !important;
+    background: transparent !important;
+  }
+
+  html body .hd-artist-avatar-wrap {
+    width: 100px !important;
+    height: 100px !important;
+    min-width: 100px !important;
+    min-height: 100px !important;
+  }
+
+  html body .hd-artist-name {
+    margin-top: 8px !important;
+    font-size: calc(12.5px * var(--font-scale, 1)) !important;
+  }
+
+  html body .hd-artist-sub {
+    font-size: calc(11px * var(--font-scale, 1)) !important;
+  }
 }
 
 
