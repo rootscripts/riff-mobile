@@ -1378,20 +1378,52 @@
     window.openTvkPanelMobile = openTvkPanelMobile;
     window.closeTvkPanelMobile = closeTvkPanelMobile;
 
-    const updateLyricsToggleLabel = () => {
-      const isCoverMode = tvKaraoke.classList.contains('tv-cover-mode');
+    const lyricsToggleBtn = document.getElementById('btn-tvk-lyrics-toggle');
+
+    const updateLyricsToggleUI = () => {
+      const isOpen = tvKaraoke.classList.contains('tvk-lyrics-open') && !tvKaraoke.classList.contains('tv-nolyrics');
+      if (lyricsToggleBtn) lyricsToggleBtn.classList.toggle('active', isOpen);
       if (menuToggleLyricsLabel) {
-        menuToggleLyricsLabel.textContent = isCoverMode
-          ? (typeof t === 'function' ? t('Show lyrics') : 'Show lyrics')
-          : (typeof t === 'function' ? t('Hide lyrics') : 'Hide lyrics');
+        menuToggleLyricsLabel.textContent = isOpen
+          ? (typeof t === 'function' ? t('Hide lyrics') : 'Hide lyrics')
+          : (typeof t === 'function' ? t('Show lyrics') : 'Show lyrics');
       }
     };
+
+    const setTvkLyricsOpen = (nextOpen) => {
+      const hasLyrics = !tvKaraoke.classList.contains('tv-nolyrics') || Boolean(window.state && window.state.isLoadingLyrics);
+      if (nextOpen && !hasLyrics) {
+        if (typeof window.showToast === 'function') {
+          window.showToast(typeof window.t === 'function' ? window.t('No lyrics found') : 'No lyrics found', 'info');
+        }
+        tvKaraoke.classList.remove('tvk-lyrics-open');
+        updateLyricsToggleUI();
+        return;
+      }
+      tvKaraoke.classList.remove('tv-cover-mode');
+      tvKaraoke.classList.toggle('tvk-lyrics-open', Boolean(nextOpen));
+      updateLyricsToggleUI();
+      if (typeof window.refreshTvkLyricsLayout === 'function') {
+        window.refreshTvkLyricsLayout();
+      } else if (typeof window.resizeCanvases === 'function') {
+        requestAnimationFrame(window.resizeCanvases);
+      }
+    };
+
+    if (lyricsToggleBtn) {
+      lyricsToggleBtn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const isOpen = tvKaraoke.classList.contains('tvk-lyrics-open');
+        setTvkLyricsOpen(!isOpen);
+      };
+    }
 
     if (moreBtn && moreMenu) {
       moreBtn.onclick = (e) => {
         e.preventDefault();
         e.stopPropagation();
-        updateLyricsToggleLabel();
+        updateLyricsToggleUI();
         moreMenu.classList.toggle('hidden');
       };
 
@@ -1455,14 +1487,7 @@
         e.preventDefault();
         e.stopPropagation();
         if (moreMenu) moreMenu.classList.add('hidden');
-        const on = localStorage.getItem('riff_tvk_cover_mode') !== '1';
-        localStorage.setItem('riff_tvk_cover_mode', on ? '1' : '0');
-        tvKaraoke.classList.toggle('tv-cover-mode', on);
-        if (coverBtn) coverBtn.classList.toggle('active', on);
-        if (typeof window.resizeCanvases === 'function') {
-          requestAnimationFrame(window.resizeCanvases);
-        }
-        updateLyricsToggleLabel();
+        setTvkLyricsOpen(!tvKaraoke.classList.contains('tvk-lyrics-open'));
       };
     }
 
@@ -1569,35 +1594,105 @@
       };
     }
 
-    if (coverBtn) {
-      const applyCoverMode = () => {
-        const on = localStorage.getItem('riff_tvk_cover_mode') === '1';
-        tvKaraoke.classList.toggle('tv-cover-mode', on);
-        coverBtn.classList.toggle('active', on);
+    function initTvkMobileVolume() {
+      const volTrack = document.getElementById('tvk-mobile-vol-track');
+      const volFill = document.getElementById('tvk-mobile-vol-fill');
+      const muteBtn = document.getElementById('btn-tvk-mobile-vol-mute');
+      const audio = (typeof el !== 'undefined' && el.nativeAudio) || document.getElementById('native-audio') || document.querySelector('audio');
+      if (!volTrack || !volFill || !audio || volTrack._volInitialized) return;
+      volTrack._volInitialized = true;
+
+      let lastNonZeroVol = (typeof state !== 'undefined' && state.volume > 0) ? state.volume : (audio.volume > 0 ? audio.volume : 0.85);
+
+      function updateVolUI(v, isMuted) {
+        const clamped = Math.max(0, Math.min(1, v));
+        volFill.style.width = `${Math.round(clamped * 100)}%`;
+        volTrack.setAttribute('aria-valuenow', Math.round(clamped * 100));
+        if (muteBtn) {
+          const effectivelyMuted = Boolean(isMuted || clamped === 0);
+          muteBtn.classList.toggle('muted', effectivelyMuted);
+          muteBtn.classList.toggle('low', !effectivelyMuted && clamped < 0.5);
+        }
+      }
+
+      function setVolFromPointer(clientX) {
+        const rect = volTrack.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        if (audio.muted && ratio > 0) audio.muted = false;
+        audio.volume = ratio;
+        if (ratio > 0) lastNonZeroVol = ratio;
+        if (typeof state !== 'undefined') state.volume = ratio;
+        updateVolUI(ratio, audio.muted);
+        if (typeof window.updateVolumeSlider === 'function') {
+          window.updateVolumeSlider(ratio);
+        }
+      }
+
+      let isDragging = false;
+      volTrack.addEventListener('pointerdown', (e) => {
+        isDragging = true;
+        volTrack.setPointerCapture(e.pointerId);
+        setVolFromPointer(e.clientX);
+      });
+      volTrack.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        setVolFromPointer(e.clientX);
+      });
+      const stopDrag = (e) => {
+        if (isDragging) {
+          isDragging = false;
+          try { volTrack.releasePointerCapture(e.pointerId); } catch (_) {}
+        }
       };
-      applyCoverMode();
+      volTrack.addEventListener('pointerup', stopDrag);
+      volTrack.addEventListener('pointercancel', stopDrag);
+
+      if (muteBtn) {
+        muteBtn.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (audio.muted || audio.volume === 0) {
+            audio.muted = false;
+            audio.volume = lastNonZeroVol > 0 ? lastNonZeroVol : 0.85;
+          } else {
+            lastNonZeroVol = audio.volume;
+            audio.muted = true;
+          }
+          if (typeof state !== 'undefined') state.volume = audio.muted ? 0 : audio.volume;
+          updateVolUI(audio.muted ? 0 : audio.volume, audio.muted);
+          if (typeof window.updateVolumeSlider === 'function') {
+            window.updateVolumeSlider(audio.muted ? 0 : audio.volume);
+          }
+        };
+      }
+
+      audio.addEventListener('volumechange', () => {
+        updateVolUI(audio.muted ? 0 : audio.volume, audio.muted);
+      });
+      updateVolUI(audio.muted ? 0 : (audio.volume !== undefined ? audio.volume : 0.85), audio.muted);
+    }
+
+    if (coverBtn) {
+      tvKaraoke.classList.remove('tv-cover-mode');
+      coverBtn.classList.remove('active');
       coverBtn.onclick = (e) => {
         e.preventDefault();
         e.stopPropagation();
-        const on = localStorage.getItem('riff_tvk_cover_mode') !== '1';
-        localStorage.setItem('riff_tvk_cover_mode', on ? '1' : '0');
-        applyCoverMode();
-        if (typeof window.resizeCanvases === 'function') {
-          requestAnimationFrame(window.resizeCanvases);
-        }
+        setTvkLyricsOpen(!tvKaraoke.classList.contains('tvk-lyrics-open'));
       };
     }
 
-    // Restore native layout: ensure #tvk-mobile-bottom-controls is eliminated and elements stay in .tv-side
     const tvSide = document.querySelector('#tv-karaoke .tv-side') || document.querySelector('.tv-side');
     const bottomControls = document.getElementById('tvk-mobile-bottom-controls');
     const progressRow = document.getElementById('tvk-progress-row');
     const controls = document.getElementById('tvk-controls');
+    const mobileVol = document.getElementById('tvk-mobile-volume');
     if (tvSide) {
-      const meta = document.getElementById('tv-karaoke-meta') || tvSide.querySelector('.tv-karaoke-meta');
+      const trackHead = document.getElementById('tvk-track-head');
       if (progressRow && progressRow.parentElement !== tvSide) {
-        if (meta && meta.nextSibling) {
-          tvSide.insertBefore(progressRow, meta.nextSibling);
+        if (trackHead && trackHead.nextSibling) {
+          tvSide.insertBefore(progressRow, trackHead.nextSibling);
         } else {
           tvSide.appendChild(progressRow);
         }
@@ -1605,7 +1700,11 @@
       if (controls && controls.parentElement !== tvSide) {
         tvSide.appendChild(controls);
       }
+      if (mobileVol && mobileVol.parentElement !== tvSide) {
+        tvSide.appendChild(mobileVol);
+      }
     }
+    initTvkMobileVolume();
     if (bottomControls) {
       bottomControls.remove();
     }
