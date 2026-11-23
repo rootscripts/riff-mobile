@@ -2068,6 +2068,9 @@
 
       originalSwitchView.call(this, viewName);
       updateBottomNavActiveState(viewName);
+      if (viewName === 'favorites' || viewName === 'playlist-detail') {
+        syncMobilePlaylistToolbars();
+      }
       if (viewName === 'local') {
         syncLocalHeaderCover();
       }
@@ -2677,6 +2680,101 @@
     }
   }
 
+  function syncMobilePlaylistToolbars() {
+    if (!isMobile()) return;
+    const favView = document.getElementById('view-favorites');
+    if (favView) {
+      const favActions = favView.querySelector('.playlist-actions');
+      const favToolbar = document.querySelector('#favorites-main-content > .playlist-table-toolbar');
+      if (favActions && favToolbar && favToolbar.parentElement !== favActions) {
+        favActions.appendChild(favToolbar);
+      }
+      if (favActions) favView._toolbarAligned = true;
+    }
+    const plView = document.getElementById('view-playlist-detail');
+    if (plView) {
+      const plActions = plView.querySelector('.playlist-actions');
+      const plToolbar = document.querySelector('#playlist-main-content > .playlist-table-toolbar');
+      if (plActions && plToolbar && plToolbar.parentElement !== plActions) {
+        plActions.appendChild(plToolbar);
+      }
+      if (plActions) plView._toolbarAligned = true;
+    }
+  }
+
+  function initMobileInlineSearch() {
+    syncMobilePlaylistToolbars();
+    const pairs = [
+      ['playlist-search-box', 'playlist-search-input'],
+      ['favorites-search-box', 'favorites-search-input'],
+      ['local-search-box', 'local-search-input'],
+      ['artist-search-box', 'artist-search-input']
+    ];
+    const closeSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+
+    pairs.forEach(([boxId, inputId]) => {
+      const box = document.getElementById(boxId);
+      const input = document.getElementById(inputId);
+      if (!box || !input) return;
+
+      input.setAttribute('enterkeyhint', 'search');
+
+      if (!box.querySelector('.mobile-inline-search-close')) {
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'mobile-inline-search-close';
+        closeBtn.setAttribute('aria-label', 'Close search');
+        closeBtn.innerHTML = closeSvg;
+        box.appendChild(closeBtn);
+
+        closeBtn.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+        });
+
+        closeBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (input.value) {
+            input.value = '';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+          box.classList.remove('open');
+          input.blur();
+        });
+      }
+
+      if (!input._mobileInlineKeyBound) {
+        input._mobileInlineKeyBound = true;
+        input.addEventListener('keydown', (e) => {
+          if (!isMobile()) return;
+          if (e.key === 'Escape') {
+            if (input.value) {
+              input.value = '';
+              input.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            box.classList.remove('open');
+            input.blur();
+          } else if (e.key === 'Enter') {
+            if (!input.value.trim()) {
+              box.classList.remove('open');
+            }
+            input.blur();
+          }
+        });
+      }
+    });
+
+    if (!window._mobileInlineSearchToggleBound) {
+      window._mobileInlineSearchToggleBound = true;
+      document.addEventListener('click', (e) => {
+        if (!isMobile()) return;
+        if (e.target.closest('#btn-toggle-playlist-search, #btn-toggle-favorites-search, #btn-toggle-local-search, #btn-toggle-artist-search')) {
+          initMobileInlineSearch();
+        }
+      }, true);
+    }
+  }
+
   // --- Initialization ---
   function initMobileUI() {
     removeLegacyRuntimeStyles();
@@ -2690,6 +2788,7 @@
 
     initBottomNav();
     initMobileSearch();
+    initMobileInlineSearch();
     initMobileLibraryView();
     initMobileSettings();
     initMiniPlaybar();

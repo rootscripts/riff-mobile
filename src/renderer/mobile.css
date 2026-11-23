@@ -18,7 +18,8 @@
   #mobile-settings-nav-header,
   .mobile-settings-subpage-header,
   #tvk-more-menu,
-  #btn-tvk-presets {
+  #btn-tvk-presets,
+  .mobile-inline-search-close {
     display: none !important;
   }
 
@@ -6386,6 +6387,144 @@
   .modal-backdrop .audio-modal-layout::before {
     content: none !important;
     display: none !important;
+  }
+
+  @keyframes mobileInlineSearchIn {
+    from {
+      opacity: 0;
+      transform: translateX(10px) scaleX(0.94);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0) scaleX(1);
+    }
+  }
+
+  html body :is(#playlist-search-box, #favorites-search-box, #local-search-box, #artist-search-box):not(.open) {
+    display: none !important;
+    width: 0 !important;
+    max-width: 0 !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  html body #view-favorites #favorites-playlist-header .playlist-actions:has(.view-search-box.open) > :not(.playlist-table-toolbar),
+  html body #view-playlist-detail #playlist-detail-header .playlist-actions:has(.view-search-box.open) > :not(.playlist-table-toolbar),
+  html body #view-local .favorites-actions-toolbar:has(.view-search-box.open) > :not(.playlist-table-toolbar) {
+    display: none !important;
+  }
+
+  html body #view-favorites .playlist-actions .playlist-table-toolbar:has(.view-search-box.open),
+  html body #view-playlist-detail .playlist-actions .playlist-table-toolbar:has(.view-search-box.open),
+  html body #view-local #local-table-toolbar:has(.view-search-box.open),
+  html body :is(#view-favorites, #view-playlist-detail, #view-local) .playlist-table-toolbar:has(.view-search-box.open) {
+    display: flex !important;
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    justify-content: stretch !important;
+    box-sizing: border-box !important;
+  }
+
+  html body :is(#view-favorites, #view-playlist-detail, #view-local) .playlist-table-toolbar:has(.view-search-box.open) > :is(button, .m3-dropdown, #btn-toggle-favorites-search, #btn-toggle-playlist-search, #btn-toggle-local-search, #favorites-sort-dropdown, #playlist-sort-dropdown, #local-sort-dropdown),
+  html body #view-artist .artist-tracks-toolbar:has(.view-search-box.open) > :is(button, .m3-dropdown, #btn-toggle-artist-search, #artist-sort-dropdown) {
+    display: none !important;
+  }
+
+  html body :is(#playlist-search-box, #favorites-search-box, #local-search-box, #artist-search-box).open {
+    display: flex !important;
+    align-items: center !important;
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    max-height: 40px !important;
+    padding: 0 6px 0 12px !important;
+    margin: 0 !important;
+    gap: 8px !important;
+    border-radius: 12px !important;
+    background: var(--md-sys-color-surface-container-high) !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    overflow: hidden !important;
+    transform-origin: right center !important;
+    animation: mobileInlineSearchIn 180ms cubic-bezier(0.2, 0, 0, 1) both !important;
+  }
+
+  html body :is(#playlist-search-box, #favorites-search-box, #local-search-box, #artist-search-box).open:focus-within {
+    background: var(--md-sys-color-surface-container-highest) !important;
+  }
+
+  html body :is(#playlist-search-box, #favorites-search-box, #local-search-box, #artist-search-box).open > svg {
+    width: 16px !important;
+    height: 16px !important;
+    min-width: 16px !important;
+    min-height: 16px !important;
+    flex-shrink: 0 !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+  }
+
+  html body :is(#playlist-search-box, #favorites-search-box, #local-search-box, #artist-search-box).open .view-search-input {
+    flex: 1 1 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    font-size: calc(14px * var(--font-scale, 1)) !important;
+    color: var(--md-sys-color-on-surface) !important;
+    background: transparent !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  html body .mobile-inline-search-close {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+    max-width: 32px !important;
+    max-height: 32px !important;
+    flex-shrink: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 50% !important;
+    background: transparent !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+    cursor: pointer !important;
+  }
+
+  html body .mobile-inline-search-close::after {
+    display: none !important;
+    content: none !important;
+  }
+
+  html body .mobile-inline-search-close svg {
+    width: 16px !important;
+    height: 16px !important;
+    min-width: 16px !important;
+    min-height: 16px !important;
+    pointer-events: none !important;
   }
 }
 
