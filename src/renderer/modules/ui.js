@@ -1767,7 +1767,9 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
 
   function closeTrackContextMenu() {
     if (ctxMenuEl) ctxMenuEl.classList.remove('open');
+    if (typeof window.closeMobileTrackSheet === 'function') window.closeMobileTrackSheet();
   }
+  window.closeTrackContextMenu = closeTrackContextMenu;
 
   function ensureContextMenu() {
     if (!ctxMenuEl) {
@@ -1937,6 +1939,10 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
 
 
   function openTrackContextMenu(e, track, options = {}) {
+    if (typeof window.isMobileTrackSheetOpen === 'function' && window.isMobileTrackSheetOpen()) {
+      window.closeMobileTrackSheet();
+      return;
+    }
     if (ctxMenuEl && ctxMenuEl.classList.contains('open')) {
       closeTrackContextMenu();
       return;
@@ -1950,8 +1956,6 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     ctxMenuOpenedAt = performance.now();
     setCtxTipCount(3);
     if (tgTipEl) tgTipEl.classList.remove('visible');
-
-    ensureContextMenu();
 
     const isFav = typeof isTrackFavorited === 'function'
       ? isTrackFavorited(track)
@@ -2178,6 +2182,12 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       });
     }
 
+    if (typeof window.isMobile === 'function' && window.isMobile() && typeof window.openMobileTrackSheet === 'function') {
+      window.openMobileTrackSheet(track, items, options);
+      return;
+    }
+
+    ensureContextMenu();
     ctxMenuEl.innerHTML = '';
     items.forEach((it) => {
       if (it.divider) {

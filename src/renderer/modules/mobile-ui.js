@@ -106,7 +106,7 @@
       if (target.closest('.track-row, .customizer-drag-row, .playlist-item, .sb-lib-row, [draggable="true"], input[type="range"], .sl, .no-drag-scroll')) {
         return null;
       }
-      return target.closest('.main-content, .np-queue-body, .settings-pane, #audio-settings-modal .audio-menu-card, #tvk-lyrics-container, .lyrics-container, #lyrics-container, .tv-karaoke-content, #view-settings, .settings-nav');
+      return target.closest('.main-content, .np-queue-body, .settings-pane, #audio-settings-modal .audio-menu-card, #tvk-lyrics-container, .lyrics-container, #lyrics-container, .tv-karaoke-content, #view-settings, .settings-nav, .mts-action-list');
     };
 
     window.addEventListener('pointerdown', (e) => {
@@ -240,6 +240,12 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || !isMobile()) return;
+      if (typeof window.isMobileTrackSheetOpen === 'function' && window.isMobileTrackSheetOpen()) {
+        e.preventDefault();
+        e.stopPropagation();
+        window.closeMobileTrackSheet();
+        return;
+      }
       const viewSettings = document.getElementById('view-settings');
       if (viewSettings && viewSettings.classList.contains('active')) {
         if (viewSettings.classList.contains('mobile-settings-subpage')) {
@@ -1263,6 +1269,11 @@
         if (!isMobile()) return;
         e.stopPropagation();
         e.stopImmediatePropagation();
+        if (typeof window.isMobileTrackSheetOpen === 'function' && window.isMobileTrackSheetOpen()) {
+          window._lastPlaybarMenuDismissedAt = Date.now();
+          window.closeMobileTrackSheet();
+          return;
+        }
         const menu = document.getElementById('riff-context-menu') || document.querySelector('.riff-ctx-menu');
         if (menu && menu.classList.contains('open')) {
           window._lastPlaybarMenuDismissedAt = Date.now();
@@ -2367,15 +2378,372 @@
     }
   }
 
-  // --- Viewport Clamping & Dismissible Context Menus ---
+  const MTS_SOLAR_ICONS = {
+    favOn: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M2 9.1371C2 14 6.01943 16.5914 8.96173 18.9109C10 19.7294 11 20.5 12 20.5C13 20.5 14 19.7294 15.0383 18.9109C17.9806 16.5914 22 14 22 9.1371C22 4.27416 16.4998 0.825464 12 5.50063C7.50016 0.825464 2 4.27416 2 9.1371Z"/></svg>',
+    favOff: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" class="riff-heart-icon"><path d="M12 5.50063C7.50016 0.825464 2 4.27416 2 9.1371Z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    playlist: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22ZM12.75 9C12.75 8.58579 12.4142 8.25 12 8.25C11.5858 8.25 11.25 8.58579 11.25 9V11.25H9C8.58579 11.25 8.25 11.5858 8.25 12C8.25 12.4142 8.58579 12.75 9 12.75H11.25V15C11.25 15.4142 11.5858 15.75 12 15.75C12.4142 15.75 12.75 15.4142 12.75 15V12.75H15C15.4142 12.75 15.75 12.4142 15.75 12C15.75 11.5858 15.4142 11.25 15 11.25H12.75V9Z"/></svg>',
+    'play-next': '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M5.12 4.38C4.3 3.9 3.25 4.49 3.25 5.44V18.56C3.25 19.51 4.3 20.1 5.12 19.62L16.37 13.06C17.18 12.59 17.18 11.41 16.37 10.94L5.12 4.38Z"/><path d="M19.75 5C19.75 4.45 19.3 4 18.75 4C18.2 4 17.75 4.45 17.75 5V19C17.75 19.55 18.2 20 18.75 20C19.3 20 19.75 19.55 19.75 19V5Z"/></svg>',
+    share: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M13.5 4.07C13.5 3.16 14.59 2.69 15.25 3.31L21.66 9.31C22.11 9.73 22.11 10.45 21.66 10.87L15.25 16.87C14.59 17.49 13.5 17.02 13.5 16.11V13.4C8.92 13.4 5.71 14.79 3.63 18.14C3.31 18.66 2.5 18.42 2.52 17.81C2.73 11.61 6.72 7.12 13.5 6.82V4.07Z"/></svg>',
+    queue: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M15.75 6C15.75 6.41421 15.4142 6.75 15 6.75H3C2.58579 6.75 2.25 6.41421 2.25 6C2.25 5.58579 2.58579 5.25 3 5.25H15C15.4142 5.25 15.75 5.58579 15.75 6Z"/><path fill-rule="evenodd" clip-rule="evenodd" d="M13.75 10C13.75 10.4142 13.4142 10.75 13 10.75H3C2.58579 10.75 2.25 10.4142 2.25 10C2.25 9.58579 2.58579 9.25 3 9.25H13C13.4142 9.25 13.75 9.58579 13.75 10Z"/><path fill-rule="evenodd" clip-rule="evenodd" d="M9.75 14C9.75 14.4142 9.41421 14.75 9 14.75H3C2.58579 14.75 2.25 14.4142 2.25 14C2.25 13.5858 2.58579 13.25 3 13.25H9C9.41421 13.25 9.75 13.5858 9.75 14Z"/><path fill-rule="evenodd" clip-rule="evenodd" d="M8.75 18C8.75 18.4142 8.41421 18.75 8 18.75H3C2.58579 18.75 2.25 18.4142 2.25 18C2.25 17.5858 2.58579 17.25 3 17.25H8C8.41421 17.25 8.75 17.5858 8.75 18Z"/><path d="M17 7.25C17.4142 7.25 17.75 7.58579 17.75 8C17.75 9.79493 19.2051 11.25 21 11.25C21.4142 11.25 21.75 11.5858 21.75 12C21.75 12.4142 21.4142 12.75 21 12.75C19.7428 12.75 18.5997 12.2616 17.75 11.4641V16.5C17.75 18.2949 16.2949 19.75 14.5 19.75C12.7051 19.75 11.25 18.2949 11.25 16.5C11.25 14.7051 12.7051 13.25 14.5 13.25C15.1443 13.25 15.7449 13.4375 16.25 13.7609V8C16.25 7.58579 16.5858 7.25 17 7.25Z"/></svg>',
+    'add-sidebar-lib': '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M5 6.2C5 4.43 6.43 3 8.2 3H15.8C17.57 3 19 4.43 19 6.2V19.65C19 20.89 17.57 21.58 16.59 20.82L12.61 17.72C12.25 17.44 11.75 17.44 11.39 17.72L7.41 20.82C6.43 21.58 5 20.89 5 19.65V6.2Z"/></svg>',
+    'pin-sidebar': '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19.1835 7.80516L16.2188 4.83755C14.1921 2.8089 13.1788 1.79457 12.0904 2.03468C11.0021 2.2748 10.5086 3.62155 9.5217 6.31506L8.85373 8.1381C8.59063 8.85617 8.45908 9.2152 8.22239 9.49292C8.11619 9.61754 7.99536 9.72887 7.86251 9.82451C7.56644 10.0377 7.19811 10.1392 6.46145 10.3423C4.80107 10.8 3.97088 11.0289 3.65804 11.5721C3.5228 11.8069 3.45242 12.0735 3.45413 12.3446C3.45809 12.9715 4.06698 13.581 5.28476 14.8L6.69935 16.2163L2.22345 20.6964C1.92552 20.9946 1.92552 21.4782 2.22345 21.7764C2.52138 22.0746 3.00443 22.0746 3.30236 21.7764L7.77841 17.2961L9.24441 18.7635C10.4699 19.9902 11.0827 20.6036 11.7134 20.6045C11.9792 20.6049 12.2404 20.5358 12.4713 20.4041C13.0192 20.0914 13.2493 19.2551 13.7095 17.5825C13.9119 16.8472 14.013 16.4795 14.2254 16.1835C14.3184 16.054 14.4262 15.9358 14.5468 15.8314C14.8221 15.593 15.1788 15.459 15.8922 15.191L17.7362 14.4981C20.4 13.4973 21.7319 12.9969 21.9667 11.9115C22.2014 10.826 21.1954 9.81905 19.1835 7.80516Z"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19.1835 7.80516L16.2188 4.83755C14.1921 2.8089 13.1788 1.79457 12.0904 2.03468C11.0021 2.2748 10.5086 3.62155 9.5217 6.31506L8.85373 8.1381C8.59063 8.85617 8.45908 9.2152 8.22239 9.49292C8.11619 9.61754 7.99536 9.72887 7.86251 9.82451C7.56644 10.0377 7.19811 10.1392 6.46145 10.3423C4.80107 10.8 3.97088 11.0289 3.65804 11.5721C3.5228 11.8069 3.45242 12.0735 3.45413 12.3446C3.45809 12.9715 4.06698 13.581 5.28476 14.8L6.69935 16.2163L2.22345 20.6964C1.92552 20.9946 1.92552 21.4782 2.22345 21.7764C2.52138 22.0746 3.00443 22.0746 3.30236 21.7764L7.77841 17.2961L9.24441 18.7635C10.4699 19.9902 11.0827 20.6036 11.7134 20.6045C11.9792 20.6049 12.2404 20.5358 12.4713 20.4041C13.0192 20.0914 13.2493 19.2551 13.7095 17.5825C13.9119 16.8472 14.013 16.4795 14.2254 16.1835C14.3184 16.054 14.4262 15.9358 14.5468 15.8314C14.8221 15.593 15.1788 15.459 15.8922 15.191L17.7362 14.4981C20.4 13.4973 21.7319 12.9969 21.9667 11.9115C22.2014 10.826 21.1954 9.81905 19.1835 7.80516Z"/></svg>',
+    download: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 1.25C11.5858 1.25 11.25 1.58579 11.25 2V12.9726L9.56944 11.0119C9.29988 10.6974 8.8264 10.661 8.51191 10.9306C8.19741 11.2001 8.16099 11.6736 8.43056 11.9881L11.4306 15.4881C11.573 15.6543 11.7811 15.75 12 15.75C12.2189 15.75 12.427 15.6543 12.5694 15.4881L15.5694 11.9881C15.839 11.6736 15.8026 11.2001 15.4881 10.9306C15.1736 10.661 14.7001 10.6974 14.4306 11.0119L12.75 12.9726V2C12.75 1.58579 12.4142 1.25 12 1.25Z"/><path d="M14.25 9V9.37828C14.9836 9.11973 15.8312 9.2491 16.4642 9.79167C17.4077 10.6004 17.517 12.0208 16.7083 12.9643L13.7083 16.4643C13.2808 16.963 12.6568 17.25 12 17.25C11.3431 17.25 10.7191 16.963 10.2916 16.4643L7.29163 12.9643C6.48293 12.0208 6.5922 10.6004 7.53568 9.79167C8.16868 9.2491 9.01637 9.11973 9.74996 9.37828V9H8C5.17157 9 3.75736 9 2.87868 9.87868C2 10.7574 2 12.1716 2 15V16C2 18.8284 2 20.2426 2.87868 21.1213C3.75736 22 5.17157 22 7.99999 22H16C18.8284 22 20.2426 22 21.1213 21.1213C22 20.2426 22 18.8284 22 16V15C22 12.1716 22 10.7574 21.1213 9.87868C20.2426 9 18.8284 9 16 9H14.25Z"/></svg>',
+    banner: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M2 12C2 7.28595 2 4.92893 3.46447 3.46447C4.92893 2 7.28595 2 12 2C16.714 2 19.0711 2 20.5355 3.46447C22 4.92893 22 7.28595 22 12C22 16.714 22 19.0711 20.5355 20.5355C19.0711 22 16.714 22 12 22C7.28595 22 4.92893 22 3.46447 20.5355C2 19.0711 2 16.714 2 12ZM16 10C17.1046 10 18 9.10457 18 8C18 6.89543 17.1046 6 16 6C14.8954 6 14 6.89543 14 8C14 9.10457 14.8954 10 16 10ZM4.5 16.5C4.5 17.3284 5.17157 18 6 18H18C18.8284 18 19.5 17.3284 19.5 16.5C19.5 16.1211 19.357 15.756 19.0997 15.4777L16.3204 12.4706C15.7644 11.869 14.8286 11.8256 14.2194 12.3738L12.6604 13.7769C12.0637 14.3139 11.1476 14.2738 10.6003 13.6867L8.91827 11.882C8.32924 11.2499 7.33573 11.2244 6.71452 11.8256L4.95645 13.5269C4.66473 13.8092 4.5 14.1977 4.5 14.6036V16.5Z"/></svg>',
+    rename: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M13.94 5L19 10.06L9.062 20a2.25 2.25 0 0 1-.999.58l-5.116 1.395a.75.75 0 0 1-.92-.921l1.395-5.116a2.25 2.25 0 0 1 .58-.999L13.938 5zm7.09-2.03a3.578 3.578 0 0 1 0 5.06l-.97.97L15 3.94l.97-.97a3.578 3.578 0 0 1 5.06 0z"/></svg>',
+    'reset-audio-source': '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12.0789 2.25C7.28537 2.25 3.34474 5.913 2.96052 10.5833H1.99999C1.69611 10.5833 1.42226 10.7667 1.30652 11.0477C1.19078 11.3287 1.25603 11.6517 1.47175 11.8657L3.15156 13.5324C3.44397 13.8225 3.91564 13.8225 4.20805 13.5324L5.88786 11.8657C6.10358 11.6517 6.16883 11.3287 6.05309 11.0477C5.93735 10.7667 5.6635 10.5833 5.35961 10.5833H4.46677C4.84649 6.75167 8.10476 3.75 12.0789 3.75C14.8484 3.75 17.2727 5.20845 18.6156 7.39279C18.8325 7.74565 19.2944 7.85585 19.6473 7.63892C20.0001 7.42199 20.1103 6.96007 19.8934 6.60721C18.287 3.99427 15.3873 2.25 12.0789 2.25Z"/><path d="M20.8411 10.4666C20.5489 10.1778 20.0788 10.1778 19.7867 10.4666L18.1004 12.1333C17.8841 12.3471 17.8183 12.6703 17.9339 12.9517C18.0495 13.233 18.3235 13.4167 18.6277 13.4167H19.5268C19.1455 17.2462 15.8759 20.25 11.8827 20.25C9.10023 20.25 6.66583 18.7903 5.31793 16.6061C5.10039 16.2536 4.6383 16.1442 4.2858 16.3618C3.93331 16.5793 3.8239 17.0414 4.04143 17.3939C5.65404 20.007 8.56403 21.75 11.8827 21.75C16.6906 21.75 20.6474 18.0892 21.0331 13.4167H22.0001C22.3043 13.4167 22.5783 13.233 22.6939 12.9517C22.8094 12.6703 22.7437 12.3471 22.5273 12.1333L20.8411 10.4666Z"/></svg>',
+    'top-moment': '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2.5L14.82 8.21L21.12 9.13L16.56 13.57L17.64 19.85L12 16.88L6.36 19.85L7.44 13.57L2.88 9.13L9.18 8.21L12 2.5Z"/></svg>',
+    'remove-pl': '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M9.1709 4C9.58273 2.83481 10.694 2 12.0002 2C13.3064 2 14.4177 2.83481 14.8295 4H18.5002C18.9144 4 19.2502 4.33579 19.2502 4.75C19.2502 5.16421 18.9144 5.5 18.5002 5.5H5.5002C5.08598 5.5 4.7502 5.16421 4.7502 4.75C4.7502 4.33579 5.08598 4 5.5002 4H9.1709ZM6.5 7.5H17.5L16.7124 18.5262C16.5724 20.4868 14.9412 22 12.9756 22H11.0244C9.05882 22 7.42764 20.4868 7.2876 18.5262L6.5 7.5Z"/></svg>',
+    'remove-q': '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M9.1709 4C9.58273 2.83481 10.694 2 12.0002 2C13.3064 2 14.4177 2.83481 14.8295 4H18.5002C18.9144 4 19.2502 4.33579 19.2502 4.75C19.2502 5.16421 18.9144 5.5 18.5002 5.5H5.5002C5.08598 5.5 4.7502 5.16421 4.7502 4.75C4.7502 4.33579 5.08598 4 5.5002 4H9.1709ZM6.5 7.5H17.5L16.7124 18.5262C16.5724 20.4868 14.9412 22 12.9756 22H11.0244C9.05882 22 7.42764 20.4868 7.2876 18.5262L6.5 7.5Z"/></svg>',
+    'remove-local': '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M9.1709 4C9.58273 2.83481 10.694 2 12.0002 2C13.3064 2 14.4177 2.83481 14.8295 4H18.5002C18.9144 4 19.2502 4.33579 19.2502 4.75C19.2502 5.16421 18.9144 5.5 18.5002 5.5H5.5002C5.08598 5.5 4.7502 5.16421 4.7502 4.75C4.7502 4.33579 5.08598 4 5.5002 4H9.1709ZM6.5 7.5H17.5L16.7124 18.5262C16.5724 20.4868 14.9412 22 12.9756 22H11.0244C9.05882 22 7.42764 20.4868 7.2876 18.5262L6.5 7.5Z"/></svg>',
+    'block-track': '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22ZM18.03 7.03L7.03 18.03C8.4 19.11 10.12 19.75 12 19.75C16.28 19.75 19.75 16.28 19.75 12C19.75 10.12 19.11 8.4 18.03 7.03ZM5.97 16.97L16.97 5.97C15.6 4.89 13.88 4.25 12 4.25C7.72 4.25 4.25 7.72 4.25 12C4.25 13.88 4.89 15.6 5.97 16.97Z"/></svg>',
+    'block-artist': '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="10" cy="6.5" r="4"/><path d="M13.5 14.2C12.42 13.75 11.24 13.5 10 13.5C5.58 13.5 2 15.74 2 18.5C2 20.1 3.74 21 6.5 21H12.2C11.44 19.98 11 18.72 11 17.35C11 16.12 11.98 14.95 13.5 14.2Z"/><path fill-rule="evenodd" clip-rule="evenodd" d="M17.5 22C20.2614 22 22.5 19.7614 22.5 17C22.5 14.2386 20.2614 12 17.5 12C14.7386 12 12.5 14.2386 12.5 17C12.5 19.7614 14.7386 22 17.5 22ZM20.1 15.46L15.96 19.6C16.43 19.86 16.95 20 17.5 20C19.16 20 20.5 18.66 20.5 17C20.5 16.45 20.36 15.93 20.1 15.46ZM14.9 18.54L19.04 14.4C18.57 14.14 18.05 14 17.5 14C15.84 14 14.5 15.34 14.5 17C14.5 17.55 14.64 18.07 14.9 18.54Z"/></svg>',
+    musicNote: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M13.75 2C13.75 1.58579 13.4142 1.25 13 1.25C12.5858 1.25 12.25 1.58579 12.25 2V14.5359C11.4003 13.7384 10.2572 13.25 9 13.25C6.37665 13.25 4.25 15.3766 4.25 18C4.25 20.6234 6.37665 22.75 9 22.75C11.6234 22.75 13.75 20.6234 13.75 18V6.243C14.9875 7.77225 16.8795 8.75 19 8.75C19.4142 8.75 19.75 8.41421 19.75 8C19.75 7.58579 19.4142 7.25 19 7.25C16.1005 7.25 13.75 4.8995 13.75 2Z"/></svg>'
+  };
+
+  let mtsBackdrop = null;
+  let mtsSheet = null;
+  let mtsCloseTimer = null;
+  let mtsCloseEndHandler = null;
+  let mtsOpenRaf1 = 0;
+  let mtsOpenRaf2 = 0;
+  let mtsClosing = false;
+
+  function getMtsShortLabel(it) {
+    const tr = (s) => (typeof window.t === 'function' ? window.t(s) : s);
+    if (it.id === 'fav') return it.active ? tr('Liked') : tr('Like');
+    if (it.id === 'playlist') return tr('Playlist');
+    if (it.id === 'play-next') return tr('Play next');
+    if (it.id === 'share') return tr('Share');
+    if (it.id === 'queue') return tr('Queue');
+    if (it.id === 'download') return tr('Download');
+    return tr(it.label || '');
+  }
+
+  function getMtsSolarIcon(it) {
+    if (it.id === 'fav') return it.active ? MTS_SOLAR_ICONS.favOn : MTS_SOLAR_ICONS.favOff;
+    return MTS_SOLAR_ICONS[it.id] || it.icon || '';
+  }
+
+  function clearMtsPendingTimers() {
+    if (mtsOpenRaf1) {
+      cancelAnimationFrame(mtsOpenRaf1);
+      mtsOpenRaf1 = 0;
+    }
+    if (mtsOpenRaf2) {
+      cancelAnimationFrame(mtsOpenRaf2);
+      mtsOpenRaf2 = 0;
+    }
+    if (mtsCloseTimer) {
+      clearTimeout(mtsCloseTimer);
+      mtsCloseTimer = null;
+    }
+    if (mtsSheet && mtsCloseEndHandler) {
+      mtsSheet.removeEventListener('transitionend', mtsCloseEndHandler);
+      mtsCloseEndHandler = null;
+    }
+  }
+
+  function isMobileTrackSheetOpen() {
+    return Boolean(mtsBackdrop && !mtsBackdrop.classList.contains('hidden') && !mtsClosing);
+  }
+  window.isMobileTrackSheetOpen = isMobileTrackSheetOpen;
+
+  function closeMobileTrackSheet(onClosed) {
+    if (!mtsBackdrop || !mtsSheet || mtsBackdrop.classList.contains('hidden')) {
+      mtsClosing = false;
+      if (typeof onClosed === 'function') onClosed();
+      return;
+    }
+    if (mtsClosing) {
+      if (typeof onClosed === 'function') setTimeout(onClosed, 220);
+      return;
+    }
+    clearMtsPendingTimers();
+    mtsClosing = true;
+    mtsBackdrop.classList.remove('open');
+    mtsBackdrop.classList.add('closing');
+    mtsSheet.style.transition = '';
+    mtsBackdrop.style.transition = '';
+    mtsSheet.style.transform = '';
+    mtsBackdrop.style.opacity = '';
+
+    let finalized = false;
+    const finalize = () => {
+      if (finalized) return;
+      finalized = true;
+      clearMtsPendingTimers();
+      mtsClosing = false;
+      if (mtsBackdrop) {
+        mtsBackdrop.classList.remove('open', 'closing');
+        mtsBackdrop.classList.add('hidden');
+        mtsBackdrop.setAttribute('aria-hidden', 'true');
+        mtsBackdrop.style.opacity = '';
+        mtsBackdrop.style.transition = '';
+      }
+      if (mtsSheet) {
+        mtsSheet.style.transform = '';
+        mtsSheet.style.transition = '';
+      }
+      if (typeof onClosed === 'function') onClosed();
+    };
+
+    mtsCloseEndHandler = (ev) => {
+      if (ev.target === mtsSheet && ev.propertyName === 'transform') {
+        finalize();
+      }
+    };
+    mtsSheet.addEventListener('transitionend', mtsCloseEndHandler);
+    mtsCloseTimer = setTimeout(finalize, 280);
+  }
+  window.closeMobileTrackSheet = closeMobileTrackSheet;
+
+  function ensureMobileTrackSheet() {
+    if (mtsBackdrop && mtsSheet && mtsBackdrop.isConnected) return;
+    mtsBackdrop = document.getElementById('mobile-track-sheet-backdrop');
+    if (!mtsBackdrop) {
+      mtsBackdrop = document.createElement('div');
+      mtsBackdrop.id = 'mobile-track-sheet-backdrop';
+      mtsBackdrop.className = 'mobile-track-sheet-backdrop hidden';
+      mtsBackdrop.setAttribute('aria-hidden', 'true');
+      mtsBackdrop.innerHTML = '<div id="mobile-track-sheet" class="mobile-track-sheet" role="dialog" aria-modal="true"><div class="mts-handle-zone"><div class="mts-handle"></div></div><div class="mts-track-header"></div><div class="mts-quick-grid"></div><div class="mts-action-list"></div></div>';
+      document.body.appendChild(mtsBackdrop);
+    }
+    mtsSheet = mtsBackdrop.querySelector('#mobile-track-sheet');
+
+    let backdropDownOnSelf = false;
+    mtsBackdrop.addEventListener('pointerdown', (e) => {
+      backdropDownOnSelf = (e.target === mtsBackdrop);
+    }, { passive: true });
+
+    mtsBackdrop.addEventListener('click', (e) => {
+      if (e.target === mtsBackdrop && backdropDownOnSelf) {
+        backdropDownOnSelf = false;
+        closeMobileTrackSheet();
+      }
+    });
+
+    let startX = 0;
+    let startY = 0;
+    let startTime = 0;
+    let inList = false;
+    let canDrag = false;
+    let dragEngaged = false;
+    let dragLockedOut = false;
+    let lastDy = 0;
+    let dragRaf = 0;
+
+    mtsSheet.addEventListener('touchstart', (e) => {
+      if (!e.touches || e.touches.length !== 1) return;
+      const listEl = mtsSheet.querySelector('.mts-action-list');
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      startTime = Date.now();
+      inList = Boolean(e.target && e.target.closest && e.target.closest('.mts-action-list'));
+      canDrag = !inList || !listEl || listEl.scrollTop <= 1;
+      dragEngaged = false;
+      dragLockedOut = false;
+      lastDy = 0;
+    }, { passive: true });
+
+    mtsSheet.addEventListener('touchmove', (e) => {
+      if (!canDrag || dragLockedOut || !e.touches || e.touches.length !== 1) return;
+      const listEl = mtsSheet.querySelector('.mts-action-list');
+      const dx = e.touches[0].clientX - startX;
+      const dy = e.touches[0].clientY - startY;
+
+      if (!dragEngaged) {
+        if (inList && listEl && listEl.scrollTop > 1) {
+          dragLockedOut = true;
+          return;
+        }
+        if (dy < -5 || Math.abs(dx) > Math.abs(dy)) {
+          dragLockedOut = true;
+          return;
+        }
+        if (dy > 10) {
+          dragEngaged = true;
+          mtsSheet.style.transition = 'none';
+          mtsBackdrop.style.transition = 'none';
+        } else {
+          return;
+        }
+      }
+
+      if (e.cancelable) e.preventDefault();
+      lastDy = Math.max(0, dy);
+      if (!dragRaf) {
+        dragRaf = requestAnimationFrame(() => {
+          dragRaf = 0;
+          if (!dragEngaged || !mtsSheet || !mtsBackdrop) return;
+          const h = Math.max(240, mtsSheet.offsetHeight || 380);
+          mtsSheet.style.transform = `translate3d(0, ${lastDy}px, 0)`;
+          mtsBackdrop.style.opacity = String(Math.max(0, 1 - (lastDy / h)));
+        });
+      }
+    }, { passive: false });
+
+    const endSheetDrag = () => {
+      if (dragRaf) {
+        cancelAnimationFrame(dragRaf);
+        dragRaf = 0;
+      }
+      if (!dragEngaged) {
+        canDrag = false;
+        dragLockedOut = false;
+        return;
+      }
+      dragEngaged = false;
+      canDrag = false;
+      dragLockedOut = false;
+      const elapsed = Math.max(1, Date.now() - startTime);
+      const velocity = lastDy / elapsed;
+      if (lastDy > 72 || (lastDy > 34 && velocity > 0.45)) {
+        closeMobileTrackSheet();
+      } else {
+        mtsSheet.style.transition = '';
+        mtsBackdrop.style.transition = '';
+        mtsSheet.style.transform = '';
+        mtsBackdrop.style.opacity = '';
+      }
+    };
+
+    mtsSheet.addEventListener('touchend', endSheetDrag, { passive: true });
+    mtsSheet.addEventListener('touchcancel', endSheetDrag, { passive: true });
+  }
+
+  function openMobileTrackSheet(track, items, options) {
+    ensureMobileTrackSheet();
+    clearMtsPendingTimers();
+    mtsClosing = false;
+
+    const headerEl = mtsSheet.querySelector('.mts-track-header');
+    const gridEl = mtsSheet.querySelector('.mts-quick-grid');
+    const listEl = mtsSheet.querySelector('.mts-action-list');
+    const tr = (s) => (typeof window.t === 'function' ? window.t(s) : s);
+
+    const thumb = (typeof window.getTrackThumbUrl === 'function' ? window.getTrackThumbUrl(track) : '') || (track && (track.thumbnail || track.cover)) || '';
+    headerEl.innerHTML = `<div class="mts-track-art">${thumb ? `<img src="${escapeHtml(thumb)}" alt="" referrerpolicy="no-referrer">` : MTS_SOLAR_ICONS.musicNote}</div><div class="mts-track-meta"><div class="mts-track-title">${escapeHtml((track && track.title) || 'Untitled')}</div><div class="mts-track-artist">${escapeHtml((track && track.artist) || 'Unknown artist')}</div></div>`;
+    const headerImg = headerEl.querySelector('.mts-track-art img');
+    if (headerImg) {
+      headerImg.onerror = () => {
+        const box = headerEl.querySelector('.mts-track-art');
+        if (box) box.innerHTML = MTS_SOLAR_ICONS.musicNote;
+      };
+    }
+
+    const actionItems = (Array.isArray(items) ? items : []).filter((it) => it && !it.divider && typeof it.action === 'function');
+    const preferredQuickIds = ['fav', 'playlist', 'play-next', 'share'];
+    const quickItems = [];
+    const usedSet = new Set();
+
+    preferredQuickIds.forEach((qid) => {
+      const found = actionItems.find((it) => it.id === qid && !usedSet.has(it));
+      if (found) {
+        quickItems.push(found);
+        usedSet.add(found);
+      }
+    });
+    for (let i = 0; i < actionItems.length && quickItems.length < 4; i++) {
+      if (!usedSet.has(actionItems[i])) {
+        quickItems.push(actionItems[i]);
+        usedSet.add(actionItems[i]);
+      }
+    }
+    const listItems = actionItems.filter((it) => !usedSet.has(it));
+
+    gridEl.innerHTML = '';
+    quickItems.forEach((it) => {
+      const tile = document.createElement('button');
+      tile.type = 'button';
+      tile.className = 'mts-quick-tile' + (it.active ? ' is-active' : '') + (it.danger ? ' danger' : '');
+      tile.innerHTML = `<span class="mts-quick-tile-icon">${getMtsSolarIcon(it)}</span><span class="mts-quick-tile-label">${escapeHtml(getMtsShortLabel(it))}</span>`;
+      tile.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        closeMobileTrackSheet();
+        it.action();
+      });
+      gridEl.appendChild(tile);
+    });
+
+    listEl.innerHTML = '';
+    listItems.forEach((it) => {
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'mts-action-row' + (it.active ? ' is-active' : '') + (it.danger ? ' danger' : '');
+      const lbl = tr(it.label || '');
+      if (it.id === 'reset-audio-source' && it.isNonSearchTrack) {
+        row.innerHTML = `${it.origThumb ? `<img class="mts-action-thumb" src="${escapeHtml(it.origThumb)}" alt="" referrerpolicy="no-referrer">` : `<span class="mts-action-icon">${getMtsSolarIcon(it)}</span>`}<span class="mts-action-text-col"><span class="mts-action-label">${escapeHtml(lbl)}</span><span class="mts-action-sub"><span class="mts-action-source-ico">${it.sourcePlatformSvg || ''}</span><span class="mts-action-sub-title">${escapeHtml(it.origTitle || '')}</span></span></span>`;
+        const thumbImg = row.querySelector('.mts-action-thumb');
+        if (thumbImg) {
+          thumbImg.onerror = () => {
+            const sp = document.createElement('span');
+            sp.className = 'mts-action-icon';
+            sp.innerHTML = getMtsSolarIcon(it);
+            thumbImg.replaceWith(sp);
+          };
+        }
+        if (track && !track._sourceMeta && !it.isCurrentPlaying && window.state && window.state.serverPort) {
+          fetch(`http://127.0.0.1:${window.state.serverPort}/api/search?q=${encodeURIComponent((track.artist || '') + ' - ' + (track.title || ''))}&platform=${track.platform || 'ytmusic'}&limit=1`)
+            .then((r) => r.json())
+            .then((sData) => {
+              const res = (sData && (sData.tracks || sData.results))?.[0];
+              if (!res) return;
+              track._sourceMeta = {
+                id: res.id || res.videoId,
+                title: res.title,
+                artist: res.artist,
+                thumbnail: res.thumbnail || res.cover || '',
+                platform: res.platform || track.platform || 'ytmusic',
+                url: res.url || ''
+              };
+              const subTxt = row.querySelector('.mts-action-sub-title');
+              if (subTxt && track._sourceMeta.title) subTxt.textContent = track._sourceMeta.title;
+              const imgNode = row.querySelector('.mts-action-thumb');
+              if (imgNode && track._sourceMeta.thumbnail) imgNode.src = track._sourceMeta.thumbnail;
+            })
+            .catch(() => {});
+        }
+      } else {
+        row.innerHTML = `<span class="mts-action-icon">${getMtsSolarIcon(it)}</span><span class="mts-action-label">${escapeHtml(lbl)}</span>`;
+      }
+      row.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        closeMobileTrackSheet();
+        it.action();
+      });
+      listEl.appendChild(row);
+    });
+
+    listEl.scrollTop = 0;
+    mtsBackdrop.style.opacity = '';
+    mtsBackdrop.style.transition = '';
+    mtsSheet.style.transform = '';
+    mtsSheet.style.transition = '';
+    mtsBackdrop.classList.remove('hidden', 'closing', 'open');
+    mtsBackdrop.setAttribute('aria-hidden', 'false');
+
+    mtsOpenRaf1 = requestAnimationFrame(() => {
+      mtsOpenRaf1 = 0;
+      mtsOpenRaf2 = requestAnimationFrame(() => {
+        mtsOpenRaf2 = 0;
+        if (mtsBackdrop && !mtsClosing) {
+          mtsBackdrop.classList.add('open');
+        }
+      });
+    });
+  }
+  window.openMobileTrackSheet = openMobileTrackSheet;
+
   function hookContextMenuClamping() {
     const origOpen = window.openTrackContextMenu;
     if (typeof origOpen === 'function') {
       window.openTrackContextMenu = function (e, track, options) {
         origOpen.call(this, e, track, options);
         if (isMobile()) {
+          if (isMobileTrackSheetOpen()) return;
           const menu = document.getElementById('riff-context-menu') || document.querySelector('.riff-ctx-menu') || document.querySelector('.context-menu');
-          if (menu) {
+          if (menu && menu.classList.contains('open')) {
             const isFromPlaybar = Boolean(
               (options && (options.isPlaybarMore || options.row?.id === 'btn-playbar-more' || options.row?.closest?.('#playbar'))) ||
               (e && e.target && (e.target.closest('#btn-playbar-more') || e.target.closest('#playbar')))
