@@ -1052,6 +1052,75 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
         ? hslToHex(0, 0, Math.round(25 + monoFactor * 35))
         : hslToHex(targetHsl.h, Math.min(100, Math.round(65 * intensityFactor * (style.priSatScale || 1))), mode === 'light' ? 52 : 42);
       document.documentElement.style.setProperty('--liked-hero-accent', heroHex);
+      document.documentElement.style.setProperty('--local-hero-accent', heroHex);
+      const lc = window._riffLocalCoverCache || (window._riffLocalCoverCache = { img: null, canvas: null, data: null, fn: null });
+      const runLocalTransform = () => {
+        if (!lc.data || !lc.canvas) return;
+        const lw = lc.canvas.width;
+        const lh = lc.canvas.height;
+        const lctx = lc.canvas.getContext('2d');
+        const lOut = lctx.createImageData(lw, lh);
+        const lSrc = lc.data;
+        const lDst = lOut.data;
+        for (let i = 0; i < lSrc.length; i += 4) {
+          const r = lSrc[i] / 255;
+          const g = lSrc[i + 1] / 255;
+          const b = lSrc[i + 2] / 255;
+          const a = lSrc[i + 3];
+          const max = Math.max(r, g, b);
+          const min = Math.min(r, g, b);
+          const d = max - min;
+          const l = (max + min) / 2;
+          const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+          let hDeg = 0;
+          if (d > 0) {
+            if (max === r) hDeg = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+            else if (max === g) hDeg = ((b - r) / d + 2) * 60;
+            else hDeg = ((r - g) / d + 4) * 60;
+          }
+          const iconPreserve = Math.max(0, Math.min(1, Math.pow(Math.max(0, (l - 0.58) / 0.42), 1.35) * Math.pow(Math.max(0, 1 - s * 1.35), 1.2)));
+          let newH, newS, newL;
+          if (isMono) {
+            newH = 0;
+            newS = 0;
+            const mScale = mode === 'light' ? (0.45 + monoFactor * 0.45) : (0.35 + monoFactor * 0.55);
+            newL = Math.max(0.05, Math.min(0.96, l * mScale));
+          } else {
+            const deltaH = ((hDeg - 35 + 540) % 360) - 180;
+            newH = (targetHsl.h + deltaH * hueSpread + (style.secHueShift || 0) * (l * 0.25) + 360) % 360;
+            newS = Math.max(0, Math.min(1, s * satBoost * 1.15));
+            const lOffset = (brFactor - 0.3) * 0.14;
+            newL = Math.max(0.04, Math.min(0.95, l + lOffset * (1 - Math.abs(2 * l - 1))));
+          }
+          const [tr, tg, tb] = hslToRgbTuple(newH, newS, newL);
+          lDst[i] = Math.round(tr * (1 - iconPreserve) + lSrc[i] * iconPreserve);
+          lDst[i + 1] = Math.round(tg * (1 - iconPreserve) + lSrc[i + 1] * iconPreserve);
+          lDst[i + 2] = Math.round(tb * (1 - iconPreserve) + lSrc[i + 2] * iconPreserve);
+          lDst[i + 3] = a;
+        }
+        lctx.putImageData(lOut, 0, 0);
+        document.documentElement.style.setProperty('--local-cover-img', `url("${lc.canvas.toDataURL('image/png')}")`);
+      };
+      lc.fn = runLocalTransform;
+      if (lc.data) {
+        runLocalTransform();
+      } else if (!lc.img) {
+        lc.img = new Image();
+        lc.img.crossOrigin = 'Anonymous';
+        lc.img.onload = () => {
+          try {
+            const size = 200;
+            lc.canvas = document.createElement('canvas');
+            lc.canvas.width = size;
+            lc.canvas.height = size;
+            const lctx = lc.canvas.getContext('2d');
+            lctx.drawImage(lc.img, 0, 0, size, size);
+            lc.data = new Uint8ClampedArray(lctx.getImageData(0, 0, size, size).data);
+            if (typeof lc.fn === 'function') lc.fn();
+          } catch (_) {}
+        };
+        lc.img.src = '../../assets/local.png';
+      }
     };
 
     if (_likedBaseData) {
@@ -2511,6 +2580,68 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
           ? hslToHex(0, 0, Math.round(25 + monoF * 35))
           : hslToHex(thsl.h, Math.min(100, Math.round(65 * intF * (style.priSatScale || 1))), mode === 'light' ? 52 : 42);
         document.documentElement.style.setProperty('--liked-hero-accent', heroHex);
+        document.documentElement.style.setProperty('--local-hero-accent', heroHex);
+        const lc = window._riffLocalCoverCache || (window._riffLocalCoverCache = { img: null, canvas: null, data: null, fn: null });
+        const applyLocalPixels = () => {
+          if (!lc.data || !lc.canvas) return;
+          const lctx = lc.canvas.getContext('2d');
+          const lOut = lctx.createImageData(lc.canvas.width, lc.canvas.height);
+          const lDst = lOut.data;
+          for (let i = 0; i < lc.data.length; i += 4) {
+            const r = lc.data[i] / 255;
+            const g = lc.data[i + 1] / 255;
+            const b = lc.data[i + 2] / 255;
+            const a = lc.data[i + 3];
+            const max = Math.max(r, g, b), min = Math.min(r, g, b);
+            const d = max - min;
+            const l = (max + min) / 2;
+            const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+            let h = 0;
+            if (d > 0) {
+              if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+              else if (max === g) h = ((b - r) / d + 2) * 60;
+              else h = ((r - g) / d + 4) * 60;
+            }
+            const iconKeep = Math.max(0, Math.min(1, Math.pow(Math.max(0, (l - 0.58) / 0.42), 1.35) * Math.pow(Math.max(0, 1 - s * 1.35), 1.2)));
+            let nh, ns, nl;
+            if (isMono) {
+              nh = 0;
+              ns = 0;
+              nl = Math.max(0.05, Math.min(0.96, l * (mode === 'light' ? (0.45 + monoF * 0.45) : (0.35 + monoF * 0.55))));
+            } else {
+              const dh = ((h - 35 + 540) % 360) - 180;
+              nh = (thsl.h + dh * (style.secHueShift ? 0.55 : 0.35) + (style.secHueShift || 0) * l * 0.25 + 360) % 360;
+              ns = Math.max(0, Math.min(1, s * (style.priSatScale || 1) * intF * 1.2));
+              nl = Math.max(0.04, Math.min(0.95, l + (brF - 0.3) * 0.14 * (1 - Math.abs(2 * l - 1))));
+            }
+            const [tr, tg, tb] = hslToRgbArr(nh, ns, nl);
+            lDst[i] = Math.round(tr * (1 - iconKeep) + lc.data[i] * iconKeep);
+            lDst[i + 1] = Math.round(tg * (1 - iconKeep) + lc.data[i + 1] * iconKeep);
+            lDst[i + 2] = Math.round(tb * (1 - iconKeep) + lc.data[i + 2] * iconKeep);
+            lDst[i + 3] = a;
+          }
+          lctx.putImageData(lOut, 0, 0);
+          document.documentElement.style.setProperty('--local-cover-img', `url("${lc.canvas.toDataURL('image/png')}")`);
+        };
+        lc.fn = applyLocalPixels;
+        if (lc.data) {
+          applyLocalPixels();
+        } else if (!lc.img) {
+          lc.img = new Image();
+          lc.img.crossOrigin = 'Anonymous';
+          lc.img.onload = () => {
+            try {
+              lc.canvas = document.createElement('canvas');
+              lc.canvas.width = 200;
+              lc.canvas.height = 200;
+              const lctx = lc.canvas.getContext('2d');
+              lctx.drawImage(lc.img, 0, 0, 200, 200);
+              lc.data = new Uint8ClampedArray(lctx.getImageData(0, 0, 200, 200).data);
+              if (typeof lc.fn === 'function') lc.fn();
+            } catch (_) {}
+          };
+          lc.img.src = '../../assets/local.png';
+        }
       };
 
       if (likedBasePixels) {

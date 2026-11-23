@@ -763,9 +763,7 @@
       card2.id = 'card-local-files';
       card2.dataset.cardId = 'pinned_local_files';
       card2.innerHTML = `
-        <div class="mobile-lib-card-art local-cover-art">
-          <img src="../../assets/local.png" alt="Local Files" class="local-cover-img">
-        </div>
+        <div class="mobile-lib-card-art local-cover-art"></div>
         <div class="mobile-lib-card-meta">
           <span class="mobile-lib-card-title">Local Files</span>
           <span class="mobile-lib-card-sub">${pinSvg}<span>${localCount} ${localCount === 1 ? 'track' : 'tracks'}</span></span>
@@ -2644,11 +2642,10 @@
       isUpdatingLocalCoverFilter = true;
       try {
         document.documentElement.style.setProperty('--theme-intensity', `${intensity}%`);
-        document.documentElement.style.setProperty('--local-cover-filter', filterStr);
+        document.documentElement.style.setProperty('--local-cover-filter', 'none');
         const localFx = document.getElementById('local-hero-fx');
-        if (localFx && localFx._lastAccent !== accent) {
-          localFx._lastAccent = accent;
-          localFx.style.setProperty('--playlist-accent-color', accent);
+        if (localFx && localFx.style.getPropertyValue('--playlist-accent-color')) {
+          localFx.style.removeProperty('--playlist-accent-color');
         }
       } finally {
         if (themeObsRef) themeObsRef.takeRecords();
@@ -2682,6 +2679,13 @@
           plActions.appendChild(plToolbar);
         }
         if (plActions) activeView._toolbarAligned = true;
+      } else if (activeView.id === 'view-local') {
+        const localActions = activeView.querySelector('.playlist-actions');
+        const localToolbar = document.querySelector('#local-main-content > .playlist-table-toolbar');
+        if (localActions && localToolbar && localToolbar.parentElement !== localActions) {
+          localActions.appendChild(localToolbar);
+        }
+        if (localActions) activeView._toolbarAligned = true;
       }
     };
 
@@ -2867,6 +2871,15 @@
         plActions.appendChild(plToolbar);
       }
       if (plActions) plView._toolbarAligned = true;
+    }
+    const localView = document.getElementById('view-local');
+    if (localView) {
+      const localActions = localView.querySelector('.playlist-actions');
+      const localToolbar = document.querySelector('#local-main-content > .playlist-table-toolbar');
+      if (localActions && localToolbar && localToolbar.parentElement !== localActions) {
+        localActions.appendChild(localToolbar);
+      }
+      if (localActions) localView._toolbarAligned = true;
     }
   }
 

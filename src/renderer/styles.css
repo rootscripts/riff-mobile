@@ -5918,6 +5918,7 @@ button:not(.nav-item):not(.settings-nav-btn):active svg, button:not(.nav-item):n
 
 #view-playlist-detail .playlist-detail-header,
 #view-favorites .playlist-detail-header,
+#view-local .playlist-detail-header,
 .playlist-detail-header {
   position: relative;
   overflow: visible !important;
@@ -5974,7 +5975,8 @@ button:not(.nav-item):not(.settings-nav-btn):active svg, button:not(.nav-item):n
 
 .playlist-content-section,
 #playlist-main-content,
-#favorites-main-content {
+#favorites-main-content,
+#local-main-content {
   position: relative;
   width: 100%;
   display: flex;
@@ -14731,10 +14733,11 @@ body.perf .tg-pat-meme.switching {
 }
 
 .favorites-heart-cover { background: linear-gradient(135deg, #450af5 0%, #7c5cff 55%, #b8a5ff 100%) !important; display: flex !important; align-items: center !important; justify-content: center !important; border: none !important; outline: none !important; box-shadow: none !important; }
-.local-cloud-cover { background: #000000 !important; border: none !important; outline: none !important; box-shadow: none !important; display: flex !important; align-items: center !important; justify-content: center !important; }
+.local-cloud-cover { background: var(--local-cover-img, url("../../assets/local.png")) center / cover no-repeat !important; border: none !important; outline: none !important; box-shadow: none !important; display: flex !important; align-items: center !important; justify-content: center !important; }
 .favorites-playlist-label { font-size: 13px; font-weight: 600; color: var(--md-sys-color-on-surface); }
-#favorites-hero-title { font-family: "VAGRoundedLTCYR-Black", var(--font-family) !important; font-size: clamp(2.4rem, 4.5vw, 4rem) !important; font-weight: 800; line-height: 1.05; margin: 0; }
-#local-hero-title { font-family: "VAGRoundedLTCYR-Black", var(--font-family) !important; font-size: clamp(2.4rem, 4.5vw, 4rem) !important; font-weight: 800; line-height: 1.05; margin: 0; }
+#favorites-hero-title { font-family: var(--font-family) !important; font-size: clamp(2.4rem, 4.5vw, 4rem) !important; font-weight: 800; line-height: 1.05; margin: 0; }
+#local-hero-title { font-family: var(--font-family) !important; font-size: clamp(2.4rem, 5vw, 4.2rem) !important; font-weight: 800 !important; line-height: 1.05 !important; letter-spacing: -0.03em !important; color: #ffffff !important; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+#local-hero-fx { --playlist-accent-color: var(--local-hero-accent, var(--liked-hero-accent, var(--md-sys-color-primary, #5038a0))) !important; }
 .offline-top-banner { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 99990; background: var(--md-sys-color-surface-container-highest-solid, #2b2930) !important; color: #ffffff !important; border: none !important; outline: none !important; box-shadow: none !important; border-radius: 999px; height: 32px; padding: 0 6px 0 12px; display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; }
 .offline-top-banner.hidden { display: none !important; }
 .offline-top-retry-btn { height: 22px; padding: 0 10px; border-radius: 999px; border: none; background: #ffffff !important; color: #000000 !important; font-size: 11px; font-weight: 700; cursor: pointer; }
@@ -20585,6 +20588,9 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       #favorites-hero-fx {
         --playlist-accent-color: var(--liked-hero-accent, var(--md-sys-color-primary, #5038a0)) !important;
       }
+      #local-hero-fx {
+        --playlist-accent-color: var(--local-hero-accent, var(--liked-hero-accent, var(--md-sys-color-primary, #5038a0))) !important;
+      }
       .favorites-playlist-label,
       #view-favorites > .view-header {
         display: none !important;
@@ -20592,7 +20598,9 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         padding: 0 !important;
       }
       #view-favorites .playlist-detail-header,
-      #favorites-playlist-header {
+      #favorites-playlist-header,
+      #view-local .playlist-detail-header,
+      #local-playlist-header {
         padding: 24px 28px 20px 28px !important;
       }
 

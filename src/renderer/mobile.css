@@ -2083,11 +2083,26 @@
     display: none !important;
   }
 
-  /* Local Files Detail Page Cover (#view-local) */
+  html body #view-library .mobile-lib-card-art.local-cover-art,
+  html body #card-local-files .mobile-lib-card-art,
+  .mobile-lib-card-art.local-cover-art,
+  #card-local-files .mobile-lib-card-art {
+    background: var(--local-cover-img, url("../../assets/local.png")) center / cover no-repeat !important;
+    position: relative !important;
+    width: 100% !important;
+    aspect-ratio: 1 / 1 !important;
+    height: auto !important;
+    padding-bottom: 0 !important;
+    border-radius: 6px !important;
+    max-height: none !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
   html body #view-local .playlist-cover-wrapper.local-cloud-cover,
   html body #view-local .local-cloud-cover,
-  #view-local .local-cloud-cover,
-  .local-cloud-cover {
+  #view-local .local-cloud-cover {
     position: relative !important;
     width: 196px !important;
     height: 196px !important;
@@ -2098,7 +2113,10 @@
     aspect-ratio: 1 / 1 !important;
     border-radius: 8px !important;
     overflow: hidden !important;
-    background: transparent !important;
+    background: var(--local-cover-img, url("../../assets/local.png")) center / cover no-repeat !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
     flex-shrink: 0 !important;
     margin: 0 auto !important;
   }
@@ -2120,7 +2138,7 @@
     object-fit: cover !important;
     border-radius: 8px !important;
     display: block !important;
-    filter: var(--local-cover-filter, none) !important;
+    filter: none !important;
   }
 
   /* Local Files & Favorites Toolbar */
@@ -2155,26 +2173,24 @@
     display: none !important;
   }
 
-  html body #view-local :is(.btn-outline-pill, .btn-pill-primary, #btn-add-local, #btn-add-local-files-empty, .sp-quiet-icon-btn, #btn-play-local, #btn-shuffle-local, #btn-toggle-local-search, #local-sort-trigger) {
+  html body #view-local :is(.btn-outline-pill, .btn-pill-primary, #btn-add-local, #btn-rescan-local, #btn-add-local-files-empty, .sp-quiet-icon-btn, #btn-play-local, #btn-shuffle-local, #btn-toggle-local-search, #local-sort-trigger) {
     border-radius: 8px !important;
   }
 
-  html body #view-local #btn-add-local {
+  html body #view-local #btn-add-local,
+  html body #view-local #btn-rescan-local {
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    gap: 6px !important;
-    height: 34px !important;
-    padding: 0 14px !important;
-    font-size: 12.5px !important;
-    font-weight: 600 !important;
-    border-radius: 8px !important;
-    background: var(--md-sys-color-surface-container-high, rgba(255, 255, 255, 0.08)) !important;
-    color: var(--md-sys-color-on-surface, #ffffff) !important;
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    padding: 0 !important;
+    background: transparent !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
     border: none !important;
     box-shadow: none !important;
     outline: none !important;
-    white-space: nowrap !important;
     flex-shrink: 0 !important;
     cursor: pointer !important;
   }
@@ -3431,10 +3447,12 @@
   /* Section padding in Liked Songs, Playlists, Artist tracks */
   html body #favorites-main-content,
   html body #playlist-main-content,
+  html body #local-main-content,
   html body .playlist-content-section,
   html body #view-artist .tracks-list,
   #favorites-main-content,
   #playlist-main-content,
+  #local-main-content,
   .playlist-content-section {
     padding: 0 4px 32px 4px !important;
     width: 100% !important;
@@ -5942,6 +5960,7 @@
   html body #view-favorites .playlist-actions,
   html body #view-favorites .favorites-actions-toolbar,
   html body #view-playlist-detail .playlist-actions,
+  html body #view-local .playlist-actions,
   html body #view-local .favorites-actions-toolbar {
     display: flex !important;
     flex-direction: row !important;
@@ -5958,6 +5977,7 @@
 
   html body #view-favorites .playlist-actions .playlist-table-toolbar,
   html body #view-playlist-detail .playlist-actions .playlist-table-toolbar,
+  html body #view-local .playlist-actions .playlist-table-toolbar,
   html body #view-local .playlist-table-toolbar {
     display: inline-flex !important;
     align-items: center !important;
@@ -6570,12 +6590,14 @@
 
   html body #view-favorites #favorites-playlist-header .playlist-actions:has(.view-search-box.open) > :not(.playlist-table-toolbar),
   html body #view-playlist-detail #playlist-detail-header .playlist-actions:has(.view-search-box.open) > :not(.playlist-table-toolbar),
+  html body #view-local #local-playlist-header .playlist-actions:has(.view-search-box.open) > :not(.playlist-table-toolbar),
   html body #view-local .favorites-actions-toolbar:has(.view-search-box.open) > :not(.playlist-table-toolbar) {
     display: none !important;
   }
 
   html body #view-favorites .playlist-actions .playlist-table-toolbar:has(.view-search-box.open),
   html body #view-playlist-detail .playlist-actions .playlist-table-toolbar:has(.view-search-box.open),
+  html body #view-local .playlist-actions .playlist-table-toolbar:has(.view-search-box.open),
   html body #view-local #local-table-toolbar:has(.view-search-box.open),
   html body :is(#view-favorites, #view-playlist-detail, #view-local) .playlist-table-toolbar:has(.view-search-box.open) {
     display: flex !important;
