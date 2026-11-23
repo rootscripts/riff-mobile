@@ -14734,6 +14734,7 @@ body.perf .tg-pat-meme.switching {
 
 .favorites-heart-cover { background: linear-gradient(135deg, #450af5 0%, #7c5cff 55%, #b8a5ff 100%) !important; display: flex !important; align-items: center !important; justify-content: center !important; border: none !important; outline: none !important; box-shadow: none !important; }
 .local-cloud-cover { background: var(--local-cover-img, url("../../assets/local.png")) center / cover no-repeat !important; border: none !important; outline: none !important; box-shadow: none !important; display: flex !important; align-items: center !important; justify-content: center !important; }
+.local-cloud-cover img, .local-cloud-cover .local-cover-img, img.local-cover-img { display: none !important; }
 .favorites-playlist-label { font-size: 13px; font-weight: 600; color: var(--md-sys-color-on-surface); }
 #favorites-hero-title { font-family: var(--font-family) !important; font-size: clamp(2.4rem, 4.5vw, 4rem) !important; font-weight: 800; line-height: 1.05; margin: 0; }
 #local-hero-title { font-family: var(--font-family) !important; font-size: clamp(2.4rem, 5vw, 4.2rem) !important; font-weight: 800 !important; line-height: 1.05 !important; letter-spacing: -0.03em !important; color: #ffffff !important; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
