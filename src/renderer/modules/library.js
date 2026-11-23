@@ -1260,6 +1260,7 @@ window.HomeCache = HomeCache;
   }
 
   function renderFavoritesView() {
+    document.querySelectorAll('#view-favorites #btn-save-community-playlist, #view-favorites .comm-save-lib-btn').forEach(node => node.remove());
     const query = el.favoritesSearchInput ? el.favoritesSearchInput.value.trim().toLowerCase() : '';
     let filtered = state.favorites;
     if (query) {
@@ -4099,14 +4100,168 @@ window.HomeCache = HomeCache;
     }
   });
 
+  function getPlaylistById(playlistId) {
+    if (!playlistId) return null;
+    const saved = (state.playlists || []).find(p => p.id === playlistId);
+    if (saved) return saved;
+    if (state.previewPlaylists && state.previewPlaylists[playlistId]) {
+      return state.previewPlaylists[playlistId];
+    }
+    if (state.currentPlaylist && state.currentPlaylist.id === playlistId) {
+      return state.currentPlaylist;
+    }
+    return null;
+  }
+  window.getPlaylistById = getPlaylistById;
+
+  async function openCommunityPlaylist(item) {
+    if (!item || (!item.browseId && !item.playlistId)) return;
+    const rawBrowse = String(item.browseId || '').trim();
+    const rawPlId = String(item.playlistId || '').trim();
+    const playlistId = rawPlId || (rawBrowse.startsWith('VL') ? rawBrowse.slice(2) : rawBrowse);
+    const browseId = rawBrowse.startsWith('VL') ? rawBrowse : ('VL' + playlistId);
+    const syncUrl = 'https://music.youtube.com/playlist?list=' + encodeURIComponent(playlistId);
+
+    const existingSaved = (state.playlists || []).find(p =>
+      (p.communityBrowseId && p.communityBrowseId === browseId) ||
+      (p.communityPlaylistId && p.communityPlaylistId === playlistId) ||
+      (p.syncUrl && p.syncUrl.includes(playlistId))
+    );
+    if (existingSaved && Array.isArray(existingSaved.tracks) && existingSaved.tracks.length > 0) {
+      openPlaylistDetail(existingSaved.id);
+      return;
+    }
+
+    if (!state.previewPlaylists) state.previewPlaylists = {};
+    const previewId = 'comm_' + playlistId;
+    const cacheKey = 'comm_pl_tracks_v1_' + playlistId;
+    const cachedTracks = window.HomeCache && window.HomeCache.get(cacheKey, 18 * 3600 * 1000);
+    const hasCached = Array.isArray(cachedTracks) && cachedTracks.length > 0;
+
+    state.previewPlaylists[previewId] = {
+      id: previewId,
+      isCommunityPreview: true,
+      communityBrowseId: browseId,
+      communityPlaylistId: playlistId,
+      name: item.title || 'Community Playlist',
+      author: item.author || '',
+      views: item.views || '',
+      cover: item.thumbnail || (Array.isArray(item.thumbnails) && item.thumbnails[0]) || '',
+      syncUrl,
+      importedPlatform: 'ytmusic',
+      tracks: hasCached ? cachedTracks : [],
+      _loadingTracks: !hasCached
+    };
+
+    openPlaylistDetail(previewId);
+    if (hasCached) return;
+
+    try {
+      const port = state.serverPort || 38472;
+      const res = await fetch(`http://127.0.0.1:${port}/api/community-playlist-tracks?id=${encodeURIComponent(browseId)}`);
+      const data = await res.json();
+      const target = state.previewPlaylists && state.previewPlaylists[previewId];
+      if (!target) return;
+      target._loadingTracks = false;
+      if (data && data.success && Array.isArray(data.tracks) && data.tracks.length > 0) {
+        target.tracks = data.tracks;
+        if (!target.cover && data.cover) target.cover = data.cover;
+        if ((!target.name || target.name === 'Community Playlist') && data.name) target.name = data.name;
+        if (!target.author && data.author) target.author = data.author;
+        if (window.HomeCache) window.HomeCache.set(cacheKey, data.tracks);
+      } else {
+        showToast(typeof t === 'function' ? t('No tracks found') : 'No tracks found', 'error');
+      }
+      if (state.currentView === 'playlist-detail' && state.currentPlaylistId === previewId) {
+        openPlaylistDetail(previewId);
+      }
+    } catch (_) {
+      const target = state.previewPlaylists && state.previewPlaylists[previewId];
+      if (target) {
+        target._loadingTracks = false;
+        if (state.currentView === 'playlist-detail' && state.currentPlaylistId === previewId) {
+          openPlaylistDetail(previewId);
+        }
+      }
+      showToast(typeof t === 'function' ? t('Could not load playlist') : 'Could not load playlist', 'error');
+    }
+  }
+  window.openCommunityPlaylist = openCommunityPlaylist;
+
   function openPlaylistDetail(playlistId) {
-    const pl = state.playlists.find(p => p.id === playlistId);
+    const pl = getPlaylistById(playlistId);
     if (!pl) return;
+    const isPreview = Boolean(pl.isCommunityPreview);
     state.currentPlaylistId = playlistId;
     state.currentPlaylist = pl;
     pl.lastOpenedAt = Date.now();
     if (Array.isArray(pl.tracks)) {
       pl.tracks.forEach(t => { if (t && t._unavailNotice && !t.isUnavailable) delete t._unavailNotice; });
+    }
+    const detailRoot = el.viewPlaylistDetail || document.getElementById('view-playlist-detail');
+    const detailActionsBar = detailRoot ? detailRoot.querySelector('.action-bar.playlist-actions') : null;
+    document.querySelectorAll('#view-favorites #btn-save-community-playlist, #view-favorites .comm-save-lib-btn').forEach(node => node.remove());
+    const btnAddLocalPl = document.getElementById('btn-playlist-add-local');
+    if (btnAddLocalPl) btnAddLocalPl.style.display = isPreview ? 'none' : '';
+    const btnMorePl = document.getElementById('btn-playlist-more');
+    if (btnMorePl) btnMorePl.style.display = isPreview ? 'none' : '';
+    const existingSaveCommBtn = detailRoot ? detailRoot.querySelector('#btn-save-community-playlist') : null;
+    if (isPreview) {
+      const shuffleBtn = detailRoot ? detailRoot.querySelector('#btn-play-playlist-shuffle') : null;
+      let saveBtn = existingSaveCommBtn;
+      if (saveBtn && detailActionsBar && saveBtn.parentNode !== detailActionsBar) {
+        saveBtn.remove();
+        saveBtn = null;
+      }
+      if (!saveBtn && detailActionsBar) {
+        saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.id = 'btn-save-community-playlist';
+        saveBtn.className = 'comm-save-lib-btn';
+        if (shuffleBtn && shuffleBtn.parentNode === detailActionsBar) {
+          detailActionsBar.insertBefore(saveBtn, shuffleBtn.nextSibling);
+        } else {
+          detailActionsBar.appendChild(saveBtn);
+        }
+      }
+      if (saveBtn) {
+        const isAlreadySaved = Boolean((state.playlists || []).some(p =>
+          (pl.communityBrowseId && p.communityBrowseId === pl.communityBrowseId) ||
+          (pl.communityPlaylistId && p.communityPlaylistId === pl.communityPlaylistId) ||
+          (pl.syncUrl && p.syncUrl === pl.syncUrl)
+        ));
+        saveBtn.classList.toggle('is-saved', isAlreadySaved);
+        saveBtn.disabled = isAlreadySaved;
+        const lbl = typeof t === 'function'
+          ? t(isAlreadySaved ? 'Added to library' : 'Add to library')
+          : (isAlreadySaved ? 'Added to library' : 'Add to library');
+        saveBtn.innerHTML = isAlreadySaved
+          ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><span>${escapeHtml(lbl)}</span>`
+          : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>${escapeHtml(lbl)}</span>`;
+        saveBtn.onclick = (e) => {
+          e.stopPropagation();
+          if (isAlreadySaved) return;
+          if (pl._loadingTracks || !Array.isArray(pl.tracks) || pl.tracks.length === 0) {
+            showToast(typeof t === 'function' ? t('Loading playlist...') : 'Loading playlist...', 'info');
+            return;
+          }
+          const savedPl = createPlaylist(pl.name || 'Community Playlist', pl.tracks, pl.cover || '', {
+            importedPlatform: 'ytmusic',
+            importedAt: Date.now(),
+            syncUrl: pl.syncUrl || '',
+            communityBrowseId: pl.communityBrowseId || '',
+            communityPlaylistId: pl.communityPlaylistId || '',
+            skipOpen: true
+          });
+          if (savedPl) {
+            if (state.previewPlaylists) delete state.previewPlaylists[pl.id];
+            showToast(typeof t === 'function' ? t('Playlist added to your library') : 'Playlist added to your library', 'success');
+            openPlaylistDetail(savedPl.id);
+          }
+        };
+      }
+    } else {
+      document.querySelectorAll('#btn-save-community-playlist, .comm-save-lib-btn').forEach(node => node.remove());
     }
     if (el.playlistDetailTitle) {
       el.playlistDetailTitle.textContent = pl.name || 'Untitled';
@@ -4115,7 +4270,8 @@ window.HomeCache = HomeCache;
       updatePlaylistTitleFit();
       const editBtn = el.btnEditPlaylistTitle || document.getElementById('btn-edit-playlist-title');
       if (editBtn) {
-        editBtn.onclick = (e) => {
+        editBtn.style.display = isPreview ? 'none' : '';
+        editBtn.onclick = isPreview ? null : (e) => {
           e.stopPropagation();
           el.playlistDetailTitle.contentEditable = 'plaintext-only';
           el.playlistDetailTitle.classList.add('playlist-inline-editable', 'is-editing');
@@ -4131,13 +4287,13 @@ window.HomeCache = HomeCache;
           } catch (_) {}
         };
       }
-      el.playlistDetailTitle.onkeydown = (e) => {
+      el.playlistDetailTitle.onkeydown = isPreview ? null : (e) => {
         if (e.key === 'Enter') {
           e.preventDefault();
           el.playlistDetailTitle.blur();
         }
       };
-      el.playlistDetailTitle.onblur = () => {
+      el.playlistDetailTitle.onblur = isPreview ? null : () => {
         const newName = el.playlistDetailTitle.textContent.trim() || pl.name || 'Untitled';
         if (pl.name !== newName) {
           pl.name = newName;
@@ -4299,8 +4455,8 @@ window.HomeCache = HomeCache;
     const detailCover = document.getElementById('playlist-detail-cover');
     if (detailCover) {
       renderPlaylistCover(detailCover, pl, 204);
-      detailCover.style.cursor = 'pointer';
-      detailCover.onclick = async () => {
+      detailCover.style.cursor = isPreview ? 'default' : 'pointer';
+      detailCover.onclick = isPreview ? null : async () => {
         if (detailCover._zoomedFlag) return;
         if (window.electronAPI && window.electronAPI.pickMedia) {
           const url = await window.electronAPI.pickMedia();
@@ -4336,10 +4492,21 @@ window.HomeCache = HomeCache;
       if (headerEl) headerEl.style.setProperty('--playlist-accent-color', 'var(--md-sys-color-primary)');
       document.documentElement.style.removeProperty('--playlist-accent-color');
     }
-    if (el.playlistTracksList) renderTracks(el.playlistTracksList, filtered, 'playlist');
+    if (el.playlistTracksList) {
+      if (isPreview && pl._loadingTracks) {
+        el.playlistTracksList.innerHTML = '<div class="m3-spinner-container" style="margin: 32px auto;"><span class="riff-dots-loader lg" aria-hidden="true"><i></i><i></i><i></i></span></div>';
+      } else {
+        renderTracks(el.playlistTracksList, filtered, 'playlist');
+      }
+    }
     switchView('playlist-detail');
     renderPlaylistsList();
-    loadPlaylistRecommendations(pl, false);
+    if (!isPreview) {
+      loadPlaylistRecommendations(pl, false);
+    } else {
+      const recSec = document.getElementById('playlist-recs-section');
+      if (recSec) recSec.classList.add('hidden');
+    }
     refreshOverflowFades();
   }
 
