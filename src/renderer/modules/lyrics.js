@@ -256,7 +256,8 @@ window.updateLyricsBadge = updateLyricsBadge;
     const lineCount = lines.length;
     if (lineCount === 0) return;
     const tvkEl = el.tvKaraoke || document.getElementById('tv-karaoke');
-    const isTvkVisible = Boolean(state.isTvKaraokeOpen && tvkEl && !tvkEl.classList.contains('hidden') && !tvkEl.classList.contains('tv-cover-mode'));
+    const isMob = Boolean(typeof window.isMobile === 'function' && window.isMobile());
+    const isTvkVisible = Boolean(state.isTvKaraokeOpen && tvkEl && !tvkEl.classList.contains('hidden') && !tvkEl.classList.contains('tv-cover-mode') && (!isMob || tvkEl.classList.contains('tvk-lyrics-open')));
     const isRpVisible = Boolean(!state.isTvKaraokeOpen && state.isRightPanelOpen && el.rightPanel && !el.rightPanel.classList.contains('hidden'));
     if (!isTvkVisible && !isRpVisible) return;
     if (isGradientMode()) return;
@@ -1247,7 +1248,14 @@ window.updateLyricsBadge = updateLyricsBadge;
             }
           }
         }
-        parsed = withGaps;
+        const mergedGaps = [];
+        for (let i = 0; i < withGaps.length; i++) {
+          if (withGaps[i].isGap && mergedGaps.length > 0 && mergedGaps[mergedGaps.length - 1].isGap) {
+            continue;
+          }
+          mergedGaps.push(withGaps[i]);
+        }
+        parsed = mergedGaps;
       }
 
       state.syncedLyrics = parsed;
@@ -1614,7 +1622,11 @@ window.updateLyricsBadge = updateLyricsBadge;
 
       if (line.time >= 0) {
         div.addEventListener('click', () => {
-          const seekTime = getLineStartTime(index);
+          const rawSeekTime = getLineStartTime(index);
+          const seekTime = rawSeekTime >= 0 ? Math.max(0, rawSeekTime + 0.002) : -1;
+          if (typeof resetManualLyricsWheel === 'function') resetManualLyricsWheel();
+          state.forceLyricsScroll = true;
+          state.forceSnapLyrics = false;
           if (el.nativeAudio && seekTime >= 0) el.nativeAudio.currentTime = seekTime;
           if (typeof updateSyncedLyricsHighlight === 'function') {
             updateSyncedLyricsHighlight(seekTime >= 0 ? seekTime : (el.nativeAudio?.currentTime || 0));
@@ -2463,19 +2475,32 @@ window.updateLyricsBadge = updateLyricsBadge;
     return start + 4.0;
   }
 
+  function getGapEndTime(idx) {
+    const lines = state.syncedLyrics;
+    if (Array.isArray(lines)) {
+      for (let j = idx + 1; j < lines.length; j++) {
+        if (lines[j] && !lines[j].isGap) {
+          const t = getLineStartTime(j);
+          if (t >= 0) return t;
+        }
+      }
+    }
+    return getLineEndTime(idx);
+  }
+
   function updateActiveGapProgress(gapEl, time) {
     if (!gapEl || !state.syncedLyrics) return;
     const lineIdx = gapEl.id ? parseInt(gapEl.id.replace('lyric-line-', ''), 10) : -1;
     if (lineIdx < 0 || !state.syncedLyrics[lineIdx]?.isGap) return;
     const start = getLineStartTime(lineIdx);
-    const end = getLineEndTime(lineIdx);
+    const end = getGapEndTime(lineIdx);
     const dur = Math.max(0.1, end - start);
     const lookAhead = state.isCustomLyrics ? 0.25 : 0.0;
     const effectiveTime = (state.isPlaying && typeof getSmoothAudioTime === 'function')
       ? (getSmoothAudioTime() + lookAhead)
       : ((time !== undefined && time !== null) ? time : ((el.nativeAudio ? el.nativeAudio.currentTime : 0) + lookAhead));
     const progress = Math.min(1, Math.max(0, (effectiveTime - start) / dur));
-    const pct = progress >= 0.999 ? 'calc(100% + 24px)' : (progress * 100).toFixed(2) + '%';
+    const pct = progress >= 0.999 ? '100%' : (progress * 100).toFixed(2) + '%';
     if (gapEl.style.getPropertyValue('--gap-pct') !== pct) {
       gapEl.style.setProperty('--gap-pct', pct);
     }
@@ -2546,9 +2571,64 @@ window.updateLyricsBadge = updateLyricsBadge;
     };
     lyricsScrollRaf = requestAnimationFrame(step);
   }
+  var lyricsTouchY = 0;
+  var lyricsTouchActive = false;
+  var lyricsTouchDragged = false;
+
+  function handleLyricsTouchStart(e) {
+    if (!e.touches || e.touches.length !== 1) return;
+    lyricsTouchY = e.touches[0].clientY;
+    lyricsTouchActive = true;
+    lyricsTouchDragged = false;
+    cancelAnimationFrame(lyricsScrollRaf);
+  }
+
+  function handleLyricsTouchMove(e) {
+    if (!lyricsTouchActive || !e.touches || e.touches.length !== 1) return;
+    const container = el.lyricsContainer;
+    if (!container) return;
+    const curY = e.touches[0].clientY;
+    const dy = curY - lyricsTouchY;
+    lyricsTouchY = curY;
+    if (!lyricsTouchDragged && Math.abs(dy) < 3) return;
+    const lines = container.querySelectorAll('.lyric-line');
+    const bounds = getLyricsOffsetBounds(container, lines);
+    if (bounds.min === 0 && bounds.max === 0) return;
+    lyricsTouchDragged = true;
+    if (e.cancelable) e.preventDefault();
+    manualLyricsTargetOffset = Math.max(bounds.min, Math.min(bounds.max, manualLyricsTargetOffset + dy));
+    manualLyricsOffset = manualLyricsTargetOffset;
+    container.classList.add('lyrics-wheeling');
+    applyManualWheelOffset();
+    if (wheelReturnTimer) clearTimeout(wheelReturnTimer);
+    wheelReturnTimer = setTimeout(() => {
+      wheelReturnTimer = null;
+      if (state.isPlaying && state.isSynced) {
+        manualLyricsTargetOffset = 0;
+        container.classList.add('lyrics-wheeling');
+        if (!wheelRafId) {
+          wheelRafId = requestAnimationFrame(stepLyricsWheel);
+        }
+      }
+    }, 3200);
+  }
+
+  function handleLyricsTouchEnd() {
+    if (!lyricsTouchActive) return;
+    lyricsTouchActive = false;
+    const container = el.lyricsContainer;
+    if (container && !wheelRafId) {
+      container.classList.remove('lyrics-wheeling');
+    }
+  }
+
   if (el.lyricsContainer) {
     el.lyricsContainer.addEventListener('wheel', handleLyricsWheel, { passive: false });
-    ['touchstart', 'pointerdown'].forEach((ev) => el.lyricsContainer.addEventListener(ev, () => cancelAnimationFrame(lyricsScrollRaf), { passive: true }));
+    el.lyricsContainer.addEventListener('touchstart', handleLyricsTouchStart, { passive: true });
+    el.lyricsContainer.addEventListener('touchmove', handleLyricsTouchMove, { passive: false });
+    el.lyricsContainer.addEventListener('touchend', handleLyricsTouchEnd, { passive: true });
+    el.lyricsContainer.addEventListener('touchcancel', handleLyricsTouchEnd, { passive: true });
+    el.lyricsContainer.addEventListener('pointerdown', () => cancelAnimationFrame(lyricsScrollRaf), { passive: true });
   }
   if (el.tvKaraokeContent) {
     el.tvKaraokeContent.addEventListener('wheel', handleLyricsWheel, { passive: false });
@@ -2748,8 +2828,8 @@ window.updateLyricsBadge = updateLyricsBadge;
     if (gradientRaf) return;
     function gradStep() {
       const tvkEl = el.tvKaraoke || document.getElementById('tv-karaoke');
-      const isTvkOpen = Boolean(state.isTvKaraokeOpen && tvkEl && !tvkEl.classList.contains('hidden') && !tvkEl.classList.contains('tv-cover-mode'));
       const isMob = (typeof window.isMobile === 'function' && window.isMobile()) || (document.documentElement && document.documentElement.classList.contains('is-mobile')) || (document.body && document.body.classList.contains('is-mobile'));
+      const isTvkOpen = Boolean(state.isTvKaraokeOpen && tvkEl && !tvkEl.classList.contains('hidden') && !tvkEl.classList.contains('tv-cover-mode') && (!isMob || tvkEl.classList.contains('tvk-lyrics-open')));
       const isRpOpen = Boolean(!isMob && !state.isTvKaraokeOpen && state.isRightPanelOpen && el.rightPanel && !el.rightPanel.classList.contains('hidden'));
       if (document.hidden || !state.isWindowVisible || !state.isPlaying || (!isTvkOpen && !isRpOpen)) {
         gradientRaf = 0;
@@ -2813,13 +2893,16 @@ window.updateLyricsBadge = updateLyricsBadge;
   function getLyricsOffsetBounds(container, lines) {
     if (!container || !lines || lines.length <= 1) return { min: 0, max: 0 };
     const containerH = container.clientHeight || 400;
+    const tvElement = el.tvKaraoke || document.getElementById('tv-karaoke');
+    const isTvk = !!(state.isTvKaraokeOpen || (tvElement && tvElement.contains(container)));
     const anchor = containerH * (CASCADE_CONFIG.anchorY / 100);
-    const firstY = lines[0]._baseY !== undefined ? lines[0]._baseY : anchor;
+    const topAnchor = isTvk ? Math.max(40, Math.round(containerH * 0.08)) : anchor;
+    const firstY = lines[0]._baseY !== undefined ? lines[0]._baseY : topAnchor;
     const lastLine = lines[lines.length - 1];
     const lastY = (lastLine._baseY !== undefined ? lastLine._baseY : anchor) + (lastLine.offsetHeight || 32);
     const totalSpan = lastY - firstY;
     if (totalSpan <= containerH * 0.45) return { min: 0, max: 0 };
-    return { min: Math.min(0, anchor - lastY + 24), max: Math.max(0, anchor - firstY) };
+    return { min: Math.min(0, anchor - lastY + 24), max: Math.max(0, topAnchor - firstY) };
   }
 
   function applyManualWheelOffset() {
@@ -2900,7 +2983,8 @@ window.updateLyricsBadge = updateLyricsBadge;
     if (n === 0) return;
 
     const tvElement = el.tvKaraoke || document.getElementById('tv-karaoke');
-    const isTvkVisible = Boolean(state.isTvKaraokeOpen && tvElement && !tvElement.classList.contains('hidden') && !tvElement.classList.contains('tv-cover-mode'));
+    const isMob = Boolean(typeof window.isMobile === 'function' && window.isMobile());
+    const isTvkVisible = Boolean(state.isTvKaraokeOpen && tvElement && !tvElement.classList.contains('hidden') && !tvElement.classList.contains('tv-cover-mode') && (!isMob || tvElement.classList.contains('tvk-lyrics-open')));
     const isRpVisible = Boolean(!state.isTvKaraokeOpen && state.isRightPanelOpen && el.rightPanel && !el.rightPanel.classList.contains('hidden'));
     if (!isTvkVisible && !isRpVisible) return;
 
@@ -2939,7 +3023,16 @@ window.updateLyricsBadge = updateLyricsBadge;
     container._lastCascadeGap = baseGap;
 
     const a = activeIndex >= 0 ? Math.min(activeIndex, n - 1) : 0;
-    const anchor = containerH * (CASCADE_CONFIG.anchorY / 100);
+    const desiredAnchor = containerH * (CASCADE_CONFIG.anchorY / 100);
+    let anchor = desiredAnchor;
+    if (isTvk) {
+      const topAnchor = Math.max(40, Math.round(containerH * 0.08));
+      let sumAbove = 0;
+      for (let i = 0; i < a; i++) {
+        sumAbove += heights[i] + baseGap;
+      }
+      anchor = Math.min(desiredAnchor, topAnchor + sumAbove);
+    }
     const extraMargin = baseGap * 1.0;
 
     const targets = new Array(n);
@@ -3022,8 +3115,8 @@ window.updateLyricsBadge = updateLyricsBadge;
     if (!state.syncedLyrics || state.syncedLyrics.length === 0 || !state.isWindowVisible) return;
 
     const tvkEl = el.tvKaraoke || document.getElementById('tv-karaoke');
-    const isTvkOpen = Boolean(state.isTvKaraokeOpen && tvkEl && !tvkEl.classList.contains('hidden') && !tvkEl.classList.contains('tv-cover-mode'));
     const isMob = (typeof window.isMobile === 'function' && window.isMobile()) || (document.documentElement && document.documentElement.classList.contains('is-mobile')) || (document.body && document.body.classList.contains('is-mobile'));
+    const isTvkOpen = Boolean(state.isTvKaraokeOpen && tvkEl && !tvkEl.classList.contains('hidden') && !tvkEl.classList.contains('tv-cover-mode') && (!isMob || tvkEl.classList.contains('tvk-lyrics-open')));
     const isRpOpen = Boolean(!isMob && !state.isTvKaraokeOpen && state.isRightPanelOpen && el.rightPanel && !el.rightPanel.classList.contains('hidden'));
     if (!isTvkOpen && !isRpOpen) return;
 
@@ -3174,7 +3267,7 @@ window.updateLyricsBadge = updateLyricsBadge;
         if (prevEl.classList.contains('gradient-line')) {
           prevEl.querySelectorAll('.lyric-fill').forEach(f => f.style.setProperty('--k', '0'));
         }
-        if (state.syncedLyrics[prevActiveIdx]?.isGap) {
+        if (state.syncedLyrics[prevActiveIdx]?.isGap && !state.syncedLyrics[activeIndex]?.isGap) {
           prevEl.classList.add('past-gap');
         }
         if (!isGradientMode() && getAdv('karaoke_words', true) && state.lyricsMode === 'word') {
@@ -3203,7 +3296,8 @@ window.updateLyricsBadge = updateLyricsBadge;
         const lineEl = allLines[idx];
         const line = state.syncedLyrics[idx];
         if (line && line.isGap) {
-          lineEl.classList.toggle('past-gap', idx < activeIndex);
+          const nextVocalStarted = idx < activeIndex && !state.syncedLyrics[activeIndex]?.isGap;
+          lineEl.classList.toggle('past-gap', nextVocalStarted);
         }
         if (idx === activeIndex) {
           if (!lineEl.classList.contains('active')) lineEl.classList.add('active');
@@ -3422,24 +3516,45 @@ window.updateLyricsBadge = updateLyricsBadge;
   function syncTvLayout(forcedNoLyrics) {
     const tv = el.tvKaraoke || document.getElementById('tv-karaoke');
     if (!tv) return;
+    const isMob = Boolean(typeof window.isMobile === 'function' && window.isMobile());
     const noLyrics = typeof forcedNoLyrics === 'boolean'
       ? forcedNoLyrics
       : (state.isLoadingLyrics ? tv.classList.contains('tv-nolyrics') : (!state.syncedLyrics || state.syncedLyrics.length === 0));
     const wasNoLyrics = tv.classList.contains('tv-nolyrics');
     tv.classList.toggle('tv-nolyrics', !!noLyrics);
-    if (noLyrics) {
+    if (isMob && noLyrics) {
+      tv.classList.remove('tvk-lyrics-open');
+    }
+    const lyricsToggleBtn = document.getElementById('btn-tvk-lyrics-toggle');
+    if (lyricsToggleBtn) {
+      lyricsToggleBtn.classList.toggle('active', !noLyrics && tv.classList.contains('tvk-lyrics-open'));
+    }
+    if (!noLyrics && tv.classList.contains('tvk-lyrics-open') && typeof refreshTvkLyricsLayout === 'function') {
+      refreshTvkLyricsLayout();
+    }
+    const rpCreditsCard = document.getElementById('rp-credits-card');
+    const tvLayout = tv.querySelector('.tv-karaoke-layout');
+    if (isMob && state.isTvKaraokeOpen) {
       if (state.currentTrack && typeof updateRightPanelCredits === 'function') {
         updateRightPanelCredits(state.currentTrack);
       }
-      const rpCreditsCard = document.getElementById('rp-credits-card');
+      if (rpCreditsCard && tvLayout && rpCreditsCard.parentElement !== tvLayout) {
+        tvLayout.appendChild(rpCreditsCard);
+      }
+      if (rpCreditsCard && rpCreditsCard.children.length > 0) {
+        rpCreditsCard.classList.remove('hidden');
+      }
+    } else if (noLyrics) {
+      if (state.currentTrack && typeof updateRightPanelCredits === 'function') {
+        updateRightPanelCredits(state.currentTrack);
+      }
       if (rpCreditsCard && el.tvKaraokeContent && rpCreditsCard.parentElement !== el.tvKaraokeContent) {
         el.tvKaraokeContent.appendChild(rpCreditsCard);
       }
       if (rpCreditsCard) rpCreditsCard.classList.remove('hidden');
     } else {
-      const rpCreditsCard = document.getElementById('rp-credits-card');
       const rightPanel = el.rightPanel || document.getElementById('right-panel');
-      if (rpCreditsCard && rightPanel && rpCreditsCard.parentElement === el.tvKaraokeContent) {
+      if (rpCreditsCard && rightPanel && (rpCreditsCard.parentElement === el.tvKaraokeContent || tv.contains(rpCreditsCard))) {
         rightPanel.appendChild(rpCreditsCard);
       }
     }
@@ -4032,6 +4147,14 @@ window.updateLyricsBadge = updateLyricsBadge;
     if (typeof window.updateRightPanelGradientColor === 'function' && state.currentTrack) {
       window.updateRightPanelGradientColor(getTrackThumbUrl(state.currentTrack));
     }
+    const isMob = Boolean(typeof window.isMobile === 'function' && window.isMobile());
+    if (isMob) {
+      el.tvKaraoke.classList.remove('tvk-lyrics-open', 'tv-cover-mode');
+      const lyricsToggleBtn = document.getElementById('btn-tvk-lyrics-toggle');
+      if (lyricsToggleBtn) lyricsToggleBtn.classList.remove('active');
+      const tvLayout = el.tvKaraoke.querySelector('.tv-karaoke-layout');
+      if (tvLayout) tvLayout.scrollTop = 0;
+    }
     syncTvBanner();
     syncTvLayout();
     syncTvkAmbientBg();
@@ -4106,7 +4229,9 @@ window.updateLyricsBadge = updateLyricsBadge;
       const btnSettings = document.getElementById('btn-tvk-settings');
       if (btnSettings) btnSettings.classList.remove('open');
     }
-    el.tvKaraoke.classList.remove('tv-idle');
+    el.tvKaraoke.classList.remove('tv-idle', 'tvk-lyrics-open');
+    const lyricsToggleBtn = document.getElementById('btn-tvk-lyrics-toggle');
+    if (lyricsToggleBtn) lyricsToggleBtn.classList.remove('active');
     el.tvKaraoke.classList.add('closing');
     setTimeout(() => {
       el.tvKaraoke.classList.remove('closing');
@@ -4132,7 +4257,7 @@ window.updateLyricsBadge = updateLyricsBadge;
 
     const rpCreditsCard = document.getElementById('rp-credits-card');
     const rightPanel = el.rightPanel || document.getElementById('right-panel');
-    if (rpCreditsCard && rightPanel && rpCreditsCard.parentElement === el.tvKaraokeContent) {
+    if (rpCreditsCard && rightPanel && (rpCreditsCard.parentElement === el.tvKaraokeContent || (el.tvKaraoke && el.tvKaraoke.contains(rpCreditsCard)))) {
       rightPanel.appendChild(rpCreditsCard);
     }
 
@@ -4152,6 +4277,52 @@ window.updateLyricsBadge = updateLyricsBadge;
     setTimeout(syncSidebarLyrics, 300);
   }
 
+  function refreshTvkLyricsLayout() {
+    cachedLyricsContainerW = 0;
+    cachedLyricsContainerH = 0;
+    if (el.lyricsContainer) {
+      el.lyricsContainer._lastCascadeW = 0;
+      el.lyricsContainer._lastCascadeIdx = -999;
+      el.lyricsContainer._lastTagW = 0;
+      const lineEls = el.lyricsContainer.querySelectorAll('.lyric-line');
+      for (let i = 0; i < lineEls.length; i++) {
+        lineEls[i]._cachedH = 0;
+      }
+    }
+    resetManualLyricsWheel();
+    state.forceSnapLyrics = true;
+    state.forceLyricsScroll = true;
+    state.lastActiveLyricIdx = -1;
+    const titleEl = el.tvKaraokeTitle || document.getElementById('tv-karaoke-title');
+    if (titleEl) titleEl._lastMarqueeBoxW = 0;
+    const runTvkLayoutSync = () => {
+      cachedLyricsContainerW = 0;
+      cachedLyricsContainerH = 0;
+      updateLyricsPadding();
+      if (el.nativeAudio) {
+        updateSyncedLyricsHighlight(el.nativeAudio.currentTime || 0);
+      }
+      if (state.isPlaying && isGradientMode()) {
+        startGradientLoop();
+      }
+      if (typeof updateTvkTitleMarquee === 'function') {
+        const tEl = el.tvKaraokeTitle || document.getElementById('tv-karaoke-title');
+        if (tEl) tEl._lastMarqueeBoxW = 0;
+        updateTvkTitleMarquee();
+      }
+      if (typeof resizeCanvases === 'function') {
+        resizeCanvases();
+      }
+      if (typeof window.drawTvkScrubberNow === 'function') {
+        window.drawTvkScrubberNow();
+      }
+    };
+    requestAnimationFrame(runTvkLayoutSync);
+    clearTimeout(window._tvkLyricsTransitionTimer);
+    window._tvkLyricsTransitionTimer = setTimeout(runTvkLayoutSync, 340);
+  }
+
+  window.refreshTvkLyricsLayout = refreshTvkLyricsLayout;
   window.openTvKaraoke = openTvKaraoke;
   window.closeTvKaraoke = closeTvKaraoke;
 
@@ -4185,7 +4356,8 @@ window.updateLyricsBadge = updateLyricsBadge;
   var btnTvkCoverMode = document.getElementById('btn-tvk-cover-mode');
   if (btnTvkCoverMode && el.tvKaraoke) {
     const applyCoverMode = () => {
-      const on = localStorage.getItem('riff_tvk_cover_mode') === '1';
+      const isMob = Boolean(typeof window.isMobile === 'function' && window.isMobile());
+      const on = !isMob && localStorage.getItem('riff_tvk_cover_mode') === '1';
       el.tvKaraoke.classList.toggle('tv-cover-mode', on);
       btnTvkCoverMode.classList.toggle('active', on);
     };

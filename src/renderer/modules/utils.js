@@ -1782,7 +1782,7 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
     const originalBtnHtml = btn ? btn.innerHTML : 'Check for updates';
     let manualUpdateCheck = false;
     let checkTimeoutId = null;
-    let fallbackReleaseUrl = 'https://github.com/rootscripts/riff/releases/latest';
+    let fallbackReleaseUrl = 'https://github.com/rootscripts/riff-mobile/releases/latest';
     let canNativeInstall = false;
 
     let latestUpdateInfo = null;
@@ -1905,19 +1905,23 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
           showToast('Could not check for updates', 'error');
           return;
         }
-        const res = await fetch('https://api.github.com/repos/rootscripts/riff/releases/latest', {
+        const res = await fetch('https://api.github.com/repos/rootscripts/riff-mobile/releases/latest', {
           headers: { 'User-Agent': 'Riff-Player' }
         });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const json = await res.json();
         const latestVersion = (json.tag_name || '').replace(/^v/i, '');
-        fallbackReleaseUrl = json.html_url || 'https://github.com/rootscripts/riff/releases/latest';
+        fallbackReleaseUrl = json.html_url || 'https://github.com/rootscripts/riff-mobile/releases/latest';
         if (isNewerVersion(latestVersion, currentAppVersion)) {
+          const assets = Array.isArray(json.assets) ? json.assets : [];
+          const apkAsset = assets.find(a => a && a.name && /\.apk$/i.test(a.name) && a.browser_download_url);
+          canNativeInstall = false;
           latestUpdateInfo = {
             version: latestVersion,
             releaseNotes: json.body || '',
             publishedAt: json.published_at || '',
             htmlUrl: fallbackReleaseUrl,
+            downloadUrl: apkAsset ? apkAsset.browser_download_url : fallbackReleaseUrl,
             canInstall: false
           };
           populateOtaUpdateSheet(latestUpdateInfo);
@@ -1974,7 +1978,7 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
 
         if (!hasImg || !hasPublishedAt) {
           try {
-            const res = await fetch('https://api.github.com/repos/rootscripts/riff/releases/latest', {
+            const res = await fetch('https://api.github.com/repos/rootscripts/riff-mobile/releases/latest', {
               headers: { 'User-Agent': 'Riff-Player' }
             });
             if (res.ok) {
@@ -1983,6 +1987,9 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
               if (gh.published_at) latestUpdateInfo.publishedAt = gh.published_at;
               if (gh.html_url) latestUpdateInfo.htmlUrl = gh.html_url;
               if (gh.tag_name && !latestUpdateInfo.version) latestUpdateInfo.version = gh.tag_name;
+              const assets = Array.isArray(gh.assets) ? gh.assets : [];
+              const apkAsset = assets.find(a => a && a.name && /\.apk$/i.test(a.name) && a.browser_download_url);
+              if (apkAsset && !latestUpdateInfo.downloadUrl) latestUpdateInfo.downloadUrl = apkAsset.browser_download_url;
             }
           } catch (_) {}
         }
@@ -2035,15 +2042,12 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
         restoreButton();
         if (isWaitingToRestart) {
           isWaitingToRestart = false;
-          if (latestUpdateInfo?.htmlUrl) {
-            window.open(latestUpdateInfo.htmlUrl, '_blank');
-          } else {
-            try {
-              if (window.electronAPI && window.electronAPI.installUpdateNow) {
-                window.electronAPI.installUpdateNow();
-              }
-            } catch (_) {}
-          }
+          const targetUrl = latestUpdateInfo?.downloadUrl || latestUpdateInfo?.htmlUrl || latestUpdateInfo?.url || fallbackReleaseUrl;
+          window.open(targetUrl, '_blank');
+          const modal = document.getElementById('update-modal');
+          const spinnerBox = document.getElementById('update-center-spinner');
+          if (spinnerBox) spinnerBox.classList.add('hidden');
+          if (modal) modal.classList.add('hidden');
         } else if (wasManual) {
           showToast('Could not check for updates', 'error');
         }
@@ -2064,10 +2068,11 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
       btnUpdateNow.addEventListener('click', () => {
         const sheet = document.getElementById('update-sheet-card');
         const spinnerBox = document.getElementById('update-center-spinner');
-        if (sheet) sheet.classList.add('leaving');
-        if (spinnerBox) spinnerBox.classList.remove('hidden');
+        const modal = document.getElementById('update-modal');
 
         if (isUpdateDownloaded) {
+          if (sheet) sheet.classList.add('leaving');
+          if (spinnerBox) spinnerBox.classList.remove('hidden');
           setTimeout(() => {
             if (window.electronAPI && window.electronAPI.installUpdateNow) {
               window.electronAPI.installUpdateNow();
@@ -2079,17 +2084,18 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
         }
 
         if (!canNativeInstall) {
-          if (latestUpdateInfo?.htmlUrl) {
-            window.open(latestUpdateInfo.htmlUrl, '_blank');
-          } else {
-            try {
-              if (window.electronAPI && window.electronAPI.installUpdateNow) {
-                window.electronAPI.installUpdateNow();
-              }
-            } catch (_) {}
-          }
+          const targetUrl = latestUpdateInfo?.downloadUrl || latestUpdateInfo?.htmlUrl || latestUpdateInfo?.url || fallbackReleaseUrl;
+          window.open(targetUrl, '_blank');
+          if (sheet) sheet.classList.add('leaving');
+          setTimeout(() => {
+            if (spinnerBox) spinnerBox.classList.add('hidden');
+            if (modal) modal.classList.add('hidden');
+          }, 260);
           return;
         }
+
+        if (sheet) sheet.classList.add('leaving');
+        if (spinnerBox) spinnerBox.classList.remove('hidden');
 
         isWaitingToRestart = true;
         if (api && api.updateAction) {
