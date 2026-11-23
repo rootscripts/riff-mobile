@@ -21407,7 +21407,7 @@ body:not(.intensity-zero) [data-tg-nav="1"]:is(.active, [aria-current="page"], [
   color: var(--md-sys-color-primary, var(--md-sys-color-on-surface, #ffffff)) !important;
 }
 
-[data-tg-nav="1"]:not(#sidebar *):is(.active, [aria-current="page"], [aria-selected="true"]),
+[data-tg-nav="1"]:not(#sidebar *):not(#mobile-bottom-nav *):not(.mobile-nav-btn):is(.active, [aria-current="page"], [aria-selected="true"]),
 #sidebar .nav-item[data-tg-nav="1"]:is(.active) .nav-indicator,
 #sidebar .rail-icon-btn[data-tg-nav="1"]:is(.active),
 #sb-bottom-icon-bar .sb-bottom-icon-btn[data-tg-nav="1"]:is(.active) {
@@ -21415,7 +21415,7 @@ body:not(.intensity-zero) [data-tg-nav="1"]:is(.active, [aria-current="page"], [
   border-radius: 14px !important;
 }
 
-body:not(.intensity-zero) [data-tg-nav="1"]:not(#sidebar *):is(.active, [aria-current="page"], [aria-selected="true"]),
+body:not(.intensity-zero) [data-tg-nav="1"]:not(#sidebar *):not(#mobile-bottom-nav *):not(.mobile-nav-btn):is(.active, [aria-current="page"], [aria-selected="true"]),
 body:not(.intensity-zero) #sidebar .nav-item[data-tg-nav="1"]:is(.active) .nav-indicator,
 body:not(.intensity-zero) #sidebar .rail-icon-btn[data-tg-nav="1"]:is(.active),
 body:not(.intensity-zero) #sb-bottom-icon-bar .sb-bottom-icon-btn[data-tg-nav="1"]:is(.active) {

@@ -5136,6 +5136,11 @@ function bindCoverHoldZoom(wrapEl) {
     }
     btn.dataset.tgNav = '1';
     btn.dataset.navKind = kind;
+    if (btn.classList.contains('mobile-nav-btn') || btn.closest('#mobile-bottom-nav')) {
+      btn.style.setProperty('background', 'transparent', 'important');
+      btn.style.setProperty('background-color', 'transparent', 'important');
+      btn.style.setProperty('background-image', 'none', 'important');
+    }
     const existing = btn.querySelector('svg.tg-nav-ico');
     if (existing && existing.dataset.tgKind === kind) return;
     const tpl = document.createElement('span');

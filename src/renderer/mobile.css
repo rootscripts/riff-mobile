@@ -666,6 +666,8 @@
   }
 
   html body #mobile-bottom-nav .mobile-nav-btn,
+  html body #mobile-bottom-nav [data-tg-nav="1"],
+  html body #mobile-bottom-nav .nav-indicator,
   .mobile-nav-btn {
     flex: 1 1 0 !important;
     height: 56px !important;
@@ -674,6 +676,7 @@
     justify-content: center !important;
     background: transparent !important;
     background-color: transparent !important;
+    background-image: none !important;
     border: none !important;
     border-radius: 0 !important;
     box-shadow: none !important;
@@ -685,6 +688,12 @@
     -webkit-tap-highlight-color: transparent !important;
   }
 
+  html body:not(.intensity-zero) #mobile-bottom-nav .mobile-nav-btn,
+  html body:not(.intensity-zero) #mobile-bottom-nav [data-tg-nav="1"],
+  html body:not(.intensity-zero) #mobile-bottom-nav .mobile-nav-btn:is(:hover, :focus, :focus-visible, :active, .active, [aria-current="page"], [aria-selected="true"]),
+  html body:not(.intensity-zero) #mobile-bottom-nav [data-tg-nav="1"]:is(:hover, :focus, :focus-visible, :active, .active, [aria-current="page"], [aria-selected="true"]),
+  html body.intensity-zero #mobile-bottom-nav .mobile-nav-btn:is(:hover, :focus, :focus-visible, :active, .active, [aria-current="page"], [aria-selected="true"]),
+  html body.intensity-zero #mobile-bottom-nav [data-tg-nav="1"]:is(:hover, :focus, :focus-visible, :active, .active, [aria-current="page"], [aria-selected="true"]),
   html body #mobile-bottom-nav .mobile-nav-btn:hover,
   html body #mobile-bottom-nav .mobile-nav-btn:focus,
   html body #mobile-bottom-nav .mobile-nav-btn:focus-visible,
@@ -693,6 +702,7 @@
   html body #mobile-bottom-nav .mobile-nav-btn.active:hover,
   html body #mobile-bottom-nav .mobile-nav-btn.active:active,
   html body #mobile-bottom-nav .mobile-nav-btn.active:focus,
+  html body #mobile-bottom-nav .nav-indicator,
   .mobile-nav-btn:hover,
   .mobile-nav-btn:focus,
   .mobile-nav-btn:focus-visible,
@@ -701,6 +711,8 @@
     transform: none !important;
     background: transparent !important;
     background-color: transparent !important;
+    background-image: none !important;
+    border-radius: 0 !important;
     box-shadow: none !important;
     text-shadow: none !important;
     border: none !important;
@@ -709,6 +721,8 @@
 
   html body #mobile-bottom-nav .mobile-nav-btn::before,
   html body #mobile-bottom-nav .mobile-nav-btn::after,
+  html body #mobile-bottom-nav .ripple-host,
+  html body #mobile-bottom-nav .nav-active-indicator,
   .mobile-nav-btn::before,
   .mobile-nav-btn::after {
     display: none !important;
@@ -717,9 +731,24 @@
     box-shadow: none !important;
   }
 
+  html body:not(.intensity-zero) #mobile-bottom-nav .mobile-nav-btn:is(.active, [aria-current="page"], [aria-selected="true"]),
   html body #mobile-bottom-nav .mobile-nav-btn.active,
   .mobile-nav-btn.active {
     color: var(--md-sys-color-primary) !important;
+    opacity: 1 !important;
+  }
+
+  html body.intensity-zero #mobile-bottom-nav .mobile-nav-btn:is(.active, [aria-current="page"], [aria-selected="true"]) {
+    color: var(--md-sys-color-on-surface) !important;
+    opacity: 1 !important;
+  }
+
+  html body #mobile-bottom-nav svg.tg-nav-ico .tg-knob {
+    fill: var(--md-sys-color-surface) !important;
+  }
+
+  html body #mobile-bottom-nav .mobile-nav-btn:is(.active, [aria-current="page"], [aria-selected="true"]) svg.tg-nav-ico .tg-knob {
+    fill: currentColor !important;
   }
 
   .mobile-nav-btn svg {

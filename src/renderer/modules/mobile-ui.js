@@ -2244,6 +2244,15 @@
     };
   }
 
+  function clearBottomNavItemBg(nav) {
+    if (!nav) return;
+    nav.querySelectorAll('.mobile-nav-btn, .nav-indicator, [data-tg-nav="1"]').forEach((node) => {
+      node.style.setProperty('background', 'transparent', 'important');
+      node.style.setProperty('background-color', 'transparent', 'important');
+      node.style.setProperty('background-image', 'none', 'important');
+    });
+  }
+
   function updateBottomNavActiveState(viewName) {
     const nav = document.getElementById('mobile-bottom-nav');
     if (!nav) return;
@@ -2252,6 +2261,7 @@
 
     const items = nav.querySelectorAll('.mobile-nav-btn');
     items.forEach(item => item.classList.remove('active'));
+    clearBottomNavItemBg(nav);
 
     const btnHome = nav.querySelector('#btn-mobile-nav-home');
     const btnLibrary = nav.querySelector('#btn-mobile-nav-library');

@@ -952,6 +952,14 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     updateMeshGradient(mono ? '#9E9E9E' : hexColor, mono ? '#757575' : resolvedAccent2, mode);
     refreshCachedThemeColors(true);
     updateLikedCoverTint(hexColor, mode, intensity, brightness);
+    const mobBottomNav = document.getElementById('mobile-bottom-nav');
+    if (mobBottomNav) {
+      mobBottomNav.querySelectorAll('.mobile-nav-btn, .nav-indicator, [data-tg-nav="1"]').forEach((node) => {
+        node.style.setProperty('background', 'transparent', 'important');
+        node.style.setProperty('background-color', 'transparent', 'important');
+        node.style.setProperty('background-image', 'none', 'important');
+      });
+    }
   }
 
   var _likedBaseImg = null;
