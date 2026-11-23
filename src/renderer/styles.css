@@ -263,7 +263,7 @@ body.hide-titlebar .titlebar {
   opacity: 0;
   pointer-events: none;
   z-index: 10001;
-  background: rgba(14, 14, 16, 0.92) !important;
+  background: #121212 !important;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   border-bottom: none;
@@ -968,7 +968,7 @@ body.perf .app-icon-option-box {
   bottom: 0;
   width: 280px;
   max-width: 280px;
-  background: rgba(14, 14, 16, 0.92);
+  background: #181818;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   border: none;
@@ -2080,7 +2080,7 @@ body.perf .artist-link-part { transition: none !important; }
   height: 36px;
   padding: 0 16px;
   border-radius: var(--md-shape-corner-full, 9999px);
-  background: rgba(14, 14, 16, 0.92);
+  background: #181818;
   color: #fff;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
@@ -2187,7 +2187,7 @@ body.perf .artist-m3-cookie-badge .m3-cookie-shape {
   width: min(380px, 34%);
   padding: 14px 16px;
   border-radius: 16px;
-  background: rgba(14, 14, 16, 0.92);
+  background: #181818;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   z-index: 2;
@@ -3077,7 +3077,7 @@ body.show-source-logo .track-source-logo-badge {
   gap: 6px !important;
   padding: 5px 10px !important;
   border-radius: 999px !important;
-  background: rgba(14, 14, 16, 0.92) !important;
+  background: #181818 !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   pointer-events: auto !important;
@@ -3283,7 +3283,7 @@ body.perf .lyric-paren-tail {
   max-width: 380px;
   padding: 8px 14px;
   border-radius: 9999px;
-  background: rgba(14, 14, 16, 0.92);
+  background: #181818;
   color: var(--md-sys-color-on-surface-variant, #ccc);
   font-size: 13px;
   box-shadow: none;
@@ -4178,7 +4178,7 @@ body.perf .playbar .time-label { transition: none !important; }
 .settings-card, .dialog-card, .modal-card {
   width: 440px;
   max-height: 85vh;
-  background: rgba(14, 14, 16, 0.92);
+  background: #121212;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   border: none;
@@ -5709,7 +5709,7 @@ body.perf .toast-badge { animation: none !important; }
   box-shadow: none !important;
   border: none !important;
   outline: none !important;
-  background: rgba(14, 14, 16, 0.92) !important;
+  background: #181818 !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   border-radius: 18px !important;
@@ -8473,7 +8473,7 @@ body.mini.mini-lyrics-on #btn-mini-lyrics {
   position: relative;
   width: min(1060px, 94vw);
   height: min(750px, 88vh);
-  background: rgba(14, 14, 16, 0.92) !important;
+  background: #121212 !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   border-radius: 28px;
@@ -8651,10 +8651,10 @@ body.perf .lyric-line { filter: none !important; }
 body.perf .ripple-host { display: none !important; }
 body.perf :is(.btn-pill-primary, .btn-outline-pill, .chip-btn, .preset-chip, .settings-nav-btn, .theme-mode-btn, .btn-icon-pill, .control-btn, .rail-icon-btn, .titlebar-btn, .mix-card, .track-row, .nav-item, .setting-item) { transition: none !important; }
 body.perf [class*="mesh"], body.perf #mesh-gradient, body.perf .bg-mesh-layer, body.perf .search-artist-card { animation: none !important; }
-body.perf .m3-dropdown-menu, body.perf .m3-dropdown.open .m3-dropdown-menu { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: var(--md-sys-color-surface-container-high-solid, #28292C) !important; transition: none !important; }
+body.perf .m3-dropdown-menu, body.perf .m3-dropdown.open .m3-dropdown-menu { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: var(--md-sys-color-surface-container-high-solid, #242424) !important; transition: none !important; }
 body.unfocused *, body.unfocused *::before, body.unfocused *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 body.unfocused [class*="mesh"], body.unfocused #mesh-gradient, body.unfocused .bg-mesh-layer { animation-play-state: paused !important; }
-body.unfocused .m3-dropdown-menu, body.unfocused .m3-dropdown.open .m3-dropdown-menu { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: var(--md-sys-color-surface-container-high-solid, #28292C) !important; }
+body.unfocused .m3-dropdown-menu, body.unfocused .m3-dropdown.open .m3-dropdown-menu { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: var(--md-sys-color-surface-container-high-solid, #242424) !important; }
 body.app-paused *:not([data-tg-nav="1"]):not([data-tg-nav="1"] *),
 body.app-paused *::before,
 body.app-paused *::after,
@@ -8697,7 +8697,7 @@ body.highlight-buttons .btn-pill-primary { background: var(--md-sys-color-primar
 @keyframes connectedCollapse { 0% { clip-path: inset(0 -30px 0 -30px round 24px 24px 0 0); } 100% { clip-path: inset(100% -30px 0 -30px round 24px 24px 0 0); } }
 @keyframes connectedContentIn { 0%, 30% { opacity: 0; transform: translateY(8px); } 100% { opacity: 1; transform: translateY(0); } }
 @keyframes connectedContentOut { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(4px); } }
-.audio-menu-card.connected-editor { position: fixed; bottom: 104px; right: 64px; width: min(580px, calc(100vw - 60px)) !important; height: 480px !important; max-height: calc(100vh - 124px) !important; padding: 16px !important; border-radius: 24px 24px 0 0 !important; overflow: visible !important; background: rgba(14, 14, 16, 0.92) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; transform: none !important; animation: connectedExpand 320ms cubic-bezier(0.2, 0, 0, 1) both; box-shadow: none !important; z-index: 9998 !important; opacity: 1 !important; }
+.audio-menu-card.connected-editor { position: fixed; bottom: 104px; right: 64px; width: min(580px, calc(100vw - 60px)) !important; height: 480px !important; max-height: calc(100vh - 124px) !important; padding: 16px !important; border-radius: 24px 24px 0 0 !important; overflow: visible !important; background: #181818 !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; transform: none !important; animation: connectedExpand 320ms cubic-bezier(0.2, 0, 0, 1) both; box-shadow: none !important; z-index: 9998 !important; opacity: 1 !important; }
 .audio-menu-card.connected-editor.connected-closing { animation: connectedCollapse 200ms cubic-bezier(0.2, 0, 0, 1) both; }
 .audio-menu-card.connected-editor .settings-card-header, .audio-menu-card.connected-editor .audio-modal-layout { animation: connectedContentIn 320ms cubic-bezier(0.2, 0, 0, 1) both; }
 .audio-menu-card.connected-editor.connected-closing .settings-card-header, .audio-menu-card.connected-editor.connected-closing .audio-modal-layout { animation: connectedContentOut 120ms cubic-bezier(0.2, 0, 0, 1) both; }
@@ -9648,7 +9648,7 @@ body.no-clip-fx .main-content { background: transparent !important; }
   filter: brightness(1.1);
 }
 .search-playlist-card .search-playlist-add-btn.saved {
-  background: rgba(14, 14, 16, 0.92);
+  background: #181818;
   color: #4caf50;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
@@ -9795,7 +9795,7 @@ body.no-clip-fx .main-content { background: transparent !important; }
   overflow: visible !important;
   padding: 20px;
   border-radius: 24px;
-  background: rgba(14, 14, 16, 0.92);
+  background: #181818;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
@@ -10347,7 +10347,7 @@ body.perf .tv-karaoke .tvk-panel { transition: none !important; }
   border-radius: 12px !important;
   padding: 4px !important;
   margin-top: 4px !important;
-  background: #26262b !important;
+  background: #181818 !important;
   color: #ffffff !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -11480,16 +11480,16 @@ body.hide-albums-tab #nav-albums {
 #playlist-sort-menu,
 #favorites-sort-menu,
 #local-sort-menu {
-  background: var(--md-sys-color-surface-container-highest-solid, #28292c) !important;
+  background: var(--md-sys-color-surface-container-highest-solid, #242424) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   z-index: 9999 !important;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55) !important;
+  box-shadow: none !important;
   width: 210px !important;
   right: 0 !important;
   left: auto !important;
 }
-#local-sort-dropdown { position: relative; z-index: 600 !important; width: auto !important; } #local-sort-menu { background: var(--md-sys-color-surface-container-highest-solid, #28292c) !important; z-index: 9999 !important; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55) !important; width: 210px !important; right: 0 !important; left: auto !important; }
+#local-sort-dropdown { position: relative; z-index: 600 !important; width: auto !important; } #local-sort-menu { background: var(--md-sys-color-surface-container-highest-solid, #242424) !important; z-index: 9999 !important; box-shadow: none !important; width: 210px !important; right: 0 !important; left: auto !important; }
 
 .playlist-detail-header {
   overflow: visible !important;
@@ -11844,7 +11844,7 @@ body.perf .btn-proxy-remove {
   min-width: 216px;
   padding: 8px;
   border-radius: 20px;
-  background: rgba(14, 14, 16, 0.92) !important;
+  background: #181818 !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   color: var(--md-sys-color-on-surface, #f2f2f2);
@@ -11918,7 +11918,7 @@ body.perf .riff-ctx-menu {
   z-index: 99990;
   padding: 6px 11px;
   border-radius: 8px;
-  background: rgba(14, 14, 16, 0.92) !important;
+  background: #181818 !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   color: color-mix(in srgb, var(--md-sys-color-on-surface, #ffffff) 82%, transparent) !important;
@@ -12013,7 +12013,7 @@ body.perf .bulk-select-bar {
   position: fixed !important;
   inset: 0 !important;
   z-index: 99990 !important;
-  background: rgba(14, 14, 16, 0.92) !important;
+  background: #121212 !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   display: flex !important;
@@ -12026,7 +12026,7 @@ body.perf .bulk-select-bar {
 body.perf #update-modal.ota-update-backdrop {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  background: rgba(8, 8, 12, 0.86) !important;
+  background: #121212 !important;
   transition: none !important;
 }
 #update-modal.ota-update-backdrop.hidden {
@@ -12547,7 +12547,7 @@ body:not(.classic-sidebar):not(.mini) .rail-drawer {
   top: 44px !important;
   bottom: 96px !important;
   height: auto !important;
-  background: rgba(14, 14, 16, 0.92) !important;
+  background: #181818 !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   border-radius: 0 28px 28px 0 !important;
@@ -12786,7 +12786,7 @@ body.classic-sidebar.sidebar-expanded:not(.mini) .rail-drawer {
   height: 100% !important;
   max-height: 100% !important;
   border-radius: 10px !important;
-  background: rgba(14, 14, 16, 0.92) !important;
+  background: #181818 !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   box-shadow: none !important;
@@ -12856,7 +12856,7 @@ body.perf .m3-btn-shape-spinner,
   position: fixed;
   inset: 0;
   z-index: 100000;
-  background: rgba(14, 14, 16, 0.92);
+  background: #121212;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   display: flex;
@@ -12878,7 +12878,7 @@ body.perf .m3-btn-shape-spinner,
 body.perf .i18n-loading-overlay {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  background: rgba(12, 12, 16, 0.94) !important;
+  background: #121212 !important;
 }
 .i18n-shape-box {
   width: 88px;
@@ -12925,7 +12925,7 @@ body.perf .i18n-shape-box {
   max-width: calc(100vw - 32px);
   display: flex;
   flex-direction: column;
-  background: rgba(14, 14, 16, 0.92) !important;
+  background: #181818 !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   color: var(--md-sys-color-on-surface);
@@ -13169,7 +13169,7 @@ body.perf .riff-orbit-item,
   z-index: 900;
   box-shadow: none !important;
   border: none !important;
-  background: rgba(14, 14, 16, 0.92) !important;
+  background: #181818 !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   opacity: 0;
@@ -13190,7 +13190,7 @@ body.perf .search-history-panel {
   transition: none !important;
 }
 body:not(.perf) :is(.np-queue-panel, #np-queue-panel, #rail-drawer, .rail-drawer, .audio-menu-card, #audio-menu, .audio-menu-card.connected-editor, .m3-dropdown-menu, .m3-dropdown-panel, .riff-ctx-menu, .search-history-panel, .lyrics-action-sheet, .lyrics-panel-sheet, #view-settings .settings-view) {
-  background: rgba(14, 14, 16, 0.92) !important;
+  background: #181818 !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   box-shadow: none !important;
@@ -14054,7 +14054,7 @@ body:not(.cover-bg-on) .cover-bg-layer {
 .account-avatar-picker:hover .account-avatar-overlay { opacity: 1; }
 body.perf .account-avatar-overlay { transition: none !important; }
 body:not(.perf) :is(.np-queue-panel, #np-queue-panel, #rail-drawer, .rail-drawer, .audio-menu-card, #audio-menu, .audio-menu-card.connected-editor, .m3-dropdown-menu, .m3-dropdown-panel, .riff-ctx-menu, .search-history-panel, .lyrics-action-sheet, .lyrics-panel-sheet, #view-settings .settings-view) {
-  background: rgba(14, 14, 16, 0.92) !important;
+  background: #181818 !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   box-shadow: none !important;
@@ -14077,7 +14077,7 @@ body:not(.perf) :is(.np-queue-panel, #np-queue-panel, #rail-drawer, .rail-drawer
   will-change: auto !important;
 }
 #view-settings .settings-view {
-  background: rgba(14, 14, 16, 0.92) !important;
+  background: #121212 !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
@@ -14632,7 +14632,7 @@ body.perf .tg-pat-meme.switching {
   line-height: 1.35;
   padding: 8px 12px;
   border-radius: 12px;
-  background: rgba(14, 14, 16, 0.92) !important;
+  background: #181818 !important;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   color: var(--md-sys-color-on-surface, #fff);
@@ -14946,7 +14946,7 @@ body:not(.np-align-center) .right-panel .right-panel-meta {
   gap: 3px;
   padding: 3px 8px 3px 6px;
   border-radius: 999px;
-  background: rgba(14, 14, 16, 0.92);
+  background: #181818;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   color: #e3e3e3;
@@ -16452,7 +16452,7 @@ body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list)
   line-height: 1.35 !important;
   padding: 8px 12px !important;
   border-radius: 12px !important;
-  background: rgba(14, 14, 16, 0.92) !important;
+  background: #181818 !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   color: var(--md-sys-color-on-surface, #fff) !important;
@@ -17197,7 +17197,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         height: 100% !important;
         max-height: 100% !important;
         border-radius: 10px !important;
-        background: rgba(14, 14, 16, 0.92) !important;
+        background: #181818 !important;
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
         box-shadow: none !important;
@@ -20792,7 +20792,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
 .restart-drawer {
   width: 100%;
   max-width: 480px;
-  background: rgba(14, 14, 16, 0.92);
+  background: #181818;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   border-radius: 20px 20px 0 0;
@@ -21160,7 +21160,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
   gap: 12px;
   padding: 10px 12px 10px 16px;
   border-radius: 14px;
-  background: rgba(14, 14, 16, 0.92) !important;
+  background: #181818 !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   color: #ffffff;

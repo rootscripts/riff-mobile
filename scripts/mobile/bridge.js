@@ -225,7 +225,9 @@ window.fetch = async (input, init = {}) => {
   if (init.signal && init.signal.aborted) throw abortError();
 
   if (urlPath.startsWith('/api/stream-info')) {
-    window.dispatchEvent(new Event('riff:mobile-loading'));
+    if (!urlPath.includes('cacheOnly=1')) {
+      window.dispatchEvent(new Event('riff:mobile-loading'));
+    }
     const started = Date.now();
     await ready;
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -325,6 +327,13 @@ if (Capacitor.getPlatform() === 'android') {
     const visible = (el) => el && !el.classList.contains('hidden') && typeof getComputedStyle === 'function' && getComputedStyle(el).display !== 'none';
     if (App && typeof App.addListener === 'function') {
       const p = App.addListener('backButton', () => {
+        const cellularModal = document.getElementById('mobile-cellular-modal');
+        if (visible(cellularModal)) {
+          if (typeof window.setCellularStreamingPolicy === 'function') window.setCellularStreamingPolicy('deny');
+          if (typeof window.closeCellularWarningModal === 'function') window.closeCellularWarningModal(false);
+          else cellularModal.classList.add('hidden');
+          return;
+        }
         const modal = [...document.querySelectorAll('.modal-backdrop, .modal-overlay, .modal')]
           .reverse()
           .find((m) => visible(m));

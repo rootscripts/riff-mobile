@@ -722,6 +722,10 @@ module.exports = function createStreamResolver({ fs, childProcess, extract, cryp
       if (metaCacheId) removeCachedTrackFiles(metaCacheId);
     }
 
+    if (params.get('cacheOnly') === '1') {
+      return jsonResponse({ success: false, cached: false }, 200);
+    }
+
     const dedupeBase = sanitizeId(rawId) || ytExactId || metaCacheId || crypto.createHash('md5').update(`${platform}:${url}:${q}:${artist}:${title}`).digest('hex').slice(0, 16);
     const dedupeKey = `${dedupeBase}:${forceReset ? 'r' : ''}:${bust ? 'b' : ''}:${forceProvider}:${blockedIds.size}`;
     if (!forceReset && !bust && !forceProvider && inflight.has(dedupeKey)) {

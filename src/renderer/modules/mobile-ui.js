@@ -240,6 +240,12 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || !isMobile()) return;
+      if (typeof window.closeCellularWarningModal === 'function' && isCellularModalOpen()) {
+        e.preventDefault();
+        e.stopPropagation();
+        window.closeCellularWarningModal(false);
+        return;
+      }
       if (typeof window.isMobileTrackSheetOpen === 'function' && window.isMobileTrackSheetOpen()) {
         e.preventDefault();
         e.stopPropagation();
@@ -3504,11 +3510,334 @@
     }
   }
 
-  // --- Initialization ---
+  const CELLULAR_POLICY_KEY = 'riff_cellular_streaming';
+  const CELLULAR_ICON_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M12 2.25C12.4142 2.25 12.75 2.58579 12.75 3V11.25H14C14.4142 11.25 14.75 11.5858 14.75 12C14.75 12.4142 14.4142 12.75 14 12.75H12.75V21C12.75 21.4142 12.4142 21.75 12 21.75C11.5858 21.75 11.25 21.4142 11.25 21V12.75H10C9.58579 12.75 9.25 12.4142 9.25 12C9.25 11.5858 9.58579 11.25 10 11.25H11.25V3C11.25 2.58579 11.5858 2.25 12 2.25Z"/><path d="M5.53033 5.53033C5.82322 5.23744 5.82322 4.76256 5.53033 4.46967C5.23744 4.17678 4.76256 4.17678 4.46967 4.46967C0.84344 8.0959 0.84344 13.9041 4.46967 17.5303C4.76256 17.8232 5.23744 17.8232 5.53033 17.5303C5.82322 17.2374 5.82322 16.7626 5.53033 16.4697C2.48952 13.4289 2.48952 8.57114 5.53033 5.53033Z"/><path d="M19.5303 4.46967C19.2374 4.17678 18.7626 4.17678 18.4697 4.46967C18.1768 4.76256 18.1768 5.23744 18.4697 5.53033C21.5105 8.57114 21.5105 13.4289 18.4697 16.4697C18.1768 16.7626 18.1768 17.2374 18.4697 17.5303C18.7626 17.8232 19.2374 17.8232 19.5303 17.5303C23.1566 13.9041 23.1566 8.0959 19.5303 4.46967Z"/><path d="M8.35876 8.35876C8.65165 8.06587 8.65165 7.59099 8.35876 7.2981C8.06587 7.00521 7.59099 7.00521 7.2981 7.2981C5.23397 9.36223 5.23397 12.6378 7.2981 14.7019C7.59099 14.9948 8.06587 14.9948 8.35876 14.7019C8.65165 14.409 8.65165 13.9341 8.35876 13.6412C6.88005 12.1625 6.88005 9.83747 8.35876 8.35876Z"/><path d="M16.7019 7.2981C16.409 7.00521 15.9341 7.00521 15.6412 7.2981C15.3484 7.59099 15.3484 8.06587 15.6412 8.35876C17.12 9.83747 17.12 12.1625 15.6412 13.6412C15.3484 13.9341 15.3484 14.409 15.6412 14.7019C15.9341 14.9948 16.409 14.9948 16.7019 14.7019C18.766 12.6378 18.766 9.36223 16.7019 7.2981Z"/></svg>';
+  let cellularDetected = false;
+  let lastConnKind = 'unknown';
+  let cellularModalEl = null;
+  let cellularModalPromise = null;
+  let cellularModalResolve = null;
+
+  function isRussianLocale() {
+    try {
+      if (typeof window.t === 'function') {
+        const probe = String(window.t('Settings') || '');
+        if (/[а-яё]/i.test(probe)) return true;
+        if (/^settings$/i.test(probe)) return false;
+      }
+    } catch (_) {}
+    try {
+      const lang = String(
+        (document.documentElement && document.documentElement.lang) ||
+        localStorage.getItem('riff_lang') ||
+        localStorage.getItem('riff_language') ||
+        localStorage.getItem('lang') ||
+        (typeof navigator !== 'undefined' && navigator.language) ||
+        ''
+      ).toLowerCase();
+      return lang.startsWith('ru');
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function getCellularStreamingPolicy() {
+    try {
+      const v = localStorage.getItem(CELLULAR_POLICY_KEY);
+      return v === 'allow' || v === 'deny' ? v : '';
+    } catch (_) {
+      return '';
+    }
+  }
+  window.getCellularStreamingPolicy = getCellularStreamingPolicy;
+
+  function setCellularStreamingPolicy(policy) {
+    try {
+      if (policy === 'allow' || policy === 'deny') {
+        localStorage.setItem(CELLULAR_POLICY_KEY, policy);
+      } else {
+        localStorage.removeItem(CELLULAR_POLICY_KEY);
+      }
+    } catch (_) {}
+  }
+  window.setCellularStreamingPolicy = setCellularStreamingPolicy;
+
+  function detectConnectionKindSync() {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'none';
+    const conn = typeof navigator !== 'undefined' && (navigator.connection || navigator.mozConnection || navigator.webkitConnection);
+    if (!conn) return 'unknown';
+    const rawType = String(conn.type || '').toLowerCase();
+    const effType = String(conn.effectiveType || '').toLowerCase();
+    if (rawType === 'cellular') return 'cellular';
+    if (rawType === 'wifi') return 'wifi';
+    if (rawType === 'ethernet') return 'ethernet';
+    if (rawType === 'none') return 'none';
+    const isNative = Boolean(window.Capacitor && (typeof window.Capacitor.isNativePlatform === 'function' ? window.Capacitor.isNativePlatform() : true));
+    if (effType && ['slow-2g', '2g', '3g', '4g', '5g'].includes(effType)) {
+      if (isNative || effType !== '4g') return 'cellular';
+    }
+    return 'unknown';
+  }
+
+  function mapCapacitorNetworkStatus(status) {
+    if (!status) return detectConnectionKindSync();
+    if (status.connected === false) return 'none';
+    const ct = String(status.connectionType || '').toLowerCase();
+    if (ct === 'cellular') return 'cellular';
+    if (ct === 'wifi') return 'wifi';
+    if (ct === 'ethernet') return 'ethernet';
+    if (ct === 'none') return 'none';
+    return detectConnectionKindSync();
+  }
+
+  function isMobileCellularNetwork() {
+    const syncKind = detectConnectionKindSync();
+    if (syncKind !== 'unknown') return syncKind === 'cellular';
+    return cellularDetected;
+  }
+  window.isMobileCellularNetwork = isMobileCellularNetwork;
+
+  async function refreshCellularNetworkStatus() {
+    let kind = 'unknown';
+    try {
+      const capNet = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Network;
+      if (capNet && typeof capNet.getStatus === 'function') {
+        const status = await capNet.getStatus();
+        kind = mapCapacitorNetworkStatus(status);
+      } else {
+        kind = detectConnectionKindSync();
+      }
+    } catch (_) {
+      kind = detectConnectionKindSync();
+    }
+    const prevKind = lastConnKind;
+    lastConnKind = kind;
+    cellularDetected = kind === 'cellular';
+    if (prevKind !== kind) {
+      handleNetworkKindTransition(prevKind, kind);
+    }
+    return kind;
+  }
+
+  async function checkIsCellularNetwork() {
+    const kind = await refreshCellularNetworkStatus();
+    return kind === 'cellular';
+  }
+  window.checkIsCellularNetwork = checkIsCellularNetwork;
+
+  function isCellularModalOpen() {
+    return Boolean(cellularModalEl && !cellularModalEl.classList.contains('hidden'));
+  }
+
+  function closeCellularWarningModal(accepted) {
+    if (cellularModalEl) {
+      cellularModalEl.classList.remove('open');
+      cellularModalEl.classList.add('hidden');
+      cellularModalEl.setAttribute('aria-hidden', 'true');
+    }
+    const resolver = cellularModalResolve;
+    cellularModalResolve = null;
+    cellularModalPromise = null;
+    if (typeof resolver === 'function') {
+      resolver(Boolean(accepted));
+    }
+  }
+  window.closeCellularWarningModal = closeCellularWarningModal;
+
+  function showCellularWarningModal() {
+    if (cellularModalPromise) return cellularModalPromise;
+    cellularModalPromise = new Promise((resolve) => {
+      cellularModalResolve = resolve;
+      if (!cellularModalEl || !cellularModalEl.isConnected) {
+        cellularModalEl = document.getElementById('mobile-cellular-modal');
+        if (!cellularModalEl) {
+          cellularModalEl = document.createElement('div');
+          cellularModalEl.id = 'mobile-cellular-modal';
+          cellularModalEl.className = 'hidden';
+          cellularModalEl.setAttribute('role', 'dialog');
+          cellularModalEl.setAttribute('aria-modal', 'true');
+          cellularModalEl.setAttribute('aria-hidden', 'true');
+          cellularModalEl.innerHTML = '<div class="mobile-cellular-card"><div class="mobile-cellular-icon"></div><h3 class="mobile-cellular-title"></h3><p class="mobile-cellular-desc"></p><div class="mobile-cellular-actions"><button type="button" class="mobile-cellular-btn mobile-cellular-btn-accept" id="btn-cellular-accept"></button><button type="button" class="mobile-cellular-btn mobile-cellular-btn-decline" id="btn-cellular-decline"></button></div></div>';
+          document.body.appendChild(cellularModalEl);
+
+          cellularModalEl.addEventListener('click', (e) => {
+            if (e.target === cellularModalEl) {
+              setCellularStreamingPolicy('deny');
+              closeCellularWarningModal(false);
+            }
+          });
+        }
+      }
+
+      const ru = isRussianLocale();
+      const iconBox = cellularModalEl.querySelector('.mobile-cellular-icon');
+      const titleEl = cellularModalEl.querySelector('.mobile-cellular-title');
+      const descEl = cellularModalEl.querySelector('.mobile-cellular-desc');
+      const acceptBtn = cellularModalEl.querySelector('#btn-cellular-accept');
+      const declineBtn = cellularModalEl.querySelector('#btn-cellular-decline');
+
+      if (iconBox) iconBox.innerHTML = CELLULAR_ICON_SVG;
+      if (titleEl) titleEl.textContent = ru ? 'Мобильная сеть (4G/5G)' : 'Mobile network (4G/5G)';
+      if (descEl) {
+        descEl.textContent = ru
+          ? 'Вы используете мобильную сеть (4G/5G). Стриминг и кэширование треков будут расходовать мобильный трафик.'
+          : 'You are on a mobile network (4G/5G). Streaming and caching tracks will use mobile data.';
+      }
+      if (acceptBtn) {
+        acceptBtn.textContent = ru ? 'Принять' : 'Accept & Continue';
+        acceptBtn.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setCellularStreamingPolicy('allow');
+          closeCellularWarningModal(true);
+        };
+      }
+      if (declineBtn) {
+        declineBtn.textContent = ru ? 'Отказаться' : 'Decline';
+        declineBtn.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setCellularStreamingPolicy('deny');
+          closeCellularWarningModal(false);
+        };
+      }
+
+      cellularModalEl.classList.remove('hidden', 'open');
+      cellularModalEl.setAttribute('aria-hidden', 'false');
+      requestAnimationFrame(() => {
+        if (cellularModalEl && !cellularModalEl.classList.contains('hidden')) {
+          cellularModalEl.classList.add('open');
+        }
+      });
+    });
+    return cellularModalPromise;
+  }
+  window.showCellularWarningModal = showCellularWarningModal;
+
+  function shouldBlockCellularPrefetch() {
+    if (!isMobile()) return false;
+    if (getCellularStreamingPolicy() === 'allow') return false;
+    return isMobileCellularNetwork();
+  }
+  window.shouldBlockCellularPrefetch = shouldBlockCellularPrefetch;
+
+  async function ensureCellularStreamingAllowed(track, options = {}) {
+    if (!isMobile()) return { allowed: true };
+    const ignoreCached = Boolean(options && options.ignoreCached);
+    if (!ignoreCached) {
+      if (!track || track.platform === 'local' || track.isCached) return { allowed: true };
+      if (typeof window.isTrackLocallyCached === 'function' && window.isTrackLocallyCached(track)) {
+        return { allowed: true };
+      }
+    }
+    if (getCellularStreamingPolicy() === 'allow') return { allowed: true };
+
+    const onCellular = await checkIsCellularNetwork();
+    if (!onCellular) return { allowed: true };
+
+    if (!ignoreCached && options && options.streamInfoUrl && window.Capacitor) {
+      try {
+        const sep = options.streamInfoUrl.includes('?') ? '&' : '?';
+        const probeRes = await fetch(`${options.streamInfoUrl}${sep}cacheOnly=1`);
+        const probeData = await probeRes.json().catch(() => null);
+        if (probeData && probeData.success && probeData.isLocal && probeData.streamUrl) {
+          return { allowed: true, cachedResponse: probeData };
+        }
+      } catch (_) {}
+    }
+
+    const overlay = document.getElementById('track-loading-overlay');
+    if (overlay) overlay.classList.add('hidden');
+
+    const accepted = await showCellularWarningModal();
+    return { allowed: Boolean(accepted) };
+  }
+  window.ensureCellularStreamingAllowed = ensureCellularStreamingAllowed;
+
+  function handleNetworkKindTransition(prevKind, nextKind) {
+    if (!isMobile()) return;
+    if (nextKind !== 'cellular') return;
+    if (prevKind !== 'wifi' && prevKind !== 'ethernet') return;
+    if (getCellularStreamingPolicy() === 'allow') return;
+
+    const st = window.state;
+    const cur = st && st.currentTrack;
+    if (!cur || cur.platform === 'local') return;
+
+    const audio = document.getElementById('native-audio');
+    const wasLoading = Boolean(st && st.isLoadingTrack);
+    const wasPlaying = Boolean((st && st.isPlaying) || (audio && !audio.paused));
+    if (!wasLoading && !wasPlaying) return;
+
+    if (wasLoading) {
+      try {
+        if (st.currentAbortController) st.currentAbortController.abort();
+      } catch (_) {}
+      st.isLoadingTrack = false;
+      const overlay = document.getElementById('track-loading-overlay');
+      if (overlay) overlay.classList.add('hidden');
+      if (typeof window.updatePlayPauseButton === 'function') window.updatePlayPauseButton(false, false);
+    } else if (wasPlaying) {
+      if (typeof window.pauseSmooth === 'function') {
+        window.pauseSmooth();
+      } else if (audio) {
+        try { audio.pause(); } catch (_) {}
+      }
+    }
+
+    showCellularWarningModal().then((accepted) => {
+      if (!accepted) return;
+      if (wasLoading && typeof window.playTrack === 'function') {
+        window.playTrack(cur, st.queue, st.queueIndex, st.currentTrackContext);
+      } else if (wasPlaying) {
+        if (typeof window.playSmooth === 'function') window.playSmooth();
+        else if (audio) audio.play().catch(() => {});
+      }
+    });
+  }
+
+  function initCellularNetworkMonitor() {
+    refreshCellularNetworkStatus();
+    try {
+      const capNet = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Network;
+      if (capNet && typeof capNet.addListener === 'function') {
+        const res = capNet.addListener('networkStatusChange', (status) => {
+          const kind = mapCapacitorNetworkStatus(status);
+          const prevKind = lastConnKind;
+          lastConnKind = kind;
+          cellularDetected = kind === 'cellular';
+          if (prevKind !== kind) {
+            handleNetworkKindTransition(prevKind, kind);
+          }
+        });
+        if (res && typeof res.catch === 'function') res.catch(() => {});
+      }
+    } catch (_) {}
+
+    try {
+      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (conn && typeof conn.addEventListener === 'function') {
+        conn.addEventListener('change', () => {
+          refreshCellularNetworkStatus();
+        });
+      }
+    } catch (_) {}
+
+    window.addEventListener('online', () => {
+      refreshCellularNetworkStatus();
+    });
+
+    window.addEventListener('offline', () => {
+      lastConnKind = 'none';
+      cellularDetected = false;
+    });
+  }
+
   function initMobileUI() {
     removeLegacyRuntimeStyles();
     preventDesktopMiniPlayer();
     guardToolsModal();
+    initCellularNetworkMonitor();
 
     try {
       const bodyObs = new MutationObserver(preventDesktopMiniPlayer);

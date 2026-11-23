@@ -98,6 +98,19 @@ async function recoverCurrentStreamOnce(resumePos, myToken) {
         return;
       }
 
+      if (typeof window.ensureCellularStreamingAllowed === 'function') {
+        const cellRes = await window.ensureCellularStreamingAllowed(cur, { ignoreCached: cur._retryCount >= 2 });
+        if (myToken !== state.loadToken) return;
+        if (!cellRes || !cellRes.allowed) {
+          state.isLoadingTrack = false;
+          state.isPlaying = false;
+          updatePlayPauseButton(false, false);
+          setPlayPauseState(false, false);
+          if (el.trackLoadingOverlay) el.trackLoadingOverlay.classList.add('hidden');
+          return;
+        }
+      }
+
       delete cur._preloadedStreamUrl;
       state.isLoadingTrack = true;
 
@@ -692,6 +705,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
   }
 
   async function preloadNextTrackStream() {
+    if (typeof window.shouldBlockCellularPrefetch === 'function' && window.shouldBlockCellularPrefetch()) return;
     if (!state.queue || state.queueIndex < 0) return;
     const nextTrack = state.queue[state.queueIndex + 1];
     if (!nextTrack || nextTrack.isCached || nextTrack.platform === 'local' || isStaticTikTokTrack(nextTrack)) return;
@@ -1129,6 +1143,21 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
       if (track._preloadedStreamUrl && !(track._errorRetryStage > 0)) {
         const preloadedUrl = track._preloadedStreamUrl;
+        const isRemotePreload = !/\/api\/local-track|\/api\/library-file|^file:|^capacitor:/i.test(String(preloadedUrl));
+        if (isRemotePreload && typeof window.ensureCellularStreamingAllowed === 'function') {
+          if (typeof window.isMobileCellularNetwork === 'function' && window.isMobileCellularNetwork() && typeof window.getCellularStreamingPolicy === 'function' && window.getCellularStreamingPolicy() !== 'allow') {
+            clearTimeout(fetchAbortTimeout);
+          }
+          const cellRes = await window.ensureCellularStreamingAllowed(track);
+          if (currentToken !== state.loadToken) return;
+          if (!cellRes || !cellRes.allowed) {
+            state.isLoadingTrack = false;
+            state.isPlaying = false;
+            updatePlayPauseButton(false, false);
+            if (el.trackLoadingOverlay) el.trackLoadingOverlay.classList.add('hidden');
+            return;
+          }
+        }
         if (track._preloadedSourceMeta) {
           track._sourceMeta = track._preloadedSourceMeta;
           delete track._preloadedSourceMeta;
@@ -1188,18 +1217,38 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       const qSearch = encodeURIComponent(track.searchQuery || ((track.artist ? track.artist + ' - ' : '') + track.title));
       const isRiffStream = localStorage.getItem('riff_library_streaming') === '1' ? '&riffStream=1' : '';
       const streamInfoUrl = `http://127.0.0.1:${state.serverPort}/api/stream-info?url=${encodeURIComponent(resolvedUrl || '')}&id=${encodeURIComponent(resolvedId || '')}&videoId=${encodeURIComponent(safeVideoId)}&platform=${(state.platform === 'soundcloud' && (!track.url || !track.url.includes('youtube.com'))) ? 'soundcloud' : (track.platform || state.platform || 'ytmusic')}&title=${encodeURIComponent(track.title || '')}&artist=${encodeURIComponent(track.artist || '')}&duration=${encodeURIComponent(track.duration || 0)}&thumbnail=${encodeURIComponent(track.thumbnail || '')}&quality=${qQuality}&q=${qSearch}${isRiffStream}`;
-      let res;
-      try {
-        res = await fetch(streamInfoUrl, { signal });
-      } catch (fetchErr) {
-        if (fetchErr instanceof TypeError) {
-          await new Promise(r => setTimeout(r, 600));
-          res = await fetch(streamInfoUrl, { signal });
-        } else {
-          throw fetchErr;
+      let data = null;
+      if (typeof window.ensureCellularStreamingAllowed === 'function') {
+        if (typeof window.isMobileCellularNetwork === 'function' && window.isMobileCellularNetwork() && typeof window.getCellularStreamingPolicy === 'function' && window.getCellularStreamingPolicy() !== 'allow') {
+          clearTimeout(fetchAbortTimeout);
+        }
+        const cellRes = await window.ensureCellularStreamingAllowed(track, { streamInfoUrl });
+        if (currentToken !== state.loadToken) return;
+        if (!cellRes || !cellRes.allowed) {
+          state.isLoadingTrack = false;
+          state.isPlaying = false;
+          updatePlayPauseButton(false, false);
+          if (el.trackLoadingOverlay) el.trackLoadingOverlay.classList.add('hidden');
+          return;
+        }
+        if (cellRes.cachedResponse) {
+          data = cellRes.cachedResponse;
         }
       }
-      const data = await res.json();
+      if (!data) {
+        let res;
+        try {
+          res = await fetch(streamInfoUrl, { signal });
+        } catch (fetchErr) {
+          if (fetchErr instanceof TypeError) {
+            await new Promise(r => setTimeout(r, 600));
+            res = await fetch(streamInfoUrl, { signal });
+          } else {
+            throw fetchErr;
+          }
+        }
+        data = await res.json();
+      }
 
       if (currentToken !== state.loadToken) return;
       if (data && data.sourceMeta) {
@@ -2509,6 +2558,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
   function enqueueStreamPrefetch(track) {
     if (!track || track.platform === 'local' || isStaticTikTokTrack(track)) return;
+    if (typeof window.shouldBlockCellularPrefetch === 'function' && window.shouldBlockCellularPrefetch()) return;
     if (track._preloadedStreamUrl) return;
     const key = getTrackCanonicalId ? getTrackCanonicalId(track) : (track.id || track.url || (track.artist + '_' + track.title));
     if (!key || prefetchedTrackKeys.has(key)) return;
@@ -2667,6 +2717,10 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
   async function resetTrackAudioSource(track) {
     if (!track) return;
+    if (typeof window.ensureCellularStreamingAllowed === 'function') {
+      const cellRes = await window.ensureCellularStreamingAllowed(track, { ignoreCached: true });
+      if (!cellRes || !cellRes.allowed) return;
+    }
     let blockedSources = [];
     try { blockedSources = JSON.parse(localStorage.getItem('riff_blocked_audio_sources') || '[]'); } catch (_) {}
     if (!Array.isArray(track._blockedSourceIds)) track._blockedSourceIds = [];
