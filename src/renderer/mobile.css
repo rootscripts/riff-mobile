@@ -25,13 +25,18 @@
   #mobile-lib-folder-bar,
   #mobile-lib-folder-grid-view,
   #mobile-track-sheet-backdrop,
-  #mobile-cellular-modal {
+  #mobile-cellular-modal,
+  #tvk-presets-backdrop,
+  .m-set-row-sub,
+  .m-set-row-chev {
     display: none !important;
   }
 
   .tvk-mobile-header,
   .tvk-mobile-header-actions,
-  .tvk-track-head {
+  .tvk-track-head,
+  .m-set-row-icon,
+  .m-set-row-text {
     display: contents !important;
   }
 }
@@ -1490,11 +1495,22 @@
     width: 100% !important;
     max-width: 100% !important;
     box-sizing: border-box !important;
-    margin: 0 0 8px 0 !important;
-    height: 42px !important;
-    border-radius: 999px !important;
-    background: var(--md-sys-color-surface-container-high) !important;
+    margin: 0 0 14px 0 !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 0 14px !important;
+    border-radius: 14px !important;
+    background: #181818 !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
     flex-shrink: 0 !important;
+  }
+
+  #view-settings .settings-nav .settings-search-box .settings-search-icon {
+    color: #8a8a8a !important;
+    fill: currentColor !important;
+    stroke: none !important;
   }
 
   #view-settings .settings-nav .settings-search-box input,
@@ -1503,32 +1519,39 @@
     background: transparent !important;
     border: none !important;
     outline: none !important;
-    color: var(--md-sys-color-on-surface) !important;
-    font-size: calc(14px * var(--font-scale, 1)) !important;
+    color: #ffffff !important;
+    font-family: 'Inter', 'Google Sans', var(--font-family), sans-serif !important;
+    font-size: calc(14.5px * var(--font-scale, 1)) !important;
   }
 
-  /* Settings Category Rows at Level 1 */
+  #view-settings .settings-nav .settings-search-box input::placeholder {
+    color: #7c7c7c !important;
+    opacity: 1 !important;
+  }
+
   html body #view-settings .settings-nav .settings-nav-btn:not(#settings-nav-account),
   html body .settings-nav-btn:not(#settings-nav-account),
   #view-settings .settings-nav .settings-nav-btn:not(#settings-nav-account),
   .settings-nav-btn:not(#settings-nav-account) {
     width: 100% !important;
     max-width: 100% !important;
-    height: 48px !important;
-    min-height: 48px !important;
-    max-height: 48px !important;
+    height: auto !important;
+    min-height: 62px !important;
+    max-height: none !important;
     display: flex !important;
     flex-direction: row !important;
     align-items: center !important;
-    padding: 0 14px !important;
-    margin: 0 0 6px 0 !important;
-    border-radius: 8px !important;
-    background: var(--md-sys-color-surface-container) !important;
-    color: var(--md-sys-color-on-surface) !important;
-    font-size: calc(14.5px * var(--font-scale, 1)) !important;
-    font-weight: 500 !important;
+    padding: 11px 14px !important;
+    margin: 0 0 2px 0 !important;
+    border-radius: 16px !important;
+    background: #181818 !important;
+    background-color: #181818 !important;
+    color: #ffffff !important;
+    font-family: 'Inter', 'Google Sans', var(--font-family), sans-serif !important;
     border: none !important;
+    outline: none !important;
     box-shadow: none !important;
+    text-shadow: none !important;
     gap: 14px !important;
     box-sizing: border-box !important;
     cursor: pointer !important;
@@ -1544,39 +1567,22 @@
     height: 20px !important;
     min-width: 20px !important;
     min-height: 20px !important;
-    stroke: currentColor !important;
+    fill: currentColor !important;
+    stroke: none !important;
     flex-shrink: 0 !important;
   }
 
-  .settings-nav-btn span,
-  .settings-nav-btn:not(#settings-nav-account) span {
-    display: inline-block !important;
-    flex: 1 1 auto !important;
-    text-align: left !important;
-    color: inherit !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    white-space: nowrap !important;
+  .settings-nav-btn:not(#settings-nav-account)::after,
+  #settings-nav-account::after {
+    content: none !important;
+    display: none !important;
   }
 
-  .settings-nav-btn:not(#settings-nav-account)::after {
-    content: "›" !important;
-    display: block !important;
-    margin-left: auto !important;
-    font-size: calc(20px * var(--font-scale, 1)) !important;
-    color: var(--md-sys-color-outline) !important;
-    font-weight: 300 !important;
-    line-height: 1 !important;
-    flex-shrink: 0 !important;
-  }
-
-  /* Hide sliding pill indicator from desktop in mobile settings */
   #settings-nav-active-pill,
   .settings-nav-active-pill {
     display: none !important;
   }
 
-  /* Remove desktop spacers */
   #view-settings .settings-nav .settings-nav-spacer,
   #view-settings .settings-nav div[style*="flex"],
   .settings-nav .settings-nav-spacer,
@@ -1584,7 +1590,6 @@
     display: none !important;
   }
 
-  /* Account Tab Row in Settings cleanly at bottom without overlapping */
   #view-settings #settings-nav #settings-nav-account.settings-account-nav-btn,
   #view-settings .settings-nav #settings-nav-account,
   #view-settings #settings-nav-account.settings-account-nav-btn,
@@ -1597,39 +1602,42 @@
     bottom: auto !important;
     left: auto !important;
     right: auto !important;
-    margin-top: 10px !important;
-    margin-bottom: 8px !important;
+    margin: 0 0 14px 0 !important;
     width: 100% !important;
     max-width: 100% !important;
     height: auto !important;
-    min-height: 54px !important;
+    min-height: 68px !important;
     max-height: none !important;
     display: flex !important;
     flex-direction: row !important;
     align-items: center !important;
-    gap: 12px !important;
-    padding: 8px 16px !important;
-    border-radius: 12px !important;
-    background: var(--md-sys-color-surface-container) !important;
-    color: var(--md-sys-color-on-surface) !important;
+    gap: 14px !important;
+    padding: 12px 14px !important;
+    border-radius: 16px !important;
+    background: #181818 !important;
+    background-color: #181818 !important;
+    color: #ffffff !important;
     border: none !important;
+    outline: none !important;
     box-shadow: none !important;
+    text-shadow: none !important;
     box-sizing: border-box !important;
     cursor: pointer !important;
     flex-shrink: 0 !important;
     z-index: 1 !important;
+    transition: background-color 120ms ease !important;
   }
 
   #settings-nav-account .settings-nav-avatar {
-    width: 38px !important;
-    height: 38px !important;
-    min-width: 38px !important;
-    max-width: 38px !important;
-    min-height: 38px !important;
-    max-height: 38px !important;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    max-width: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
     border-radius: 50% !important;
     object-fit: cover !important;
-    flex: 0 0 38px !important;
+    flex: 0 0 44px !important;
     display: block !important;
   }
 
@@ -1637,11 +1645,11 @@
     display: flex !important;
     flex-direction: column !important;
     justify-content: center !important;
-    flex: 1 1 auto !important;
+    flex: 1 1 0 !important;
     min-width: 0 !important;
     overflow: hidden !important;
     text-align: left !important;
-    gap: 2px !important;
+    gap: 3px !important;
   }
 
   #settings-nav-account .settings-nav-account-name-row {
@@ -1653,29 +1661,21 @@
   }
 
   #settings-nav-account .settings-nav-account-name {
-    font-size: calc(14px * var(--font-scale, 1)) !important;
+    font-size: calc(15.5px * var(--font-scale, 1)) !important;
     font-weight: 600 !important;
-    color: var(--md-sys-color-on-surface) !important;
+    color: #ffffff !important;
     white-space: nowrap !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
   }
 
   #settings-nav-account .settings-nav-account-sub {
-    font-size: calc(12px * var(--font-scale, 1)) !important;
-    color: var(--md-sys-color-on-surface-variant) !important;
-    opacity: 0.8 !important;
-  }
-
-  #settings-nav-account::after {
-    content: "›" !important;
-    display: block !important;
-    margin-left: auto !important;
-    font-size: calc(20px * var(--font-scale, 1)) !important;
-    line-height: 1 !important;
-    color: var(--md-sys-color-outline) !important;
-    font-weight: 300 !important;
-    flex-shrink: 0 !important;
+    font-size: calc(12.5px * var(--font-scale, 1)) !important;
+    color: #8c8c8c !important;
+    opacity: 1 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
   }
 
   /* Setting Items & Controls inside sub-pages */
@@ -3302,7 +3302,31 @@
     display: inline !important;
   }
 
-  /* 7. Floating Presets Sheet (Pure Neutral Monochrome Dark Glass) */
+  #tvk-presets-backdrop {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    background: rgba(0, 0, 0, 0.62) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    z-index: 100240 !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    transition: opacity 220ms ease, visibility 0s linear 0s !important;
+  }
+
+  #tvk-presets-backdrop.hidden {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transition: opacity 200ms ease, visibility 0s linear 200ms !important;
+  }
+
   aside#sidebar #rail-drawer.rail-drawer,
   body #sidebar #rail-drawer,
   body.classic-sidebar:not(.mini) #rail-drawer,
@@ -3323,11 +3347,13 @@
     border-radius: 16px !important;
     z-index: 100250 !important;
     background: #181818 !important;
+    background-color: #181818 !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     padding: 16px !important;
     box-sizing: border-box !important;
     border: none !important;
+    outline: none !important;
     box-shadow: none !important;
     overflow-y: auto !important;
     display: flex !important;
@@ -3340,22 +3366,84 @@
     transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease, visibility 0s linear 240ms !important;
   }
 
-  #rail-drawer.in-tvk,
-  html body #rail-drawer.in-tvk {
+  aside#sidebar #rail-drawer.rail-drawer.in-tvk,
+  body #sidebar #rail-drawer.in-tvk,
+  body.classic-sidebar:not(.mini) #rail-drawer.in-tvk,
+  body.classic-sidebar.sidebar-expanded:not(.mini) #rail-drawer.in-tvk,
+  body.sidebar-expanded #rail-drawer.in-tvk,
+  body.mini #rail-drawer.in-tvk,
+  html body #rail-drawer.rail-drawer.in-tvk,
+  html body #rail-drawer.in-tvk,
+  #rail-drawer.in-tvk {
+    position: fixed !important;
+    inset: auto 0 0 0 !important;
+    top: auto !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100vw !important;
+    min-width: 100vw !important;
+    max-width: 100vw !important;
+    height: auto !important;
+    max-height: min(60dvh, 440px) !important;
+    margin: 0 !important;
+    padding: 10px 18px calc(env(safe-area-inset-bottom, 0px) + 20px) 18px !important;
+    border-radius: 20px 20px 0 0 !important;
+    background: #181818 !important;
+    background-color: #181818 !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
     z-index: 100250 !important;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 24px) !important;
+    overflow: hidden !important;
+    transform: translate3d(0, 100%, 0) !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    visibility: hidden !important;
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease, visibility 0s linear 280ms !important;
+  }
+
+  html body #rail-drawer.in-tvk::before {
+    content: "" !important;
+    display: block !important;
+    width: 36px !important;
+    height: 4px !important;
+    border-radius: 999px !important;
+    background: #3a3a3a !important;
+    margin: 0 auto 12px auto !important;
+    flex-shrink: 0 !important;
+    pointer-events: none !important;
   }
 
   aside#sidebar #rail-drawer.rail-drawer.open:not(.hidden),
   body #sidebar #rail-drawer.open:not(.hidden),
   body.classic-sidebar:not(.mini) #rail-drawer.open:not(.hidden),
+  body.classic-sidebar.sidebar-expanded:not(.mini) #rail-drawer.open:not(.hidden),
+  body.sidebar-expanded #rail-drawer.in-tvk.open:not(.hidden),
+  body.classic-sidebar:not(.mini) #rail-drawer.in-tvk.open:not(.hidden),
+  body.classic-sidebar.sidebar-expanded:not(.mini) #rail-drawer.in-tvk.open:not(.hidden),
+  html body #rail-drawer.rail-drawer.in-tvk.open:not(.hidden),
+  html body #rail-drawer.in-tvk.open:not(.hidden),
   #rail-drawer.open:not(.hidden),
   .rail-drawer.open:not(.hidden) {
     transform: translate3d(0, 0, 0) !important;
     opacity: 1 !important;
     pointer-events: auto !important;
     visibility: visible !important;
-    transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease, visibility 0s linear 0s !important;
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease, visibility 0s linear 0s !important;
+  }
+
+  #rail-drawer.in-tvk .presets-bg-decor {
+    display: none !important;
+  }
+
+  #rail-drawer.in-tvk .rail-drawer-section {
+    position: relative !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
   }
 
   .rail-drawer-header {
@@ -3365,6 +3453,33 @@
     width: 100% !important;
     padding-bottom: 12px !important;
     border: none !important;
+    flex-shrink: 0 !important;
+  }
+
+  #rail-drawer.in-tvk .rail-drawer-title {
+    font-family: 'Inter', 'Google Sans', var(--font-family), sans-serif !important;
+    font-size: calc(16px * var(--font-scale, 1)) !important;
+    font-weight: 700 !important;
+    color: #ffffff !important;
+  }
+
+  #rail-drawer.in-tvk .rail-drawer-header-actions {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+
+  #rail-drawer.in-tvk .rail-drawer-header-actions .btn-icon-pill {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    min-height: 34px !important;
+    border-radius: 50% !important;
+    background: #222222 !important;
+    color: #ffffff !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
   }
 
   .presets-chips-container {
@@ -3373,15 +3488,39 @@
     gap: 8px !important;
     max-height: calc(50vh - 70px) !important;
     overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
     padding: 8px 0 !important;
     border: none !important;
   }
 
+  #rail-drawer.in-tvk .presets-chips-container {
+    max-height: calc(min(60dvh, 440px) - 86px) !important;
+    padding: 4px 0 8px 0 !important;
+  }
+
   .preset-chip {
-    padding: 8px 14px !important;
-    font-size: calc(13px * var(--font-scale, 1)) !important;
+    padding: 9px 14px !important;
+    font-size: calc(13.5px * var(--font-scale, 1)) !important;
+    font-weight: 500 !important;
     border-radius: 12px !important;
     border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  #rail-drawer.in-tvk .preset-chip {
+    background: #222222 !important;
+    color: #ffffff !important;
+  }
+
+  #rail-drawer.in-tvk .preset-chip:active {
+    background: #2c2c2c !important;
+  }
+
+  #rail-drawer.in-tvk .preset-chip.active {
+    background: #ffffff !important;
+    color: #121212 !important;
+    font-weight: 600 !important;
   }
 
   /* 8. Compact Audio Editor Modal (#audio-settings-modal) */
@@ -4883,19 +5022,28 @@
     min-height: 0 !important;
     max-height: none !important;
     overflow: visible !important;
-    background: transparent !important;
-    background-color: transparent !important;
+    background: #121212 !important;
+    background-color: #121212 !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     box-shadow: none !important;
     border: none !important;
+    outline: none !important;
     border-radius: 0 !important;
     margin: 0 !important;
   }
 
   html body #view-settings.active {
     display: block !important;
-    padding: 8px 2px 28px 2px !important;
+    width: calc(100% + 20px) !important;
+    max-width: calc(100% + 20px) !important;
+    min-height: 100% !important;
+    margin: 0 -10px !important;
+    padding: 8px 14px 32px 14px !important;
+    box-sizing: border-box !important;
+    background: #121212 !important;
+    background-color: #121212 !important;
+    font-family: 'Inter', 'Google Sans', var(--font-family), sans-serif !important;
   }
 
   html body #view-settings.m-settings-enter {
@@ -4910,15 +5058,43 @@
   html body #view-settings:not(.mobile-settings-subpage) .settings-nav {
     display: flex !important;
     flex-direction: column !important;
-    padding: 4px 2px 0 2px !important;
-    gap: 6px !important;
+    padding: 2px 0 8px 0 !important;
+    gap: 0 !important;
+    background: #121212 !important;
   }
 
   html body #view-settings .mobile-settings-nav-header {
-    padding: 4px 4px 0 4px !important;
-    margin-bottom: 6px !important;
+    padding: 2px 2px 0 2px !important;
+    margin-bottom: 12px !important;
     height: 44px !important;
     min-height: 44px !important;
+    background: #121212 !important;
+  }
+
+  html body #view-settings .mobile-settings-nav-title {
+    font-size: calc(22px * var(--font-scale, 1)) !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.02em !important;
+    color: #ffffff !important;
+  }
+
+  html body #view-settings .mobile-settings-close-btn {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+    border-radius: 50% !important;
+    background: #181818 !important;
+    color: #b5b5b5 !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+
+  html body #view-settings .mobile-settings-close-btn:active {
+    background: #222222 !important;
+    color: #ffffff !important;
   }
 
   html body #view-settings.m-slide-back:not(.mobile-settings-subpage) .settings-nav {
@@ -4927,7 +5103,8 @@
 
   html body #view-settings.mobile-settings-subpage .settings-pane {
     display: block !important;
-    padding: 0 2px 24px 2px !important;
+    padding: 0 0 24px 0 !important;
+    background: #121212 !important;
     animation: mobileSettingsSlideInRight 220ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
   }
 
@@ -4936,54 +5113,153 @@
     pointer-events: none !important;
   }
 
-  /* Remove dark active icon/text color on all settings category buttons */
-  html body #view-settings .settings-nav .settings-nav-btn:not(#settings-nav-account),
-  html body #view-settings .settings-nav .settings-nav-btn.active:not(#settings-nav-account) {
-    height: 48px !important;
-    min-height: 48px !important;
-    max-height: 48px !important;
-    padding: 0 14px !important;
-    margin: 0 !important;
-    border-radius: 12px !important;
-    background: var(--md-sys-color-surface-container) !important;
-    color: var(--md-sys-color-on-surface) !important;
-    display: flex !important;
-    align-items: center !important;
-    gap: 12px !important;
-  }
-
-  html body #view-settings .settings-nav .settings-nav-btn,
-  html body #view-settings .settings-nav .settings-nav-btn.active,
-  html body #view-settings .settings-nav .settings-nav-btn svg,
-  html body #view-settings .settings-nav .settings-nav-btn.active svg,
-  html body #view-settings .settings-nav .settings-nav-btn span,
-  html body #view-settings .settings-nav .settings-nav-btn.active span,
-  html body #view-settings .settings-nav .settings-nav-btn .ms-injected-icon,
-  html body #view-settings .settings-nav .settings-nav-btn.active .ms-injected-icon {
-    color: var(--md-sys-color-on-surface) !important;
-    stroke: currentColor !important;
-  }
-
-  html body #view-settings .settings-nav .settings-nav-btn[data-cat="interface"] > .ms-injected-icon,
-  html body #view-settings .settings-nav .settings-nav-btn[data-cat="interface"] > [class*="material-symbols"] {
+  html body #view-settings .settings-nav .ms-injected-icon,
+  html body #view-settings .settings-nav [class*="material-symbols"] {
     display: none !important;
   }
 
-  html body #view-settings .settings-nav .settings-nav-btn[data-cat="interface"] > svg {
+  html body #view-settings .settings-nav .settings-nav-btn:not(#settings-nav-account),
+  html body #view-settings .settings-nav .settings-nav-btn.active:not(#settings-nav-account) {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 62px !important;
+    max-height: none !important;
+    padding: 11px 14px !important;
+    margin: 0 0 2px 0 !important;
+    border-radius: 16px !important;
+    background: #181818 !important;
+    background-color: #181818 !important;
+    color: #ffffff !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 14px !important;
+    transform: none !important;
+    transition: background-color 120ms ease !important;
+  }
+
+  html body #view-settings .settings-nav .settings-nav-btn.m-set-grp-only:not(#settings-nav-account),
+  html body #view-settings .settings-nav .settings-nav-btn.active.m-set-grp-only:not(#settings-nav-account) {
+    border-radius: 16px !important;
+    margin-bottom: 14px !important;
+  }
+
+  html body #view-settings .settings-nav .settings-nav-btn.m-set-grp-first:not(#settings-nav-account),
+  html body #view-settings .settings-nav .settings-nav-btn.active.m-set-grp-first:not(#settings-nav-account) {
+    border-radius: 16px 16px 4px 4px !important;
+    margin-bottom: 2px !important;
+  }
+
+  html body #view-settings .settings-nav .settings-nav-btn.m-set-grp-mid:not(#settings-nav-account),
+  html body #view-settings .settings-nav .settings-nav-btn.active.m-set-grp-mid:not(#settings-nav-account) {
+    border-radius: 4px !important;
+    margin-bottom: 2px !important;
+  }
+
+  html body #view-settings .settings-nav .settings-nav-btn.m-set-grp-last:not(#settings-nav-account),
+  html body #view-settings .settings-nav .settings-nav-btn.active.m-set-grp-last:not(#settings-nav-account) {
+    border-radius: 4px 4px 16px 16px !important;
+    margin-bottom: 14px !important;
+  }
+
+  html body #view-settings .settings-nav .settings-nav-btn:not(#settings-nav-account):active,
+  html body #view-settings .settings-nav .settings-nav-btn.active:not(#settings-nav-account):active,
+  html body #view-settings .settings-nav #settings-nav-account:active {
+    background: #222222 !important;
+    background-color: #222222 !important;
+    transform: none !important;
+  }
+
+  html body #view-settings .settings-nav .settings-nav-btn .m-set-row-icon {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+    max-width: 38px !important;
+    max-height: 38px !important;
+    border-radius: 11px !important;
+    background: #222222 !important;
+    color: #eaeaea !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  html body #view-settings .settings-nav .settings-nav-btn .m-set-row-icon svg {
     display: block !important;
-    visibility: visible !important;
-    opacity: 1 !important;
     width: 20px !important;
     height: 20px !important;
     min-width: 20px !important;
     min-height: 20px !important;
-    stroke: currentColor !important;
-    stroke-width: 2px !important;
-    fill: none !important;
+    fill: currentColor !important;
+    stroke: none !important;
+    color: #eaeaea !important;
+  }
+
+  html body #view-settings .settings-nav .settings-nav-btn .m-set-row-text {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    gap: 2px !important;
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-align: left !important;
+  }
+
+  html body #view-settings .settings-nav .settings-nav-btn .m-set-row-title {
+    display: block !important;
+    font-size: calc(15px * var(--font-scale, 1)) !important;
+    font-weight: 600 !important;
+    line-height: 1.25 !important;
+    color: #ffffff !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  html body #view-settings .settings-nav .settings-nav-btn .m-set-row-sub {
+    display: block !important;
+    font-size: calc(12px * var(--font-scale, 1)) !important;
+    font-weight: 400 !important;
+    line-height: 1.25 !important;
+    color: #8c8c8c !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  html body #view-settings .settings-nav .m-set-row-chev {
+    width: 18px !important;
+    height: 18px !important;
+    min-width: 18px !important;
+    min-height: 18px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin-left: auto !important;
+    color: #6b6b6b !important;
     flex-shrink: 0 !important;
   }
 
-  /* Fix #settings-nav-account::after absolute -10px hitbox covering the settings search box */
+  html body #view-settings .settings-nav .m-set-row-chev svg {
+    display: block !important;
+    width: 16px !important;
+    height: 16px !important;
+    min-width: 16px !important;
+    min-height: 16px !important;
+    fill: currentColor !important;
+    stroke: none !important;
+    color: #6b6b6b !important;
+  }
+
   html body #view-settings .settings-nav .settings-search-box,
   html body #view-settings .settings-nav #settings-search-input {
     position: relative !important;
@@ -4999,14 +5275,10 @@
 
   html body #view-settings .settings-nav .settings-nav-btn::after,
   html body #view-settings .settings-nav #settings-nav-account::after {
-    position: static !important;
-    inset: auto !important;
-    width: auto !important;
-    height: auto !important;
-    pointer-events: none !important;
+    content: none !important;
+    display: none !important;
   }
 
-  /* Live Settings Search: keep search box focused at top and show results pane directly underneath */
   html body #view-settings.mobile-settings-searching .settings-nav {
     display: flex !important;
     padding-bottom: 4px !important;
@@ -5019,7 +5291,7 @@
 
   html body #view-settings.mobile-settings-searching .settings-pane {
     display: block !important;
-    padding: 4px 2px 24px 2px !important;
+    padding: 4px 0 24px 0 !important;
     animation: none !important;
   }
 
@@ -5027,19 +5299,39 @@
     display: none !important;
   }
 
-  /* Settings Subpages Layout & Fix Vertical 1-Letter Text Squeezing */
   html body #view-settings .mobile-settings-subpage-header {
     position: sticky !important;
     top: 0 !important;
     z-index: 30 !important;
-    background: var(--md-sys-color-background-solid, #121212) !important;
+    background: #121212 !important;
+    background-color: #121212 !important;
     height: 48px !important;
     min-height: 48px !important;
-    padding: 0 4px !important;
-    margin: 0 0 10px 0 !important;
+    padding: 0 2px !important;
+    margin: 0 0 12px 0 !important;
     display: flex !important;
     align-items: center !important;
     justify-content: space-between !important;
+  }
+
+  html body #view-settings .mobile-settings-back-btn {
+    color: #ffffff !important;
+    gap: 4px !important;
+  }
+
+  html body #view-settings .mobile-settings-back-btn svg {
+    fill: currentColor !important;
+    stroke: none !important;
+  }
+
+  html body #view-settings .setting-item,
+  html body #view-settings .m3-group > .setting-item {
+    background: #181818 !important;
+    background-color: #181818 !important;
+    border-radius: 14px !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
   }
 
   html body #view-settings .settings-section {
