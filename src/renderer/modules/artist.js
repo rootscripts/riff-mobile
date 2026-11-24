@@ -2051,6 +2051,10 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     state.previousView = state.currentView;
     switchView('artist');
 
+    const mainScroll = document.getElementById('main-content') || document.querySelector('.main-content');
+    if (mainScroll) mainScroll.scrollTop = 0;
+    window.scrollTo(0, 0);
+
     closeArtistCategory();
 
     const hero = document.getElementById('artist-hero');

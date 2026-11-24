@@ -1490,16 +1490,122 @@
       };
     }
 
+    const btnOffsetMinus = document.getElementById('btn-tvk-offset-minus');
+    const btnOffsetPlus = document.getElementById('btn-tvk-offset-plus');
+    const btnOffsetVal = document.getElementById('btn-tvk-offset-val');
+    const inputOffset = document.getElementById('input-tvk-offset');
+    const offsetRow = document.getElementById('tvk-menu-offset-row');
+
+    const formatOffsetLabel = (val) => {
+      const n = Number.isFinite(Number(val)) ? Number(val) : 0;
+      const clean = Math.abs(n) < 0.05 ? 0 : n;
+      return clean > 0 ? `+${clean.toFixed(1)}s` : `${clean.toFixed(1)}s`;
+    };
+
+    const updateTvkOffsetUI = () => {
+      const val = typeof window.getLyricsTimingOffset === 'function' ? window.getLyricsTimingOffset() : 0;
+      if (btnOffsetVal) btnOffsetVal.textContent = formatOffsetLabel(val);
+    };
+    window.updateTvkOffsetUI = updateTvkOffsetUI;
+
+    const commitOffsetInput = () => {
+      if (!inputOffset || !btnOffsetVal) return;
+      const raw = String(inputOffset.value || '').trim().replace(',', '.');
+      if (raw !== '') {
+        const parsed = parseFloat(raw);
+        if (Number.isFinite(parsed) && typeof window.setLyricsTimingOffset === 'function') {
+          window.setLyricsTimingOffset(parsed);
+        }
+      }
+      inputOffset.classList.add('hidden');
+      btnOffsetVal.classList.remove('hidden');
+      updateTvkOffsetUI();
+    };
+
+    const cancelOffsetInput = () => {
+      if (!inputOffset || !btnOffsetVal) return;
+      inputOffset.classList.add('hidden');
+      btnOffsetVal.classList.remove('hidden');
+      updateTvkOffsetUI();
+    };
+
+    if (offsetRow) {
+      offsetRow.onclick = (e) => {
+        e.stopPropagation();
+      };
+    }
+
+    if (btnOffsetMinus) {
+      btnOffsetMinus.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof window.stepLyricsTimingOffset === 'function') {
+          window.stepLyricsTimingOffset(-0.1);
+        }
+        updateTvkOffsetUI();
+      };
+    }
+
+    if (btnOffsetPlus) {
+      btnOffsetPlus.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof window.stepLyricsTimingOffset === 'function') {
+          window.stepLyricsTimingOffset(0.1);
+        }
+        updateTvkOffsetUI();
+      };
+    }
+
+    if (btnOffsetVal && inputOffset) {
+      btnOffsetVal.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const cur = typeof window.getLyricsTimingOffset === 'function' ? window.getLyricsTimingOffset() : 0;
+        inputOffset.value = cur.toFixed(1);
+        btnOffsetVal.classList.add('hidden');
+        inputOffset.classList.remove('hidden');
+        inputOffset.focus();
+        inputOffset.select();
+      };
+
+      inputOffset.onclick = (e) => {
+        e.stopPropagation();
+      };
+
+      inputOffset.onkeydown = (e) => {
+        e.stopPropagation();
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          commitOffsetInput();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          cancelOffsetInput();
+        }
+      };
+
+      inputOffset.onblur = () => {
+        if (!inputOffset.classList.contains('hidden')) {
+          commitOffsetInput();
+        }
+      };
+    }
+
+    updateTvkOffsetUI();
+
     if (moreBtn && moreMenu) {
       moreBtn.onclick = (e) => {
         e.preventDefault();
         e.stopPropagation();
         updateLyricsToggleUI();
+        updateTvkOffsetUI();
+        cancelOffsetInput();
         moreMenu.classList.toggle('hidden');
       };
 
       document.addEventListener('click', (e) => {
         if (!moreMenu.classList.contains('hidden') && !moreMenu.contains(e.target) && !moreBtn.contains(e.target)) {
+          cancelOffsetInput();
           moreMenu.classList.add('hidden');
         }
       });
@@ -1900,16 +2006,37 @@
 
   let originalOpenSettings = null;
 
+  let isHydratingMobileAcc = false;
+
   function hydrateMobileAccountUI() {
+    if (isHydratingMobileAcc) return;
+    isHydratingMobileAcc = true;
     try {
-      const nick = (localStorage.getItem('riff_user_nickname') || '').trim() || 'User';
-      const avatar = (localStorage.getItem('riff_user_avatar') || '').trim();
-      const navName = document.getElementById('settings-nav-account-name');
+      const storageMap = window.__RIFF_STORAGE_MAP__ || null;
       const nickInput = document.getElementById('account-nickname-input');
+      const storedNick = (localStorage.getItem('riff_user_nickname') || (storageMap && storageMap.riff_user_nickname) || '').trim();
+      const nick = storedNick || (nickInput && nickInput.value && nickInput.value.trim()) || 'User';
+      const avatar = (localStorage.getItem('riff_user_avatar') || (storageMap && storageMap.riff_user_avatar) || '').trim();
+      const navName = document.getElementById('settings-nav-account-name');
       const navAvatar = document.getElementById('settings-nav-avatar');
       const profAvatar = document.getElementById('account-profile-avatar');
       const topAvatar = document.getElementById('top-nav-avatar');
-      if (navName && navName.textContent !== nick) navName.textContent = nick;
+      if (navName) {
+        if (navName.hasAttribute('data-i18n')) navName.removeAttribute('data-i18n');
+        if (navName.hasAttribute('data-i18n-orig')) navName.removeAttribute('data-i18n-orig');
+        if (!navName.hasAttribute('data-i18n-fixed')) navName.setAttribute('data-i18n-fixed', '');
+        if (navName.textContent !== nick) navName.textContent = nick;
+        if (!navName._mobileNameObserved) {
+          navName._mobileNameObserved = true;
+          new MutationObserver(() => {
+            if (isHydratingMobileAcc) return;
+            const latest = (localStorage.getItem('riff_user_nickname') || (window.__RIFF_STORAGE_MAP__ && window.__RIFF_STORAGE_MAP__.riff_user_nickname) || '').trim() || 'User';
+            if (navName.textContent !== latest) {
+              hydrateMobileAccountUI();
+            }
+          }).observe(navName, { childList: true, characterData: true, subtree: true });
+        }
+      }
       if (nickInput && document.activeElement !== nickInput && nickInput.value !== nick) nickInput.value = nick;
       if (avatar) {
         [navAvatar, profAvatar, topAvatar].forEach(img => {
@@ -1918,7 +2045,9 @@
           }
         });
       }
-    } catch (_) {}
+    } catch (_) {} finally {
+      isHydratingMobileAcc = false;
+    }
     if (typeof window.syncLocalAccountUI === 'function') {
       try { window.syncLocalAccountUI(); } catch (_) {}
     }
@@ -1990,6 +2119,9 @@
         stripDesktopSettings();
         enhanceMobileSettingsNav();
       }
+      hydrateMobileAccountUI();
+      requestAnimationFrame(hydrateMobileAccountUI);
+      setTimeout(hydrateMobileAccountUI, 80);
       updateBottomNavActiveState('settings');
       const mainContent = document.getElementById('main-content');
       if (mainContent) mainContent.scrollTop = 0;
@@ -2688,6 +2820,13 @@
       }
 
       originalSwitchView.call(this, viewName);
+      const mc = document.getElementById('main-content') || document.querySelector('.main-content');
+      if (mc) mc.scrollTop = 0;
+      window.scrollTo(0, 0);
+      requestAnimationFrame(() => {
+        const mcNext = document.getElementById('main-content') || document.querySelector('.main-content');
+        if (mcNext) mcNext.scrollTop = 0;
+      });
       updateBottomNavActiveState(viewName);
       if (viewName === 'favorites' || viewName === 'playlist-detail') {
         syncMobilePlaylistToolbars();
@@ -4150,6 +4289,8 @@
     initAudioEditorModalDismiss();
     syncLocalHeaderCover();
     updateLocalCoverFilter();
+    hydrateMobileAccountUI();
+    window.addEventListener('load', hydrateMobileAccountUI, { once: true });
 
     const sliderIntensity = document.getElementById('slider-theme-intensity');
     if (sliderIntensity) sliderIntensity.addEventListener('input', updateLocalCoverFilter);

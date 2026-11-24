@@ -1623,7 +1623,8 @@ window.updateLyricsBadge = updateLyricsBadge;
       if (line.time >= 0) {
         div.addEventListener('click', () => {
           const rawSeekTime = getLineStartTime(index);
-          const seekTime = rawSeekTime >= 0 ? Math.max(0, rawSeekTime + 0.002) : -1;
+          const off = typeof getLyricsTimingOffset === 'function' ? getLyricsTimingOffset() : 0;
+          const seekTime = rawSeekTime >= 0 ? Math.max(0, rawSeekTime - off + 0.002) : -1;
           if (typeof resetManualLyricsWheel === 'function') resetManualLyricsWheel();
           state.forceLyricsScroll = true;
           state.forceSnapLyrics = false;
@@ -1770,7 +1771,7 @@ window.updateLyricsBadge = updateLyricsBadge;
     if (!container || container.offsetParent === null) return;
 
     const validLines = getCachedValidLines();
-    const lookAhead = state.isCustomLyrics ? 0.25 : 0.0;
+    const lookAhead = (state.isCustomLyrics ? 0.25 : 0.0) + (typeof getLyricsTimingOffset === 'function' ? getLyricsTimingOffset() : 0);
     const matchTime = currentTime + lookAhead;
     const activeIndex = findActiveLineIndex(validLines, matchTime);
 
@@ -2450,6 +2451,75 @@ window.updateLyricsBadge = updateLyricsBadge;
   }
 
   var CUSTOM_SHIFT_LEAD_SECONDS = 4.0;
+  var LYRICS_OFFSETS_KEY = 'riff_lyrics_offsets';
+
+  function getLyricsOffsetTrackKey(track) {
+    const tr = track || state.currentTrack;
+    if (!tr) return '';
+    const cid = typeof getTrackCanonicalId === 'function' ? getTrackCanonicalId(tr) : '';
+    if (cid) return cid;
+    if (tr.id) return String(tr.id);
+    return `${tr.artist || ''} - ${tr.title || ''}`.trim().toLowerCase();
+  }
+
+  function getLyricsOffsetsMap() {
+    try {
+      const raw = localStorage.getItem(LYRICS_OFFSETS_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function getLyricsTimingOffset(track) {
+    const key = getLyricsOffsetTrackKey(track);
+    if (!key) return typeof state.lyricsOffset === 'number' && Number.isFinite(state.lyricsOffset) ? state.lyricsOffset : 0;
+    const map = getLyricsOffsetsMap();
+    const raw = Number(map[key]);
+    if (!Number.isFinite(raw)) return 0;
+    const clamped = Math.max(-30, Math.min(30, Math.round(raw * 10) / 10));
+    return Object.is(clamped, -0) ? 0 : clamped;
+  }
+
+  function setLyricsTimingOffset(val, track) {
+    const num = Number(val);
+    if (!Number.isFinite(num)) return getLyricsTimingOffset(track);
+    let rounded = Math.max(-30, Math.min(30, Math.round(num * 10) / 10));
+    if (Object.is(rounded, -0)) rounded = 0;
+    state.lyricsOffset = rounded;
+    const key = getLyricsOffsetTrackKey(track);
+    if (key) {
+      try {
+        const map = getLyricsOffsetsMap();
+        if (rounded === 0) delete map[key];
+        else map[key] = rounded;
+        localStorage.setItem(LYRICS_OFFSETS_KEY, JSON.stringify(map));
+      } catch (_) {}
+    }
+    state.forceLyricsScroll = true;
+    const curT = el.nativeAudio ? (el.nativeAudio.currentTime || 0) : 0;
+    if (typeof updateSyncedLyricsHighlight === 'function') {
+      updateSyncedLyricsHighlight(curT);
+    }
+    if (typeof isGradientMode === 'function' && isGradientMode() && typeof updateActiveGradient === 'function') {
+      const smoothT = typeof getSmoothAudioTime === 'function' ? getSmoothAudioTime() : curT;
+      updateActiveGradient(null, smoothT + (state.isCustomLyrics ? 0.25 : 0.0) + rounded);
+    }
+    if (typeof window.updateTvkOffsetUI === 'function') {
+      window.updateTvkOffsetUI();
+    }
+    return rounded;
+  }
+
+  function stepLyricsTimingOffset(delta, track) {
+    const cur = getLyricsTimingOffset(track);
+    return setLyricsTimingOffset(cur + delta, track);
+  }
+
+  window.getLyricsTimingOffset = getLyricsTimingOffset;
+  window.setLyricsTimingOffset = setLyricsTimingOffset;
+  window.stepLyricsTimingOffset = stepLyricsTimingOffset;
 
   function getLineStartTime(idx) {
     const lines = state.syncedLyrics;
@@ -2495,7 +2565,7 @@ window.updateLyricsBadge = updateLyricsBadge;
     const start = getLineStartTime(lineIdx);
     const end = getGapEndTime(lineIdx);
     const dur = Math.max(0.1, end - start);
-    const lookAhead = state.isCustomLyrics ? 0.25 : 0.0;
+    const lookAhead = (state.isCustomLyrics ? 0.25 : 0.0) + getLyricsTimingOffset();
     const effectiveTime = (state.isPlaying && typeof getSmoothAudioTime === 'function')
       ? (getSmoothAudioTime() + lookAhead)
       : ((time !== undefined && time !== null) ? time : ((el.nativeAudio ? el.nativeAudio.currentTime : 0) + lookAhead));
@@ -2763,7 +2833,7 @@ window.updateLyricsBadge = updateLyricsBadge;
     const dur = getEffectiveLineDuration(idx);
     const smoothT = (typeof currentTime === 'number' && Number.isFinite(currentTime))
       ? currentTime
-      : ((typeof getSmoothAudioTime === 'function' ? getSmoothAudioTime() : (el.nativeAudio.currentTime || 0)) + (state.isCustomLyrics ? 0.25 : 0));
+      : ((typeof getSmoothAudioTime === 'function' ? getSmoothAudioTime() : (el.nativeAudio.currentTime || 0)) + (state.isCustomLyrics ? 0.25 : 0) + getLyricsTimingOffset());
     const t = smoothT;
     const tau = Math.min(1, Math.max(0, (t - start) / dur));
 
@@ -2846,7 +2916,7 @@ window.updateLyricsBadge = updateLyricsBadge;
           : document.querySelector('.lyric-line.active.gradient-line');
         if (lineEl) {
           const smoothT = typeof getSmoothAudioTime === 'function' ? getSmoothAudioTime() : ((el.nativeAudio && el.nativeAudio.currentTime) || 0);
-          updateActiveGradient(lineEl, smoothT + (state.isCustomLyrics ? 0.25 : 0.0));
+          updateActiveGradient(lineEl, smoothT + (state.isCustomLyrics ? 0.25 : 0.0) + getLyricsTimingOffset());
         }
       }
     }
@@ -3125,7 +3195,8 @@ window.updateLyricsBadge = updateLyricsBadge;
     if (!isTvkOpen && !isRpOpen) return;
 
     const validLines = getCachedValidLines();
-    const lookAhead = state.isCustomLyrics ? 0.25 : 0.0;
+    const offset = getLyricsTimingOffset();
+    const lookAhead = (state.isCustomLyrics ? 0.25 : 0.0) + offset;
     const matchTime = currentTime + lookAhead;
     const activeIndex = findActiveLineIndex(validLines, matchTime);
 
@@ -3170,7 +3241,7 @@ window.updateLyricsBadge = updateLyricsBadge;
       if (lineEl._kwEl) {
         const kwStart = parseFloat(lineEl._kwEl.dataset.kwStart || '0');
         const kwEnd = parseFloat(lineEl._kwEl.dataset.kwEnd || '0');
-        const isKwActive = (currentTime >= kwStart - 0.02 && currentTime <= kwEnd + 0.08);
+        const isKwActive = (matchTime >= kwStart - 0.02 && matchTime <= kwEnd + 0.08);
         lineEl._kwEl.classList.toggle('keyword-active', isKwActive);
       }
       if (getAdv('karaoke_words', true) && state.lyricsMode === 'word') {
@@ -3185,7 +3256,7 @@ window.updateLyricsBadge = updateLyricsBadge;
             const wEnd = w ? (w.end !== undefined ? w.end : (w.endTime || getLineEndTime(idx))) : getLineEndTime(idx);
             const isP = wSpan.classList.contains('lyric-paren') ? ' lyric-paren' : '';
             const isKw = wSpan.classList.contains('lyric-keyword');
-            const isWordActive = (currentTime >= wStart && currentTime < wEnd);
+            const isWordActive = (matchTime >= wStart && matchTime < wEnd);
             const isKwActive = (isKw && isWordActive) ? ' keyword-active' : '';
             const kwCls = isKw ? ' lyric-keyword' : '';
             const nextCls = (currentTime >= wEnd ? 'lyric-word past-word' : (isWordActive ? 'lyric-word active-word' : 'lyric-word')) + isP + kwCls + isKwActive;

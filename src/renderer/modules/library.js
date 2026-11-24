@@ -5021,15 +5021,21 @@ window.HomeCache = HomeCache;
   window.renderAccountBadgesUI = renderAccountBadgesUI;
 
   function syncLocalAccountUI() {
-    const nick = (localStorage.getItem('riff_user_nickname') || '').trim() || 'User';
-    const avatar = (localStorage.getItem('riff_user_avatar') || '').trim() || DEFAULT_USER_AVATAR;
+    const storageMap = window.__RIFF_STORAGE_MAP__ || null;
+    const nick = (localStorage.getItem('riff_user_nickname') || (storageMap && storageMap.riff_user_nickname) || '').trim() || 'User';
+    const avatar = (localStorage.getItem('riff_user_avatar') || (storageMap && storageMap.riff_user_avatar) || '').trim() || DEFAULT_USER_AVATAR;
     const navName = document.getElementById('settings-nav-account-name');
     const nickInput = document.getElementById('account-nickname-input');
     const navAvatar = document.getElementById('settings-nav-avatar');
     const profAvatar = document.getElementById('account-profile-avatar');
     const topAvatar = document.getElementById('top-nav-avatar');
 
-    if (navName && navName.textContent !== nick) navName.textContent = nick;
+    if (navName) {
+      if (navName.hasAttribute('data-i18n')) navName.removeAttribute('data-i18n');
+      if (navName.hasAttribute('data-i18n-orig')) navName.removeAttribute('data-i18n-orig');
+      if (!navName.hasAttribute('data-i18n-fixed')) navName.setAttribute('data-i18n-fixed', '');
+      if (navName.textContent !== nick) navName.textContent = nick;
+    }
     if (nickInput && document.activeElement !== nickInput && nickInput.value !== nick) nickInput.value = nick;
     [navAvatar, profAvatar, topAvatar].forEach(img => {
       if (img) {
