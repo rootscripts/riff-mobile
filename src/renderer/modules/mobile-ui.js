@@ -1907,6 +1907,9 @@
     if (!viewSettings) return;
 
     if (isMobile()) {
+      stripDesktopSettings();
+      enhanceMobileSettingsNav();
+      syncMobileAccountSubtitle();
       document.querySelectorAll('.content-view').forEach(v => {
         if (v !== viewSettings) v.classList.remove('active');
       });
@@ -1974,20 +1977,20 @@
   }
 
   const MOBILE_SETTINGS_SOLAR_ICONS = {
-    interface: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="2" y="2" width="9" height="9" rx="3"/><rect x="13" y="2" width="9" height="9" rx="3"/><rect x="2" y="13" width="9" height="9" rx="3"/><rect x="13" y="13" width="9" height="9" rx="4.5"/></svg>',
-    theme: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22C13.6569 22 15 20.6569 15 19C15 18.2345 14.7133 17.5359 14.2414 17.0054C13.792 16.5002 14.1325 15.75 14.8086 15.75H16.5C19.5376 15.75 22 13.2876 22 10.25C22 5.69365 17.5228 2 12 2ZM7.25 12C8.2165 12 9 11.2165 9 10.25C9 9.2835 8.2165 8.5 7.25 8.5C6.2835 8.5 5.5 9.2835 5.5 10.25C5.5 11.2165 6.2835 12 7.25 12ZM10.75 7.5C11.7165 7.5 12.5 6.7165 12.5 5.75C12.5 4.7835 11.7165 4 10.75 4C9.7835 4 9 4.7835 9 5.75C9 6.7165 9.7835 7.5 10.75 7.5ZM16.75 9.5C17.7165 9.5 18.5 8.7165 18.5 7.75C18.5 6.7835 17.7165 6 16.75 6C15.7835 6 15 6.7835 15 7.75C15 8.7165 15.7835 9.5 16.75 9.5Z"/></svg>',
-    banners: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M2 12C2 7.28595 2 4.92893 3.46447 3.46447C4.92893 2 7.28595 2 12 2C16.714 2 19.0711 2 20.5355 3.46447C22 4.92893 22 7.28595 22 12C22 16.714 22 19.0711 20.5355 20.5355C19.0711 22 16.714 22 12 22C7.28595 22 4.92893 22 3.46447 20.5355C2 19.0711 2 16.714 2 12ZM16 10C17.1046 10 18 9.10457 18 8C18 6.89543 17.1046 6 16 6C14.8954 6 14 6.89543 14 8C14 9.10457 14.8954 10 16 10ZM4.5 16.5C4.5 17.3284 5.17157 18 6 18H18C18.8284 18 19.5 17.3284 19.5 16.5C19.5 16.1211 19.357 15.756 19.0997 15.4777L16.3204 12.4706C15.7644 11.869 14.8286 11.8256 14.2194 12.3738L12.6604 13.7769C12.0637 14.3139 11.1476 14.2738 10.6003 13.6867L8.91827 11.882C8.32924 11.2499 7.33573 11.2244 6.71452 11.8256L4.95645 13.5269C4.66473 13.8092 4.5 14.1977 4.5 14.6036V16.5Z"/></svg>',
-    tracks: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M13.75 2C13.75 1.58579 13.4142 1.25 13 1.25C12.5858 1.25 12.25 1.58579 12.25 2V14.5359C11.4003 13.7384 10.2572 13.25 9 13.25C6.37665 13.25 4.25 15.3766 4.25 18C4.25 20.6234 6.37665 22.75 9 22.75C11.6234 22.75 13.75 20.6234 13.75 18V6.243C14.9875 7.77225 16.8795 8.75 19 8.75C19.4142 8.75 19.75 8.41421 19.75 8C19.75 7.58579 19.4142 7.25 19 7.25C16.1005 7.25 13.75 4.8995 13.75 2Z"/></svg>',
-    integrations: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M9 2.25C9.41421 2.25 9.75 2.58579 9.75 3V6.5H14.25V3C14.25 2.58579 14.5858 2.25 15 2.25C15.4142 2.25 15.75 2.58579 15.75 3V6.5H17.5C18.3284 6.5 19 7.17157 19 8V10.5C19 14.0899 16.3137 17.0537 12.75 17.4545V21C12.75 21.4142 12.4142 21.75 12 21.75C11.5858 21.75 11.25 21.4142 11.25 21V17.4545C7.68629 17.0537 5 14.0899 5 10.5V8C5 7.17157 5.67157 6.5 6.5 6.5H8.25V3C8.25 2.58579 8.58579 2.25 9 2.25Z"/></svg>',
-    storage: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M2 7C2 4.79086 3.79086 3 6 3H18C20.2091 3 22 4.79086 22 7V8C22 10.2091 20.2091 12 18 12H6C3.79086 12 2 10.2091 2 8V7ZM6.5 8.5C7.05228 8.5 7.5 8.05228 7.5 7.5C7.5 6.94772 7.05228 6.5 6.5 6.5C5.94772 6.5 5.5 6.94772 5.5 7.5C5.5 8.05228 5.94772 8.5 6.5 8.5ZM10.5 8.25H17.5C17.9142 8.25 18.25 7.91421 18.25 7.5C18.25 7.08579 17.9142 6.75 17.5 6.75H10.5C10.0858 6.75 9.75 7.08579 9.75 7.5C9.75 7.91421 10.0858 8.25 10.5 8.25Z"/><path fill-rule="evenodd" clip-rule="evenodd" d="M2 16C2 13.7909 3.79086 12 6 12H18C20.2091 12 22 13.7909 22 16V17C22 19.2091 20.2091 21 18 21H6C3.79086 21 2 19.2091 2 17V16ZM6.5 17.5C7.05228 17.5 7.5 17.0523 7.5 16.5C7.5 15.9477 7.05228 15.5 6.5 15.5C5.94772 15.5 5.5 15.9477 5.5 16.5C5.5 17.0523 5.94772 17.5 6.5 17.5ZM10.5 17.25H17.5C17.9142 17.25 18.25 16.9142 18.25 16.5C18.25 16.0858 17.9142 15.75 17.5 15.75H10.5C10.0858 15.75 9.75 16.0858 9.75 16.5C9.75 16.9142 10.0858 17.25 10.5 17.25Z"/></svg>',
-    advanced: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M16.959 9.75C16.5448 9.75 16.209 9.41421 16.209 9V2C16.209 1.58579 16.5448 1.25 16.959 1.25C17.3732 1.25 17.709 1.58579 17.709 2V9C17.709 9.41421 17.3732 9.75 16.959 9.75Z"/><path d="M7 12.5C5.34315 12.5 4 11.1569 4 9.5C4 7.84315 5.34315 6.5 7 6.5C8.65685 6.5 10 7.84315 10 9.5C10 11.1569 8.65685 12.5 7 12.5Z"/><path d="M17 11.5C15.3431 11.5 14 12.8431 14 14.5C14 16.1569 15.3431 17.5 17 17.5C18.6569 17.5 20 16.1569 20 14.5C20 12.8431 18.6569 11.5 17 11.5Z"/><path d="M6.20901 15C6.20901 14.5858 6.5448 14.25 6.95901 14.25C7.37322 14.25 7.70901 14.5858 7.70901 15V22C7.70901 22.4142 7.37322 22.75 6.95901 22.75C6.5448 22.75 6.20901 22.4142 6.20901 22V15Z"/><path d="M16.959 22.75C16.5448 22.75 16.209 22.4142 16.209 22V20C16.209 19.5858 16.5448 19.25 16.959 19.25C17.3732 19.25 17.709 19.5858 17.709 20V22C17.709 22.4142 17.3732 22.75 16.959 22.75Z"/><path d="M6.20901 2C6.20901 1.58579 6.5448 1.25 6.95901 1.25C7.37322 1.25 7.70901 1.58579 7.70901 2V4C7.70901 4.41421 7.37322 4.75 6.95901 4.75C6.5448 4.75 6.20901 4.41421 6.20901 4V2Z"/></svg>',
-    about: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12ZM12 17.75C12.4142 17.75 12.75 17.4142 12.75 17V11C12.75 10.5858 12.4142 10.25 12 10.25C11.5858 10.25 11.25 10.5858 11.25 11V17C11.25 17.4142 11.5858 17.75 12 17.75ZM12 7C12.5523 7 13 7.44772 13 8C13 8.55228 12.5523 9 12 9C11.4477 9 11 8.55228 11 8C11 7.44772 11.4477 7 12 7Z"/></svg>',
-    'custom-themes': '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M5 4C3.34315 4 2 5.34315 2 7V8C2 9.65685 3.34315 11 5 11H16C17.6569 11 19 9.65685 19 8V7C19 5.34315 17.6569 4 16 4H5Z"/><path d="M20.5 7.25H20.75C21.4404 7.25 22 7.80964 22 8.5V11C22 12.5188 20.7688 13.75 19.25 13.75H12.75V15.5C13.5784 15.5 14.25 16.1716 14.25 17V20C14.25 21.1046 13.3546 22 12.25 22H11.75C10.6454 22 9.75 21.1046 9.75 20V17C9.75 16.1716 10.4216 15.5 11.25 15.5V13.75C11.25 12.9216 11.9216 12.25 12.75 12.25H19.25C19.9404 12.25 20.5 11.6904 20.5 11V7.25Z"/></svg>',
-    plugins: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2.25L20.5 7.05V16.95L12 21.75L3.5 16.95V7.05L12 2.25ZM12 4.46L6.04 7.83L12 11.19L17.96 7.83L12 4.46ZM5.25 9.33V15.93L11.15 19.26V12.66L5.25 9.33ZM12.85 19.26L18.75 15.93V9.33L12.85 12.66V19.26Z"/></svg>',
-    marketplace: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M8.5 7V6.5C8.5 4.567 10.067 3 12 3C13.933 3 15.5 4.567 15.5 6.5V7H17.25C19.2886 7 20.8926 8.75866 20.6921 10.7873L19.9032 18.7654C19.7294 20.5227 18.2512 21.8636 16.4854 21.8636H7.51464C5.74878 21.8636 4.27065 20.5227 4.09684 18.7654L3.30792 10.7873C3.10738 8.75866 4.71141 7 6.75 7H8.5ZM10 6.5C10 5.39543 10.8954 4.5 12 4.5C13.1046 4.5 14 5.39543 14 6.5V7H10V6.5ZM9.75 11.5C9.75 11.0858 9.41421 10.75 9 10.75C8.58579 10.75 8.25 11.0858 8.25 11.5V12.5C8.25 12.9142 8.58579 13.25 9 13.25C9.41421 13.25 9.75 12.9142 9.75 12.5V11.5ZM15.75 11.5C15.75 11.0858 15.4142 10.75 15 10.75C14.5858 10.75 14.25 11.0858 14.25 11.5V12.5C14.25 12.9142 14.5858 13.25 15 13.25C15.4142 13.25 15.75 12.9142 15.75 12.5V11.5Z"/></svg>',
-    chevronRight: '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M8.51192 4.43057C8.82641 4.161 9.29989 4.19743 9.56946 4.51192L15.5695 11.5119C15.8102 11.7928 15.8102 12.2072 15.5695 12.4881L9.56946 19.4881C9.29989 19.8026 8.82641 19.839 8.51192 19.5695C8.19743 19.2999 8.161 18.8264 8.43057 18.5119L14.0122 12L8.43057 5.48811C8.161 5.17361 8.19743 4.70014 8.51192 4.43057Z"/></svg>',
-    chevronLeft: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M15.4881 4.43057C15.8026 4.70014 15.839 5.17361 15.5694 5.48811L9.98781 12L15.5694 18.5119C15.839 18.8264 15.8026 19.2999 15.4881 19.5695C15.1736 19.839 14.7001 19.8026 14.4305 19.4881L8.43055 12.4881C8.18982 12.2072 8.18982 11.7928 8.43055 11.5119L14.4305 4.51192C14.7001 4.19743 15.1736 4.161 15.4881 4.43057Z"/></svg>',
-    close: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M18.4765 4.46967C18.7694 4.17683 19.2442 4.1768 19.5371 4.46967C19.8299 4.76255 19.8299 5.23734 19.5371 5.53022L13.0634 12.0029L19.5302 18.4697C19.823 18.7626 19.8231 19.2374 19.5302 19.5302C19.2374 19.8231 18.7626 19.823 18.4697 19.5302L12.0029 13.0634L5.53705 19.5302C5.24417 19.823 4.76938 19.823 4.47651 19.5302C4.18363 19.2373 4.18367 18.7626 4.47651 18.4697L10.9423 12.0029L4.46967 5.53022C4.17678 5.23732 4.17678 4.76256 4.46967 4.46967C4.76256 4.17678 5.23732 4.17678 5.53022 4.46967L12.0029 10.9423L18.4765 4.46967Z"/></svg>'
+    interface: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.5C2.5 4.61438 2.5 3.67157 3.08579 3.08579C3.67157 2.5 4.61438 2.5 6.5 2.5C8.38562 2.5 9.32843 2.5 9.91421 3.08579C10.5 3.67157 10.5 4.61438 10.5 6.5C10.5 8.38562 10.5 9.32843 9.91421 9.91421C9.32843 10.5 8.38562 10.5 6.5 10.5C4.61438 10.5 3.67157 10.5 3.08579 9.91421C2.5 9.32843 2.5 8.38562 2.5 6.5Z"/><path d="M13.5 6.5C13.5 4.61438 13.5 3.67157 14.0858 3.08579C14.6716 2.5 15.6144 2.5 17.5 2.5C19.3856 2.5 20.3284 2.5 20.9142 3.08579C21.5 3.67157 21.5 4.61438 21.5 6.5C21.5 8.38562 21.5 9.32843 20.9142 9.91421C20.3284 10.5 19.3856 10.5 17.5 10.5C15.6144 10.5 14.6716 10.5 14.0858 9.91421C13.5 9.32843 13.5 8.38562 13.5 6.5Z"/><path d="M2.5 17.5C2.5 15.6144 2.5 14.6716 3.08579 14.0858C3.67157 13.5 4.61438 13.5 6.5 13.5C8.38562 13.5 9.32843 13.5 9.91421 14.0858C10.5 14.6716 10.5 15.6144 10.5 17.5C10.5 19.3856 10.5 20.3284 9.91421 20.9142C9.32843 21.5 8.38562 21.5 6.5 21.5C4.61438 21.5 3.67157 21.5 3.08579 20.9142C2.5 20.3284 2.5 19.3856 2.5 17.5Z"/><circle cx="17.5" cy="17.5" r="4"/></svg>',
+    theme: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 5.69365 22 10.25C22 13.2876 19.5376 15.75 16.5 15.75H14.8086C14.1325 15.75 13.792 16.5002 14.2414 17.0054C14.7133 17.5359 15 18.2345 15 19C15 20.6569 13.6569 22 12 22Z"/><circle cx="7.5" cy="10.5" r="1.5"/><circle cx="11" cy="6.5" r="1.5"/><circle cx="16.5" cy="8" r="1.5"/></svg>',
+    banners: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12C2 7.28595 2 4.92893 3.46447 3.46447C4.92893 2 7.28595 2 12 2C16.714 2 19.0711 2 20.5355 3.46447C22 4.92893 22 7.28595 22 12C22 16.714 22 19.0711 20.5355 20.5355C19.0711 22 16.714 22 12 22C7.28595 22 4.92893 22 3.46447 20.5355C2 19.0711 2 16.714 2 12Z"/><circle cx="16" cy="8" r="2"/><path d="M2 12.5L5.75195 9.8175C6.62604 9.19315 7.8294 9.29972 8.58004 10.0681L12.868 14.4573C13.5608 15.1665 14.6632 15.2722 15.48 14.7073L15.7782 14.501C16.6479 13.8994 17.8136 13.9722 18.6003 14.6773L21.5 17.275"/></svg>',
+    tracks: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 18V2"/><circle cx="9" cy="18" r="4"/><path d="M19 8C15.6863 8 13 5.31371 13 2"/></svg>',
+    integrations: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3V7"/><path d="M15 3V7"/><path d="M6 7H18V10.5C18 13.8137 15.3137 16.5 12 16.5C8.68629 16.5 6 13.8137 6 10.5V7Z"/><path d="M12 16.5V21"/></svg>',
+    storage: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7C2 5.11438 2 4.17157 2.58579 3.58579C3.17157 3 4.11438 3 6 3H18C19.8856 3 20.8284 3 21.4142 3.58579C22 4.17157 22 5.11438 22 7C22 8.88562 22 9.82843 21.4142 10.4142C20.8284 11 19.8856 11 18 11H6C4.11438 11 3.17157 11 2.58579 10.4142C2 9.82843 2 8.88562 2 7Z"/><path d="M2 17C2 15.1144 2 14.1716 2.58579 13.5858C3.17157 13 4.11438 13 6 13H18C19.8856 13 20.8284 13 21.4142 13.5858C22 14.1716 22 15.1144 22 17C22 18.8856 22 19.8284 21.4142 20.4142C20.8284 21 19.8856 21 18 21H6C4.11438 21 3.17157 21 2.58579 20.4142C2 19.8284 2 18.8856 2 17Z"/><path d="M13 7H18"/><path d="M13 17H18"/><circle cx="6.5" cy="7" r="1"/><circle cx="6.5" cy="17" r="1"/></svg>',
+    advanced: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2V6.5"/><path d="M7 12.5V22"/><circle cx="7" cy="9.5" r="3"/><path d="M17 2V11.5"/><path d="M17 17.5V22"/><circle cx="17" cy="14.5" r="3"/></svg>',
+    about: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 17V11"/><path d="M12 7.5V7.51"/></svg>',
+    'custom-themes': '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="15" height="6" rx="2"/><path d="M18 6H19.5C20.3284 6 21 6.67157 21 7.5V10C21 11.1046 20.1046 12 19 12H13C11.8954 12 11 12.8954 11 14V15"/><rect x="9" y="15" width="4" height="6" rx="1.5"/></svg>',
+    plugins: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5L20.5 7.25V16.75L12 21.5L3.5 16.75V7.25L12 2.5Z"/><path d="M3.5 7.25L12 12L20.5 7.25"/><path d="M12 12V21.5"/></svg>',
+    marketplace: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.864 16.4552C4.40967 18.6379 4.68251 19.7292 5.49629 20.3646C6.31008 21 7.435 21 9.68486 21H14.3155C16.5654 21 17.6903 21 18.5041 20.3646C19.3179 19.7292 19.5907 18.6379 20.1364 16.4552C20.9943 13.0234 21.4233 11.3075 20.5225 10.1538C19.6217 9 17.853 9 14.3155 9H9.68486C6.14745 9 4.37875 9 3.47791 10.1538C2.57708 11.3075 3.00605 13.0234 3.864 16.4552Z"/><path d="M9 9V6C9 4.34315 10.3431 3 12 3C13.6569 3 15 4.34315 15 6V9"/><path d="M9.5 13V14"/><path d="M14.5 13V14"/></svg>',
+    chevronRight: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5L15 12L9 19"/></svg>',
+    chevronLeft: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5L9 12L15 19"/></svg>',
+    close: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6L18 18"/></svg>'
   };
 
   const MOBILE_SETTINGS_SUBTITLES = {
@@ -2012,6 +2015,36 @@
   ];
 
   let isEnhancingMobileSettingsNav = false;
+  let isSyncingMobileAccSub = false;
+
+  function syncMobileAccountSubtitle() {
+    if (!isMobile() || isSyncingMobileAccSub) return;
+    const accountBtn = document.getElementById('settings-nav-account');
+    if (!accountBtn) return;
+    const accSub = accountBtn.querySelector('.settings-nav-account-sub');
+    if (!accSub) return;
+    isSyncingMobileAccSub = true;
+    try {
+      if (accSub.hasAttribute('data-i18n')) accSub.removeAttribute('data-i18n');
+      if (accSub.hasAttribute('data-i18n-orig')) accSub.removeAttribute('data-i18n-orig');
+      if (!accSub.hasAttribute('data-i18n-fixed')) accSub.setAttribute('data-i18n-fixed', '');
+      const nextAccSub = isRussianLocale() ? MOBILE_SETTINGS_SUBTITLES.account.ru : MOBILE_SETTINGS_SUBTITLES.account.en;
+      if (accSub.textContent !== nextAccSub) accSub.textContent = nextAccSub;
+      if (!accSub._mobileSubObserved) {
+        accSub._mobileSubObserved = true;
+        new MutationObserver(() => {
+          if (isSyncingMobileAccSub || !isMobile()) return;
+          const expected = isRussianLocale() ? MOBILE_SETTINGS_SUBTITLES.account.ru : MOBILE_SETTINGS_SUBTITLES.account.en;
+          if (accSub.textContent !== expected) {
+            syncMobileAccountSubtitle();
+          }
+        }).observe(accSub, { childList: true, characterData: true, subtree: true });
+      }
+    } finally {
+      isSyncingMobileAccSub = false;
+    }
+  }
+  window.syncMobileAccountSubtitle = syncMobileAccountSubtitle;
 
   function enhanceMobileSettingsNav() {
     if (!isMobile() || isEnhancingMobileSettingsNav) return;
@@ -2083,11 +2116,7 @@
       });
 
       if (accountBtn) {
-        const accSub = accountBtn.querySelector('.settings-nav-account-sub');
-        if (accSub) {
-          const nextAccSub = ru ? MOBILE_SETTINGS_SUBTITLES.account.ru : MOBILE_SETTINGS_SUBTITLES.account.en;
-          if (accSub.textContent !== nextAccSub) accSub.textContent = nextAccSub;
-        }
+        syncMobileAccountSubtitle();
         let accChev = accountBtn.querySelector(':scope > .m-set-row-chev');
         if (!accChev) {
           accChev = document.createElement('span');
@@ -2136,6 +2165,7 @@
       isEnhancingMobileSettingsNav = false;
     }
   }
+  window.enhanceMobileSettingsNav = enhanceMobileSettingsNav;
 
   function initMobileSettings() {
     syncSettingsViewDOM();
@@ -2208,13 +2238,26 @@
     }
 
     enhanceMobileSettingsNav();
+    syncMobileAccountSubtitle();
+
+    if (!window._mobileSettingsLangObs && document.documentElement) {
+      window._mobileSettingsLangObs = true;
+      new MutationObserver(() => {
+        if (isMobile()) {
+          enhanceMobileSettingsNav();
+          syncMobileAccountSubtitle();
+        }
+      }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+    }
 
     const origReorder = window.reorderSettingsNav;
     window.reorderSettingsNav = function () {
-      if (typeof origReorder === 'function') origReorder.call(this);
       if (isMobile()) {
         enhanceMobileSettingsNav();
+        syncMobileAccountSubtitle();
+        return;
       }
+      if (typeof origReorder === 'function') origReorder.call(this);
     };
 
     settingsNav.addEventListener('click', (e) => {

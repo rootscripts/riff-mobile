@@ -6801,6 +6801,10 @@ function bindCoverHoldZoom(wrapEl) {
   function reorderSettingsNav() {
     const nav = document.getElementById('settings-nav');
     if (!nav) return;
+    if (typeof window.isMobile === 'function' && window.isMobile()) {
+      if (typeof window.enhanceMobileSettingsNav === 'function') window.enhanceMobileSettingsNav();
+      return;
+    }
     const searchBox = nav.querySelector('.settings-search-box');
     if (searchBox && nav.firstElementChild !== searchBox) {
       nav.insertBefore(searchBox, nav.firstElementChild);

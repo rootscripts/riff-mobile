@@ -1563,12 +1563,15 @@
   .settings-nav-btn:not(#settings-nav-account) svg,
   .settings-nav-btn[data-cat="interface"] svg {
     display: block !important;
-    width: 20px !important;
-    height: 20px !important;
-    min-width: 20px !important;
-    min-height: 20px !important;
-    fill: currentColor !important;
-    stroke: none !important;
+    width: 22px !important;
+    height: 22px !important;
+    min-width: 22px !important;
+    min-height: 22px !important;
+    fill: none !important;
+    stroke: currentColor !important;
+    stroke-width: 1.5 !important;
+    stroke-linecap: round !important;
+    stroke-linejoin: round !important;
     flex-shrink: 0 !important;
   }
 
@@ -1670,7 +1673,9 @@
   }
 
   #settings-nav-account .settings-nav-account-sub {
+    display: block !important;
     font-size: calc(12.5px * var(--font-scale, 1)) !important;
+    line-height: 1.25 !important;
     color: #8c8c8c !important;
     opacity: 1 !important;
     white-space: nowrap !important;
@@ -5083,8 +5088,9 @@
     height: 36px !important;
     min-width: 36px !important;
     min-height: 36px !important;
-    border-radius: 50% !important;
-    background: #181818 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    background-color: transparent !important;
     color: #b5b5b5 !important;
     border: none !important;
     outline: none !important;
@@ -5093,8 +5099,20 @@
   }
 
   html body #view-settings .mobile-settings-close-btn:active {
-    background: #222222 !important;
+    background: transparent !important;
+    background-color: transparent !important;
     color: #ffffff !important;
+  }
+
+  html body #view-settings .mobile-settings-close-btn svg {
+    display: block !important;
+    width: 22px !important;
+    height: 22px !important;
+    fill: none !important;
+    stroke: currentColor !important;
+    stroke-width: 1.5 !important;
+    stroke-linecap: round !important;
+    stroke-linejoin: round !important;
   }
 
   html body #view-settings.m-slide-back:not(.mobile-settings-subpage) .settings-nav {
@@ -5175,14 +5193,15 @@
   }
 
   html body #view-settings .settings-nav .settings-nav-btn .m-set-row-icon {
-    width: 38px !important;
-    height: 38px !important;
-    min-width: 38px !important;
-    min-height: 38px !important;
-    max-width: 38px !important;
-    max-height: 38px !important;
-    border-radius: 11px !important;
-    background: #222222 !important;
+    width: 24px !important;
+    height: 24px !important;
+    min-width: 24px !important;
+    min-height: 24px !important;
+    max-width: 24px !important;
+    max-height: 24px !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    background-color: transparent !important;
     color: #eaeaea !important;
     display: inline-flex !important;
     align-items: center !important;
@@ -5194,12 +5213,15 @@
 
   html body #view-settings .settings-nav .settings-nav-btn .m-set-row-icon svg {
     display: block !important;
-    width: 20px !important;
-    height: 20px !important;
-    min-width: 20px !important;
-    min-height: 20px !important;
-    fill: currentColor !important;
-    stroke: none !important;
+    width: 22px !important;
+    height: 22px !important;
+    min-width: 22px !important;
+    min-height: 22px !important;
+    fill: none !important;
+    stroke: currentColor !important;
+    stroke-width: 1.5 !important;
+    stroke-linecap: round !important;
+    stroke-linejoin: round !important;
     color: #eaeaea !important;
   }
 
@@ -5255,8 +5277,11 @@
     height: 16px !important;
     min-width: 16px !important;
     min-height: 16px !important;
-    fill: currentColor !important;
-    stroke: none !important;
+    fill: none !important;
+    stroke: currentColor !important;
+    stroke-width: 1.5 !important;
+    stroke-linecap: round !important;
+    stroke-linejoin: round !important;
     color: #6b6b6b !important;
   }
 
@@ -5320,8 +5345,19 @@
   }
 
   html body #view-settings .mobile-settings-back-btn svg {
-    fill: currentColor !important;
-    stroke: none !important;
+    fill: none !important;
+    stroke: currentColor !important;
+    stroke-width: 1.5 !important;
+    stroke-linecap: round !important;
+    stroke-linejoin: round !important;
+  }
+
+  html body #view-settings .setting-item-top > div > div[style*="border-radius: 50%"] {
+    background: transparent !important;
+    background-color: transparent !important;
+    border-radius: 0 !important;
+    width: 24px !important;
+    height: 24px !important;
   }
 
   html body #view-settings .setting-item,
