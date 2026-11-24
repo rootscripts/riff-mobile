@@ -1900,11 +1900,37 @@
 
   let originalOpenSettings = null;
 
+  function hydrateMobileAccountUI() {
+    try {
+      const nick = (localStorage.getItem('riff_user_nickname') || '').trim() || 'User';
+      const avatar = (localStorage.getItem('riff_user_avatar') || '').trim();
+      const navName = document.getElementById('settings-nav-account-name');
+      const nickInput = document.getElementById('account-nickname-input');
+      const navAvatar = document.getElementById('settings-nav-avatar');
+      const profAvatar = document.getElementById('account-profile-avatar');
+      const topAvatar = document.getElementById('top-nav-avatar');
+      if (navName && navName.textContent !== nick) navName.textContent = nick;
+      if (nickInput && document.activeElement !== nickInput && nickInput.value !== nick) nickInput.value = nick;
+      if (avatar) {
+        [navAvatar, profAvatar, topAvatar].forEach(img => {
+          if (img && (img.getAttribute('src') !== avatar || (img.complete && img.naturalWidth === 0))) {
+            img.src = avatar;
+          }
+        });
+      }
+    } catch (_) {}
+    if (typeof window.syncLocalAccountUI === 'function') {
+      try { window.syncLocalAccountUI(); } catch (_) {}
+    }
+  }
+
   function openSettingsUniversal(cat) {
     syncSettingsViewDOM();
     const viewSettings = document.getElementById('view-settings');
     const settingsNav = document.getElementById('settings-nav');
     if (!viewSettings) return;
+
+    hydrateMobileAccountUI();
 
     if (isMobile()) {
       stripDesktopSettings();
@@ -2239,6 +2265,16 @@
 
     enhanceMobileSettingsNav();
     syncMobileAccountSubtitle();
+    hydrateMobileAccountUI();
+
+    if (!window._mobileAccStorageBound) {
+      window._mobileAccStorageBound = true;
+      window.addEventListener('storage', (e) => {
+        if (!e.key || e.key === 'riff_user_nickname' || e.key === 'riff_user_avatar') {
+          hydrateMobileAccountUI();
+        }
+      });
+    }
 
     if (!window._mobileSettingsLangObs && document.documentElement) {
       window._mobileSettingsLangObs = true;

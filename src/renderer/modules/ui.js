@@ -3083,6 +3083,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     if (!el.viewSettings) return;
     if (typeof resetSettingsSearch === 'function') resetSettingsSearch();
     if (settingsCloseTimer) { clearTimeout(settingsCloseTimer); settingsCloseTimer = null; }
+    if (typeof syncLocalAccountUI === 'function') syncLocalAccountUI();
     const savedCat = cat || localStorage.getItem('riff_settings_cat');
     el.viewSettings.classList.add('active', 'modal-open');
     el.viewSettings._activeCat = null;
@@ -6868,7 +6869,7 @@ function bindCoverHoldZoom(wrapEl) {
     if (cat === 'marketplace') mktLoad();
     fixSettingsTopbar();
     requestAnimationFrame(fixSettingsTopbar);
-    if (cat === 'account' && typeof syncLocalAccountUI === 'function') syncLocalAccountUI();
+    if (typeof syncLocalAccountUI === 'function') syncLocalAccountUI();
     requestAnimationFrame(() => {
       refreshStacks();
       if (typeof syncAllThemeToggleIndicators === 'function') syncAllThemeToggleIndicators();
@@ -11910,6 +11911,7 @@ function bindCoverHoldZoom(wrapEl) {
       loadSyncedLyrics(restoreTrack.title, restoreTrack.artist, state.loadToken);
     }
   }
+  if (typeof syncLocalAccountUI === 'function') syncLocalAccountUI();
   if (typeof dismissBootSkeleton === 'function') dismissBootSkeleton();
   renderBlockedItemsSettings();
   initSearchFilterChips();

@@ -5029,12 +5029,14 @@ window.HomeCache = HomeCache;
     const profAvatar = document.getElementById('account-profile-avatar');
     const topAvatar = document.getElementById('top-nav-avatar');
 
-    if (navName) navName.textContent = nick;
-    if (nickInput && document.activeElement !== nickInput) nickInput.value = nick;
+    if (navName && navName.textContent !== nick) navName.textContent = nick;
+    if (nickInput && document.activeElement !== nickInput && nickInput.value !== nick) nickInput.value = nick;
     [navAvatar, profAvatar, topAvatar].forEach(img => {
       if (img) {
         img.onerror = () => { img.src = DEFAULT_USER_AVATAR; };
-        img.src = avatar;
+        if (img.getAttribute('src') !== avatar || (img.complete && img.naturalWidth === 0)) {
+          img.src = avatar;
+        }
       }
     });
 

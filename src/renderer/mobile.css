@@ -2023,15 +2023,18 @@
     position: relative !important;
     user-select: none !important;
     -webkit-user-select: none !important;
+    -webkit-tap-highlight-color: transparent !important;
     touch-action: pan-y !important;
     border-radius: 8px !important;
     box-sizing: border-box !important;
     background: transparent !important;
-    transition: transform 140ms ease, opacity 140ms ease !important;
+    transition: none !important;
   }
 
   .mobile-lib-card:active {
-    transform: scale(0.96) !important;
+    transform: none !important;
+    background: transparent !important;
+    background-color: transparent !important;
   }
 
   .mobile-lib-card.is-dragging {
@@ -2262,7 +2265,8 @@
   }
 
   .mobile-lib-card-more:active {
-    background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent) !important;
+    background: transparent !important;
+    background-color: transparent !important;
   }
 
   .mobile-lib-card-meta {
@@ -2285,6 +2289,7 @@
     position: relative !important;
     user-select: none !important;
     -webkit-user-select: none !important;
+    -webkit-tap-highlight-color: transparent !important;
     touch-action: pan-y !important;
     border-radius: 8px !important;
     background: transparent !important;
@@ -2294,11 +2299,13 @@
     outline: none !important;
     box-shadow: none !important;
     box-sizing: border-box !important;
-    transition: transform 140ms ease, opacity 140ms ease !important;
+    transition: none !important;
   }
 
   .pl-folder-group.mobile-lib-folder:active {
-    transform: scale(0.96) !important;
+    transform: none !important;
+    background: transparent !important;
+    background-color: transparent !important;
   }
 
   .pl-folder-group.mobile-lib-folder > .pl-folder-header {
@@ -2470,7 +2477,8 @@
   }
 
   .pl-folder-group.mobile-lib-folder .pl-folder-more-btn:active {
-    background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent) !important;
+    background: transparent !important;
+    background-color: transparent !important;
   }
 
   .pl-folder-group.mobile-lib-folder .pl-folder-chevron {
@@ -4354,11 +4362,22 @@
   html body .track-row:active,
   html body .mobile-menu-item:active,
   html body .settings-nav-btn:active,
-  html body #playbar:active,
-  html body .mobile-lib-card:active,
-  html body .pl-folder-group.mobile-lib-folder:active {
+  html body #playbar:active {
     background-color: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent) !important;
     transition: background-color 120ms ease !important;
+  }
+
+  html body #view-library .mobile-lib-card:not(.is-dragging),
+  html body #view-library .mobile-lib-card:not(.is-dragging):active,
+  html body #view-library .pl-folder-group.mobile-lib-folder,
+  html body #view-library .pl-folder-group.mobile-lib-folder:active,
+  html body #view-library .mobile-lib-card-more:active,
+  html body #view-library .pl-folder-more-btn:active {
+    transform: none !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    transition: none !important;
+    -webkit-tap-highlight-color: transparent !important;
   }
 
   html body #mobile-bottom-nav .mobile-nav-btn:active,
