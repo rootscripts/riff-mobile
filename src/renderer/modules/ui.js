@@ -12079,17 +12079,21 @@ function bindCoverHoldZoom(wrapEl) {
       }
 
       const audioModal = el.audioSettingsModal || document.getElementById('audio-settings-modal');
-      const audioVisible = Boolean(!audioModal || !audioModal.classList.contains('hidden'));
-      if (audioVisible) {
-        const groups = document.querySelectorAll('#speed-preset-pills, .speed-preset-pills, .hq-presets-chips');
-        for (let i = 0; i < groups.length; i++) {
-          const group = groups[i];
-          let ind = group.querySelector('.speed-pill-sliding-indicator');
-          if (!ind) {
-            ind = document.createElement('div');
-            ind.className = 'speed-pill-sliding-indicator';
-            group.prepend(ind);
-          }
+      const audioCardEl = document.querySelector('.audio-menu-card');
+      const audioVisible = Boolean((audioModal && !audioModal.classList.contains('hidden')) || (audioCardEl && audioCardEl.classList.contains('connected-editor')));
+      const groups = document.querySelectorAll('#speed-preset-pills, .speed-preset-pills, .hq-presets-chips');
+      for (let i = 0; i < groups.length; i++) {
+        const group = groups[i];
+        let ind = group.querySelector('.speed-pill-sliding-indicator');
+        if (!ind) {
+          ind = document.createElement('div');
+          ind.className = 'speed-pill-sliding-indicator';
+          group.prepend(ind);
+        }
+        if (!audioVisible) {
+          ind._wasVisible = false;
+          ind._lastX = null;
+        } else {
           const activeBtn = group.querySelector('.speed-pill-btn.active, .hq-preset-chip.active');
           targets.push({ container: group, ind, activeBtn });
         }
@@ -12199,14 +12203,27 @@ function bindCoverHoldZoom(wrapEl) {
       }).observe(viewSettingsEl, { attributes: true, attributeFilter: ['class'] });
     }
     var audioMenuCardEl = document.querySelector('.audio-menu-card');
-    if (audioMenuCardEl) {
-      new MutationObserver(() => {
-        if (!audioMenuCardEl.classList.contains('connected-editor') && (!el.audioSettingsModal || el.audioSettingsModal.classList.contains('hidden'))) {
-          audioMenuCardEl.querySelectorAll('.speed-pill-sliding-indicator').forEach(i => { i._wasVisible = false; });
-        } else {
-          scheduleSlidingIndicators(false);
+    var audioSettingsModalEl = el.audioSettingsModal || document.getElementById('audio-settings-modal');
+    var onAudioOverlayMutated = () => {
+      const isOpen = Boolean((audioSettingsModalEl && !audioSettingsModalEl.classList.contains('hidden')) || (audioMenuCardEl && audioMenuCardEl.classList.contains('connected-editor')));
+      if (!isOpen) {
+        if (audioMenuCardEl) {
+          audioMenuCardEl.querySelectorAll('.speed-pill-sliding-indicator').forEach(i => {
+            i._wasVisible = false;
+            i._lastX = null;
+          });
         }
-      }).observe(audioMenuCardEl, { attributes: true, attributeFilter: ['class'] });
+      } else {
+        scheduleSlidingIndicators(true);
+        requestAnimationFrame(() => scheduleSlidingIndicators(true));
+        setTimeout(() => scheduleSlidingIndicators(true), 80);
+      }
+    };
+    if (audioMenuCardEl) {
+      new MutationObserver(onAudioOverlayMutated).observe(audioMenuCardEl, { attributes: true, attributeFilter: ['class'] });
+    }
+    if (audioSettingsModalEl) {
+      new MutationObserver(onAudioOverlayMutated).observe(audioSettingsModalEl, { attributes: true, attributeFilter: ['class', 'style'] });
     }
 
      

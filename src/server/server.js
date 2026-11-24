@@ -7113,7 +7113,38 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
     return true;
   };
   const cacheKey = 'v4::' + (cleanName + '::' + (hintTrack || '')).toLowerCase();
-  if (artistCache.has(cacheKey)) return artistCache.get(cacheKey);
+  const cachedArtistEntry = artistCache.get(cacheKey);
+  if (cachedArtistEntry) {
+    if (cachedArtistEntry.data && (Date.now() - cachedArtistEntry.ts) < 6 * 3600 * 1000) {
+      return cachedArtistEntry.data;
+    }
+    if (!cachedArtistEntry.data && cachedArtistEntry.name) {
+      return cachedArtistEntry;
+    }
+  }
+
+  const withTimeout = (promise, ms, fallback = null) => new Promise((resolve) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        resolve(fallback);
+      }
+    }, ms);
+    Promise.resolve(promise).then((val) => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        resolve(val);
+      }
+    }).catch(() => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        resolve(fallback);
+      }
+    });
+  });
 
   let bio = '';
   let avatar = '';
@@ -7126,201 +7157,236 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
   let albums = [];
   let resolvedName = cleanName;
 
-  const geniusArt = await fetchGeniusArtistArt(cleanName, hintTrack).catch(() => null);
-  if (geniusArt && geniusArt.banner) {
-    banner = geniusArt.banner;
-  }
-  if (!avatar && geniusArt && geniusArt.avatar) {
-    avatar = geniusArt.avatar;
-  }
-
-  let artistMatch = null;
-  try {
-    if (hintTrack) {
-      const cleanHint = cleanTitleForMatching(hintTrack);
-      if (cleanHint) {
-        const dzTrackRes = await httpGetJson(`https://api.deezer.com/search?q=${encodeURIComponent(cleanName + ' ' + hintTrack)}&limit=15`, 4500).catch(() => null);
-        const dzTracks = (dzTrackRes && Array.isArray(dzTrackRes.data)) ? dzTrackRes.data : [];
-        for (const item of dzTracks) {
-          const cTit = cleanTitleForMatching(item?.title_short || item?.title || '');
-          const artName = item?.artist?.name || '';
-          if (item?.artist?.id && cTit && (cTit === cleanHint || cTit.includes(cleanHint) || cleanHint.includes(cTit)) && (norm(artName) === normClean || normTranslit(artName) === normTranslit(cleanName))) {
-            const fullArtist = await httpGetJson(`https://api.deezer.com/artist/${item.artist.id}`, 4000).catch(() => null);
-            artistMatch = (fullArtist && fullArtist.id) ? fullArtist : item.artist;
-            break;
+  const findDeezerArtist = async () => {
+    try {
+      if (hintTrack) {
+        const cleanHint = cleanTitleForMatching(hintTrack);
+        if (cleanHint) {
+          const dzTrackRes = await httpGetJson(`https://api.deezer.com/search?q=${encodeURIComponent(cleanName + ' ' + hintTrack)}&limit=15`, 3000).catch(() => null);
+          const dzTracks = (dzTrackRes && Array.isArray(dzTrackRes.data)) ? dzTrackRes.data : [];
+          for (const item of dzTracks) {
+            const cTit = cleanTitleForMatching(item?.title_short || item?.title || '');
+            const artName = item?.artist?.name || '';
+            if (item?.artist?.id && cTit && (cTit === cleanHint || cTit.includes(cleanHint) || cleanHint.includes(cTit)) && (norm(artName) === normClean || normTranslit(artName) === normTranslit(cleanName))) {
+              const fullArtist = await httpGetJson(`https://api.deezer.com/artist/${item.artist.id}`, 2800).catch(() => null);
+              return (fullArtist && fullArtist.id) ? fullArtist : item.artist;
+            }
           }
         }
       }
-    }
 
-    if (!artistMatch) {
-      const dzSearchUrl = `https://api.deezer.com/search/artist?q=${encodeURIComponent(cleanName)}&limit=25`;
-      const dzRes = await new Promise((resolve) => {
-        https.get(dzSearchUrl, { headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: 4500 }, (dRes) => {
-          let d = '';
-          dRes.on('data', c => d += c);
-          dRes.on('end', () => {
-            try { resolve(JSON.parse(d)); } catch (_) { resolve(null); }
-          });
-        }).on('error', () => resolve(null));
-      });
-
+      const dzRes = await httpGetJson(`https://api.deezer.com/search/artist?q=${encodeURIComponent(cleanName)}&limit=20`, 3000).catch(() => null);
       const candidates = (dzRes && Array.isArray(dzRes.data)) ? dzRes.data : [];
       let matchingCandidates = candidates.filter(c => c && norm(c.name) === normClean);
       if (!matchingCandidates.length) {
         matchingCandidates = candidates.filter(c => c && normTranslit(c.name) === normTranslit(cleanName));
       }
-
       if (matchingCandidates.length > 0) {
         if (hintTrack) {
           const cleanHint = cleanTitleForMatching(hintTrack);
-          for (const cand of matchingCandidates) {
-            try {
-              const candTop = await httpGetJson(`https://api.deezer.com/artist/${cand.id}/top?limit=25`, 4000).catch(() => null);
-              const topList = (candTop && Array.isArray(candTop.data)) ? candTop.data : [];
-              const hasMatch = topList.some(t => {
-                const cTit = cleanTitleForMatching(t.title);
-                return cTit && cleanHint && (cTit.includes(cleanHint) || cleanHint.includes(cTit));
-              });
-              if (hasMatch) {
-                artistMatch = cand;
-                break;
-              }
-            } catch (_) {}
-          }
+          const checks = await Promise.allSettled(matchingCandidates.slice(0, 3).map(async (cand) => {
+            const candTop = await httpGetJson(`https://api.deezer.com/artist/${cand.id}/top?limit=25`, 2600).catch(() => null);
+            const topList = (candTop && Array.isArray(candTop.data)) ? candTop.data : [];
+            const hasMatch = topList.some(t => {
+              const cTit = cleanTitleForMatching(t.title);
+              return cTit && cleanHint && (cTit.includes(cleanHint) || cleanHint.includes(cTit));
+            });
+            return hasMatch ? cand : null;
+          }));
+          const found = checks.find(r => r.status === 'fulfilled' && r.value);
+          if (found) return found.value;
         } else {
-          artistMatch = matchingCandidates[0];
-        }
-      }
-    }
-  } catch (_) {}
-
-  if (artistMatch && artistMatch.id) {
-    resolvedName = artistMatch.name || cleanName;
-    avatar = upgradeArtworkUrl(artistMatch.picture_xl || artistMatch.picture_big || artistMatch.picture_medium || '');
-    banner = (geniusArt && geniusArt.banner) ? geniusArt.banner : avatar;
-    fansCount = artistMatch.nb_fan || 0;
-    isKnownArtist = true;
-    isVerified = fansCount > 30000;
-
-    try {
-      const [topData, albData] = await Promise.all([
-        new Promise((resolve) => {
-          https.get(`https://api.deezer.com/artist/${artistMatch.id}/top?limit=100`, { headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: 4500 }, (res) => {
-            let d = '';
-            res.on('data', c => d += c);
-            res.on('end', () => {
-              try { resolve(JSON.parse(d)); } catch (_) { resolve(null); }
-            });
-          }).on('error', () => resolve(null));
-        }),
-        new Promise((resolve) => {
-          https.get(`https://api.deezer.com/artist/${artistMatch.id}/albums?limit=40`, { headers: { 'User-Agent': 'Mozilla/5.0' }, timeout: 4500 }, (res) => {
-            let d = '';
-            res.on('data', c => d += c);
-            res.on('end', () => {
-              try { resolve(JSON.parse(d)); } catch (_) { resolve(null); }
-            });
-          }).on('error', () => resolve(null));
-        })
-      ]);
-
-      if (topData && Array.isArray(topData.data)) {
-        const filtered = topData.data.filter(t => t && (t.artist?.id === artistMatch.id || (t.contributors || []).some(c => c && c.id === artistMatch.id)));
-        tracks = filtered.map(item => {
-          const dur = item.duration || 180;
-          const cover = item.album?.cover_xl || item.album?.cover_big || item.album?.cover_medium || avatar;
-          return {
-            id: `dz_${item.id}`,
-            title: item.title || 'untitled',
-            artist: item.artist?.name || resolvedName,
-            duration: dur,
-            durationMs: dur * 1000,
-            thumbnail: cover,
-            url: `https://www.youtube.com/results?search_query=${encodeURIComponent((item.artist?.name || resolvedName) + ' - ' + (item.title || '') + ' official audio')}`,
-            searchQuery: `${item.artist?.name || resolvedName} - ${item.title || ''} official audio`,
-            platform: 'youtube',
-            isCached: false,
-            isExplicit: Boolean(item.explicit_lyrics || item.explicit_content_lyrics === 1 || item.explicit_content_lyrics || isTextExplicit(item.title || ''))
-          };
-        });
-      }
-
-      if (albData && Array.isArray(albData.data)) {
-        const rawAlbums = albData.data.filter(a => a && a.title && (a.artist?.id === artistMatch.id || norm(a.artist?.name || artistMatch.name) === normClean));
-        albums = [];
-        const existingTrackTitles = new Set(tracks.map(t => cleanTitleForMatching(t.title)));
-        for (const a of rawAlbums) {
-          const isSingle = a.nb_tracks === 1 || (a.record_type === 'single' && (!a.nb_tracks || a.nb_tracks <= 1));
-          if (isSingle) {
-            const cTitle = cleanTitleForMatching(a.title);
-            if (cTitle && !existingTrackTitles.has(cTitle)) {
-              existingTrackTitles.add(cTitle);
-              tracks.push({
-                id: `dz_s_${a.id}`,
-                title: a.title,
-                artist: artistMatch.name || resolvedName,
-                duration: 180,
-                durationMs: 180000,
-                thumbnail: upgradeArtworkUrl(a.cover_xl || a.cover_big || a.cover_medium || avatar),
-                url: '',
-                searchQuery: `${artistMatch.name || resolvedName} - ${a.title}`,
-                platform: 'ytmusic',
-                isCached: false,
-                isExplicit: Boolean(a.explicit_lyrics || isTextExplicit(a.title))
-              });
-            }
-          } else {
-            albums.push({
-              id: String(a.id),
-              title: a.title,
-              artist: artistMatch.name,
-              cover: upgradeArtworkUrl(a.cover_xl || a.cover_big || a.cover_medium || ''),
-              year: a.release_date ? a.release_date.slice(0, 4) : '',
-              trackCount: a.nb_tracks || 0,
-              recordType: a.record_type || 'album',
-              source: 'deezer'
-            });
-          }
+          return matchingCandidates[0];
         }
       }
     } catch (_) {}
+    return null;
+  };
+
+  const phase1 = await Promise.allSettled([
+    findDeezerArtist(),
+    withTimeout(fetchGeniusArtistArt(cleanName, hintTrack), 2800, null),
+    httpGetJson(`https://ws.audioscrobbler.com/2.0/?method=artist.getinfo&artist=${encodeURIComponent(cleanName)}&api_key=4cb074e4b8ec4ee9ad3eb37d6f7eb240&format=json`, 2600),
+    httpGetJson(`https://ws.audioscrobbler.com/2.0/?method=artist.gettoptracks&artist=${encodeURIComponent(cleanName)}&api_key=4cb074e4b8ec4ee9ad3eb37d6f7eb240&format=json&limit=50`, 2800),
+    withTimeout(fetchLastFmArtistPhotos(cleanName), 3000, [])
+  ]);
+
+  const artistMatch = phase1[0].status === 'fulfilled' ? phase1[0].value : null;
+  const geniusArt = phase1[1].status === 'fulfilled' ? phase1[1].value : null;
+  const lfmInfoData = phase1[2].status === 'fulfilled' ? phase1[2].value : null;
+  const lfmTopData = phase1[3].status === 'fulfilled' ? phase1[3].value : null;
+  let lfmPhotos = (phase1[4].status === 'fulfilled' && Array.isArray(phase1[4].value)) ? phase1[4].value : [];
+
+  if (geniusArt && geniusArt.banner) banner = geniusArt.banner;
+  if (!avatar && geniusArt && geniusArt.avatar) avatar = geniusArt.avatar;
+
+  if (lfmInfoData && lfmInfoData.artist) {
+    const bioSummary = lfmInfoData.artist.bio?.summary || lfmInfoData.artist.bio?.content || '';
+    if (bioSummary) {
+      const cleanedBio = bioSummary.replace(/<[^>]*>/g, '').replace(/\s*Read more on Last\.fm.*/i, '').trim();
+      if (cleanedBio.length > 20) bio = cleanedBio;
+    }
+    const lfmListeners = parseInt(lfmInfoData.artist.stats?.listeners || '0', 10);
+    if (lfmListeners > 0) {
+      fansCount = Math.max(fansCount, lfmListeners);
+      monthlyListeners = `${lfmListeners.toLocaleString()} monthly listeners`;
+    }
+  }
+
+  const fetchDisambiguatedItunesAlbums = async () => {
+    if (!hintTrack) return [];
+    const cleanHint = cleanTitleForMatching(hintTrack);
+    const itSongData = await withTimeout(fetchItunesJson(`https://itunes.apple.com/search?term=${encodeURIComponent(cleanName + ' ' + hintTrack)}&entity=song&limit=15`), 2600, null);
+    const songResults = Array.isArray(itSongData?.results) ? itSongData.results : [];
+    const matchedSong = songResults.find(r => {
+      const cTit = cleanTitleForMatching(r?.trackName || '');
+      const cArt = r?.artistName || '';
+      return r?.artistId && cTit && cleanHint && (cTit === cleanHint || cTit.includes(cleanHint) || cleanHint.includes(cTit)) && (norm(cArt) === normClean || normTranslit(cArt) === normTranslit(cleanName));
+    });
+    if (!matchedSong || !matchedSong.artistId) return [];
+    const lookupData = await withTimeout(fetchItunesJson(`https://itunes.apple.com/lookup?id=${encodeURIComponent(matchedSong.artistId)}&entity=album&limit=40`), 2600, null);
+    const colls = Array.isArray(lookupData?.results) ? lookupData.results : [];
+    return colls
+      .filter(c => c && c.wrapperType === 'collection' && c.collectionName && (c.trackCount || 0) >= 2 && !/\s-\s*Single$/i.test(c.collectionName))
+      .map(c => ({
+        id: String(c.collectionId),
+        title: c.collectionName,
+        artist: c.artistName || resolvedName,
+        cover: upgradeArtworkUrl(c.artworkUrl100 || ''),
+        year: c.releaseDate ? c.releaseDate.slice(0, 4) : '',
+        trackCount: c.trackCount || 0,
+        recordType: 'album',
+        source: 'itunes'
+      }));
+  };
+
+  let geniusAlbums = [];
+  let extraAlbums = [];
+
+  if (artistMatch && artistMatch.id) {
+    resolvedName = artistMatch.name || cleanName;
+    avatar = upgradeArtworkUrl(artistMatch.picture_xl || artistMatch.picture_big || artistMatch.picture_medium || '') || avatar;
+    banner = (geniusArt && geniusArt.banner) ? geniusArt.banner : (banner || avatar);
+    fansCount = Math.max(fansCount, artistMatch.nb_fan || 0);
+    isKnownArtist = true;
+    isVerified = fansCount > 30000;
+
+    const p2 = await Promise.allSettled([
+      httpGetJson(`https://api.deezer.com/artist/${artistMatch.id}/top?limit=100`, 3000),
+      httpGetJson(`https://api.deezer.com/artist/${artistMatch.id}/albums?limit=40`, 3000),
+      (!hintTrack || geniusArt?.id) ? withTimeout(fetchGeniusArtistAlbums(resolvedName || cleanName, geniusArt?.id), 2600, []) : Promise.resolve([]),
+      hintTrack ? fetchDisambiguatedItunesAlbums() : Promise.resolve([]),
+      (!bio && geniusArt?.id) ? withTimeout(fetchMusicBio(cleanName, geniusArt.id), 2200, '') : Promise.resolve('')
+    ]);
+
+    const topData = p2[0].status === 'fulfilled' ? p2[0].value : null;
+    const albData = p2[1].status === 'fulfilled' ? p2[1].value : null;
+    geniusAlbums = (p2[2].status === 'fulfilled' && Array.isArray(p2[2].value)) ? p2[2].value : [];
+    extraAlbums = (p2[3].status === 'fulfilled' && Array.isArray(p2[3].value)) ? p2[3].value : [];
+    if (!bio && p2[4].status === 'fulfilled' && p2[4].value) bio = p2[4].value;
+
+    if (topData && Array.isArray(topData.data)) {
+      const filtered = topData.data.filter(t => t && (t.artist?.id === artistMatch.id || (t.contributors || []).some(c => c && c.id === artistMatch.id)));
+      tracks = filtered.map(item => {
+        const dur = item.duration || 180;
+        const cover = item.album?.cover_xl || item.album?.cover_big || item.album?.cover_medium || avatar;
+        return {
+          id: `dz_${item.id}`,
+          title: item.title || 'untitled',
+          artist: item.artist?.name || resolvedName,
+          duration: dur,
+          durationMs: dur * 1000,
+          thumbnail: cover,
+          url: `https://www.youtube.com/results?search_query=${encodeURIComponent((item.artist?.name || resolvedName) + ' - ' + (item.title || '') + ' official audio')}`,
+          searchQuery: `${item.artist?.name || resolvedName} - ${item.title || ''} official audio`,
+          platform: 'youtube',
+          isCached: false,
+          isExplicit: Boolean(item.explicit_lyrics || item.explicit_content_lyrics === 1 || item.explicit_content_lyrics || isTextExplicit(item.title || ''))
+        };
+      });
+    }
+
+    if (albData && Array.isArray(albData.data)) {
+      const rawAlbums = albData.data.filter(a => a && a.title && (a.artist?.id === artistMatch.id || norm(a.artist?.name || artistMatch.name) === normClean));
+      albums = [];
+      const existingTrackTitles = new Set(tracks.map(t => cleanTitleForMatching(t.title)));
+      for (const a of rawAlbums) {
+        const isSingle = a.nb_tracks === 1 || (a.record_type === 'single' && (!a.nb_tracks || a.nb_tracks <= 1));
+        if (isSingle) {
+          const cTitle = cleanTitleForMatching(a.title);
+          if (cTitle && !existingTrackTitles.has(cTitle)) {
+            existingTrackTitles.add(cTitle);
+            tracks.push({
+              id: `dz_s_${a.id}`,
+              title: a.title,
+              artist: artistMatch.name || resolvedName,
+              duration: 180,
+              durationMs: 180000,
+              thumbnail: upgradeArtworkUrl(a.cover_xl || a.cover_big || a.cover_medium || avatar),
+              url: '',
+              searchQuery: `${artistMatch.name || resolvedName} - ${a.title}`,
+              platform: 'ytmusic',
+              isCached: false,
+              isExplicit: Boolean(a.explicit_lyrics || isTextExplicit(a.title))
+            });
+          }
+        } else {
+          albums.push({
+            id: String(a.id),
+            title: a.title,
+            artist: artistMatch.name,
+            cover: upgradeArtworkUrl(a.cover_xl || a.cover_big || a.cover_medium || ''),
+            year: a.release_date ? a.release_date.slice(0, 4) : '',
+            trackCount: a.nb_tracks || 0,
+            recordType: a.record_type || 'album',
+            source: 'deezer'
+          });
+        }
+      }
+    }
   } else {
-    const ytmTracks = await searchYtmTracks(cleanName, 25).catch(() => []);
-    const filteredYtm = (ytmTracks || []).filter(t => t && matchesTargetArtist(t.artist, t.title));
+    const p2 = await Promise.allSettled([
+      withTimeout(searchYtmTracks(cleanName, 25), 2800, []),
+      withTimeout(fetchItunesJson(`https://itunes.apple.com/search?term=${encodeURIComponent(cleanName)}&entity=song&limit=30`), 2800, null),
+      (!hintTrack || geniusArt?.id) ? withTimeout(fetchGeniusArtistAlbums(resolvedName || cleanName, geniusArt?.id), 2600, []) : Promise.resolve([]),
+      hintTrack ? fetchDisambiguatedItunesAlbums() : withTimeout(fetchArchivedAlbums(resolvedName || cleanName), 2800, []),
+      (!bio && geniusArt?.id) ? withTimeout(fetchMusicBio(cleanName, geniusArt.id), 2200, '') : Promise.resolve('')
+    ]);
+
+    const ytmTracks = (p2[0].status === 'fulfilled' && Array.isArray(p2[0].value)) ? p2[0].value : [];
+    const itunesSongsData = p2[1].status === 'fulfilled' ? p2[1].value : null;
+    geniusAlbums = (p2[2].status === 'fulfilled' && Array.isArray(p2[2].value)) ? p2[2].value : [];
+    extraAlbums = (p2[3].status === 'fulfilled' && Array.isArray(p2[3].value)) ? p2[3].value : [];
+    if (!bio && p2[4].status === 'fulfilled' && p2[4].value) bio = p2[4].value;
+
+    const filteredYtm = ytmTracks.filter(t => t && matchesTargetArtist(t.artist, t.title));
     if (filteredYtm.length >= 4) {
       tracks = filteredYtm;
     }
 
-    if (tracks.length < 4) {
-      try {
-        const itunesSearchSongsUrl = `https://itunes.apple.com/search?term=${encodeURIComponent(cleanName)}&entity=song&limit=30`;
-        const itunesSongsData = await fetchItunesJson(itunesSearchSongsUrl).catch(() => null);
-        if (itunesSongsData && Array.isArray(itunesSongsData.results)) {
-          const itTracks = itunesSongsData.results
-            .filter(item => item && item.wrapperType === 'track' && matchesTargetArtist(item.artistName, item.trackName))
-            .map(item => {
-              const dur = Math.round((item.trackTimeMillis || 0) / 1000);
-              const cover = item.artworkUrl100 ? item.artworkUrl100.replace('100x100', '600x600') : '';
-              return {
-                id: `it_${item.trackId}`,
-                title: item.trackName || 'untitled',
-                artist: item.artistName || resolvedName,
-                duration: dur,
-                durationMs: item.trackTimeMillis || dur * 1000,
-                thumbnail: cover,
-                url: `https://www.youtube.com/results?search_query=${encodeURIComponent((item.artistName || resolvedName) + ' - ' + (item.trackName || '') + ' official audio')}`,
-                searchQuery: `${item.artistName || resolvedName} - ${item.trackName || ''} official audio`,
-                platform: 'youtube',
-                isCached: false,
-                isExplicit: Boolean(item.trackExplicitness === 'explicit' || isTextExplicit(item.trackName || ''))
-              };
-            });
-          if (itTracks.length > 0) {
-            tracks = itTracks;
-          }
-        }
-      } catch (_) {}
+    if (tracks.length < 4 && itunesSongsData && Array.isArray(itunesSongsData.results)) {
+      const itTracks = itunesSongsData.results
+        .filter(item => item && item.wrapperType === 'track' && matchesTargetArtist(item.artistName, item.trackName))
+        .map(item => {
+          const dur = Math.round((item.trackTimeMillis || 0) / 1000);
+          const cover = item.artworkUrl100 ? item.artworkUrl100.replace('100x100', '600x600') : '';
+          return {
+            id: `it_${item.trackId}`,
+            title: item.trackName || 'untitled',
+            artist: item.artistName || resolvedName,
+            duration: dur,
+            durationMs: item.trackTimeMillis || dur * 1000,
+            thumbnail: cover,
+            url: `https://www.youtube.com/results?search_query=${encodeURIComponent((item.artistName || resolvedName) + ' - ' + (item.trackName || '') + ' official audio')}`,
+            searchQuery: `${item.artistName || resolvedName} - ${item.trackName || ''} official audio`,
+            platform: 'youtube',
+            isCached: false,
+            isExplicit: Boolean(item.trackExplicitness === 'explicit' || isTextExplicit(item.trackName || ''))
+          };
+        });
+      if (itTracks.length > 0) {
+        tracks = itTracks;
+      }
     }
 
     if (tracks.length === 0 && filteredYtm.length > 0) {
@@ -7330,78 +7396,77 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
 
   if (tracks.length < 5) {
     const existingNormTitles = new Set(tracks.map(t => cleanTitleForMatching(t.title)));
-    const scTracks = await fetchSoundCloudSearch(cleanName, 35).catch(() => []);
-    let scRawCollection = [];
-    try {
-      const cid = await refreshSoundCloudClientId(false);
-      const sr = await fetch(`https://api-v2.soundcloud.com/search/tracks?q=${encodeURIComponent(cleanName)}&limit=35&client_id=${cid}`, {
-        headers: { 'User-Agent': 'Mozilla/5.0' },
-        signal: AbortSignal.timeout(4500)
-      });
-      if (sr.ok) {
+    const gSongsUrl = geniusArt?.id
+      ? `https://genius.com/api/artists/${geniusArt.id}/songs?sort=popularity&per_page=30`
+      : `https://genius.com/api/search/song?q=${encodeURIComponent(cleanName)}`;
+
+    const p3 = await Promise.allSettled([
+      withTimeout(fetchSoundCloudSearch(cleanName, 35), 2600, []),
+      withTimeout((async () => {
+        const cid = await refreshSoundCloudClientId(false);
+        const sr = await fetch(`https://api-v2.soundcloud.com/search/tracks?q=${encodeURIComponent(cleanName)}&limit=35&client_id=${cid}`, {
+          headers: { 'User-Agent': 'Mozilla/5.0' },
+          signal: AbortSignal.timeout(2600)
+        });
+        if (!sr.ok) return [];
         const sj = await sr.json();
-        if (Array.isArray(sj?.collection)) scRawCollection = sj.collection;
-      }
-    } catch (_) {}
+        return Array.isArray(sj?.collection) ? sj.collection : [];
+      })(), 2800, []),
+      httpGetJson(gSongsUrl, 2800, { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' })
+    ]);
+
+    const scTracks = (p3[0].status === 'fulfilled' && Array.isArray(p3[0].value)) ? p3[0].value : [];
+    const scRawCollection = (p3[1].status === 'fulfilled' && Array.isArray(p3[1].value)) ? p3[1].value : [];
+    const gData = p3[2].status === 'fulfilled' ? p3[2].value : null;
 
     const findScMatch = (tTitle) => {
       const normT = cleanTitleForMatching(tTitle);
       if (!normT) return null;
       const rawHit = scRawCollection.find(x => x && cleanTitleForMatching(x.title).includes(normT));
-      const cleanHit = (scTracks || []).find(x => x && cleanTitleForMatching(x.title).includes(normT));
+      const cleanHit = scTracks.find(x => x && cleanTitleForMatching(x.title).includes(normT));
       return { rawHit, cleanHit };
     };
 
-     
-    try {
-      const gSongsUrl = geniusArt?.id
-        ? `https://genius.com/api/artists/${geniusArt.id}/songs?sort=popularity&per_page=30`
-        : `https://genius.com/api/search/song?q=${encodeURIComponent(cleanName)}`;
-      const gData = await httpGetJson(gSongsUrl, 4500, {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+    const rawGSongs = geniusArt?.id
+      ? (gData?.response?.songs || [])
+      : ((gData?.response?.sections?.[0]?.hits || gData?.response?.hits || []).map(h => h?.result).filter(Boolean));
+    for (const s of rawGSongs) {
+      if (!s || !s.title) continue;
+      const primaryArtist = s.primary_artist?.name || s.artist_names || '';
+      if (!matchesTargetArtist(primaryArtist, s.title)) continue;
+      const cTitle = cleanTitleForMatching(s.title);
+      if (!cTitle || existingNormTitles.has(cTitle)) continue;
+      existingNormTitles.add(cTitle);
+      const isDefImg = u => !u || /default_avatar|default_cover|assets\.genius\.com/i.test(u);
+      const scMatch = findScMatch(s.title);
+      const scRaw = scMatch?.rawHit;
+      const scClean = scMatch?.cleanHit;
+      const scCover = scRaw?.artwork_url ? scRaw.artwork_url.replace('-large', '-t500x500') : (scClean?.thumbnail || '');
+      const cover = (!isDefImg(s.song_art_image_thumbnail_url) ? s.song_art_image_thumbnail_url : (!isDefImg(s.song_art_image_url) ? s.song_art_image_url : (scCover || avatar))) || '';
+      const scPlays = Number(scRaw?.playback_count) || 0;
+      const gnViews = Number(s.stats?.pageviews) || 0;
+      const bestPlays = Math.max(scPlays, gnViews);
+      const dur = scClean?.duration || (scRaw?.duration ? Math.round(scRaw.duration / 1000) : 160);
+      const cleanSongTitle = stripBracketTranslation(s.title);
+      tracks.push({
+        id: scClean?.id ? String(scClean.id) : `gn_${s.id}`,
+        title: cleanSongTitle,
+        artist: s.primary_artist?.name || resolvedName,
+        duration: dur,
+        durationMs: dur * 1000,
+        thumbnail: cover,
+        cover: cover,
+        playCount: bestPlays > 0 ? bestPlays : undefined,
+        playsText: bestPlays > 0 ? bestPlays.toLocaleString('en-US') : undefined,
+        url: scClean?.url || scRaw?.permalink_url || '',
+        searchQuery: `${s.primary_artist?.name || resolvedName} - ${cleanSongTitle}`,
+        platform: 'soundcloud',
+        fromGenius: true,
+        isCached: false,
+        isExplicit: isTextExplicit(cleanSongTitle)
       });
-      const rawGSongs = geniusArt?.id
-        ? (gData?.response?.songs || [])
-        : ((gData?.response?.sections?.[0]?.hits || gData?.response?.hits || []).map(h => h?.result).filter(Boolean));
-      for (const s of rawGSongs) {
-        if (!s || !s.title) continue;
-        const primaryArtist = s.primary_artist?.name || s.artist_names || '';
-        if (!matchesTargetArtist(primaryArtist, s.title)) continue;
-        const cTitle = cleanTitleForMatching(s.title);
-        if (!cTitle || existingNormTitles.has(cTitle)) continue;
-        existingNormTitles.add(cTitle);
-        const isDefImg = u => !u || /default_avatar|default_cover|assets\.genius\.com/i.test(u);
-        const scMatch = findScMatch(s.title);
-        const scRaw = scMatch?.rawHit;
-        const scClean = scMatch?.cleanHit;
-        const scCover = scRaw?.artwork_url ? scRaw.artwork_url.replace('-large', '-t500x500') : (scClean?.thumbnail || '');
-        const cover = (!isDefImg(s.song_art_image_thumbnail_url) ? s.song_art_image_thumbnail_url : (!isDefImg(s.song_art_image_url) ? s.song_art_image_url : (scCover || avatar))) || '';
-        const scPlays = Number(scRaw?.playback_count) || 0;
-        const gnViews = Number(s.stats?.pageviews) || 0;
-        const bestPlays = Math.max(scPlays, gnViews);
-        const dur = scClean?.duration || (scRaw?.duration ? Math.round(scRaw.duration / 1000) : 160);
-        const cleanSongTitle = stripBracketTranslation(s.title);
-        tracks.push({
-          id: scClean?.id ? String(scClean.id) : `gn_${s.id}`,
-          title: cleanSongTitle,
-          artist: s.primary_artist?.name || resolvedName,
-          duration: dur,
-          durationMs: dur * 1000,
-          thumbnail: cover,
-          cover: cover,
-          playCount: bestPlays > 0 ? bestPlays : undefined,
-          playsText: bestPlays > 0 ? bestPlays.toLocaleString('en-US') : undefined,
-          url: scClean?.url || scRaw?.permalink_url || '',
-          searchQuery: `${s.primary_artist?.name || resolvedName} - ${cleanSongTitle}`,
-          platform: 'soundcloud',
-          fromGenius: true,
-          isCached: false,
-          isExplicit: isTextExplicit(cleanSongTitle)
-        });
-      }
-    } catch (_) {}
+    }
 
-     
     for (const rawSc of scRawCollection) {
       if (!rawSc || !rawSc.title) continue;
       const scArtist = (rawSc.user && (rawSc.user.username || rawSc.user.name)) || '';
@@ -7431,153 +7496,103 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
       });
     }
 
-     
-    if (tracks.length < 10) {
-      try {
-        const lfmTopUrl = `https://ws.audioscrobbler.com/2.0/?method=artist.gettoptracks&artist=${encodeURIComponent(cleanName)}&api_key=4cb074e4b8ec4ee9ad3eb37d6f7eb240&format=json&limit=25`;
-        const lfmTopData = await httpGetJson(lfmTopUrl, 4000);
-        const lfmList = lfmTopData?.toptracks?.track;
-        const arr = Array.isArray(lfmList) ? lfmList : (lfmList ? [lfmList] : []);
-        for (const item of arr) {
-          if (!item || !item.name) continue;
-          const artName = item.artist?.name || resolvedName;
-          if (!matchesTargetArtist(artName, item.name)) continue;
-          const cTitle = cleanTitleForMatching(item.name);
-          if (!cTitle || existingNormTitles.has(cTitle)) continue;
-          existingNormTitles.add(cTitle);
-          const scMatch = findScMatch(item.name);
-          const scRaw = scMatch?.rawHit;
-          const scClean = scMatch?.cleanHit;
-          const imgs = Array.isArray(item.image) ? item.image : [];
-          const rawImg = (imgs.find(x => x.size === 'extralarge') || imgs[imgs.length - 1])?.['#text'] || '';
-          const scCover = scRaw?.artwork_url ? scRaw.artwork_url.replace('-large', '-t500x500') : '';
-          const validImg = (rawImg && !rawImg.includes('2a96cbd8b46e442fc41c2b86b821562f')) ? rawImg : (scCover || avatar || '');
-          const playcount = Math.max(Number(scRaw?.playback_count) || 0, parseInt(item.playcount || '0', 10));
-          const dur = scClean?.duration || (Number(item.duration) > 0 ? Number(item.duration) : 180);
-          const cleanLfmTitle = stripBracketTranslation(item.name);
-          tracks.push({
-            id: scClean?.id ? String(scClean.id) : `lfm_${crypto.createHash('md5').update(artName + '::' + cleanLfmTitle).digest('hex').slice(0, 10)}`,
-            title: cleanLfmTitle,
-            artist: artName,
-            duration: dur,
-            durationMs: dur * 1000,
-            thumbnail: validImg,
-            cover: validImg,
-            playCount: playcount > 0 ? playcount : undefined,
-            playsText: playcount > 0 ? playcount.toLocaleString('en-US') : undefined,
-            url: scClean?.url || scRaw?.permalink_url || '',
-            searchQuery: `${artName} - ${cleanLfmTitle}`,
-            platform: 'soundcloud',
-            isCached: false,
-            isExplicit: isTextExplicit(cleanLfmTitle)
-          });
-        }
-      } catch (_) {}
-    }
-  }
-
-  if (geniusArt && geniusArt.banner) {
-    banner = geniusArt.banner;
-  }
-  if (!avatar && geniusArt && geniusArt.avatar) {
-    avatar = geniusArt.avatar;
-  }
-
-  bio = await fetchMusicBio(cleanName, geniusArt?.id);
-
-  try {
-    const lfmUrl = `https://ws.audioscrobbler.com/2.0/?method=artist.getinfo&artist=${encodeURIComponent(cleanName)}&api_key=4cb074e4b8ec4ee9ad3eb37d6f7eb240&format=json`;
-    const lfmData = await httpGetJson(lfmUrl, 4000);
-    if (lfmData && lfmData.artist) {
-      const lfmListeners = parseInt(lfmData.artist.stats?.listeners || '0', 10);
-      if (lfmListeners > 0) {
-        fansCount = Math.max(fansCount, lfmListeners);
-        monthlyListeners = `${lfmListeners.toLocaleString()} monthly listeners`;
+    if (tracks.length < 10 && lfmTopData) {
+      const lfmList = lfmTopData?.toptracks?.track;
+      const arr = Array.isArray(lfmList) ? lfmList : (lfmList ? [lfmList] : []);
+      for (const item of arr) {
+        if (!item || !item.name) continue;
+        const artName = item.artist?.name || resolvedName;
+        if (!matchesTargetArtist(artName, item.name)) continue;
+        const cTitle = cleanTitleForMatching(item.name);
+        if (!cTitle || existingNormTitles.has(cTitle)) continue;
+        existingNormTitles.add(cTitle);
+        const scMatch = findScMatch(item.name);
+        const scRaw = scMatch?.rawHit;
+        const scClean = scMatch?.cleanHit;
+        const imgs = Array.isArray(item.image) ? item.image : [];
+        const rawImg = (imgs.find(x => x.size === 'extralarge') || imgs[imgs.length - 1])?.['#text'] || '';
+        const scCover = scRaw?.artwork_url ? scRaw.artwork_url.replace('-large', '-t500x500') : '';
+        const validImg = (rawImg && !rawImg.includes('2a96cbd8b46e442fc41c2b86b821562f')) ? rawImg : (scCover || avatar || '');
+        const playcount = Math.max(Number(scRaw?.playback_count) || 0, parseInt(item.playcount || '0', 10));
+        const dur = scClean?.duration || (Number(item.duration) > 0 ? Number(item.duration) : 180);
+        const cleanLfmTitle = stripBracketTranslation(item.name);
+        tracks.push({
+          id: scClean?.id ? String(scClean.id) : `lfm_${crypto.createHash('md5').update(artName + '::' + cleanLfmTitle).digest('hex').slice(0, 10)}`,
+          title: cleanLfmTitle,
+          artist: artName,
+          duration: dur,
+          durationMs: dur * 1000,
+          thumbnail: validImg,
+          cover: validImg,
+          playCount: playcount > 0 ? playcount : undefined,
+          playsText: playcount > 0 ? playcount.toLocaleString('en-US') : undefined,
+          url: scClean?.url || scRaw?.permalink_url || '',
+          searchQuery: `${artName} - ${cleanLfmTitle}`,
+          platform: 'soundcloud',
+          isCached: false,
+          isExplicit: isTextExplicit(cleanLfmTitle)
+        });
       }
     }
-  } catch (_) {}
+  }
 
   if (fansCount > 12000 || (tracks && tracks.length >= 5)) {
     isVerified = true;
     isKnownArtist = true;
   }
 
-  try {
-    const fetchDisambiguatedItunesAlbums = async () => {
-      if (!hintTrack) return [];
-      const cleanHint = cleanTitleForMatching(hintTrack);
-      const itSongData = await fetchItunesJson(`https://itunes.apple.com/search?term=${encodeURIComponent(cleanName + ' ' + hintTrack)}&entity=song&limit=15`).catch(() => null);
-      const songResults = Array.isArray(itSongData?.results) ? itSongData.results : [];
-      const matchedSong = songResults.find(r => {
-        const cTit = cleanTitleForMatching(r?.trackName || '');
-        const cArt = r?.artistName || '';
-        return r?.artistId && cTit && cleanHint && (cTit === cleanHint || cTit.includes(cleanHint) || cleanHint.includes(cTit)) && (norm(cArt) === normClean || normTranslit(cArt) === normTranslit(cleanName));
-      });
-      if (!matchedSong || !matchedSong.artistId) return [];
-      const lookupData = await fetchItunesJson(`https://itunes.apple.com/lookup?id=${encodeURIComponent(matchedSong.artistId)}&entity=album&limit=40`).catch(() => null);
-      const colls = Array.isArray(lookupData?.results) ? lookupData.results : [];
-      return colls
-        .filter(c => c && c.wrapperType === 'collection' && c.collectionName && (c.trackCount || 0) >= 2 && !/\s-\s*Single$/i.test(c.collectionName))
-        .map(c => ({
-          id: String(c.collectionId),
-          title: c.collectionName,
-          artist: c.artistName || resolvedName,
-          cover: upgradeArtworkUrl(c.artworkUrl100 || ''),
-          year: c.releaseDate ? c.releaseDate.slice(0, 4) : '',
-          trackCount: c.trackCount || 0,
-          recordType: 'album',
-          source: 'itunes'
-        }));
-    };
-
-    const [geniusAlbums, extraAlbums, lfmTopData] = await Promise.all([
-      (!hintTrack || geniusArt?.id) ? fetchGeniusArtistAlbums(resolvedName || cleanName, geniusArt?.id).catch(() => []) : Promise.resolve([]),
-      hintTrack ? fetchDisambiguatedItunesAlbums().catch(() => []) : (albums.length === 0 ? fetchArchivedAlbums(resolvedName || cleanName).catch(() => []) : Promise.resolve([])),
-      httpGetJson(`https://ws.audioscrobbler.com/2.0/?method=artist.gettoptracks&artist=${encodeURIComponent(cleanName)}&api_key=4cb074e4b8ec4ee9ad3eb37d6f7eb240&format=json&limit=50`, 4000).catch(() => null)
-    ]);
-
-    const existingTitles = new Set(albums.map(a => (a.title || '').toLowerCase().replace(/[^a-z0-9а-яё]/gi, '').trim()));
-    for (const galb of [...(extraAlbums || []), ...(geniusAlbums || [])]) {
-      const normT = (galb.title || '').toLowerCase().replace(/[^a-z0-9а-яё]/gi, '').trim();
-      if (normT && !existingTitles.has(normT)) {
-        existingTitles.add(normT);
-        albums.push(galb);
-      }
+  const existingAlbumTitles = new Set(albums.map(a => (a.title || '').toLowerCase().replace(/[^a-z0-9а-яё]/gi, '').trim()));
+  for (const galb of [...(extraAlbums || []), ...(geniusAlbums || [])]) {
+    const normT = (galb.title || '').toLowerCase().replace(/[^a-z0-9а-яё]/gi, '').trim();
+    if (normT && !existingAlbumTitles.has(normT)) {
+      existingAlbumTitles.add(normT);
+      albums.push(galb);
     }
+  }
 
-    const lfmPlaysMap = new Map();
-    const lfmTrackList = lfmTopData?.toptracks?.track;
-    const lfmArr = Array.isArray(lfmTrackList) ? lfmTrackList : (lfmTrackList ? [lfmTrackList] : []);
-    for (const lt of lfmArr) {
-      if (lt && lt.name && lt.playcount) {
-        const ct = cleanTitleForMatching(lt.name);
-        const cnt = parseInt(lt.playcount, 10) || 0;
-        if (ct && cnt > 0) lfmPlaysMap.set(ct, Math.max(lfmPlaysMap.get(ct) || 0, cnt));
-      }
+  const lfmPlaysMap = new Map();
+  const lfmTrackList = lfmTopData?.toptracks?.track;
+  const lfmArr = Array.isArray(lfmTrackList) ? lfmTrackList : (lfmTrackList ? [lfmTrackList] : []);
+  for (const lt of lfmArr) {
+    if (lt && lt.name && lt.playcount) {
+      const ct = cleanTitleForMatching(lt.name);
+      const cnt = parseInt(lt.playcount, 10) || 0;
+      if (ct && cnt > 0) lfmPlaysMap.set(ct, Math.max(lfmPlaysMap.get(ct) || 0, cnt));
     }
+  }
 
-    tracks.forEach((t, idx) => {
-      const ct = cleanTitleForMatching(t.title);
-      const lfmCnt = ct ? (lfmPlaysMap.get(ct) || 0) : 0;
-      const curCnt = Number(t.playCount || t.plays || t.listeners || 0);
-      const best = Math.max(curCnt, lfmCnt);
-      if (best > 0) {
-        t.playCount = best;
-        t.playsText = best.toLocaleString('en-US');
-      } else if (!t.playCount) {
-        t._origOrder = idx;
-      }
-    });
+  tracks.forEach((t, idx) => {
+    const ct = cleanTitleForMatching(t.title);
+    const lfmCnt = ct ? (lfmPlaysMap.get(ct) || 0) : 0;
+    const curCnt = Number(t.playCount || t.plays || t.listeners || 0);
+    const best = Math.max(curCnt, lfmCnt);
+    if (best > 0) {
+      t.playCount = best;
+      t.playsText = best.toLocaleString('en-US');
+    } else if (!t.playCount) {
+      t._origOrder = idx;
+    }
+  });
 
-    tracks.sort((a, b) => {
-      const pa = Number(a.playCount || a.plays || a.listeners || 0);
-      const pb = Number(b.playCount || b.plays || b.listeners || 0);
-      if (pb !== pa) return pb - pa;
-      return (a._origOrder ?? 0) - (b._origOrder ?? 0);
-    });
-  } catch (_) {}
+  tracks.sort((a, b) => {
+    const pa = Number(a.playCount || a.plays || a.listeners || 0);
+    const pb = Number(b.playCount || b.plays || b.listeners || 0);
+    if (pb !== pa) return pb - pa;
+    return (a._origOrder ?? 0) - (b._origOrder ?? 0);
+  });
 
-  const lfmPhotos = await fetchLastFmArtistPhotos(resolvedName || cleanName).catch(() => []);
+  const dedupedTracks = [];
+  const seenTrackKeys = new Set();
+  for (let i = 0; i < tracks.length; i++) {
+    const t = tracks[i];
+    if (!t || !t.title) continue;
+    const key = String(t.title).toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+    if (key && seenTrackKeys.has(key)) continue;
+    if (key) seenTrackKeys.add(key);
+    dedupedTracks.push(t);
+  }
+  tracks = dedupedTracks;
+
   let uniqueBanners = [];
   if (lfmPhotos.length > 0) {
     uniqueBanners = lfmPhotos;
@@ -7591,7 +7606,7 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
   }
   if (!avatar) {
     try {
-      const dzFallback = await httpGetJson(`https://api.deezer.com/search/artist?q=${encodeURIComponent(cleanName)}&limit=5`, 3500);
+      const dzFallback = await httpGetJson(`https://api.deezer.com/search/artist?q=${encodeURIComponent(cleanName)}&limit=5`, 2400);
       const dzCand = Array.isArray(dzFallback?.data)
         ? dzFallback.data.find(a => a && (a.picture_xl || a.picture_big) && !/\/images\/artist\/\/|default/i.test(a.picture_xl || a.picture_big || ''))
         : null;
@@ -7613,8 +7628,8 @@ async function fetchArtistInfo(artistName, hintTrack = '') {
     tracks: tracks.slice(0, 100)
   };
 
-  artistCache.set(cacheKey, result);
-  boundMap(artistCache, 35);
+  artistCache.set(cacheKey, { data: result, ts: Date.now() });
+  boundMap(artistCache, 50);
   return result;
 }
 

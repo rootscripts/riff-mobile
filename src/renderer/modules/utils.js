@@ -650,6 +650,11 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
     });
     if (elModal.id === 'audio-settings-modal' || elModal.id === 'audio-editor' || elModal.classList.contains('audio-settings-modal')) {
       if (typeof syncAudioEditorObserverState === 'function') syncAudioEditorObserverState();
+      if (typeof window.syncSpeedPillsIndicator === 'function') {
+        window.syncSpeedPillsIndicator(true);
+        requestAnimationFrame(() => window.syncSpeedPillsIndicator(true));
+        setTimeout(() => window.syncSpeedPillsIndicator(true), 80);
+      }
     }
   }
 

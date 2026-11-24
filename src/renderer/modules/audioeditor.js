@@ -212,6 +212,7 @@
       if (el.hqPresetChips) el.hqPresetChips.forEach(c => c.classList.toggle('active', c.dataset.preset === state.hqSettings.preset));
     }
   }
+  window.syncSettingsSlidersToState = syncSettingsSlidersToState;
 
 
   function loadCustomPresets() {
@@ -889,7 +890,7 @@
       btnReset.classList.add('audio-tab', 'audio-reset-top-btn');
       btnReset.style.cssText = '';
       if (!btnReset.querySelector('svg')) {
-        btnReset.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>';
+        btnReset.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18.364 8.05L17.657 7.343C14.533 4.219 9.467 4.219 6.343 7.343C3.219 10.467 3.219 15.533 6.343 18.657C9.467 21.781 14.533 21.781 17.657 18.657C19.219 17.095 20 15.048 20 13"/><path d="M18.364 8.05H14.121M18.364 8.05V3.807"/></svg>';
       }
     }
     document.querySelectorAll('.audio-tab').forEach(t => {

@@ -1702,8 +1702,118 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     if (typeof refreshOverflowFades === 'function') refreshOverflowFades(container);
   }
 
+  var ARTIST_CACHE_LS_KEY = 'riff_artist_profile_cache_v1';
+  var ARTIST_CACHE_TTL_MS = 6 * 3600 * 1000;
+  var artistProfileMemCache = new Map();
+
+  function readArtistProfileCache(cacheKey) {
+    const now = Date.now();
+    const mem = artistProfileMemCache.get(cacheKey);
+    if (mem && mem.data && (now - mem.ts) < ARTIST_CACHE_TTL_MS) {
+      return mem.data;
+    }
+    try {
+      const raw = localStorage.getItem(ARTIST_CACHE_LS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const entry = parsed && parsed[cacheKey];
+        if (entry && entry.data && (now - entry.ts) < ARTIST_CACHE_TTL_MS) {
+          artistProfileMemCache.set(cacheKey, entry);
+          return entry.data;
+        }
+      }
+    } catch (_) {}
+    if (window.HomeCache) {
+      const hc = window.HomeCache.get(cacheKey, ARTIST_CACHE_TTL_MS);
+      if (hc) {
+        artistProfileMemCache.set(cacheKey, { data: hc, ts: now });
+        return hc;
+      }
+    }
+    return null;
+  }
+
+  function writeArtistProfileCache(cacheKey, artistData) {
+    if (!cacheKey || !artistData) return;
+    const entry = { data: artistData, ts: Date.now() };
+    artistProfileMemCache.set(cacheKey, entry);
+    if (artistProfileMemCache.size > 30) {
+      const oldest = artistProfileMemCache.keys().next().value;
+      if (oldest) artistProfileMemCache.delete(oldest);
+    }
+    if (window.HomeCache) {
+      window.HomeCache.set(cacheKey, artistData);
+    }
+    try {
+      const raw = localStorage.getItem(ARTIST_CACHE_LS_KEY);
+      const map = raw ? (JSON.parse(raw) || {}) : {};
+      map[cacheKey] = entry;
+      const keys = Object.keys(map);
+      if (keys.length > 20) {
+        keys.sort((a, b) => (map[b]?.ts || 0) - (map[a]?.ts || 0));
+        keys.slice(20).forEach(k => delete map[k]);
+      }
+      localStorage.setItem(ARTIST_CACHE_LS_KEY, JSON.stringify(map));
+    } catch (_) {}
+  }
+
+  function normalizeArtistTrackKey(title) {
+    return String(title || '')
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function dedupeArtistTracks(list) {
+    if (!Array.isArray(list)) return [];
+    const seen = new Map();
+    const out = [];
+    for (let i = 0; i < list.length; i++) {
+      const tr = list[i];
+      if (!tr || !tr.title) continue;
+      const key = normalizeArtistTrackKey(tr.title);
+      if (!key) {
+        out.push(tr);
+        continue;
+      }
+      if (!seen.has(key)) {
+        seen.set(key, out.length);
+        out.push(tr);
+      } else {
+        const prevIdx = seen.get(key);
+        if (getArtistTrackPlaysCount(tr) > getArtistTrackPlaysCount(out[prevIdx])) {
+          out[prevIdx] = tr;
+        }
+      }
+    }
+    return out;
+  }
+
+  function renderArtistTrackSkeletons(container, count) {
+    if (!container) return;
+    let html = '';
+    for (let i = 0; i < count; i++) {
+      const wTitle = 46 + ((i * 19) % 32);
+      const wSub = 26 + ((i * 13) % 20);
+      html += `<div class="artist-skel-row"><div class="artist-skel-box artist-skel-thumb"></div><div class="artist-skel-lines"><div class="artist-skel-box artist-skel-title" style="width:${wTitle}%"></div><div class="artist-skel-box artist-skel-sub" style="width:${wSub}%"></div></div></div>`;
+    }
+    container.innerHTML = html;
+  }
+
+  function renderArtistAlbumSkeletons(container, count) {
+    if (!container) return;
+    let html = '';
+    for (let i = 0; i < count; i++) {
+      html += '<div class="artist-skel-album"><div class="artist-skel-box artist-skel-album-cover"></div><div class="artist-skel-box artist-skel-album-t"></div><div class="artist-skel-box artist-skel-album-s"></div></div>';
+    }
+    container.innerHTML = html;
+  }
+
   function applyArtistDataToUI(artistData, cleanName, myArtistToken) {
     if (state.artistLoadToken !== myArtistToken) return;
+    const viewArtistEl = document.getElementById('view-artist');
+    if (viewArtistEl) viewArtistEl.classList.remove('artist-loading');
     state.currentArtistData = artistData;
 
     const hero = document.getElementById('artist-hero');
@@ -1955,7 +2065,7 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     };
     localStorage.setItem('riff_artist_meta_cache', JSON.stringify(metaCache));
 
-    const allTracks = (artistData.tracks || []).map(tr => {
+    const cleanedTracks = (artistData.tracks || []).map(tr => {
       if (tr && tr.title && typeof stripBracketTranslation === 'function') {
         const cleanT = stripBracketTranslation(tr.title);
         if (cleanT && cleanT !== tr.title) {
@@ -1965,6 +2075,8 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
       }
       return tr;
     });
+    const allTracks = dedupeArtistTracks(cleanedTracks);
+    artistData.tracks = allTracks;
     if (Array.isArray(artistData.albums)) {
       artistData.albums.forEach(alb => {
         if (alb && alb.title && typeof stripBracketTranslation === 'function') {
@@ -2134,30 +2246,31 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
 
      
     const artistCacheKey = 'artist_cache_v5_' + cleanName.toLowerCase() + (resolvedHint ? '_' + resolvedHint.toLowerCase() : '');
-    const cachedArtist = window.HomeCache && window.HomeCache.get(artistCacheKey, 6 * 3600 * 1000);
+    const cachedArtist = readArtistProfileCache(artistCacheKey);
+    const viewArtistEl = document.getElementById('view-artist');
     let hasRenderedFromCache = false;
 
-    if (cachedArtist && (cachedArtist.tracks?.length || cachedArtist.albums?.length) && Array.isArray(cachedArtist.banners) && cachedArtist.banners.length > 0) {
+    if (cachedArtist && (cachedArtist.tracks?.length || cachedArtist.albums?.length)) {
       hasRenderedFromCache = true;
+      if (viewArtistEl) viewArtistEl.classList.remove('artist-loading');
       applyArtistDataToUI(cachedArtist, cleanName, myArtistToken);
     } else {
-       
+      if (viewArtistEl) viewArtistEl.classList.add('artist-loading');
       const secPop = document.getElementById('artist-section-popular');
       if (secPop) secPop.style.display = '';
-      if (popularList) renderM3SearchLoader(popularList, 64);
+      if (popularList) renderArtistTrackSkeletons(popularList, 5);
 
       const secAlb = document.getElementById('artist-section-albums');
       if (secAlb) secAlb.style.display = '';
-      if (albumsShelf) renderM3Loader(albumsShelf);
+      if (albumsShelf) renderArtistAlbumSkeletons(albumsShelf, 4);
 
       const secAll = document.getElementById('artist-section-all-tracks');
       if (secAll) secAll.style.display = '';
-      if (allTracksList) renderM3SearchLoader(allTracksList, 64);
+      if (allTracksList) renderArtistTrackSkeletons(allTracksList, 6);
     }
 
-     
     const bioController = new AbortController();
-    const bioTimeout = setTimeout(() => bioController.abort(), 9000);
+    const bioTimeout = setTimeout(() => bioController.abort(), 8000);
 
     try {
       const hint = resolvedHint;
@@ -2168,9 +2281,7 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
 
       if (!data.success || !data.artist) throw new Error('Artist not found');
 
-      if (window.HomeCache) {
-        window.HomeCache.set(artistCacheKey, data.artist);
-      }
+      writeArtistProfileCache(artistCacheKey, data.artist);
 
       if (hasRenderedFromCache && cachedArtist) {
         const cTracks = cachedArtist.tracks || [];
@@ -2179,7 +2290,8 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
         const nAlbums = data.artist.albums || [];
         const sameTracks = cTracks.length === nTracks.length && (cTracks.length === 0 || cTracks[0]?.id === nTracks[0]?.id);
         const sameAlbums = cAlbums.length === nAlbums.length && (cAlbums.length === 0 || cAlbums[0]?.id === nAlbums[0]?.id);
-        if (sameTracks && sameAlbums) {
+        const sameBanner = (cachedArtist.banner || '') === (data.artist.banner || '');
+        if (sameTracks && sameAlbums && sameBanner) {
           state.currentArtistData = data.artist;
           return;
         }
@@ -2193,6 +2305,7 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     } catch (e) {
       clearTimeout(bioTimeout);
       if (state.artistLoadToken !== myArtistToken) return;
+      if (viewArtistEl) viewArtistEl.classList.remove('artist-loading');
       if (!hasRenderedFromCache) {
         console.warn('Artist load error:', e);
         if (el.artistHeroImg) {

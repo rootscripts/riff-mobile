@@ -2614,6 +2614,12 @@
             modal.classList.remove('hidden');
             modal.style.display = 'flex';
             if (typeof window.openModal === 'function') window.openModal(modal);
+            if (typeof window.syncSettingsSlidersToState === 'function') window.syncSettingsSlidersToState();
+            if (typeof window.syncSpeedPillsIndicator === 'function') {
+              window.syncSpeedPillsIndicator(true);
+              requestAnimationFrame(() => window.syncSpeedPillsIndicator(true));
+              setTimeout(() => window.syncSpeedPillsIndicator(true), 80);
+            }
             const closeBtn = modal.querySelector('#btn-close-settings') || modal.querySelector('.modal-close-btn');
             if (closeBtn && !closeBtn._mobileCloseBound) {
               closeBtn._mobileCloseBound = true;
@@ -4259,6 +4265,69 @@
     });
   }
 
+  function initMobileAudioEditorTabHeight() {
+    const modal = document.getElementById('audio-settings-modal');
+    const tabsEl = document.getElementById('audio-tabs');
+    if (!modal || !tabsEl || tabsEl._mobileHeightAnimBound) return;
+    tabsEl._mobileHeightAnimBound = true;
+
+    tabsEl.addEventListener('click', (e) => {
+      if (!isMobile()) return;
+      const tabBtn = e.target.closest('.audio-tab');
+      if (!tabBtn || tabBtn.id === 'btn-reset-audio') return;
+      const bodyEl = modal.querySelector('.audio-settings-body');
+      if (!bodyEl) return;
+
+      const fromH = Math.round(bodyEl.getBoundingClientRect().height);
+      if (bodyEl._heightAnimTimer) {
+        clearTimeout(bodyEl._heightAnimTimer);
+        bodyEl._heightAnimTimer = null;
+      }
+
+      if (fromH > 0) {
+        bodyEl.style.setProperty('transition', 'none', 'important');
+        bodyEl.style.setProperty('height', `${fromH}px`, 'important');
+        bodyEl.style.setProperty('overflow', 'hidden', 'important');
+      }
+
+      const targetTab = tabBtn.dataset.audioTab || '';
+      Promise.resolve().then(() => {
+        const activePanel = bodyEl.querySelector('.audio-panel.active');
+        if (!activePanel) {
+          bodyEl.style.removeProperty('height');
+          bodyEl.style.removeProperty('overflow');
+          bodyEl.style.removeProperty('transition');
+          return;
+        }
+        const cs = getComputedStyle(bodyEl);
+        const padV = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+        const maxAvail = Math.max(120, Math.round(window.innerHeight * 0.8) - 104);
+        const targetH = Math.min(maxAvail, Math.ceil(activePanel.scrollHeight + padV));
+
+        if (fromH > 0 && Math.abs(targetH - fromH) > 1) {
+          void bodyEl.offsetHeight;
+          bodyEl.style.setProperty('transition', 'height 260ms cubic-bezier(0.22, 1, 0.36, 1)', 'important');
+          bodyEl.style.setProperty('height', `${targetH}px`, 'important');
+          bodyEl._heightAnimTimer = setTimeout(() => {
+            bodyEl._heightAnimTimer = null;
+            bodyEl.style.removeProperty('height');
+            bodyEl.style.removeProperty('overflow');
+            bodyEl.style.removeProperty('transition');
+          }, 280);
+        } else {
+          bodyEl.style.removeProperty('height');
+          bodyEl.style.removeProperty('overflow');
+          bodyEl.style.removeProperty('transition');
+        }
+
+        if (targetTab === 'tempo' && typeof window.syncSpeedPillsIndicator === 'function') {
+          window.syncSpeedPillsIndicator(true);
+          requestAnimationFrame(() => window.syncSpeedPillsIndicator(true));
+        }
+      });
+    }, true);
+  }
+
   function initMobileUI() {
     removeLegacyRuntimeStyles();
     preventDesktopMiniPlayer();
@@ -4287,6 +4356,7 @@
     initBlankScreenGuard();
     hookContextMenuClamping();
     initAudioEditorModalDismiss();
+    initMobileAudioEditorTabHeight();
     syncLocalHeaderCover();
     updateLocalCoverFilter();
     hydrateMobileAccountUI();
