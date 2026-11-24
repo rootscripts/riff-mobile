@@ -3801,6 +3801,8 @@
   html body #audio-settings-modal .audio-tab.active:not(#btn-reset-audio) svg,
   html body #audio-settings-modal .audio-tab.active:not(#btn-reset-audio) * {
     color: var(--md-sys-color-primary, #ffffff) !important;
+    fill: currentColor !important;
+    stroke: none !important;
   }
 
   html body #audio-settings-modal .audio-tab svg,
@@ -3814,6 +3816,14 @@
     display: block !important;
     flex-shrink: 0 !important;
     overflow: visible !important;
+    fill: currentColor !important;
+    stroke: none !important;
+  }
+
+  html body #audio-settings-modal .sleep-min-pill svg,
+  html body #audio-settings-modal .sleep-circle-btn svg {
+    fill: currentColor !important;
+    stroke: none !important;
   }
 
   html body #audio-settings-modal #btn-reset-audio.audio-reset-top-btn,

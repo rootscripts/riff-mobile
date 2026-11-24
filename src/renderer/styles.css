@@ -8770,8 +8770,8 @@ body.highlight-buttons .btn-pill-primary { background: var(--md-sys-color-primar
 }
 .audio-tab.active svg {
   color: var(--md-sys-color-on-primary) !important;
-  fill: none !important;
-  stroke: currentColor !important;
+  fill: currentColor !important;
+  stroke: none !important;
 }
 .audio-tab.active * {
   color: var(--md-sys-color-on-primary) !important;

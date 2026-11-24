@@ -2972,7 +2972,7 @@
 
   const MTS_SOLAR_ICONS = {
     favOn: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M2 9.1371C2 14 6.01943 16.5914 8.96173 18.9109C10 19.7294 11 20.5 12 20.5C13 20.5 14 19.7294 15.0383 18.9109C17.9806 16.5914 22 14 22 9.1371C22 4.27416 16.4998 0.825464 12 5.50063C7.50016 0.825464 2 4.27416 2 9.1371Z"/></svg>',
-    favOff: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" class="riff-heart-icon"><path d="M12 5.50063C7.50016 0.825464 2 4.27416 2 9.1371Z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    favOff: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" class="riff-heart-icon"><path d="M2 9.1371C2 14 6.01943 16.5914 8.96173 18.9109C10 19.7294 11 20.5 12 20.5C13 20.5 14 19.7294 15.0383 18.9109C17.9806 16.5914 22 14 22 9.1371C22 4.27416 16.4998 0.825464 12 5.50063C7.50016 0.825464 2 4.27416 2 9.1371Z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     playlist: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22ZM12.75 9C12.75 8.58579 12.4142 8.25 12 8.25C11.5858 8.25 11.25 8.58579 11.25 9V11.25H9C8.58579 11.25 8.25 11.5858 8.25 12C8.25 12.4142 8.58579 12.75 9 12.75H11.25V15C11.25 15.4142 11.5858 15.75 12 15.75C12.4142 15.75 12.75 15.4142 12.75 15V12.75H15C15.4142 12.75 15.75 12.4142 15.75 12C15.75 11.5858 15.4142 11.25 15 11.25H12.75V9Z"/></svg>',
     'play-next': '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M5.12 4.38C4.3 3.9 3.25 4.49 3.25 5.44V18.56C3.25 19.51 4.3 20.1 5.12 19.62L16.37 13.06C17.18 12.59 17.18 11.41 16.37 10.94L5.12 4.38Z"/><path d="M19.75 5C19.75 4.45 19.3 4 18.75 4C18.2 4 17.75 4.45 17.75 5V19C17.75 19.55 18.2 20 18.75 20C19.3 20 19.75 19.55 19.75 19V5Z"/></svg>',
     share: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M13.5 4.07C13.5 3.16 14.59 2.69 15.25 3.31L21.66 9.31C22.11 9.73 22.11 10.45 21.66 10.87L15.25 16.87C14.59 17.49 13.5 17.02 13.5 16.11V13.4C8.92 13.4 5.71 14.79 3.63 18.14C3.31 18.66 2.5 18.42 2.52 17.81C2.73 11.61 6.72 7.12 13.5 6.82V4.07Z"/></svg>',
@@ -4271,54 +4271,112 @@
     if (!modal || !tabsEl || tabsEl._mobileHeightAnimBound) return;
     tabsEl._mobileHeightAnimBound = true;
 
-    tabsEl.addEventListener('click', (e) => {
-      if (!isMobile()) return;
-      const tabBtn = e.target.closest('.audio-tab');
-      if (!tabBtn || tabBtn.id === 'btn-reset-audio') return;
-      const bodyEl = modal.querySelector('.audio-settings-body');
+    const cleanupBodyAnim = (bodyEl) => {
       if (!bodyEl) return;
-
-      const fromH = Math.round(bodyEl.getBoundingClientRect().height);
+      if (bodyEl._heightAnimRaf1) {
+        cancelAnimationFrame(bodyEl._heightAnimRaf1);
+        bodyEl._heightAnimRaf1 = 0;
+      }
+      if (bodyEl._heightAnimRaf2) {
+        cancelAnimationFrame(bodyEl._heightAnimRaf2);
+        bodyEl._heightAnimRaf2 = 0;
+      }
       if (bodyEl._heightAnimTimer) {
         clearTimeout(bodyEl._heightAnimTimer);
         bodyEl._heightAnimTimer = null;
       }
+      if (bodyEl._heightAnimEnd) {
+        bodyEl.removeEventListener('transitionend', bodyEl._heightAnimEnd);
+        bodyEl._heightAnimEnd = null;
+      }
+    };
 
-      if (fromH > 0) {
+    const finishBodyAnim = (bodyEl) => {
+      cleanupBodyAnim(bodyEl);
+      bodyEl.style.removeProperty('height');
+      bodyEl.style.removeProperty('overflow');
+      bodyEl.style.removeProperty('transition');
+      bodyEl.style.removeProperty('will-change');
+    };
+
+    tabsEl.addEventListener('click', (e) => {
+      if (!isMobile()) return;
+      const tabBtn = e.target.closest('.audio-tab');
+      if (!tabBtn || tabBtn.id === 'btn-reset-audio') return;
+      if (tabBtn.classList.contains('active')) return;
+      const bodyEl = modal.querySelector('.audio-settings-body');
+      const cardEl = modal.querySelector('.audio-menu-card');
+      if (!bodyEl) return;
+
+      const oldH = Math.round(bodyEl.getBoundingClientRect().height || bodyEl.offsetHeight);
+      cleanupBodyAnim(bodyEl);
+
+      if (oldH > 0) {
         bodyEl.style.setProperty('transition', 'none', 'important');
-        bodyEl.style.setProperty('height', `${fromH}px`, 'important');
+        bodyEl.style.setProperty('height', `${oldH}px`, 'important');
         bodyEl.style.setProperty('overflow', 'hidden', 'important');
+        bodyEl.style.setProperty('will-change', 'height', 'important');
       }
 
       const targetTab = tabBtn.dataset.audioTab || '';
       Promise.resolve().then(() => {
         const activePanel = bodyEl.querySelector('.audio-panel.active');
         if (!activePanel) {
-          bodyEl.style.removeProperty('height');
-          bodyEl.style.removeProperty('overflow');
-          bodyEl.style.removeProperty('transition');
+          finishBodyAnim(bodyEl);
           return;
         }
-        const cs = getComputedStyle(bodyEl);
-        const padV = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
-        const maxAvail = Math.max(120, Math.round(window.innerHeight * 0.8) - 104);
-        const targetH = Math.min(maxAvail, Math.ceil(activePanel.scrollHeight + padV));
 
-        if (fromH > 0 && Math.abs(targetH - fromH) > 1) {
-          void bodyEl.offsetHeight;
-          bodyEl.style.setProperty('transition', 'height 260ms cubic-bezier(0.22, 1, 0.36, 1)', 'important');
-          bodyEl.style.setProperty('height', `${targetH}px`, 'important');
-          bodyEl._heightAnimTimer = setTimeout(() => {
-            bodyEl._heightAnimTimer = null;
-            bodyEl.style.removeProperty('height');
-            bodyEl.style.removeProperty('overflow');
-            bodyEl.style.removeProperty('transition');
-          }, 280);
-        } else {
-          bodyEl.style.removeProperty('height');
-          bodyEl.style.removeProperty('overflow');
-          bodyEl.style.removeProperty('transition');
+        if (cardEl && cardEl.scrollTop > 0) {
+          cardEl.scrollTop = 0;
         }
+
+        bodyEl.style.setProperty('transition', 'none', 'important');
+        bodyEl.style.setProperty('height', 'auto', 'important');
+        bodyEl.style.setProperty('overflow', 'visible', 'important');
+        const naturalH = Math.ceil(bodyEl.getBoundingClientRect().height || bodyEl.scrollHeight);
+
+        const viewportH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+        const maxCardH = Math.round(viewportH * 0.8);
+        const cardStyle = cardEl ? getComputedStyle(cardEl) : null;
+        const cardPadV = cardStyle ? (parseFloat(cardStyle.paddingTop) || 0) + (parseFloat(cardStyle.paddingBottom) || 0) : 28;
+        const tabsH = Math.ceil(tabsEl.getBoundingClientRect().height) || 44;
+        const cardOverhead = Math.ceil(cardPadV + tabsH + 36);
+        const maxBodyH = Math.max(120, maxCardH - cardOverhead);
+
+        const startH = Math.min(oldH, maxBodyH);
+        const newH = Math.min(naturalH, maxBodyH);
+
+        if (startH <= 0 || Math.abs(newH - startH) <= 1) {
+          finishBodyAnim(bodyEl);
+          if (targetTab === 'tempo' && typeof window.syncSpeedPillsIndicator === 'function') {
+            window.syncSpeedPillsIndicator(true);
+            requestAnimationFrame(() => window.syncSpeedPillsIndicator(true));
+          }
+          return;
+        }
+
+        bodyEl.style.setProperty('height', `${startH}px`, 'important');
+        bodyEl.style.setProperty('overflow', 'hidden', 'important');
+        void bodyEl.offsetHeight;
+
+        bodyEl._heightAnimRaf1 = requestAnimationFrame(() => {
+          bodyEl._heightAnimRaf1 = 0;
+          bodyEl._heightAnimRaf2 = requestAnimationFrame(() => {
+            bodyEl._heightAnimRaf2 = 0;
+            bodyEl.style.setProperty('transition', 'height 280ms cubic-bezier(0.22, 1, 0.36, 1)', 'important');
+            bodyEl.style.setProperty('height', `${newH}px`, 'important');
+
+            const onEnd = (ev) => {
+              if (ev.target !== bodyEl || ev.propertyName !== 'height') return;
+              finishBodyAnim(bodyEl);
+            };
+            bodyEl._heightAnimEnd = onEnd;
+            bodyEl.addEventListener('transitionend', onEnd);
+            bodyEl._heightAnimTimer = setTimeout(() => {
+              finishBodyAnim(bodyEl);
+            }, 340);
+          });
+        });
 
         if (targetTab === 'tempo' && typeof window.syncSpeedPillsIndicator === 'function') {
           window.syncSpeedPillsIndicator(true);
