@@ -7458,6 +7458,7 @@ window.HomeCache = HomeCache;
     renderTrending();
     renderMadeForYou();
     renderFavArtistsHome();
+    if (typeof window.loadHomeDiscoveryShelves === 'function') window.loadHomeDiscoveryShelves(false);
     refreshOverflowFades();
   }
 

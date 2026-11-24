@@ -3755,6 +3755,7 @@
   const CELLULAR_ICON_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M12 2.25C12.4142 2.25 12.75 2.58579 12.75 3V11.25H14C14.4142 11.25 14.75 11.5858 14.75 12C14.75 12.4142 14.4142 12.75 14 12.75H12.75V21C12.75 21.4142 12.4142 21.75 12 21.75C11.5858 21.75 11.25 21.4142 11.25 21V12.75H10C9.58579 12.75 9.25 12.4142 9.25 12C9.25 11.5858 9.58579 11.25 10 11.25H11.25V3C11.25 2.58579 11.5858 2.25 12 2.25Z"/><path d="M5.53033 5.53033C5.82322 5.23744 5.82322 4.76256 5.53033 4.46967C5.23744 4.17678 4.76256 4.17678 4.46967 4.46967C0.84344 8.0959 0.84344 13.9041 4.46967 17.5303C4.76256 17.8232 5.23744 17.8232 5.53033 17.5303C5.82322 17.2374 5.82322 16.7626 5.53033 16.4697C2.48952 13.4289 2.48952 8.57114 5.53033 5.53033Z"/><path d="M19.5303 4.46967C19.2374 4.17678 18.7626 4.17678 18.4697 4.46967C18.1768 4.76256 18.1768 5.23744 18.4697 5.53033C21.5105 8.57114 21.5105 13.4289 18.4697 16.4697C18.1768 16.7626 18.1768 17.2374 18.4697 17.5303C18.7626 17.8232 19.2374 17.8232 19.5303 17.5303C23.1566 13.9041 23.1566 8.0959 19.5303 4.46967Z"/><path d="M8.35876 8.35876C8.65165 8.06587 8.65165 7.59099 8.35876 7.2981C8.06587 7.00521 7.59099 7.00521 7.2981 7.2981C5.23397 9.36223 5.23397 12.6378 7.2981 14.7019C7.59099 14.9948 8.06587 14.9948 8.35876 14.7019C8.65165 14.409 8.65165 13.9341 8.35876 13.6412C6.88005 12.1625 6.88005 9.83747 8.35876 8.35876Z"/><path d="M16.7019 7.2981C16.409 7.00521 15.9341 7.00521 15.6412 7.2981C15.3484 7.59099 15.3484 8.06587 15.6412 8.35876C17.12 9.83747 17.12 12.1625 15.6412 13.6412C15.3484 13.9341 15.3484 14.409 15.6412 14.7019C15.9341 14.9948 16.409 14.9948 16.7019 14.7019C18.766 12.6378 18.766 9.36223 16.7019 7.2981Z"/></svg>';
   let cellularDetected = false;
   let lastConnKind = 'unknown';
+  let cellularPolicyMem = '';
   let cellularModalEl = null;
   let cellularModalPromise = null;
   let cellularModalResolve = null;
@@ -3783,19 +3784,25 @@
   }
 
   function getCellularStreamingPolicy() {
+    if (cellularPolicyMem === 'allow' || cellularPolicyMem === 'deny') {
+      return cellularPolicyMem;
+    }
     try {
       const v = localStorage.getItem(CELLULAR_POLICY_KEY);
-      return v === 'allow' || v === 'deny' ? v : '';
-    } catch (_) {
-      return '';
-    }
+      if (v === 'allow' || v === 'deny') {
+        cellularPolicyMem = v;
+        return v;
+      }
+    } catch (_) {}
+    return '';
   }
   window.getCellularStreamingPolicy = getCellularStreamingPolicy;
 
   function setCellularStreamingPolicy(policy) {
+    cellularPolicyMem = (policy === 'allow' || policy === 'deny') ? policy : '';
     try {
-      if (policy === 'allow' || policy === 'deny') {
-        localStorage.setItem(CELLULAR_POLICY_KEY, policy);
+      if (cellularPolicyMem) {
+        localStorage.setItem(CELLULAR_POLICY_KEY, cellularPolicyMem);
       } else {
         localStorage.removeItem(CELLULAR_POLICY_KEY);
       }
@@ -3808,15 +3815,10 @@
     const conn = typeof navigator !== 'undefined' && (navigator.connection || navigator.mozConnection || navigator.webkitConnection);
     if (!conn) return 'unknown';
     const rawType = String(conn.type || '').toLowerCase();
-    const effType = String(conn.effectiveType || '').toLowerCase();
     if (rawType === 'cellular') return 'cellular';
     if (rawType === 'wifi') return 'wifi';
     if (rawType === 'ethernet') return 'ethernet';
     if (rawType === 'none') return 'none';
-    const isNative = Boolean(window.Capacitor && (typeof window.Capacitor.isNativePlatform === 'function' ? window.Capacitor.isNativePlatform() : true));
-    if (effType && ['slow-2g', '2g', '3g', '4g', '5g'].includes(effType)) {
-      if (isNative || effType !== '4g') return 'cellular';
-    }
     return 'unknown';
   }
 
@@ -3871,6 +3873,9 @@
   }
 
   function closeCellularWarningModal(accepted) {
+    if (accepted) {
+      setCellularStreamingPolicy('allow');
+    }
     if (cellularModalEl) {
       cellularModalEl.classList.remove('open');
       cellularModalEl.classList.add('hidden');
@@ -3886,6 +3891,7 @@
   window.closeCellularWarningModal = closeCellularWarningModal;
 
   function showCellularWarningModal() {
+    if (getCellularStreamingPolicy() === 'allow') return Promise.resolve(true);
     if (cellularModalPromise) return cellularModalPromise;
     cellularModalPromise = new Promise((resolve) => {
       cellularModalResolve = resolve;
@@ -3975,6 +3981,7 @@
 
     const onCellular = await checkIsCellularNetwork();
     if (!onCellular) return { allowed: true };
+    if (getCellularStreamingPolicy() === 'allow') return { allowed: true };
 
     if (!ignoreCached && options && options.streamInfoUrl && window.Capacitor) {
       try {
@@ -3987,10 +3994,13 @@
       } catch (_) {}
     }
 
+    if (getCellularStreamingPolicy() === 'allow') return { allowed: true };
+
     const overlay = document.getElementById('track-loading-overlay');
     if (overlay) overlay.classList.add('hidden');
 
     const accepted = await showCellularWarningModal();
+    if (accepted) setCellularStreamingPolicy('allow');
     return { allowed: Boolean(accepted) };
   }
   window.ensureCellularStreamingAllowed = ensureCellularStreamingAllowed;

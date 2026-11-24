@@ -4,6 +4,9 @@ const https = require('./https');
 let handler = null;
 
 function dispatch({ url, method = 'GET', headers = {}, body = '', signal }) {
+  if (!handler) {
+    return Promise.resolve({ status: 503, headers: {}, body: 'server not ready' });
+  }
   return new Promise((resolve) => {
     const req = new EventEmitter();
     req.url = url;
@@ -18,13 +21,32 @@ function dispatch({ url, method = 'GET', headers = {}, body = '', signal }) {
     req.destroy = () => req;
 
     const res = new EventEmitter();
-    let chunks = '';
+    const rawChunks = [];
+    let hasBinary = false;
     let done = false;
+    let onAbort = null;
+    const buildBody = () => {
+      if (!hasBinary) return rawChunks.join('');
+      const parts = rawChunks.map((part) => (typeof part === 'string' ? new TextEncoder().encode(part) : part));
+      const total = parts.reduce((sum, p) => sum + p.byteLength, 0);
+      const out = new Uint8Array(total);
+      let offset = 0;
+      for (const p of parts) {
+        out.set(p, offset);
+        offset += p.byteLength;
+      }
+      return out;
+    };
     const finish = (extra) => {
       if (done) return;
       done = true;
       res.writableEnded = true;
-      resolve({ status: res.statusCode, headers: res._headers, body: chunks, ...extra });
+      if (signal && onAbort) {
+        try { signal.removeEventListener('abort', onAbort); } catch (_) {}
+      }
+      if (!extra || !extra.aborted) res.emit('finish');
+      res.emit('close');
+      resolve({ status: res.statusCode, headers: res._headers, body: buildBody(), ...extra });
     };
     Object.assign(res, {
       statusCode: 200,
@@ -39,14 +61,33 @@ function dispatch({ url, method = 'GET', headers = {}, body = '', signal }) {
         this.headersSent = true;
         return this;
       },
-      write(c) { chunks += typeof c === 'string' ? c : new TextDecoder().decode(c); return true; },
+      write(c) {
+        if (c == null || done) return true;
+        if (typeof c === 'string') {
+          rawChunks.push(c);
+        } else if (ArrayBuffer.isView(c)) {
+          hasBinary = true;
+          rawChunks.push(new Uint8Array(c.buffer, c.byteOffset, c.byteLength));
+        } else if (c instanceof ArrayBuffer) {
+          hasBinary = true;
+          rawChunks.push(new Uint8Array(c));
+        } else {
+          rawChunks.push(String(c));
+        }
+        return true;
+      },
       end(c) { if (c) this.write(c); finish(); },
       destroy() { finish(); },
       __pipeFile(vpath) { finish({ file: vpath }); },
     });
 
     if (signal) {
-      const onAbort = () => { if (done) return; req.emit('aborted'); req.emit('close'); res.emit('close'); finish({ status: 499, aborted: true }); };
+      onAbort = () => {
+        if (done) return;
+        req.emit('aborted');
+        req.emit('close');
+        finish({ status: 499, aborted: true });
+      };
       if (signal.aborted) setTimeout(onAbort, 0); else signal.addEventListener('abort', onAbort, { once: true });
     }
     Promise.resolve(handler(req, res)).catch((e) => {
@@ -54,7 +95,8 @@ function dispatch({ url, method = 'GET', headers = {}, body = '', signal }) {
       res.end(String((e && e.message) || e));
     });
     setTimeout(() => {
-      if (body) req.emit("data", typeof Buffer !== "undefined" ? (Buffer.isBuffer(body) ? body : Buffer.from(String(body))) : body);
+      if (done) return;
+      if (body) req.emit('data', typeof Buffer !== 'undefined' ? (Buffer.isBuffer(body) ? body : Buffer.from(String(body))) : body);
       req.emit('end');
     }, 0);
   });

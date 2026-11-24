@@ -101,23 +101,32 @@ async function toPlain(input, init = {}) {
 const REQUEST_DEADLINE_MS = 30000;
 globalThis.__riffFetch = async (input, init) => {
   const [url, opts] = await toPlain(input, init);
-  const timeout = typeof AbortSignal !== 'undefined' && AbortSignal.timeout
-    ? AbortSignal.timeout(REQUEST_DEADLINE_MS)
-    : null;
-  if (timeout) {
-    opts.signal = opts.signal && AbortSignal.any
-      ? AbortSignal.any([opts.signal, timeout])
-      : (opts.signal || timeout);
+  const ctrl = new AbortController();
+  const prevSignal = opts.signal;
+  let onPrevAbort = null;
+  if (prevSignal) {
+    if (prevSignal.aborted) {
+      ctrl.abort();
+    } else {
+      onPrevAbort = () => ctrl.abort();
+      prevSignal.addEventListener('abort', onPrevAbort, { once: true });
+    }
   }
-  const request = pageFetch(url, opts);
+  opts.signal = ctrl.signal;
   let timer;
   const deadline = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`request timed out: ${url.slice(0, 80)}`)), REQUEST_DEADLINE_MS + 1000);
+    timer = setTimeout(() => {
+      ctrl.abort();
+      reject(new Error(`request timed out: ${url.slice(0, 80)}`));
+    }, REQUEST_DEADLINE_MS);
   });
   try {
-    return await Promise.race([request, deadline]);
+    return await Promise.race([pageFetch(url, opts), deadline]);
   } finally {
     clearTimeout(timer);
+    if (prevSignal && onPrevAbort) {
+      try { prevSignal.removeEventListener('abort', onPrevAbort); } catch (_) {}
+    }
   }
 };
 
@@ -208,11 +217,50 @@ function fallbackLocalFile(urlPath) {
 }
 
 
+const blobUrls = new Map();
+const MAX_BLOB_URLS = 150;
+function cacheBlobUrl(key, blobUrl) {
+  if (blobUrls.has(key)) {
+    const old = blobUrls.get(key);
+    blobUrls.delete(key);
+    if (old && old !== blobUrl) {
+      try { URL.revokeObjectURL(old); } catch (_) {}
+    }
+  }
+  blobUrls.set(key, blobUrl);
+  while (blobUrls.size > MAX_BLOB_URLS) {
+    const oldestKey = blobUrls.keys().next().value;
+    const oldestVal = blobUrls.get(oldestKey);
+    blobUrls.delete(oldestKey);
+    if (oldestVal) {
+      try { URL.revokeObjectURL(oldestVal); } catch (_) {}
+    }
+  }
+  return blobUrl;
+}
+
+function clearBlobUrls() {
+  for (const val of blobUrls.values()) {
+    try { URL.revokeObjectURL(val); } catch (_) {}
+  }
+  blobUrls.clear();
+}
+
 async function resolveLocalUrl(u) {
   const urlPath = normalizeLocalUrl(u);
   if (!urlPath) return u;
+  if (blobUrls.has(urlPath)) return blobUrls.get(urlPath);
   const r = await call(urlPath);
   if (r.file) return fileUrlFor(r.file);
+  if ((r.status === 301 || r.status === 302 || r.status === 307 || r.status === 308) && r.headers && r.headers.location) {
+    return r.headers.location;
+  }
+  if (r.status >= 200 && r.status < 300 && r.body && (r.body.byteLength > 0 || r.body.length > 0)) {
+    const rawCt = r.headers && r.headers['content-type'];
+    const ct = typeof rawCt === 'string' && rawCt && !rawCt.includes('[object Promise]') ? rawCt : 'application/octet-stream';
+    const blobUrl = URL.createObjectURL(new Blob([r.body], { type: ct }));
+    return cacheBlobUrl(urlPath, blobUrl);
+  }
   const fallback = fallbackLocalFile(urlPath);
   if (fallback) return fileUrlFor(fallback);
   throw new Error(`no file behind ${u} (${r.status})`);
@@ -254,13 +302,20 @@ window.fetch = async (input, init = {}) => {
   if (r.aborted || (init.signal && init.signal.aborted)) throw abortError();
   if (urlPath.startsWith('/api/offline-delete') || urlPath.startsWith('/api/clear-offline-library') || urlPath.startsWith('/api/save-track-source')) {
     fileUrls.clear();
+    clearBlobUrls();
   }
   if (r.file) return pageFetch(await fileUrlFor(r.file));
   if (r.status === 404) {
     const fallback = fallbackLocalFile(urlPath);
     if (fallback) return pageFetch(await fileUrlFor(fallback));
   }
-  return new Response(r.status === 204 ? null : r.body, { status: r.status, headers: r.headers });
+  const safeHeaders = {};
+  if (r.headers) {
+    for (const [k, v] of Object.entries(r.headers)) {
+      if (v != null && typeof v !== 'object') safeHeaders[k] = String(v);
+    }
+  }
+  return new Response(r.status === 204 ? null : r.body, { status: r.status, headers: safeHeaders });
 };
 
 function patchSrc(proto) {

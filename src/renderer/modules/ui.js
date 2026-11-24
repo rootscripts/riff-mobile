@@ -8593,8 +8593,9 @@ function bindCoverHoldZoom(wrapEl) {
     if (dominantColorsCache.has(url)) {
       return Promise.resolve(dominantColorsCache.get(url));
     }
-    const loadUrl = (/^https?:\/\//i.test(url) && !/^(https?:\/\/)?(127\.0\.0\.1|localhost)/i.test(url) && state.serverPort)
-      ? `http://127.0.0.1:${state.serverPort}/api/image-proxy?url=${encodeURIComponent(url)}`
+    const proxyPort = state.serverPort || 38472;
+    const loadUrl = (/^https?:\/\//i.test(url) && !/^(https?:\/\/)?(127\.0\.0\.1|localhost)/i.test(url) && proxyPort)
+      ? `http://127.0.0.1:${proxyPort}/api/image-proxy?url=${encodeURIComponent(url)}`
       : url;
 
     return new Promise((resolve) => {
@@ -9716,26 +9717,33 @@ function bindCoverHoldZoom(wrapEl) {
       '<span class="dm-cover-num">' + escapeHtml(String(mixNum)) + '</span>' +
       '</div>';
     coverWrap.appendChild(overlay);
-    const firstCover = Array.isArray(coverSources) ? coverSources.find(u => typeof u === 'string' && u.trim()) : coverSources;
-    if (firstCover && typeof getCoverDominantColors === 'function') {
-      getCoverDominantColors(firstCover).then((colors) => {
-        const c1 = colors && colors[0];
-        if (!c1 || c1 === 'rgb(80, 100, 140)' || c1 === 'rgb(80, 80, 120)') return;
-        const m = typeof c1 === 'string' && c1.match(/(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
-        if (!m) return;
-        let r = parseInt(m[1], 10);
-        let g = parseInt(m[2], 10);
-        let b = parseInt(m[3], 10);
-        const lum = (r * 299 + g * 587 + b * 114) / 1000;
-        if (lum > 160) {
-          const f = 160 / lum;
-          r = Math.round(r * f);
-          g = Math.round(g * f);
-          b = Math.round(b * f);
+    const coverList = (Array.isArray(coverSources) ? coverSources : [coverSources])
+      .filter(u => typeof u === 'string' && u.trim());
+    if (coverList.length > 0 && typeof getCoverDominantColors === 'function') {
+      (async () => {
+        for (const srcUrl of coverList) {
+          try {
+            const colors = await getCoverDominantColors(srcUrl);
+            const c1 = colors && colors[0];
+            if (!c1 || c1 === 'rgb(80, 100, 140)' || c1 === 'rgb(80, 80, 120)') continue;
+            const m = typeof c1 === 'string' && c1.match(/(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
+            if (!m) continue;
+            let r = parseInt(m[1], 10);
+            let g = parseInt(m[2], 10);
+            let b = parseInt(m[3], 10);
+            const lum = (r * 299 + g * 587 + b * 114) / 1000;
+            if (lum > 160) {
+              const f = 160 / lum;
+              r = Math.round(r * f);
+              g = Math.round(g * f);
+              b = Math.round(b * f);
+            }
+            coverWrap.style.setProperty('--dm-accent', `rgb(${r}, ${g}, ${b})`);
+            coverWrap.style.setProperty('--dm-accent-rgba', `rgba(${r}, ${g}, ${b}, 0.92)`);
+            return;
+          } catch (_) {}
         }
-        coverWrap.style.setProperty('--dm-accent', `rgb(${r}, ${g}, ${b})`);
-        coverWrap.style.setProperty('--dm-accent-rgba', `rgba(${r}, ${g}, ${b}, 0.92)`);
-      }).catch(() => {});
+      })();
     }
   }
 
@@ -12605,7 +12613,7 @@ function bindCoverHoldZoom(wrapEl) {
     var HD_TTL_MS = window.HOME_DISCOVERY_TTL_MS || 43200000;
     window.HOME_DISCOVERY_CACHE_KEY = HD_CACHE_KEY;
     window.HOME_DISCOVERY_TTL_MS = HD_TTL_MS;
-    var HD_REQ_TIMEOUT_MS = 12000;
+    var HD_REQ_TIMEOUT_MS = 20000;
     var HD_PLAY_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5.25C7 4.22 8.13 3.59 9.01 4.14L18.8 10.89C19.6 11.39 19.6 12.61 18.8 13.11L9.01 19.86C8.13 20.41 7 19.78 7 18.75V5.25Z"/></svg>';
     var HD_PAUSE_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 4.75C6.5 4.33579 6.83579 4 7.25 4H9.75C10.1642 4 10.5 4.33579 10.5 4.75V19.25C10.5 19.6642 10.1642 20 9.75 20H7.25C6.83579 20 6.5 19.6642 6.5 19.25V4.75ZM13.5 4.75C13.5 4.33579 13.8358 4 14.25 4H16.75C17.1642 4 17.5 4.33579 17.5 4.75V19.25C17.5 19.6642 17.1642 20 16.75 20H14.25C13.8358 20 13.5 19.6642 13.5 19.25V4.75Z"/></svg>';
     var HD_ADD_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12.75 6C12.75 5.58579 12.4142 5.25 12 5.25C11.5858 5.25 11.25 5.58579 11.25 6V11.25H6C5.58579 11.25 5.25 11.5858 5.25 12C5.25 12.4142 5.58579 12.75 6 12.75H11.25V18C11.25 18.4142 11.5858 18.75 12 18.75C12.4142 18.75 12.75 18.4142 12.75 18V12.75H18C18.4142 12.75 18.75 12.4142 18.75 12C18.75 11.5858 18.4142 11.25 18 11.25H12.75V6Z"/></svg>';
