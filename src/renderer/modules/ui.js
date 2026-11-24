@@ -7099,8 +7099,8 @@ function bindCoverHoldZoom(wrapEl) {
   }
   const MOB_THEMES_KEY = 'riff_mobile_themes';
   const MOB_PLUGINS_KEY = 'riff_mobile_plugins';
-  const MKT_API_URL = 'https://riffmarketplace.pythonanywhere.com/api/items';
-  const MKT_ORIGIN = 'https://riffmarketplace.pythonanywhere.com';
+  const MKT_API_URL = 'https://rootscripts.github.io/riff-marketplace/items.json';
+  const MKT_ORIGIN = 'https://rootscripts.github.io/riff-marketplace/';
 
   function parseHeaderMeta(src, fallbackName) {
     const str = String(src || '');
@@ -7469,8 +7469,12 @@ function bindCoverHoldZoom(wrapEl) {
   function mktAbsUrl(u) {
     const s = String(u || '').trim();
     if (!s) return '';
-    if (/^https?:\/\//i.test(s) || s.startsWith('data:')) return s;
-    return MKT_ORIGIN + (s.startsWith('/') ? s : '/' + s);
+    if (s.startsWith('data:')) return s;
+    try {
+      return new URL(s, MKT_ORIGIN).href;
+    } catch (_) {
+      return '';
+    }
   }
 
   function mktNormItem(raw, idx) {
