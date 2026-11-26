@@ -21,6 +21,7 @@
   #btn-tvk-presets,
   #btn-tvk-lyrics-toggle,
   #tvk-mobile-volume,
+  #tvk-mobile-progress-track,
   .mobile-inline-search-close,
   #mobile-lib-folder-bar,
   #mobile-lib-folder-grid-view,
@@ -261,7 +262,6 @@
     display: none !important;
   }
 
-  /* Pure Monochrome Neutral Dark Glass (0 Blue Tint, 0 Shadows/Glows) */
   .context-menu,
   .sp-menu,
   .m3-dropdown-menu,
@@ -270,7 +270,8 @@
   .track-context-menu,
   .riff-ctx-menu,
   #riff-context-menu {
-    background: #181818 !important;
+    background: var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container-high)) !important;
+    color: var(--md-sys-color-on-surface) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     border-radius: 12px !important;
@@ -341,7 +342,8 @@
     width: 236px !important;
     min-width: 236px !important;
     max-width: 236px !important;
-    background: #181818 !important;
+    background: var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container-high)) !important;
+    color: var(--md-sys-color-on-surface) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     border: none !important;
@@ -641,7 +643,6 @@
     flex-shrink: 0 !important;
   }
 
-  /* 5. Search History Dropdown (#search-history-dropdown, #search-history-panel, .search-history-panel) */
   #search-history-panel,
   #search-history-dropdown,
   .search-history-panel {
@@ -653,7 +654,7 @@
     max-width: calc(100vw - 24px) !important;
     box-sizing: border-box !important;
     padding: 8px 10px !important;
-    background: #181818 !important;
+    background: var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container-high)) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     border-radius: 14px !important;
@@ -673,7 +674,7 @@
     min-height: 56px !important;
     max-height: 56px !important;
     z-index: 9000 !important;
-    background: var(--md-sys-color-surface-container-high-solid, #1e1e1e) !important;
+    background: transparent !important;
     border: none !important;
     outline: none !important;
     border-radius: 999px !important;
@@ -682,17 +683,34 @@
     display: flex !important;
     flex-direction: row !important;
     align-items: center !important;
-    justify-content: space-around !important;
+    justify-content: flex-start !important;
     padding: 0 8px !important;
     box-sizing: border-box !important;
-    overflow: hidden !important;
+    overflow: visible !important;
+    transition: left 320ms cubic-bezier(0.22, 1, 0.36, 1), right 320ms cubic-bezier(0.22, 1, 0.36, 1), padding 320ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+
+  #mobile-bottom-nav::before {
+    content: "" !important;
+    position: absolute !important;
+    inset: 0 !important;
+    border-radius: 999px !important;
+    background: var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container-high)) !important;
+    z-index: 0 !important;
+    pointer-events: none !important;
+    opacity: 1 !important;
+    transform: scaleX(1) !important;
+    transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1), transform 300ms cubic-bezier(0.22, 1, 0.36, 1) !important;
   }
 
   html body #mobile-bottom-nav .mobile-nav-btn,
   html body #mobile-bottom-nav [data-tg-nav="1"],
   html body #mobile-bottom-nav .nav-indicator,
   .mobile-nav-btn {
+    position: relative !important;
+    z-index: 1 !important;
     flex: 1 1 0 !important;
+    min-width: 0 !important;
     height: 56px !important;
     display: flex !important;
     align-items: center !important;
@@ -701,14 +719,16 @@
     background-color: transparent !important;
     background-image: none !important;
     border: none !important;
-    border-radius: 0 !important;
+    border-radius: 999px !important;
     box-shadow: none !important;
     color: var(--md-sys-color-on-surface-variant) !important;
     cursor: pointer !important;
     padding: 0 !important;
     margin: 0 !important;
-    transform: none !important;
+    transform: scale(1) !important;
+    opacity: 1 !important;
     -webkit-tap-highlight-color: transparent !important;
+    transition: flex-grow 320ms cubic-bezier(0.22, 1, 0.36, 1), flex-basis 320ms cubic-bezier(0.22, 1, 0.36, 1), width 320ms cubic-bezier(0.22, 1, 0.36, 1), height 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms cubic-bezier(0.22, 1, 0.36, 1), transform 280ms cubic-bezier(0.22, 1, 0.36, 1), background-color 240ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms ease !important;
   }
 
   html body:not(.intensity-zero) #mobile-bottom-nav .mobile-nav-btn,
@@ -767,7 +787,7 @@
   }
 
   html body #mobile-bottom-nav svg.tg-nav-ico .tg-knob {
-    fill: var(--md-sys-color-surface-container-high-solid, #1e1e1e) !important;
+    fill: var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container-high)) !important;
   }
 
   html body #mobile-bottom-nav .mobile-nav-btn:is(.active, [aria-current="page"], [aria-selected="true"]) svg.tg-nav-ico .tg-knob {
@@ -1142,7 +1162,8 @@
     max-height: 58vh !important;
     border-radius: 16px 16px 0 0 !important;
     z-index: 9200 !important;
-    background: #181818 !important;
+    background: var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) !important;
+    color: var(--md-sys-color-on-surface) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     box-shadow: none !important;
@@ -1499,7 +1520,6 @@
     display: none !important;
   }
 
-  /* Settings search box */
   #view-settings .settings-nav .settings-search-box,
   .settings-search-box {
     width: 100% !important;
@@ -1510,7 +1530,7 @@
     min-height: 44px !important;
     padding: 0 14px !important;
     border-radius: 14px !important;
-    background: #181818 !important;
+    background: var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
@@ -1518,7 +1538,7 @@
   }
 
   #view-settings .settings-nav .settings-search-box .settings-search-icon {
-    color: #8a8a8a !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
     fill: currentColor !important;
     stroke: none !important;
   }
@@ -1529,14 +1549,14 @@
     background: transparent !important;
     border: none !important;
     outline: none !important;
-    color: #ffffff !important;
+    color: var(--md-sys-color-on-surface) !important;
     font-family: 'Inter', 'Google Sans', var(--font-family), sans-serif !important;
     font-size: calc(14.5px * var(--font-scale, 1)) !important;
   }
 
   #view-settings .settings-nav .settings-search-box input::placeholder {
-    color: #7c7c7c !important;
-    opacity: 1 !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+    opacity: 0.72 !important;
   }
 
   html body #view-settings .settings-nav .settings-nav-btn:not(#settings-nav-account),
@@ -1554,9 +1574,9 @@
     padding: 11px 14px !important;
     margin: 0 0 2px 0 !important;
     border-radius: 16px !important;
-    background: #181818 !important;
-    background-color: #181818 !important;
-    color: #ffffff !important;
+    background: var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) !important;
+    background-color: var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) !important;
+    color: var(--md-sys-color-on-surface) !important;
     font-family: 'Inter', 'Google Sans', var(--font-family), sans-serif !important;
     border: none !important;
     outline: none !important;
@@ -1626,9 +1646,9 @@
     gap: 14px !important;
     padding: 12px 14px !important;
     border-radius: 16px !important;
-    background: #181818 !important;
-    background-color: #181818 !important;
-    color: #ffffff !important;
+    background: var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) !important;
+    background-color: var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) !important;
+    color: var(--md-sys-color-on-surface) !important;
     opacity: 1 !important;
     visibility: visible !important;
     border: none !important;
@@ -1694,8 +1714,8 @@
     font-size: calc(15.5px * var(--font-scale, 1)) !important;
     font-weight: 600 !important;
     line-height: 1.25 !important;
-    color: #ffffff !important;
-    -webkit-text-fill-color: #ffffff !important;
+    color: var(--md-sys-color-on-surface) !important;
+    -webkit-text-fill-color: var(--md-sys-color-on-surface) !important;
     opacity: 1 !important;
     visibility: visible !important;
     white-space: nowrap !important;
@@ -1708,7 +1728,7 @@
     display: block !important;
     font-size: calc(12.5px * var(--font-scale, 1)) !important;
     line-height: 1.25 !important;
-    color: #8c8c8c !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
     opacity: 1 !important;
     visibility: visible !important;
     white-space: nowrap !important;
@@ -3486,8 +3506,9 @@
     max-height: 50vh !important;
     border-radius: 16px !important;
     z-index: 100250 !important;
-    background: #181818 !important;
-    background-color: #181818 !important;
+    background: var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) !important;
+    background-color: var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) !important;
+    color: var(--md-sys-color-on-surface) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     padding: 16px !important;
@@ -3705,7 +3726,8 @@
     box-sizing: border-box !important;
     overflow-y: auto !important;
     overflow-x: hidden !important;
-    background: #181818 !important;
+    background: var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) !important;
+    color: var(--md-sys-color-on-surface) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     border: none !important;
@@ -4113,7 +4135,7 @@
   }
 
   html body #view-artist .artist-skel-box {
-    background: linear-gradient(90deg, #1b1b1b 25%, #2a2a2a 50%, #1b1b1b 75%) !important;
+    background: linear-gradient(90deg, var(--md-sys-color-surface-container) 25%, var(--md-sys-color-surface-container-high) 50%, var(--md-sys-color-surface-container) 75%) !important;
     background-size: 200% 100% !important;
     animation: artistSkelShimmer 1.35s ease-in-out infinite !important;
     border: none !important;
@@ -4121,7 +4143,7 @@
   }
 
   html body #view-artist.artist-loading .artist-hero {
-    background: linear-gradient(90deg, #1a1a1a 25%, #262626 50%, #1a1a1a 75%) !important;
+    background: linear-gradient(90deg, var(--md-sys-color-surface-container) 25%, var(--md-sys-color-surface-container-high) 50%, var(--md-sys-color-surface-container) 75%) !important;
     background-size: 200% 100% !important;
     animation: artistSkelShimmer 1.35s ease-in-out infinite !important;
   }
@@ -4233,7 +4255,7 @@
     line-height: 1.1 !important;
     letter-spacing: -0.025em !important;
     text-align: center !important;
-    color: #ffffff !important;
+    color: var(--md-sys-color-on-surface) !important;
     text-shadow: none !important;
   }
 
@@ -4280,7 +4302,7 @@
     order: 2 !important;
     font-size: calc(13.5px * var(--font-scale, 1)) !important;
     text-align: center !important;
-    color: rgba(255, 255, 255, 0.78) !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
     text-shadow: none !important;
     margin-top: 2px !important;
   }
@@ -5913,7 +5935,7 @@
   }
 
   html body #view-settings .mobile-settings-back-btn {
-    color: #ffffff !important;
+    color: var(--md-sys-color-on-surface) !important;
     gap: 4px !important;
   }
 
@@ -5935,8 +5957,8 @@
 
   html body #view-settings .setting-item,
   html body #view-settings .m3-group > .setting-item {
-    background: #181818 !important;
-    background-color: #181818 !important;
+    background: var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) !important;
+    background-color: var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) !important;
     border-radius: 14px !important;
     border: none !important;
     outline: none !important;
@@ -6605,7 +6627,6 @@
     transition: max-height 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease, margin 240ms cubic-bezier(0.22, 1, 0.36, 1) !important;
   }
 
-  /* TVK Progress Row (always visible in normal and tv-idle) */
   html body .tv-karaoke #tvk-progress-row,
   html body .tv-karaoke .tvk-progress-row,
   html body .tv-karaoke.tv-idle #tvk-progress-row,
@@ -6616,15 +6637,16 @@
   #tvk-progress-row,
   .tvk-progress-row {
     position: relative !important;
-    width: calc(100% - 16px) !important;
-    max-width: calc(100% - 16px) !important;
-    height: 36px !important;
-    min-height: 36px !important;
-    max-height: 36px !important;
-    flex: 0 0 36px !important;
-    margin: 4px 8px 20px 8px !important;
-    padding: 0 !important;
-    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 42px !important;
+    min-height: 42px !important;
+    max-height: 42px !important;
+    flex: 0 0 42px !important;
+    margin: 6px 0 20px 0 !important;
+    padding: 0 4px !important;
+    display: flex !important;
+    align-items: center !important;
     opacity: 1 !important;
     visibility: visible !important;
     pointer-events: auto !important;
@@ -6634,21 +6656,71 @@
     order: 3 !important;
   }
 
+  html body .tv-karaoke #tvk-progress-row::before {
+    content: "" !important;
+    position: absolute !important;
+    left: -4px !important;
+    right: -4px !important;
+    top: -10px !important;
+    bottom: -10px !important;
+    z-index: 1 !important;
+  }
+
   html body .tv-karaoke #tvk-progress-row .tvk-squiggly-canvas,
   html body .tv-karaoke #tvk-squiggly-canvas,
   html body #tvk-squiggly-canvas,
   #tvk-squiggly-canvas,
   .tvk-squiggly-canvas {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  html body .tv-karaoke #tvk-mobile-progress-track,
+  #tvk-mobile-progress-track {
+    position: relative !important;
+    width: 100% !important;
+    height: 42px !important;
+    display: flex !important;
+    align-items: center !important;
+    pointer-events: none !important;
+    z-index: 4 !important;
+  }
+
+  html body .tv-karaoke #tvk-mobile-progress-rail,
+  #tvk-mobile-progress-rail {
+    position: relative !important;
+    width: 100% !important;
+    height: 7px !important;
+    border-radius: 999px !important;
+    background: rgba(255, 255, 255, 0.22) !important;
+    overflow: hidden !important;
+    pointer-events: none !important;
+    transition: height 160ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+
+  html body .tv-karaoke #tvk-progress-row:active #tvk-mobile-progress-rail,
+  html body .tv-karaoke #tvk-progress-row.scrubbing #tvk-mobile-progress-rail {
+    height: 10px !important;
+  }
+
+  html body .tv-karaoke #tvk-mobile-progress-fill,
+  #tvk-mobile-progress-fill {
     position: absolute !important;
     left: 0 !important;
     top: 0 !important;
+    bottom: 0 !important;
     width: 100% !important;
-    height: 36px !important;
-    display: block !important;
+    border-radius: 0 !important;
+    background: color-mix(in srgb, var(--tvk-fg, #ffffff) 90%, transparent) !important;
+    transform-origin: left center !important;
+    transform: scaleX(0);
+    will-change: transform !important;
     pointer-events: none !important;
-    opacity: 1 !important;
-    visibility: visible !important;
-    z-index: 5 !important;
+  }
+
+  html body .tv-karaoke #tvk-progress-row.scrubbing #tvk-mobile-progress-fill {
+    background: var(--tvk-fg, #ffffff) !important;
   }
 
   html body .tv-karaoke #tvk-progress-row #tvk-time-current,
@@ -6656,15 +6728,16 @@
   html body #tvk-time-current,
   #tvk-time-current {
     position: absolute !important;
-    left: 10px !important;
+    left: 4px !important;
     right: auto !important;
-    top: calc(100% + 2px) !important;
+    top: calc(100% - 4px) !important;
     transform: none !important;
-    font-size: 13px !important;
+    font-size: 12.5px !important;
+    font-weight: 500 !important;
     line-height: 1 !important;
     width: auto !important;
     text-align: left !important;
-    color: rgba(255, 255, 255, 0.75) !important;
+    color: rgba(255, 255, 255, 0.72) !important;
     opacity: 0.9 !important;
     z-index: 6 !important;
     display: block !important;
@@ -6677,15 +6750,16 @@
   html body #tvk-time-duration,
   #tvk-time-duration {
     position: absolute !important;
-    right: 10px !important;
+    right: 4px !important;
     left: auto !important;
-    top: calc(100% + 2px) !important;
+    top: calc(100% - 4px) !important;
     transform: none !important;
-    font-size: 13px !important;
+    font-size: 12.5px !important;
+    font-weight: 500 !important;
     line-height: 1 !important;
     width: auto !important;
     text-align: right !important;
-    color: rgba(255, 255, 255, 0.75) !important;
+    color: rgba(255, 255, 255, 0.72) !important;
     opacity: 0.9 !important;
     z-index: 6 !important;
     display: block !important;
@@ -6701,7 +6775,6 @@
     display: none !important;
   }
 
-  /* TVK Controls: larger 64px row, 60px play button, 0 background, minimal padding */
   html body .tv-karaoke #tvk-controls,
   html body .tv-karaoke .tvk-controls,
   html body .tv-karaoke.tv-idle #tvk-controls,
@@ -6712,15 +6785,19 @@
     bottom: auto !important;
     left: auto !important;
     transform: none !important;
-    display: flex !important;
+    display: grid !important;
+    grid-template-columns: 1fr auto 1fr !important;
+    grid-template-rows: auto auto !important;
     align-items: center !important;
-    justify-content: center !important;
-    gap: 16px !important;
+    justify-items: center !important;
+    column-gap: 28px !important;
+    row-gap: 8px !important;
     width: 100% !important;
-    height: 64px !important;
-    min-height: 64px !important;
-    max-height: 64px !important;
-    margin: 4px 0 0 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    flex: 0 0 auto !important;
+    margin: 4px 0 6px 0 !important;
     padding: 0 !important;
     z-index: 30 !important;
     opacity: 1 !important;
@@ -6730,12 +6807,103 @@
 
   html body .tv-karaoke .tvk-controls .control-btn,
   html body .tv-karaoke #tvk-controls .control-btn {
-    padding: 2px !important;
+    padding: 0 !important;
     margin: 0 !important;
     position: relative !important;
   }
 
-  /* Active indicator dot for toggle buttons (Shuffle, Repeat, Cover Mode) */
+  html body .tv-karaoke #tvk-controls #btn-tvk-prev {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    justify-self: end !important;
+    width: 56px !important;
+    height: 56px !important;
+    min-width: 56px !important;
+    min-height: 56px !important;
+    color: var(--tvk-fg, #ffffff) !important;
+  }
+
+  html body .tv-karaoke #tvk-controls #btn-tvk-prev svg {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+  }
+
+  html body .tv-karaoke #tvk-controls .play-pause-wrapper {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    justify-self: center !important;
+    width: 72px !important;
+    height: 72px !important;
+  }
+
+  html body .tv-karaoke #tvk-controls #btn-tvk-play,
+  html body .tv-karaoke #tvk-controls .btn-play-pause {
+    width: 72px !important;
+    height: 72px !important;
+    min-width: 72px !important;
+    min-height: 72px !important;
+    max-width: 72px !important;
+    max-height: 72px !important;
+  }
+
+  html body .tv-karaoke #tvk-controls #btn-tvk-play svg,
+  html body .tv-karaoke #tvk-controls .btn-play-pause svg {
+    width: 46px !important;
+    height: 46px !important;
+    min-width: 46px !important;
+    min-height: 46px !important;
+  }
+
+  html body .tv-karaoke #tvk-controls #btn-tvk-next {
+    grid-column: 3 !important;
+    grid-row: 1 !important;
+    justify-self: start !important;
+    width: 56px !important;
+    height: 56px !important;
+    min-width: 56px !important;
+    min-height: 56px !important;
+    color: var(--tvk-fg, #ffffff) !important;
+  }
+
+  html body .tv-karaoke #tvk-controls #btn-tvk-next svg {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+  }
+
+  html body .tv-karaoke #tvk-controls #btn-tvk-shuffle {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    justify-self: end !important;
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+    color: color-mix(in srgb, var(--tvk-fg, #ffffff) 62%, transparent) !important;
+  }
+
+  html body .tv-karaoke #tvk-controls #btn-tvk-repeat {
+    grid-column: 3 !important;
+    grid-row: 2 !important;
+    justify-self: start !important;
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+    color: color-mix(in srgb, var(--tvk-fg, #ffffff) 62%, transparent) !important;
+  }
+
+  html body .tv-karaoke #tvk-controls #btn-tvk-shuffle svg,
+  html body .tv-karaoke #tvk-controls #btn-tvk-repeat svg {
+    width: 19px !important;
+    height: 19px !important;
+    min-width: 19px !important;
+    min-height: 19px !important;
+  }
+
   html body .tv-karaoke #btn-tvk-shuffle.active,
   html body .tv-karaoke #btn-tvk-repeat.active,
   html body .tv-karaoke #btn-tvk-cover-mode.active {
@@ -6759,7 +6927,6 @@
     pointer-events: none !important;
   }
 
-  /* TVK Mobile Volume Slider (Spotify style) */
   html body .tv-karaoke #tvk-mobile-volume,
   html body .tv-karaoke .tvk-mobile-volume,
   #tvk-mobile-volume {
@@ -6768,25 +6935,26 @@
     display: flex !important;
     align-items: center !important;
     justify-content: space-between !important;
-    width: calc(100% - 16px) !important;
-    max-width: calc(100% - 16px) !important;
-    height: 36px !important;
-    min-height: 36px !important;
-    max-height: 36px !important;
-    flex: 0 0 36px !important;
-    margin: 4px 8px 12px 8px !important;
-    padding: 0 8px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+    flex: 0 0 44px !important;
+    margin: 2px 0 10px 0 !important;
+    padding: 0 4px !important;
     box-sizing: border-box !important;
     z-index: 25 !important;
-    gap: 12px !important;
+    gap: 10px !important;
     touch-action: none !important;
   }
 
   html body .tv-karaoke.tvk-lyrics-open #tvk-mobile-volume {
-    margin: 2px 8px 6px 8px !important;
-    height: 30px !important;
-    min-height: 30px !important;
-    max-height: 30px !important;
+    margin: 0 0 4px 0 !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    max-height: 36px !important;
+    flex: 0 0 36px !important;
   }
 
   html body .tv-karaoke #btn-tvk-mobile-vol-mute,
@@ -6800,7 +6968,7 @@
     border: none !important;
     outline: none !important;
     background: transparent !important;
-    color: var(--md-sys-color-on-surface-variant, rgba(255, 255, 255, 0.7)) !important;
+    color: rgba(255, 255, 255, 0.72) !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -6839,7 +7007,7 @@
   html body .tv-karaoke .tvk-mobile-vol-track {
     position: relative !important;
     flex: 1 1 auto !important;
-    height: 28px !important;
+    height: 44px !important;
     display: flex !important;
     align-items: center !important;
     cursor: pointer !important;
@@ -6848,20 +7016,30 @@
     margin: 0 !important;
   }
 
+  html body .tv-karaoke #tvk-mobile-vol-track::before {
+    content: "" !important;
+    position: absolute !important;
+    left: -6px !important;
+    right: -6px !important;
+    top: -8px !important;
+    bottom: -8px !important;
+  }
+
   html body .tv-karaoke #tvk-mobile-vol-rail,
   html body .tv-karaoke .tvk-mobile-vol-rail {
     position: relative !important;
     width: 100% !important;
-    height: 4px !important;
-    border-radius: 9999px !important;
-    background: rgba(255, 255, 255, 0.2) !important;
+    height: 7px !important;
+    border-radius: 999px !important;
+    background: rgba(255, 255, 255, 0.22) !important;
     overflow: hidden !important;
     pointer-events: none !important;
-    transition: height 0.15s ease !important;
+    transition: height 160ms cubic-bezier(0.22, 1, 0.36, 1) !important;
   }
 
-  html body .tv-karaoke #tvk-mobile-vol-track:active #tvk-mobile-vol-rail {
-    height: 6px !important;
+  html body .tv-karaoke #tvk-mobile-vol-track:active #tvk-mobile-vol-rail,
+  html body .tv-karaoke #tvk-mobile-vol-track.scrubbing #tvk-mobile-vol-rail {
+    height: 10px !important;
   }
 
   html body .tv-karaoke #tvk-mobile-vol-fill,
@@ -6871,9 +7049,13 @@
     top: 0 !important;
     bottom: 0 !important;
     width: 85%;
-    border-radius: 9999px !important;
-    background: var(--md-sys-color-primary, #1ed760) !important;
+    border-radius: 0 !important;
+    background: color-mix(in srgb, var(--tvk-fg, #ffffff) 90%, transparent) !important;
     pointer-events: none !important;
+  }
+
+  html body .tv-karaoke #tvk-mobile-vol-track.scrubbing #tvk-mobile-vol-fill {
+    background: var(--tvk-fg, #ffffff) !important;
   }
 
   html body .tv-karaoke .tv-karaoke-content,
@@ -7010,11 +7192,56 @@
   }
 
   html body .tv-karaoke.tvk-lyrics-open:not(.tv-nolyrics) #tvk-controls {
-    height: 58px !important;
-    min-height: 58px !important;
-    max-height: 58px !important;
-    flex: 0 0 58px !important;
-    margin: 0 !important;
+    column-gap: 22px !important;
+    row-gap: 4px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    flex: 0 0 auto !important;
+    margin: 0 0 2px 0 !important;
+  }
+
+  html body .tv-karaoke.tvk-lyrics-open:not(.tv-nolyrics) #tvk-controls .play-pause-wrapper,
+  html body .tv-karaoke.tvk-lyrics-open:not(.tv-nolyrics) #tvk-controls #btn-tvk-play,
+  html body .tv-karaoke.tvk-lyrics-open:not(.tv-nolyrics) #tvk-controls .btn-play-pause {
+    width: 60px !important;
+    height: 60px !important;
+    min-width: 60px !important;
+    min-height: 60px !important;
+    max-width: 60px !important;
+    max-height: 60px !important;
+  }
+
+  html body .tv-karaoke.tvk-lyrics-open:not(.tv-nolyrics) #tvk-controls #btn-tvk-play svg,
+  html body .tv-karaoke.tvk-lyrics-open:not(.tv-nolyrics) #tvk-controls .btn-play-pause svg {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+  }
+
+  html body .tv-karaoke.tvk-lyrics-open:not(.tv-nolyrics) #tvk-controls #btn-tvk-prev,
+  html body .tv-karaoke.tvk-lyrics-open:not(.tv-nolyrics) #tvk-controls #btn-tvk-next {
+    width: 48px !important;
+    height: 48px !important;
+    min-width: 48px !important;
+    min-height: 48px !important;
+  }
+
+  html body .tv-karaoke.tvk-lyrics-open:not(.tv-nolyrics) #tvk-controls #btn-tvk-prev svg,
+  html body .tv-karaoke.tvk-lyrics-open:not(.tv-nolyrics) #tvk-controls #btn-tvk-next svg {
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px !important;
+    min-height: 30px !important;
+  }
+
+  html body .tv-karaoke.tvk-lyrics-open:not(.tv-nolyrics) #tvk-controls #btn-tvk-shuffle,
+  html body .tv-karaoke.tvk-lyrics-open:not(.tv-nolyrics) #tvk-controls #btn-tvk-repeat {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    min-height: 34px !important;
   }
 
   html body .tv-karaoke.tv-nolyrics:not(.hidden) .tv-karaoke-content #lyrics-container {
@@ -7716,8 +7943,8 @@
 
   html body #custom-lyrics-modal .custom-lyrics-card,
   html body #sync-mode-overlay .sync-mode-card {
-    background: #141414 !important;
-    background-color: #141414 !important;
+    background: var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) !important;
+    background-color: var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
@@ -7727,7 +7954,7 @@
     max-height: 85dvh !important;
     padding: 20px 16px !important;
     box-sizing: border-box !important;
-    color: #ffffff !important;
+    color: var(--md-sys-color-on-surface) !important;
   }
 
   html body #custom-lyrics-modal.visible .custom-lyrics-card,
@@ -7737,11 +7964,11 @@
   }
 
   html body #custom-lyrics-modal .custom-lyrics-textarea {
-    background: rgba(255, 255, 255, 0.06) !important;
+    background: var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container-high)) !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
-    color: #ffffff !important;
+    color: var(--md-sys-color-on-surface) !important;
     border-radius: 12px !important;
     min-height: 160px !important;
     max-height: 280px !important;
@@ -7752,7 +7979,7 @@
 
   html body #custom-lyrics-modal .custom-lyrics-tip,
   html body #custom-lyrics-modal .custom-lyrics-track-info {
-    background: rgba(255, 255, 255, 0.05) !important;
+    background: var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container-high)) !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
@@ -7838,10 +8065,11 @@
   .track-context-menu,
   .riff-ctx-menu,
   #riff-context-menu,
-  #rail-drawer,
+  #rail-drawer:not(.in-tvk),
   .restart-drawer,
   .mkt-undo-bar {
-    background: #181818 !important;
+    background: var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container-high)) !important;
+    color: var(--md-sys-color-on-surface) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
@@ -7968,7 +8196,6 @@
     transition: none !important;
   }
 
-  /* Universal Grab Handle Stripe on Top of Every Mobile Bottom Sheet - ONLY direct child card gets exactly one handle */
   .modal-backdrop > :is(.dialog-card, .modal-card, .settings-card, .audio-menu-card, .download-modal-card, .cache-modal-card, .custom-lyrics-card, .ota-update-sheet)::before,
   html body .modal-backdrop > :is(.dialog-card, .modal-card, .settings-card, .audio-menu-card, .download-modal-card, .cache-modal-card, .custom-lyrics-card, .ota-update-sheet)::before {
     content: "" !important;
@@ -7976,7 +8203,7 @@
     width: 36px !important;
     height: 4px !important;
     border-radius: 999px !important;
-    background: rgba(255, 255, 255, 0.32) !important;
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 26%, transparent) !important;
     margin: 0 auto 12px auto !important;
     flex-shrink: 0 !important;
     pointer-events: none !important;
@@ -8687,8 +8914,8 @@
   html body #mobile-cellular-modal .mobile-cellular-card {
     width: 100% !important;
     max-width: 340px !important;
-    background: #141414 !important;
-    color: #ffffff !important;
+    background: var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container)) !important;
+    color: var(--md-sys-color-on-surface) !important;
     border-radius: 20px !important;
     padding: 22px 20px 18px 20px !important;
     box-sizing: border-box !important;
@@ -8715,8 +8942,8 @@
     width: 48px !important;
     height: 48px !important;
     border-radius: 50% !important;
-    background: #202020 !important;
-    color: #ffffff !important;
+    background: var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container-high)) !important;
+    color: var(--md-sys-color-on-surface) !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -8736,7 +8963,7 @@
     font-size: calc(17px * var(--font-scale, 1)) !important;
     font-weight: 700 !important;
     line-height: 1.25 !important;
-    color: #ffffff !important;
+    color: var(--md-sys-color-on-surface) !important;
   }
 
   html body #mobile-cellular-modal .mobile-cellular-desc {
@@ -8744,7 +8971,7 @@
     font-size: calc(13.5px * var(--font-scale, 1)) !important;
     font-weight: 400 !important;
     line-height: 1.45 !important;
-    color: #b3b3b3 !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
   }
 
   html body #mobile-cellular-modal .mobile-cellular-actions {
@@ -8785,15 +9012,142 @@
   }
 
   html body #mobile-cellular-modal .mobile-cellular-btn-accept {
-    background: #ffffff !important;
-    color: #121212 !important;
+    background: var(--md-sys-color-on-surface) !important;
+    color: var(--md-sys-color-surface) !important;
     font-weight: 700 !important;
   }
 
   html body #mobile-cellular-modal .mobile-cellular-btn-decline {
-    background: #242424 !important;
-    color: #e6e6e6 !important;
+    background: var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container-high)) !important;
+    color: var(--md-sys-color-on-surface) !important;
     font-weight: 600 !important;
+  }
+
+  html body:is(.theme-light, .light, [data-theme="light"]) footer#playbar.playbar > .mobile-playbar-progress-fill,
+  html body:is(.theme-light, .light, [data-theme="light"]) footer#playbar.playbar::before {
+    background: color-mix(in srgb, var(--md-sys-color-primary) 18%, transparent) !important;
+  }
+
+  html body:is(.theme-light, .light, [data-theme="light"]) #mobile-search-backdrop {
+    background: rgba(0, 0, 0, 0.36) !important;
+  }
+
+  html body:is(.theme-light, .light, [data-theme="light"]) .modal-backdrop > :is(.dialog-card, .modal-card, .settings-card, .audio-menu-card, .download-modal-card, .cache-modal-card, .custom-lyrics-card, .ota-update-sheet) {
+    background: var(--md-sys-color-surface-container-solid, #f4f4f7) !important;
+    color: var(--md-sys-color-on-surface, #1c1b1f) !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+
+  html body:is(.theme-light, .light, [data-theme="light"]) #view-settings .settings-nav .settings-nav-btn:not(#settings-nav-account),
+  html body:is(.theme-light, .light, [data-theme="light"]) #view-settings #settings-nav-account,
+  html body:is(.theme-light, .light, [data-theme="light"]) #view-settings .settings-search-box,
+  html body:is(.theme-light, .light, [data-theme="light"]) #view-settings .setting-item,
+  html body:is(.theme-light, .light, [data-theme="light"]) #view-settings .m3-group > .setting-item {
+    background: var(--md-sys-color-surface-container-solid, #f0f0f5) !important;
+    background-color: var(--md-sys-color-surface-container-solid, #f0f0f5) !important;
+    color: var(--md-sys-color-on-surface, #1c1b1f) !important;
+  }
+
+  html body:is(.theme-light, .light, [data-theme="light"]) #view-artist .btn-back-artist,
+  html body:is(.theme-light, .light, [data-theme="light"]) #view-artist #btn-back-artist {
+    color: var(--md-sys-color-on-surface, #1c1b1f) !important;
+  }
+
+  html body:is(.theme-light, .light, [data-theme="light"]) #view-artist .btn-back-artist svg,
+  html body:is(.theme-light, .light, [data-theme="light"]) #view-artist #btn-back-artist svg {
+    stroke: var(--md-sys-color-on-surface, #1c1b1f) !important;
+  }
+
+  html body:is(.theme-light, .light, [data-theme="light"]) #mobile-track-sheet {
+    background: var(--md-sys-color-surface-container-solid, #f4f4f7) !important;
+    color: var(--md-sys-color-on-surface, #1c1b1f) !important;
+  }
+
+  html body:is(.theme-light, .light, [data-theme="light"]) #mobile-track-sheet .mts-quick-tile {
+    background: var(--md-sys-color-surface-container-high-solid, #e8e8ee) !important;
+    color: var(--md-sys-color-on-surface, #1c1b1f) !important;
+  }
+
+  html body footer#playbar.playbar,
+  html body.has-track footer#playbar.playbar,
+  html body #playbar {
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), left 320ms cubic-bezier(0.22, 1, 0.36, 1), right 320ms cubic-bezier(0.22, 1, 0.36, 1), width 320ms cubic-bezier(0.22, 1, 0.36, 1), height 320ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 320ms cubic-bezier(0.22, 1, 0.36, 1), padding 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease, visibility 0s linear 0s !important;
+  }
+
+  html body footer#playbar.playbar #btn-toggle-fav,
+  html body footer#playbar.playbar #btn-playbar-more {
+    transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1), min-width 260ms cubic-bezier(0.22, 1, 0.36, 1), max-width 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+
+  html body.has-track.mobile-bars-collapsed:not(.no-track) #mobile-bottom-nav {
+    left: 12px !important;
+    right: 12px !important;
+    padding: 0 !important;
+    pointer-events: none !important;
+    background: transparent !important;
+  }
+
+  html body.has-track.mobile-bars-collapsed:not(.no-track) #mobile-bottom-nav::before {
+    opacity: 0 !important;
+    transform: scaleX(0.92) !important;
+  }
+
+  html body.has-track.mobile-bars-collapsed:not(.no-track) #mobile-bottom-nav #btn-mobile-nav-library,
+  html body.has-track.mobile-bars-collapsed:not(.no-track) #mobile-bottom-nav #btn-mobile-nav-queue,
+  html body.has-track.mobile-bars-collapsed:not(.no-track) #mobile-bottom-nav #btn-mobile-nav-more {
+    flex: 0 0 0px !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: 0 !important;
+    opacity: 0 !important;
+    transform: scale(0.45) !important;
+    pointer-events: none !important;
+    overflow: hidden !important;
+  }
+
+  html body.has-track.mobile-bars-collapsed:not(.no-track):not(.intensity-zero) #mobile-bottom-nav #btn-mobile-nav-home,
+  html body.has-track.mobile-bars-collapsed:not(.no-track).intensity-zero #mobile-bottom-nav #btn-mobile-nav-home,
+  html body.has-track.mobile-bars-collapsed:not(.no-track) #mobile-bottom-nav #btn-mobile-nav-home,
+  html body.has-track.mobile-bars-collapsed:not(.no-track):not(.intensity-zero) #mobile-bottom-nav #btn-mobile-nav-home:is(:hover, :focus, :focus-visible, :active, .active, [aria-current="page"], [aria-selected="true"]),
+  html body.has-track.mobile-bars-collapsed:not(.no-track).intensity-zero #mobile-bottom-nav #btn-mobile-nav-home:is(:hover, :focus, :focus-visible, :active, .active, [aria-current="page"], [aria-selected="true"]) {
+    flex: 0 0 52px !important;
+    width: 52px !important;
+    min-width: 52px !important;
+    max-width: 52px !important;
+    height: 52px !important;
+    min-height: 52px !important;
+    max-height: 52px !important;
+    border-radius: 999px !important;
+    background: var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container-high)) !important;
+    background-color: var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container-high)) !important;
+    pointer-events: auto !important;
+    margin-right: auto !important;
+    align-self: center !important;
+    opacity: 1 !important;
+    transform: scale(1) !important;
+  }
+
+  html body.has-track.mobile-bars-collapsed:not(.no-track):not(.intensity-zero) #mobile-bottom-nav #btn-mobile-nav-presets,
+  html body.has-track.mobile-bars-collapsed:not(.no-track).intensity-zero #mobile-bottom-nav #btn-mobile-nav-presets,
+  html body.has-track.mobile-bars-collapsed:not(.no-track) #mobile-bottom-nav #btn-mobile-nav-presets,
+  html body.has-track.mobile-bars-collapsed:not(.no-track):not(.intensity-zero) #mobile-bottom-nav #btn-mobile-nav-presets:is(:hover, :focus, :focus-visible, :active, .active, [aria-current="page"], [aria-selected="true"]),
+  html body.has-track.mobile-bars-collapsed:not(.no-track).intensity-zero #mobile-bottom-nav #btn-mobile-nav-presets:is(:hover, :focus, :focus-visible, :active, .active, [aria-current="page"], [aria-selected="true"]) {
+    flex: 0 0 52px !important;
+    width: 52px !important;
+    min-width: 52px !important;
+    max-width: 52px !important;
+    height: 52px !important;
+    min-height: 52px !important;
+    max-height: 52px !important;
+    border-radius: 999px !important;
+    background: var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container-high)) !important;
+    background-color: var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container-high)) !important;
+    pointer-events: auto !important;
+    margin-left: auto !important;
+    align-self: center !important;
+    opacity: 1 !important;
+    transform: scale(1) !important;
   }
 }
 
