@@ -1939,6 +1939,17 @@
         tvSide.appendChild(mobileVol);
       }
     }
+    const shuffleBtn = document.getElementById('btn-tvk-shuffle');
+    const repeatBtn = document.getElementById('btn-tvk-repeat');
+    const volTrackEl = document.getElementById('tvk-mobile-vol-track');
+    if (mobileVol && volTrackEl) {
+      if (shuffleBtn && shuffleBtn.parentElement !== mobileVol) {
+        mobileVol.insertBefore(shuffleBtn, volTrackEl);
+      }
+      if (repeatBtn && repeatBtn.parentElement !== mobileVol) {
+        mobileVol.appendChild(repeatBtn);
+      }
+    }
     initTvkMobileVolume();
     (function initTvkMobileProgress() {
       const progFill = document.getElementById('tvk-mobile-prog-fill');
