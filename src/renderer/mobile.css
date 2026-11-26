@@ -5034,8 +5034,8 @@
     -webkit-tap-highlight-color: transparent !important;
   }
 
-  html body #mobile-bottom-nav .mobile-nav-btn:active,
-  html body .mobile-nav-btn:active {
+  html body:not(.mobile-bars-collapsed) #mobile-bottom-nav .mobile-nav-btn:active,
+  html body:not(.mobile-bars-collapsed) .mobile-nav-btn:active {
     background: transparent !important;
     background-color: transparent !important;
   }
@@ -9137,22 +9137,33 @@
   }
 
   html body #mobile-bottom-nav {
-    transition: background-color 280ms cubic-bezier(0.22, 1, 0.36, 1), left 300ms cubic-bezier(0.22, 1, 0.36, 1), right 300ms cubic-bezier(0.22, 1, 0.36, 1), padding 300ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+    transition: background-color 420ms cubic-bezier(0.22, 1, 0.36, 1), left 440ms cubic-bezier(0.22, 1, 0.36, 1), right 440ms cubic-bezier(0.22, 1, 0.36, 1), padding 440ms cubic-bezier(0.22, 1, 0.36, 1) !important;
   }
 
   html body #mobile-bottom-nav .mobile-nav-btn {
-    transition: flex-grow 300ms cubic-bezier(0.22, 1, 0.36, 1), flex-basis 300ms cubic-bezier(0.22, 1, 0.36, 1), width 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease, background-color 280ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 300ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms ease !important;
+    transition: flex-grow 440ms cubic-bezier(0.22, 1, 0.36, 1), flex-basis 440ms cubic-bezier(0.22, 1, 0.36, 1), width 440ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms cubic-bezier(0.22, 1, 0.36, 1), background-color 420ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 440ms cubic-bezier(0.22, 1, 0.36, 1), color 200ms ease !important;
   }
 
   html body.has-track:not(.no-track) footer#playbar.playbar,
   html body.has-track:not(.no-track) #playbar {
-    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease, left 300ms cubic-bezier(0.22, 1, 0.36, 1), right 300ms cubic-bezier(0.22, 1, 0.36, 1), width 300ms cubic-bezier(0.22, 1, 0.36, 1), bottom 300ms cubic-bezier(0.22, 1, 0.36, 1), height 300ms cubic-bezier(0.22, 1, 0.36, 1), min-height 300ms cubic-bezier(0.22, 1, 0.36, 1), max-height 300ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 300ms cubic-bezier(0.22, 1, 0.36, 1), padding 300ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s !important;
+    transition: transform 440ms cubic-bezier(0.22, 1, 0.36, 1), opacity 340ms cubic-bezier(0.22, 1, 0.36, 1), left 440ms cubic-bezier(0.22, 1, 0.36, 1), right 440ms cubic-bezier(0.22, 1, 0.36, 1), width 440ms cubic-bezier(0.22, 1, 0.36, 1), bottom 440ms cubic-bezier(0.22, 1, 0.36, 1), height 440ms cubic-bezier(0.22, 1, 0.36, 1), min-height 440ms cubic-bezier(0.22, 1, 0.36, 1), max-height 440ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 440ms cubic-bezier(0.22, 1, 0.36, 1), padding 440ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s !important;
+  }
+
+  html body.has-track:not(.no-track) footer#playbar.playbar .artwork-wrapper,
+  html body.has-track:not(.no-track) footer#playbar.playbar .m3c-wrap,
+  html body.has-track:not(.no-track) footer#playbar.playbar .track-artwork,
+  html body.has-track:not(.no-track) footer#playbar.playbar .artwork-fallback {
+    transition: width 440ms cubic-bezier(0.22, 1, 0.36, 1), height 440ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 440ms cubic-bezier(0.22, 1, 0.36, 1) !important;
   }
 
   html body.no-nav-transition #mobile-bottom-nav,
   html body.no-nav-transition #mobile-bottom-nav .mobile-nav-btn,
   html body.no-nav-transition footer#playbar.playbar,
-  html body.no-nav-transition #playbar {
+  html body.no-nav-transition #playbar,
+  html body.no-nav-transition footer#playbar.playbar .artwork-wrapper,
+  html body.no-nav-transition footer#playbar.playbar .m3c-wrap,
+  html body.no-nav-transition footer#playbar.playbar .track-artwork,
+  html body.no-nav-transition footer#playbar.playbar .artwork-fallback {
     transition: none !important;
   }
 
@@ -9168,12 +9179,18 @@
     overflow: visible !important;
   }
 
-  html body.mobile-bars-collapsed.has-track:not(.no-track) #mobile-bottom-nav #btn-mobile-nav-home,
-  html body.mobile-bars-collapsed.has-track:not(.no-track) #mobile-bottom-nav #btn-mobile-nav-presets,
-  html body.mobile-bars-collapsed.has-track:not(.no-track):not(.intensity-zero) #mobile-bottom-nav #btn-mobile-nav-home:is(:hover, :focus, :focus-visible, :active, .active, [aria-current="page"], [aria-selected="true"]),
-  html body.mobile-bars-collapsed.has-track:not(.no-track):not(.intensity-zero) #mobile-bottom-nav #btn-mobile-nav-presets:is(:hover, :focus, :focus-visible, :active, .active, [aria-current="page"], [aria-selected="true"]),
-  html body.mobile-bars-collapsed.has-track:not(.no-track).intensity-zero #mobile-bottom-nav #btn-mobile-nav-home:is(:hover, :focus, :focus-visible, :active, .active, [aria-current="page"], [aria-selected="true"]),
-  html body.mobile-bars-collapsed.has-track:not(.no-track).intensity-zero #mobile-bottom-nav #btn-mobile-nav-presets:is(:hover, :focus, :focus-visible, :active, .active, [aria-current="page"], [aria-selected="true"]) {
+  html body.mobile-bars-collapsed.has-track:not(.no-track) nav#mobile-bottom-nav button#btn-mobile-nav-home.mobile-nav-btn,
+  html body.mobile-bars-collapsed.has-track:not(.no-track) nav#mobile-bottom-nav button#btn-mobile-nav-presets.mobile-nav-btn,
+  html body.mobile-bars-collapsed.has-track:not(.no-track) nav#mobile-bottom-nav button#btn-mobile-nav-home.mobile-nav-btn:is(:hover, :focus, :focus-visible, :active, .active, .active:hover, .active:active, .active:focus, .active:focus-visible, [aria-current="page"], [aria-selected="true"], [data-tg-nav="1"]),
+  html body.mobile-bars-collapsed.has-track:not(.no-track) nav#mobile-bottom-nav button#btn-mobile-nav-presets.mobile-nav-btn:is(:hover, :focus, :focus-visible, :active, .active, .active:hover, .active:active, .active:focus, .active:focus-visible, [aria-current="page"], [aria-selected="true"], [data-tg-nav="1"]),
+  html body.mobile-bars-collapsed.has-track:not(.no-track):not(.intensity-zero) nav#mobile-bottom-nav button#btn-mobile-nav-home.mobile-nav-btn:is(:hover, :focus, :focus-visible, :active, .active, .active:hover, .active:active, .active:focus, .active:focus-visible, [aria-current="page"], [aria-selected="true"], [data-tg-nav="1"]),
+  html body.mobile-bars-collapsed.has-track:not(.no-track):not(.intensity-zero) nav#mobile-bottom-nav button#btn-mobile-nav-presets.mobile-nav-btn:is(:hover, :focus, :focus-visible, :active, .active, .active:hover, .active:active, .active:focus, .active:focus-visible, [aria-current="page"], [aria-selected="true"], [data-tg-nav="1"]),
+  html body.mobile-bars-collapsed.has-track:not(.no-track).intensity-zero nav#mobile-bottom-nav button#btn-mobile-nav-home.mobile-nav-btn:is(:hover, :focus, :focus-visible, :active, .active, .active:hover, .active:active, .active:focus, .active:focus-visible, [aria-current="page"], [aria-selected="true"], [data-tg-nav="1"]),
+  html body.mobile-bars-collapsed.has-track:not(.no-track).intensity-zero nav#mobile-bottom-nav button#btn-mobile-nav-presets.mobile-nav-btn:is(:hover, :focus, :focus-visible, :active, .active, .active:hover, .active:active, .active:focus, .active:focus-visible, [aria-current="page"], [aria-selected="true"], [data-tg-nav="1"]),
+  html body.mobile-bars-collapsed.has-track:not(.no-track).light-theme nav#mobile-bottom-nav button#btn-mobile-nav-home.mobile-nav-btn,
+  html body.mobile-bars-collapsed.has-track:not(.no-track).light-theme nav#mobile-bottom-nav button#btn-mobile-nav-presets.mobile-nav-btn,
+  html body.mobile-bars-collapsed.has-track:not(.no-track).light-theme nav#mobile-bottom-nav button#btn-mobile-nav-home.mobile-nav-btn:is(:hover, :focus, :focus-visible, :active, .active, .active:hover, .active:active, .active:focus, .active:focus-visible, [aria-current="page"], [aria-selected="true"], [data-tg-nav="1"]),
+  html body.mobile-bars-collapsed.has-track:not(.no-track).light-theme nav#mobile-bottom-nav button#btn-mobile-nav-presets.mobile-nav-btn:is(:hover, :focus, :focus-visible, :active, .active, .active:hover, .active:active, .active:focus, .active:focus-visible, [aria-current="page"], [aria-selected="true"], [data-tg-nav="1"]) {
     flex: 0 0 56px !important;
     width: 56px !important;
     min-width: 56px !important;
@@ -9184,8 +9201,8 @@
     padding: 0 !important;
     margin: 0 !important;
     border-radius: 999px !important;
-    background: var(--md-sys-color-surface-container-high-solid, #1e1e1e) !important;
-    background-color: var(--md-sys-color-surface-container-high-solid, #1e1e1e) !important;
+    background: var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container-high, #1e1e1e)) !important;
+    background-color: var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container-high, #1e1e1e)) !important;
     background-image: none !important;
     border: none !important;
     outline: none !important;
@@ -9249,7 +9266,7 @@
     max-width: 40px !important;
     max-height: 40px !important;
     flex: 0 0 40px !important;
-    border-radius: 20px !important;
+    border-radius: 3px !important;
     overflow: hidden !important;
   }
 
@@ -9263,14 +9280,15 @@
   }
 
   html body.mobile-bars-collapsed.has-track:not(.no-track) footer#playbar.playbar .track-artwork,
-  html body.mobile-bars-collapsed.has-track:not(.no-track) footer#playbar.playbar .artwork-fallback {
+  html body.mobile-bars-collapsed.has-track:not(.no-track) footer#playbar.playbar .artwork-fallback,
+  html body.mobile-bars-collapsed.has-track:not(.no-track) footer#playbar.playbar .artwork-wrapper img {
     width: 40px !important;
     height: 40px !important;
     min-width: 40px !important;
     min-height: 40px !important;
     max-width: 40px !important;
     max-height: 40px !important;
-    border-radius: 20px !important;
+    border-radius: 3px !important;
   }
 
   html body.mobile-bars-collapsed.has-track:not(.no-track) footer#playbar.playbar #btn-toggle-fav,

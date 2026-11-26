@@ -4588,16 +4588,6 @@
         rafId = requestAnimationFrame(processScroll);
       }
     }, { passive: true, capture: true });
-
-    const nav = document.getElementById('mobile-bottom-nav');
-    if (nav && !nav._mobileCollapseResetBound) {
-      nav._mobileCollapseResetBound = true;
-      nav.addEventListener('click', (e) => {
-        if (e.target && e.target.closest('.mobile-nav-btn')) {
-          resetMobileBarsExpanded();
-        }
-      }, true);
-    }
   }
 
   function initMobileUI() {
