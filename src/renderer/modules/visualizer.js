@@ -1092,6 +1092,19 @@ window.scrubProgress = scrubProgress;
           cur = frozenCurTime;
         }
 
+        if (isTvkOpen) {
+          const mProgFill = document.getElementById('tvk-mobile-prog-fill');
+          if (mProgFill) {
+            const mCur = (isDraggingScrubber && state.scrubberDragTargetTime !== undefined) ? state.scrubberDragTargetTime : cur;
+            const mRatio = dur > 0 ? Math.max(0, Math.min(1, mCur / dur)) : 0;
+            const mPct = `${(mRatio * 100).toFixed(3)}%`;
+            if (mProgFill._lastW !== mPct) {
+              mProgFill._lastW = mPct;
+              mProgFill.style.width = mPct;
+            }
+          }
+        }
+
         if (isDraggingScrubber && state.scrubberDragTargetTime !== undefined) {
           cur = state.scrubberDragTargetTime;
           const t = formatDuration(cur);
@@ -1404,6 +1417,14 @@ window.scrubProgress = scrubProgress;
     const trackWidth = Math.max(0, tw - padLeft - padRight);
     const targetProgress = dur > 0 ? Math.max(0, Math.min(1, cur / dur)) : 0;
     scrubProgress = targetProgress;
+    const mProgFill = document.getElementById('tvk-mobile-prog-fill');
+    if (mProgFill) {
+      const mPct = `${(targetProgress * 100).toFixed(3)}%`;
+      if (mProgFill._lastW !== mPct) {
+        mProgFill._lastW = mPct;
+        mProgFill.style.width = mPct;
+      }
+    }
     const knobCenterX = Math.max(padLeft, Math.min(tw - padRight, padLeft + scrubProgress * trackWidth));
     const currentTvkLineWidth = 5.5;
     const centerY = th / 2;
@@ -1669,6 +1690,7 @@ window.scrubProgress = scrubProgress;
       return;
     }
     const row = tvkProgRowEl || document.getElementById('tvk-progress-row');
+    if (row) row.classList.add('dragging');
     cachedTvkRowDragRect = row ? row.getBoundingClientRect() : null;
     isDraggingTvkScrubber = true;
     isDraggingScrubber = true;
@@ -1690,6 +1712,8 @@ window.scrubProgress = scrubProgress;
 
   const handleTvkScrubberEnd = (e) => {
     if (!isDraggingTvkScrubber) return;
+    const row = tvkProgRowEl || document.getElementById('tvk-progress-row');
+    if (row) row.classList.remove('dragging');
     isDraggingTvkScrubber = false;
     isDraggingScrubber = false;
     const targetTime = updateTvkScrubberPositionFromEvent(e);

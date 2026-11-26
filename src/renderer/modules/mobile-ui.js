@@ -1841,7 +1841,7 @@
 
       function updateVolUI(v, isMuted) {
         const clamped = Math.max(0, Math.min(1, v));
-        volFill.style.width = `${Math.round(clamped * 100)}%`;
+        volFill.style.width = `${(clamped * 100).toFixed(2)}%`;
         volTrack.setAttribute('aria-valuenow', Math.round(clamped * 100));
         if (muteBtn) {
           const effectivelyMuted = Boolean(isMuted || clamped === 0);
@@ -1940,6 +1940,31 @@
       }
     }
     initTvkMobileVolume();
+    (function initTvkMobileProgress() {
+      const progFill = document.getElementById('tvk-mobile-prog-fill');
+      const audio = (typeof el !== 'undefined' && el.nativeAudio) || document.getElementById('native-audio') || document.querySelector('audio');
+      if (!progFill || !audio || progFill._progInitialized) return;
+      progFill._progInitialized = true;
+      function syncProgUI() {
+        if (typeof state !== 'undefined' && state.scrubberDragTargetTime !== undefined) return;
+        const dur = (typeof getReliableTrackDuration === 'function') ? getReliableTrackDuration() : (Number.isFinite(audio.duration) ? audio.duration : 0);
+        const cur = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+        const ratio = dur > 0 ? Math.max(0, Math.min(1, cur / dur)) : 0;
+        const pct = `${(ratio * 100).toFixed(3)}%`;
+        if (progFill._lastW !== pct) {
+          progFill._lastW = pct;
+          progFill.style.width = pct;
+        }
+      }
+      audio.addEventListener('timeupdate', syncProgUI);
+      audio.addEventListener('loadedmetadata', syncProgUI);
+      audio.addEventListener('durationchange', syncProgUI);
+      audio.addEventListener('seeked', syncProgUI);
+      audio.addEventListener('play', syncProgUI);
+      audio.addEventListener('pause', syncProgUI);
+      audio.addEventListener('emptied', syncProgUI);
+      syncProgUI();
+    })();
     if (bottomControls) {
       bottomControls.remove();
     }
