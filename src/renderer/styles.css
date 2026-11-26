@@ -8473,7 +8473,7 @@ body.mini.mini-lyrics-on #btn-mini-lyrics {
   position: relative;
   width: min(1060px, 94vw);
   height: min(750px, 88vh);
-  background: #121212 !important;
+  background: var(--md-sys-color-background-solid, #121212) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   border-radius: 28px;
@@ -12925,7 +12925,7 @@ body.perf .i18n-shape-box {
   max-width: calc(100vw - 32px);
   display: flex;
   flex-direction: column;
-  background: #181818 !important;
+  background: var(--md-sys-color-surface-container-solid, #181818) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   color: var(--md-sys-color-on-surface);
@@ -13190,7 +13190,7 @@ body.perf .search-history-panel {
   transition: none !important;
 }
 body:not(.perf) :is(.np-queue-panel, #np-queue-panel, #rail-drawer, .rail-drawer, .audio-menu-card, #audio-menu, .audio-menu-card.connected-editor, .m3-dropdown-menu, .m3-dropdown-panel, .riff-ctx-menu, .search-history-panel, .lyrics-action-sheet, .lyrics-panel-sheet, #view-settings .settings-view) {
-  background: #181818 !important;
+  background: var(--md-sys-color-surface-container-solid, #181818) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   box-shadow: none !important;
@@ -14054,7 +14054,7 @@ body:not(.cover-bg-on) .cover-bg-layer {
 .account-avatar-picker:hover .account-avatar-overlay { opacity: 1; }
 body.perf .account-avatar-overlay { transition: none !important; }
 body:not(.perf) :is(.np-queue-panel, #np-queue-panel, #rail-drawer, .rail-drawer, .audio-menu-card, #audio-menu, .audio-menu-card.connected-editor, .m3-dropdown-menu, .m3-dropdown-panel, .riff-ctx-menu, .search-history-panel, .lyrics-action-sheet, .lyrics-panel-sheet, #view-settings .settings-view) {
-  background: #181818 !important;
+  background: var(--md-sys-color-surface-container-solid, #181818) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   box-shadow: none !important;
@@ -14077,7 +14077,7 @@ body:not(.perf) :is(.np-queue-panel, #np-queue-panel, #rail-drawer, .rail-drawer
   will-change: auto !important;
 }
 #view-settings .settings-view {
-  background: #121212 !important;
+  background: var(--md-sys-color-background-solid, #121212) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
