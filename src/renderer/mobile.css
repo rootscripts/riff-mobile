@@ -9135,6 +9135,195 @@
     color: var(--md-sys-color-on-surface) !important;
     font-weight: 600 !important;
   }
+
+  html body #mobile-bottom-nav {
+    transition: background-color 280ms cubic-bezier(0.22, 1, 0.36, 1), left 300ms cubic-bezier(0.22, 1, 0.36, 1), right 300ms cubic-bezier(0.22, 1, 0.36, 1), padding 300ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+
+  html body #mobile-bottom-nav .mobile-nav-btn {
+    transition: flex-grow 300ms cubic-bezier(0.22, 1, 0.36, 1), flex-basis 300ms cubic-bezier(0.22, 1, 0.36, 1), width 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease, background-color 280ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 300ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms ease !important;
+  }
+
+  html body.has-track:not(.no-track) footer#playbar.playbar,
+  html body.has-track:not(.no-track) #playbar {
+    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease, left 300ms cubic-bezier(0.22, 1, 0.36, 1), right 300ms cubic-bezier(0.22, 1, 0.36, 1), width 300ms cubic-bezier(0.22, 1, 0.36, 1), bottom 300ms cubic-bezier(0.22, 1, 0.36, 1), height 300ms cubic-bezier(0.22, 1, 0.36, 1), min-height 300ms cubic-bezier(0.22, 1, 0.36, 1), max-height 300ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 300ms cubic-bezier(0.22, 1, 0.36, 1), padding 300ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s !important;
+  }
+
+  html body.no-nav-transition #mobile-bottom-nav,
+  html body.no-nav-transition #mobile-bottom-nav .mobile-nav-btn,
+  html body.no-nav-transition footer#playbar.playbar,
+  html body.no-nav-transition #playbar {
+    transition: none !important;
+  }
+
+  html body.mobile-bars-collapsed.has-track:not(.no-track) #mobile-bottom-nav {
+    left: 12px !important;
+    right: 12px !important;
+    padding: 0 !important;
+    justify-content: flex-start !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    border-radius: 0 !important;
+    pointer-events: none !important;
+    overflow: visible !important;
+  }
+
+  html body.mobile-bars-collapsed.has-track:not(.no-track) #mobile-bottom-nav #btn-mobile-nav-home,
+  html body.mobile-bars-collapsed.has-track:not(.no-track) #mobile-bottom-nav #btn-mobile-nav-presets,
+  html body.mobile-bars-collapsed.has-track:not(.no-track):not(.intensity-zero) #mobile-bottom-nav #btn-mobile-nav-home:is(:hover, :focus, :focus-visible, :active, .active, [aria-current="page"], [aria-selected="true"]),
+  html body.mobile-bars-collapsed.has-track:not(.no-track):not(.intensity-zero) #mobile-bottom-nav #btn-mobile-nav-presets:is(:hover, :focus, :focus-visible, :active, .active, [aria-current="page"], [aria-selected="true"]),
+  html body.mobile-bars-collapsed.has-track:not(.no-track).intensity-zero #mobile-bottom-nav #btn-mobile-nav-home:is(:hover, :focus, :focus-visible, :active, .active, [aria-current="page"], [aria-selected="true"]),
+  html body.mobile-bars-collapsed.has-track:not(.no-track).intensity-zero #mobile-bottom-nav #btn-mobile-nav-presets:is(:hover, :focus, :focus-visible, :active, .active, [aria-current="page"], [aria-selected="true"]) {
+    flex: 0 0 56px !important;
+    width: 56px !important;
+    min-width: 56px !important;
+    max-width: 56px !important;
+    height: 56px !important;
+    min-height: 56px !important;
+    max-height: 56px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 999px !important;
+    background: var(--md-sys-color-surface-container-high-solid, #1e1e1e) !important;
+    background-color: var(--md-sys-color-surface-container-high-solid, #1e1e1e) !important;
+    background-image: none !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    pointer-events: auto !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+
+  html body.mobile-bars-collapsed.has-track:not(.no-track) #mobile-bottom-nav #btn-mobile-nav-library,
+  html body.mobile-bars-collapsed.has-track:not(.no-track) #mobile-bottom-nav #btn-mobile-nav-more {
+    flex: 0 0 0px !important;
+    width: 0px !important;
+    min-width: 0px !important;
+    max-width: 0px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    opacity: 0 !important;
+    overflow: hidden !important;
+    pointer-events: none !important;
+    visibility: hidden !important;
+  }
+
+  html body.mobile-bars-collapsed.has-track:not(.no-track) #mobile-bottom-nav #btn-mobile-nav-queue {
+    flex: 1 1 0px !important;
+    min-width: 0px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    opacity: 0 !important;
+    overflow: hidden !important;
+    pointer-events: none !important;
+    visibility: hidden !important;
+  }
+
+  html body.mobile-bars-collapsed.has-track:not(.no-track) footer#playbar.playbar,
+  html body.mobile-bars-collapsed.has-track:not(.no-track) #playbar,
+  html body.mobile-bars-collapsed.has-track:not(.no-track).classic-sidebar #playbar.playbar,
+  html body.mobile-bars-collapsed.has-track:not(.no-track):not(.classic-sidebar) #playbar.playbar {
+    left: 76px !important;
+    right: 76px !important;
+    width: calc(100% - 152px) !important;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+    height: 56px !important;
+    min-height: 56px !important;
+    max-height: 56px !important;
+    border-radius: 28px !important;
+    padding: 0 8px !important;
+    gap: 6px !important;
+    z-index: 9010 !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  html body.mobile-bars-collapsed.has-track:not(.no-track) footer#playbar.playbar .artwork-wrapper,
+  html body.mobile-bars-collapsed.has-track:not(.no-track) footer#playbar.playbar .m3c-wrap {
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
+    max-width: 40px !important;
+    max-height: 40px !important;
+    flex: 0 0 40px !important;
+    border-radius: 20px !important;
+    overflow: hidden !important;
+  }
+
+  html body.mobile-bars-collapsed.has-track:not(.no-track) footer#playbar.playbar .m3c-canvas {
+    width: 58px !important;
+    height: 58px !important;
+    min-width: 58px !important;
+    min-height: 58px !important;
+    max-width: 58px !important;
+    max-height: 58px !important;
+  }
+
+  html body.mobile-bars-collapsed.has-track:not(.no-track) footer#playbar.playbar .track-artwork,
+  html body.mobile-bars-collapsed.has-track:not(.no-track) footer#playbar.playbar .artwork-fallback {
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
+    max-width: 40px !important;
+    max-height: 40px !important;
+    border-radius: 20px !important;
+  }
+
+  html body.mobile-bars-collapsed.has-track:not(.no-track) footer#playbar.playbar #btn-toggle-fav,
+  html body.mobile-bars-collapsed.has-track:not(.no-track) footer#playbar.playbar #btn-playbar-more {
+    display: none !important;
+  }
+
+  html body.mobile-bars-collapsed.has-track:not(.no-track) footer#playbar.playbar .track-meta {
+    padding: 0 2px !important;
+    gap: 1px !important;
+    overflow: hidden !important;
+    -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent 100%) !important;
+    mask-image: linear-gradient(90deg, #000 82%, transparent 100%) !important;
+  }
+
+  html body.mobile-bars-collapsed.has-track:not(.no-track) footer#playbar.playbar .track-title-marquee,
+  html body.mobile-bars-collapsed.has-track:not(.no-track) footer#playbar.playbar .track-title,
+  html body.mobile-bars-collapsed.has-track:not(.no-track) footer#playbar.playbar #playbar-title,
+  html body.mobile-bars-collapsed.has-track:not(.no-track) footer#playbar.playbar .track-artist,
+  html body.mobile-bars-collapsed.has-track:not(.no-track) footer#playbar.playbar #playbar-artist {
+    text-overflow: clip !important;
+    overflow: hidden !important;
+    white-space: nowrap !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+
+  html body.mobile-bars-collapsed.has-track:not(.no-track) footer#playbar.playbar #playbar-title {
+    font-size: calc(13px * var(--font-scale, 1)) !important;
+    line-height: 1.25 !important;
+  }
+
+  html body.mobile-bars-collapsed.has-track:not(.no-track) footer#playbar.playbar #playbar-artist {
+    font-size: calc(11px * var(--font-scale, 1)) !important;
+    line-height: 1.2 !important;
+  }
+
+  html body.mobile-bars-collapsed.has-track:not(.no-track) footer#playbar.playbar .playback-controls .play-pause-wrapper,
+  html body.mobile-bars-collapsed.has-track:not(.no-track) footer#playbar.playbar .playback-controls .btn-play-pause {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+    max-height: 36px !important;
+  }
+
+  html body.mobile-bars-collapsed.has-track:not(.no-track) footer#playbar.playbar .playback-controls .btn-play-pause svg,
+  html body.mobile-bars-collapsed.has-track:not(.no-track) footer#playbar.playbar .playback-controls .btn-play-pause #play-icon {
+    width: 24px !important;
+    height: 24px !important;
+    min-width: 24px !important;
+    min-height: 24px !important;
+  }
 }
 
 

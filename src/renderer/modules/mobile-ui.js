@@ -1235,6 +1235,9 @@
         playbar.classList.toggle('hidden', !mob);
         playbar.classList.add('is-empty');
         playbar.setAttribute('data-empty', 'true');
+        if (typeof window.resetMobileBarsExpanded === 'function') {
+          window.resetMobileBarsExpanded();
+        }
       }
     };
     window.updateMiniPlaybarVisibility = updatePlaybarVisibility;
@@ -2866,6 +2869,9 @@
         viewSettings.classList.remove('mobile-settings-subpage');
       }
 
+      if (typeof window.resetMobileBarsExpanded === 'function') {
+        window.resetMobileBarsExpanded();
+      }
       originalSwitchView.call(this, viewName);
       const mc = document.getElementById('main-content') || document.querySelector('.main-content');
       if (mc) mc.scrollTop = 0;
@@ -2888,9 +2894,9 @@
   function clearBottomNavItemBg(nav) {
     if (!nav) return;
     nav.querySelectorAll('.mobile-nav-btn, .nav-indicator, [data-tg-nav="1"]').forEach((node) => {
-      node.style.setProperty('background', 'transparent', 'important');
-      node.style.setProperty('background-color', 'transparent', 'important');
-      node.style.setProperty('background-image', 'none', 'important');
+      node.style.removeProperty('background');
+      node.style.removeProperty('background-color');
+      node.style.removeProperty('background-image');
     });
   }
 
@@ -4427,6 +4433,173 @@
     }, true);
   }
 
+  function initMobileScrollCollapsibleBars() {
+    const THRESHOLD = 28;
+    const TOP_EXPAND_Y = 20;
+    const MIN_COLLAPSE_Y = 48;
+    const LOCK_MS = 180;
+    const TARGET_SELECTOR = '.main-content, #main-content, #sp-home, #view-discover, #view-library, #view-artist, #view-playlist-detail, #view-playlist, #view-favorites, #view-album, #view-search, #view-local';
+
+    let scrollState = new WeakMap();
+    let rafId = 0;
+    let pendingTarget = null;
+    let collapsed = false;
+    let lockUntil = 0;
+
+    const hasVisiblePlaybar = () => (
+      document.body.classList.contains('has-track') &&
+      !document.body.classList.contains('no-track')
+    );
+
+    const isBlockedByOverlay = () => {
+      if (document.body.classList.contains('keyboard-open') || document.body.classList.contains('mobile-search-active')) {
+        return true;
+      }
+      const tvk = document.getElementById('tv-karaoke');
+      if (tvk && !tvk.classList.contains('hidden')) return true;
+      const queue = document.getElementById('np-queue-panel') || document.getElementById('queue-panel');
+      if (queue && queue.classList.contains('open')) return true;
+      const rail = document.getElementById('rail-drawer');
+      if (rail && rail.classList.contains('open') && !rail.classList.contains('hidden')) return true;
+      const moreMenu = document.getElementById('mobile-more-menu');
+      if (moreMenu && !moreMenu.classList.contains('hidden')) return true;
+      const sheet = document.getElementById('mobile-track-sheet-backdrop');
+      if (sheet && sheet.classList.contains('open')) return true;
+      return false;
+    };
+
+    const setCollapsed = (next) => {
+      const targetState = Boolean(next && isMobile() && hasVisiblePlaybar());
+      if (targetState === collapsed) {
+        if (!targetState && document.body.classList.contains('mobile-bars-collapsed')) {
+          document.body.classList.remove('mobile-bars-collapsed');
+        }
+        return;
+      }
+      collapsed = targetState;
+      const nav = document.getElementById('mobile-bottom-nav');
+      if (nav) clearBottomNavItemBg(nav);
+      document.body.classList.toggle('mobile-bars-collapsed', collapsed);
+    };
+
+    const resetMobileBarsExpanded = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      pendingTarget = null;
+      scrollState = new WeakMap();
+      lockUntil = Date.now() + 260;
+      setCollapsed(false);
+    };
+    window.resetMobileBarsExpanded = resetMobileBarsExpanded;
+
+    const isEligibleTarget = (node) => {
+      if (!node) return false;
+      if (node === document || node === document.documentElement || node === document.body) return true;
+      if (node.nodeType !== 1 || typeof node.matches !== 'function') return false;
+      return node.matches(TARGET_SELECTOR);
+    };
+
+    const getScrollMetrics = (node) => {
+      if (node === document || node === document.documentElement || node === document.body) {
+        const docEl = document.scrollingElement || document.documentElement;
+        return {
+          top: Math.max(0, docEl ? docEl.scrollTop : (window.scrollY || 0)),
+          max: docEl ? Math.max(0, docEl.scrollHeight - docEl.clientHeight) : 0
+        };
+      }
+      return {
+        top: Math.max(0, node.scrollTop || 0),
+        max: Math.max(0, (node.scrollHeight || 0) - (node.clientHeight || 0))
+      };
+    };
+
+    const processScroll = () => {
+      rafId = 0;
+      const target = pendingTarget;
+      pendingTarget = null;
+      if (!target || !isMobile()) {
+        if (collapsed) setCollapsed(false);
+        return;
+      }
+      if (!hasVisiblePlaybar()) {
+        if (collapsed) setCollapsed(false);
+        return;
+      }
+      if (isBlockedByOverlay()) return;
+
+      const metrics = getScrollMetrics(target);
+      const y = metrics.top;
+      if (metrics.max > 0 && y > metrics.max) return;
+
+      const key = (target === document || target === document.body) ? document.documentElement : target;
+      let st = scrollState.get(key);
+      if (!st) {
+        scrollState.set(key, { lastY: y, anchorY: y, dir: 0 });
+        if (y < TOP_EXPAND_Y && collapsed) setCollapsed(false);
+        return;
+      }
+
+      if (y < TOP_EXPAND_Y) {
+        st.lastY = y;
+        st.anchorY = y;
+        st.dir = 0;
+        if (collapsed) {
+          setCollapsed(false);
+          lockUntil = Date.now() + LOCK_MS;
+        }
+        return;
+      }
+
+      const dy = y - st.lastY;
+      if (Math.abs(dy) < 1) return;
+
+      const dir = dy > 0 ? 1 : -1;
+      if (dir !== st.dir) {
+        st.anchorY = st.lastY;
+        st.dir = dir;
+      }
+      st.lastY = y;
+
+      if (Date.now() < lockUntil) {
+        st.anchorY = y;
+        return;
+      }
+
+      const accum = y - st.anchorY;
+      if (accum >= THRESHOLD && !collapsed && y >= MIN_COLLAPSE_Y) {
+        setCollapsed(true);
+        st.anchorY = y;
+        lockUntil = Date.now() + LOCK_MS;
+      } else if (accum <= -THRESHOLD && collapsed) {
+        setCollapsed(false);
+        st.anchorY = y;
+        lockUntil = Date.now() + LOCK_MS;
+      }
+    };
+
+    document.addEventListener('scroll', (e) => {
+      if (!isMobile()) return;
+      const target = e.target;
+      if (!isEligibleTarget(target)) return;
+      pendingTarget = target;
+      if (!rafId) {
+        rafId = requestAnimationFrame(processScroll);
+      }
+    }, { passive: true, capture: true });
+
+    const nav = document.getElementById('mobile-bottom-nav');
+    if (nav && !nav._mobileCollapseResetBound) {
+      nav._mobileCollapseResetBound = true;
+      nav.addEventListener('click', (e) => {
+        if (e.target && e.target.closest('.mobile-nav-btn')) {
+          resetMobileBarsExpanded();
+        }
+      }, true);
+    }
+  }
+
   function initMobileUI() {
     removeLegacyRuntimeStyles();
     preventDesktopMiniPlayer();
@@ -4444,6 +4617,7 @@
     initMobileLibraryView();
     initMobileSettings();
     initMiniPlaybar();
+    initMobileScrollCollapsibleBars();
     initInlineTrackEqualizer();
     initMobileSyncModeButton();
     initTvKaraokeMobile();
@@ -4495,6 +4669,9 @@
         resizeTimer = null;
         syncSettingsViewDOM();
         preventDesktopMiniPlayer();
+        if (!isMobile() && typeof window.resetMobileBarsExpanded === 'function') {
+          window.resetMobileBarsExpanded();
+        }
         if (window.state && window.state.currentView) {
           updateBottomNavActiveState(window.state.currentView);
         }
