@@ -211,6 +211,7 @@
     height: calc(100dvh - 52px - env(safe-area-inset-top, 0px)) !important;
     max-height: calc(100dvh - 52px - env(safe-area-inset-top, 0px)) !important;
     margin-bottom: 0 !important;
+    border-radius: 4px;
   }
 
   .main-content,

@@ -551,6 +551,13 @@ function deleteSavedTrackSource(artist, title) {
   }
 }
 
+const AUTO_CACHE_MAX_BYTES = 300 * 1024 * 1024;
+const AUTO_CACHE_TARGET_BYTES = 270 * 1024 * 1024;
+const ONLINE_LYRICS_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+const ONLINE_LYRICS_MAX_FILES = 300;
+let _audioLruRunning = false;
+let _storageMaintenanceScheduled = false;
+
 function saveTrackMetadata(cleanId, meta) {
   if (!cleanId) return;
   trackMetadataIndex[cleanId] = {
@@ -561,6 +568,191 @@ function saveTrackMetadata(cleanId, meta) {
   try {
     fs.writeFileSync(METADATA_PATH, JSON.stringify(trackMetadataIndex, null, 2), 'utf-8');
   } catch (e) {}
+}
+
+function touchOnlineLyricsAccess(title, artist) {
+  if (!title) return;
+  try {
+    const k = lyricsKey(title, artist || '');
+    if (!k) return;
+    if (!trackMetadataIndex.__lyricsAccess || typeof trackMetadataIndex.__lyricsAccess !== 'object') {
+      trackMetadataIndex.__lyricsAccess = {};
+    }
+    trackMetadataIndex.__lyricsAccess[k] = Date.now();
+    const keys = Object.keys(trackMetadataIndex.__lyricsAccess);
+    if (keys.length > 1000) {
+      keys.sort((a, b) => (trackMetadataIndex.__lyricsAccess[a] || 0) - (trackMetadataIndex.__lyricsAccess[b] || 0));
+      for (let i = 0; i < keys.length - 800; i++) {
+        delete trackMetadataIndex.__lyricsAccess[keys[i]];
+      }
+    }
+  } catch (_) {}
+}
+
+function touchCachedTrackLastPlayed(trackId, title = '', artist = '') {
+  try {
+    const cid = cleanTrackId(trackId);
+    const mid = getMetaCacheId(artist, title);
+    const now = Date.now();
+    let changed = false;
+    if (cid && trackMetadataIndex[cid] && typeof trackMetadataIndex[cid] === 'object') {
+      trackMetadataIndex[cid].lastPlayed = now;
+      changed = true;
+    }
+    if (mid && mid !== cid && trackMetadataIndex[mid] && typeof trackMetadataIndex[mid] === 'object') {
+      trackMetadataIndex[mid].lastPlayed = now;
+      changed = true;
+    }
+    if (title) touchOnlineLyricsAccess(title, artist);
+    if (changed) {
+      try { fs.writeFileSync(METADATA_PATH, JSON.stringify(trackMetadataIndex, null, 2), 'utf-8'); } catch (_) {}
+    }
+  } catch (_) {}
+}
+
+async function enforceAudioCacheLruCap() {
+  if (_audioLruRunning) return;
+  _audioLruRunning = true;
+  try {
+    if (!CACHE_DIR || !fs.existsSync(CACHE_DIR)) return;
+    const files = await fs.promises.readdir(CACHE_DIR);
+    const audioExtRegex = /\.(opus|webm|m4a|mp3)$/i;
+    const now = Date.now();
+    const entries = [];
+    let totalBytes = 0;
+    const keptIds = new Set();
+
+    for (const file of files) {
+      const fullPath = path.join(CACHE_DIR, file);
+      let stat;
+      try { stat = await fs.promises.stat(fullPath); } catch (_) { continue; }
+      if (!stat || !stat.isFile()) continue;
+      if (file.includes('.temp.')) {
+        if (now - stat.mtimeMs > 10 * 60 * 1000) {
+          try { await fs.promises.unlink(fullPath); } catch (_) {}
+        }
+        continue;
+      }
+      if (!audioExtRegex.test(file)) continue;
+      const cleanId = file.replace(audioExtRegex, '');
+      const meta = (trackMetadataIndex[cleanId] && typeof trackMetadataIndex[cleanId] === 'object') ? trackMetadataIndex[cleanId] : {};
+      const isProtected = cleanId.startsWith('tt_') || meta.platform === 'tiktok' || meta.isOffline === true || meta.pinned === true;
+      if (isProtected) {
+        keptIds.add(cleanId);
+        continue;
+      }
+      const lastUsed = Math.max(Number(meta.lastPlayed) || 0, Number(stat.mtimeMs) || 0);
+      totalBytes += stat.size;
+      entries.push({ file, fullPath, cleanId, size: stat.size, lastUsed });
+      keptIds.add(cleanId);
+    }
+
+    let metaDirty = false;
+    if (totalBytes > AUTO_CACHE_MAX_BYTES) {
+      entries.sort((a, b) => a.lastUsed - b.lastUsed);
+      for (const item of entries) {
+        if (totalBytes <= AUTO_CACHE_TARGET_BYTES) break;
+        try {
+          await fs.promises.unlink(item.fullPath);
+          totalBytes -= item.size;
+          keptIds.delete(item.cleanId);
+          if (trackMetadataIndex[item.cleanId]) {
+            delete trackMetadataIndex[item.cleanId];
+            metaDirty = true;
+          }
+          const thumbPath = path.join(THUMBNAILS_DIR, `${item.cleanId}.jpg`);
+          if (fs.existsSync(thumbPath)) {
+            try { await fs.promises.unlink(thumbPath); } catch (_) {}
+          }
+        } catch (_) {}
+      }
+    }
+
+    try {
+      if (THUMBNAILS_DIR && fs.existsSync(THUMBNAILS_DIR)) {
+        const thumbFiles = await fs.promises.readdir(THUMBNAILS_DIR);
+        if (thumbFiles.length > 250) {
+          for (const tf of thumbFiles) {
+            if (!tf.endsWith('.jpg')) continue;
+            const tid = tf.slice(0, -4);
+            if (!keptIds.has(tid)) {
+              try { await fs.promises.unlink(path.join(THUMBNAILS_DIR, tf)); } catch (_) {}
+            }
+          }
+        }
+      }
+    } catch (_) {}
+
+    if (metaDirty) {
+      try { fs.writeFileSync(METADATA_PATH, JSON.stringify(trackMetadataIndex, null, 2), 'utf-8'); } catch (_) {}
+    }
+  } catch (_) {
+  } finally {
+    _audioLruRunning = false;
+  }
+}
+
+async function pruneStaleOnlineLyrics() {
+  try {
+    if (!LYRICS_DIR || !fs.existsSync(LYRICS_DIR)) return;
+    if (CUSTOM_LYRICS_DIR && path.resolve(LYRICS_DIR) === path.resolve(CUSTOM_LYRICS_DIR)) return;
+    const files = await fs.promises.readdir(LYRICS_DIR);
+    if (!files || !files.length) return;
+    const now = Date.now();
+    const accessMap = (trackMetadataIndex.__lyricsAccess && typeof trackMetadataIndex.__lyricsAccess === 'object')
+      ? trackMetadataIndex.__lyricsAccess
+      : {};
+    const lastPlayedByHash = new Map();
+    for (const [k, meta] of Object.entries(trackMetadataIndex)) {
+      if (k === '__sources' || k === '__lyricsAccess' || !meta || typeof meta !== 'object') continue;
+      if (meta.title && Number(meta.lastPlayed) > 0) {
+        const h = lyricsKey(meta.title, meta.artist || '');
+        const prev = lastPlayedByHash.get(h) || 0;
+        if (Number(meta.lastPlayed) > prev) lastPlayedByHash.set(h, Number(meta.lastPlayed));
+      }
+    }
+    const resolvedLyricsDir = path.resolve(LYRICS_DIR);
+    const entries = [];
+    let metaDirty = false;
+    for (const file of files) {
+      if (!file.endsWith('.lrc')) continue;
+      if (!/_strict_v2_(?:lrc|genius)\.lrc$/i.test(file)) continue;
+      const fullPath = path.resolve(LYRICS_DIR, file);
+      if (path.dirname(fullPath) !== resolvedLyricsDir) continue;
+      let stat;
+      try { stat = await fs.promises.stat(fullPath); } catch (_) { continue; }
+      if (!stat || !stat.isFile()) continue;
+      const hash = file.slice(0, 16);
+      const lastUsed = Math.max(
+        Number(accessMap[hash]) || 0,
+        lastPlayedByHash.get(hash) || 0,
+        Number(stat.mtimeMs) || 0
+      );
+      if (now - lastUsed > ONLINE_LYRICS_MAX_AGE_MS) {
+        try { await fs.promises.unlink(fullPath); } catch (_) {}
+        if (accessMap[hash]) {
+          delete accessMap[hash];
+          metaDirty = true;
+        }
+      } else {
+        entries.push({ file, fullPath, hash, lastUsed });
+      }
+    }
+    if (entries.length > ONLINE_LYRICS_MAX_FILES) {
+      entries.sort((a, b) => a.lastUsed - b.lastUsed);
+      const excess = entries.length - ONLINE_LYRICS_MAX_FILES;
+      for (let i = 0; i < excess; i++) {
+        try { await fs.promises.unlink(entries[i].fullPath); } catch (_) {}
+        if (accessMap[entries[i].hash]) {
+          delete accessMap[entries[i].hash];
+          metaDirty = true;
+        }
+      }
+    }
+    if (metaDirty) {
+      try { fs.writeFileSync(METADATA_PATH, JSON.stringify(trackMetadataIndex, null, 2), 'utf-8'); } catch (_) {}
+    }
+  } catch (_) {}
 }
 
 let libraryIndex = {};
@@ -2918,98 +3110,169 @@ async function cacheThumbnailToDisk(cleanId, thumbnailUrl) {
 }
 
 async function cacheResolvedStreamToDisk(rawStreamUrl, primaryCleanId, secondaryCleanId, platform, meta = {}) {
+
   const metaCacheId = getMetaCacheId(meta.artist, meta.title);
+
   const ids = Array.from(new Set([cleanTrackId(primaryCleanId), cleanTrackId(secondaryCleanId), metaCacheId].filter(Boolean)));
+
   if (!ids.length || !rawStreamUrl) return;
+
   const mainId = ids[0];
-  if (downloadingSet.has(mainId) || await findCachedFile(mainId)) return;
-  downloadingSet.add(mainId);
 
-  const isHls = rawStreamUrl.includes('.m3u8');
-  const ext = isHls ? '.m4a'
-            : ((rawStreamUrl.includes('mime=audio%2Fwebm') || rawStreamUrl.includes('mime=audio/webm')) ? '.webm'
-            : (rawStreamUrl.includes('.mp3') ? '.mp3' : '.m4a'));
-  const tempPath = path.join(CACHE_DIR, `${mainId}.temp${ext}`);
-  const finalPath = path.join(CACHE_DIR, `${mainId}${ext}`);
-
-  if (meta.thumbnail) {
-    ids.forEach(id => cacheThumbnailToDisk(id, meta.thumbnail).catch(() => {}));
+  for (const cid of ids) {
+    if (downloadingSet.has(cid) || await findCachedFile(cid)) return;
   }
 
+  downloadingSet.add(mainId);
+
+
+
+  const isHls = rawStreamUrl.includes('.m3u8');
+
+  const ext = isHls ? '.m4a'
+
+            : ((rawStreamUrl.includes('mime=audio%2Fwebm') || rawStreamUrl.includes('mime=audio/webm')) ? '.webm'
+
+            : (rawStreamUrl.includes('.mp3') ? '.mp3' : '.m4a'));
+
+  const tempPath = path.join(CACHE_DIR, `${mainId}.temp${ext}`);
+
+  const finalPath = path.join(CACHE_DIR, `${mainId}${ext}`);
+
+
+
+  if (meta.thumbnail) {
+
+    cacheThumbnailToDisk(mainId, meta.thumbnail).catch(() => {});
+
+  }
+
+
+
   try {
+
     if (isHls) {
+
       const ffmpegBin = resolveBinary('ffmpeg');
+
       if (!ffmpegBin) throw new Error('ffmpeg unavailable for HLS cache');
+
       await new Promise((resolve, reject) => {
+
         const proc = spawn(ffmpegBin, ['-y', '-i', rawStreamUrl, '-vn', '-c:a', 'aac', '-b:a', '192k', tempPath], { windowsHide: true });
+
         const timer = setTimeout(() => { try { proc.kill('SIGKILL'); } catch (_) {} reject(new Error('ffmpeg hls timeout')); }, 120000);
+
         proc.on('close', code => {
+
           clearTimeout(timer);
+
           if (code === 0) resolve();
+
           else reject(new Error('ffmpeg exit ' + code));
+
         });
+
         proc.on('error', err => { clearTimeout(timer); reject(err); });
+
       });
+
       const stat = await fs.promises.stat(tempPath);
+
       if (stat.size > 16000) {
+
         await fs.promises.rename(tempPath, finalPath);
-        for (const id of ids) {
-          if (id !== mainId) {
-            const aliasPath = path.join(CACHE_DIR, `${id}${ext}`);
-            if (!fs.existsSync(aliasPath)) {
-              try { await fs.promises.copyFile(finalPath, aliasPath); } catch (_) {}
-            }
-          }
-          saveTrackMetadata(id, {
-            id,
-            title: meta.title || '',
-            artist: meta.artist || '',
-            duration: meta.duration || 0,
-            thumbnail: meta.thumbnail || '',
-            platform: platform || 'soundcloud',
-            sourceMeta: meta.sourceMeta || null,
-            fileSize: stat.size
-          });
-        }
+
+        saveTrackMetadata(mainId, {
+
+          id: mainId,
+
+          title: meta.title || '',
+
+          artist: meta.artist || '',
+
+          duration: meta.duration || 0,
+
+          thumbnail: meta.thumbnail || '',
+
+          platform: platform || 'soundcloud',
+
+          sourceMeta: meta.sourceMeta || null,
+
+          isAutoCache: true,
+
+          fileSize: stat.size
+
+        });
+
+        enforceAudioCacheLruCap().catch(() => {});
+
       } else {
+
         try { await fs.promises.unlink(tempPath); } catch (_) {}
+
       }
+
       return;
+
     }
 
+
+
     let parsed;
+
     try { parsed = new URL(rawStreamUrl); } catch (_) { downloadingSet.delete(mainId); return; }
+
     const headers = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' };
+
     if (parsed.hostname.endsWith('googlevideo.com')) {
+
       headers['User-Agent'] = googleVideoUserAgent(parsed);
+
       headers['Range'] = 'bytes=0-';
+
     }
+
     const resp = await fetch(rawStreamUrl, { headers, signal: AbortSignal.timeout(45000) });
+
     if (!resp.ok || !resp.body) throw new Error('HTTP ' + resp.status);
+
     const arrayBuf = await resp.arrayBuffer();
+
     const buf = Buffer.from(arrayBuf);
+
     if (buf.length > 16000) {
+
       await fs.promises.writeFile(tempPath, buf);
+
       await fs.promises.rename(tempPath, finalPath);
-      for (const id of ids) {
-        if (id !== mainId) {
-          const aliasPath = path.join(CACHE_DIR, `${id}${ext}`);
-          if (!fs.existsSync(aliasPath)) {
-            try { await fs.promises.copyFile(finalPath, aliasPath); } catch (_) {}
-          }
-        }
-        saveTrackMetadata(id, {
-          id,
-          title: meta.title || '',
-          artist: meta.artist || '',
-          duration: meta.duration || 0,
-          thumbnail: meta.thumbnail || '',
-          platform: platform || 'ytmusic',
-          sourceMeta: meta.sourceMeta || null,
-          fileSize: buf.length
-        });
-      }
+
+      saveTrackMetadata(mainId, {
+
+        id: mainId,
+
+        title: meta.title || '',
+
+        artist: meta.artist || '',
+
+        duration: meta.duration || 0,
+
+        thumbnail: meta.thumbnail || '',
+
+        platform: platform || 'ytmusic',
+
+        sourceMeta: meta.sourceMeta || null,
+
+        isAutoCache: true,
+
+        fileSize: buf.length
+
+      });
+
+      enforceAudioCacheLruCap().catch(() => {});
+
     }
+
   } catch (_) {
     try { if (fs.existsSync(tempPath)) await fs.promises.unlink(tempPath); } catch (_) {}
     downloadingSet.delete(mainId);
@@ -3074,28 +3337,39 @@ async function downloadTrackToDisk(trackUrl, trackId, platform, meta = {}) {
           if (tempFile) {
             const stat = await fs.promises.stat(tempFile);
             if (stat.size > 60000) {
+
               const ext = path.extname(tempFile);
+
               const outputPath = path.join(CACHE_DIR, `${cleanId}${ext}`);
+
               await fs.promises.rename(tempFile, outputPath);
-              const metaCacheId = getMetaCacheId(meta.artist, meta.title);
-              const allIds = Array.from(new Set([cleanId, metaCacheId].filter(Boolean)));
-              for (const aliasId of allIds) {
-                if (aliasId !== cleanId) {
-                  const aliasPath = path.join(CACHE_DIR, `${aliasId}${ext}`);
-                  if (!fs.existsSync(aliasPath)) {
-                    try { await fs.promises.copyFile(outputPath, aliasPath); } catch (_) {}
-                  }
-                }
-                saveTrackMetadata(aliasId, {
-                  id: trackId,
-                  title: meta.title || '',
-                  artist: meta.artist || '',
-                  duration: meta.duration || 0,
-                  thumbnail: meta.thumbnail || '',
-                  platform: platform || 'youtube',
-                  fileSize: stat.size
-                });
+
+              const isProtectedDl = cleanId.startsWith('tt_') || platform === 'tiktok';
+
+              saveTrackMetadata(cleanId, {
+
+                id: trackId,
+
+                title: meta.title || '',
+
+                artist: meta.artist || '',
+
+                duration: meta.duration || 0,
+
+                thumbnail: meta.thumbnail || '',
+
+                platform: platform || 'youtube',
+
+                isAutoCache: !isProtectedDl,
+
+                fileSize: stat.size
+
+              });
+
+              if (!isProtectedDl) {
+                enforceAudioCacheLruCap().catch(() => {});
               }
+
             } else {
               try { await fs.promises.unlink(tempFile); } catch (e) {}
             }
@@ -6335,26 +6609,50 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
         sourceMeta: effectiveSourceMeta
       };
       if (effectiveResolvedId) data.resolvedId = effectiveResolvedId;
-      if (exactMetaKey) {
+      const reqQuery = (req && req.url) ? (url.parse(req.url, true).query || {}) : {};
+      const isPrefetchReq = reqQuery.prefetch === '1' || reqQuery.prefetch === 'true';
+      const allowDiskCache = !isPrefetchReq && (reqQuery.allowCache === '1' || reqQuery.allowCache === 'true');
+
+      if (!isPrefetchReq && exactMetaKey) {
+
         saveTrackSource(artist, title, {
+
           resolvedId: effectiveResolvedId || '',
+
           url: effectiveSourceMeta?.url || (effectiveResolvedId && /^[a-zA-Z0-9_-]{11}$/.test(effectiveResolvedId) ? `https://www.youtube.com/watch?v=${effectiveResolvedId}` : (trackUrl || '')),
+
           platform: effectiveSourceMeta?.platform || platform || 'ytmusic',
+
           sourceMeta: effectiveSourceMeta
+
         });
+
       }
+
       if (cacheKey) streamUrlCache.set(cacheKey, { timestamp: Date.now(), data });
+
       if (effectiveResolvedId) streamUrlCache.set(String(effectiveResolvedId).toLowerCase() + '_' + quality, { timestamp: Date.now(), data });
+
       if (cleanId) streamUrlCache.set(cleanId.toLowerCase() + '_' + quality, { timestamp: Date.now(), data });
+
       if (metaStreamKey) streamUrlCache.set(metaStreamKey, { timestamp: Date.now(), data });
-      if (!forShare && resolvedStreamUrl) {
+
+      if (allowDiskCache && !forShare && resolvedStreamUrl) {
+
         const metaId = getMetaCacheId(artist, title);
+
         const enrichedMeta = { ...meta, sourceMeta: effectiveSourceMeta };
+
         setTimeout(() => {
+
           cacheResolvedStreamToDisk(resolvedStreamUrl, cleanId || metaId, effectiveResolvedId || metaId || cleanId, effectiveSourceMeta?.platform || platform, enrichedMeta).catch(() => {});
+
         }, 600);
+
       }
+
       res.writeHead(200, { 'Content-Type': 'application/json' });
+
       return res.end(JSON.stringify(data));
     };
 
@@ -6683,14 +6981,26 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
   if (cacheKey) streamUrlCache.set(cacheKey, { timestamp: Date.now(), data });
   if (cleanId && cleanId !== cacheKey) streamUrlCache.set(cleanId, { timestamp: Date.now(), data });
 
-  if (!forShare && streamUrl) {
+  const reqQueryTail = (req && req.url) ? (url.parse(req.url, true).query || {}) : {};
+  const isPrefetchTail = reqQueryTail.prefetch === '1' || reqQueryTail.prefetch === 'true';
+  const allowDiskCacheTail = !isPrefetchTail && (reqQueryTail.allowCache === '1' || reqQueryTail.allowCache === 'true');
+
+  if (allowDiskCacheTail && !forShare && streamUrl) {
+
     setTimeout(() => {
+
       if (!streamUrl.includes('.m3u8')) {
+
         cacheResolvedStreamToDisk(streamUrl, cleanId, cleanId, platform, meta).catch(() => {});
+
       } else {
+
         downloadTrackToDisk(trackUrl, cleanId, platform, meta).catch(() => {});
+
       }
+
     }, 2000);
+
   }
 
   if (res.writableEnded) return;
@@ -9523,7 +9833,11 @@ const TOKEN_PROTECTED_ROUTES = new Set([
   '/api/spotify-library',
   '/api/spotify-logout',
   '/api/prefetch',
+
   '/api/check-cache',
+
+  '/api/cache-track',
+
   '/api/stream-info',
   '/api/track-analysis',
   '/api/tools-status',
@@ -9674,10 +9988,19 @@ async function handleLyrics(req, res, title, artist, allowOnline = true, source 
         if (hasBrokenLyricText(diskLyrics)) {
           await fs.promises.unlink(fetchedLyricsPath);
         } else {
+
+          touchOnlineLyricsAccess(title, artist);
+          const nowDate = new Date();
+          fs.promises.utimes(fetchedLyricsPath, nowDate, nowDate).catch(() => {});
+
           if (lyricsCache.get(cacheKey) === inFlightEntry) {
+
             lyricsCache.set(cacheKey, { text: diskLyrics, isCustom: false });
+
           }
+
           return sendLyrics(diskLyrics);
+
         }
       } catch (e) {}
     }
@@ -9771,10 +10094,16 @@ async function handleLyrics(req, res, title, artist, allowOnline = true, source 
       if (hasBrokenLyricText(rawLyrics)) rawLyrics = '';
 
       if (rawLyrics && rawLyrics.trim().length > 0) {
+
         if (successfulBackend) {
+
           try {
+
             await fs.promises.writeFile(fetchedLyricsPath, rawLyrics, 'utf-8');
+            touchOnlineLyricsAccess(title, artist);
+
           } catch (e) {}
+
         }
         if (lyricsCache.get(cacheKey) === inFlightEntry) {
           lyricsCache.set(cacheKey, { text: rawLyrics, isCustom: false });
@@ -9846,9 +10175,11 @@ async function handleSaveFetchedLyrics(req, res) {
         res.writeHead(400, { 'Content-Type': 'application/json' });
         return res.end(JSON.stringify({ success: false, error: 'Invalid parameters' }));
       }
-      const normSource = source || 'lrclib';
       const fetchedPath = getFetchedLyricsPath(title, artist, normSource);
+
       await fs.promises.writeFile(fetchedPath, lyrics, 'utf-8');
+      touchOnlineLyricsAccess(title, artist);
+
       const cacheKey = `${artist || ''}:${title || ''}:${normSource}`.toLowerCase();
       lyricsCache.set(cacheKey, { text: lyrics, isCustom: false });
       const autoKey = `${artist || ''}:${title || ''}:auto`.toLowerCase();
@@ -13836,8 +14167,13 @@ async function requestHandler(req, res) {
   }
 
   if (parsedUrl.pathname === '/api/local-track') {
+
     const trackId = parsedUrl.query.id || '';
+
+    touchCachedTrackLastPlayed(trackId, parsedUrl.query.title || '', parsedUrl.query.artist || '');
+
     return handleLocalTrack(req, res, trackId);
+
   }
 
   if (parsedUrl.pathname === '/api/downloaded-track') {
@@ -14103,6 +14439,52 @@ async function requestHandler(req, res) {
     return res.end(JSON.stringify({ success: true, analysis: meta.analysis || null }));
   }
 
+  if (parsedUrl.pathname === '/api/cache-track' && req.method === 'POST') {
+    let body = '';
+    req.on('data', chunk => {
+      if (res.writableEnded) return;
+      body += chunk;
+      if (body.length > MAX_BODY_BYTES) {
+        body = '';
+        req.removeAllListeners('data');
+        req.removeAllListeners('end');
+        res.writeHead(413, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, error: 'payload too large' }));
+        req.resume();
+      }
+    });
+    req.on('end', () => {
+      const payload = safeJsonParse(body, {});
+      const pTitle = String(payload.title || '');
+      const pArtist = String(payload.artist || '');
+      const pId = String(payload.id || '');
+      const pResolvedId = String(payload.resolvedId || '');
+      const pPlatform = String(payload.platform || 'ytmusic');
+      const pRawStreamUrl = String(payload.rawStreamUrl || '');
+      const pDuration = Number(payload.duration) || 0;
+      const pThumbnail = String(payload.thumbnail || '');
+      const pSourceMeta = payload.sourceMeta || null;
+      const shouldCache = Boolean(payload.shouldCache);
+      touchCachedTrackLastPlayed(pResolvedId || pId, pTitle, pArtist);
+      if (shouldCache && pRawStreamUrl && isSafeMediaUrl(pRawStreamUrl)) {
+        const metaId = getMetaCacheId(pArtist, pTitle);
+        const primaryId = cleanTrackId(pId || pResolvedId || metaId);
+        const secondaryId = cleanTrackId(pResolvedId || pId || metaId);
+        const enrichedMeta = {
+          title: pTitle,
+          artist: pArtist,
+          duration: pDuration,
+          thumbnail: pThumbnail,
+          sourceMeta: pSourceMeta
+        };
+        cacheResolvedStreamToDisk(pRawStreamUrl, primaryId, secondaryId, pPlatform, enrichedMeta).catch(() => {});
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: true }));
+    });
+    return;
+  }
+
   if (parsedUrl.pathname === '/api/save-track-source' && req.method === 'POST') {
     let body = '';
     req.on('data', chunk => { if (body.length < MAX_BODY_BYTES) body += chunk; });
@@ -14140,9 +14522,13 @@ async function requestHandler(req, res) {
     if (qTitle || qArtist) {
       deleteSavedTrackSource(qArtist, qTitle);
       for (const [k, v] of Object.entries(trackMetadataIndex)) {
-        if (k !== '__sources' && v && v.title === qTitle && v.artist === qArtist) {
+
+        if (k !== '__sources' && k !== '__lyricsAccess' && v && v.title === qTitle && v.artist === qArtist) {
+
           delete trackMetadataIndex[k];
+
         }
+
       }
     }
     const thumbPath = cleanId ? path.join(THUMBNAILS_DIR, `${cleanId}.jpg`) : null;
@@ -14231,8 +14617,24 @@ async function requestHandler(req, res) {
 }
 
 function startServer(port = PORT) {
+
   getYtVisitorData().catch(() => {});
+
   refreshSoundCloudClientId(false).catch(() => {});
+
+  if (!_storageMaintenanceScheduled) {
+    _storageMaintenanceScheduled = true;
+    const tLru = setTimeout(() => { enforceAudioCacheLruCap().catch(() => {}); }, 3000);
+    if (tLru && typeof tLru.unref === 'function') tLru.unref();
+    const tLyr = setTimeout(() => { pruneStaleOnlineLyrics().catch(() => {}); }, 5000);
+    if (tLyr && typeof tLyr.unref === 'function') tLyr.unref();
+    const tPeriodic = setInterval(() => {
+      enforceAudioCacheLruCap().catch(() => {});
+      pruneStaleOnlineLyrics().catch(() => {});
+    }, 6 * 3600 * 1000);
+    if (tPeriodic && typeof tPeriodic.unref === 'function') tPeriodic.unref();
+  }
+
   if (server.listening) {
     const address = server.address();
     return Promise.resolve(address && typeof address === 'object' ? address.port : port);

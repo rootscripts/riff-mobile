@@ -87,7 +87,9 @@ var EXCLUDED_PERSONAL_KEYS = new Set([
   'riff_track_art', 'riff_welcome_bg', 'riff_track_renames',
   'riff_last_playback_state', 'riff_sidebar_library_tracks',
   'riff_blocked_tracks', 'riff_top_moments', 'riff_blocked_audio_sources',
-  'riff_lottie_lib_cache'
+
+  'riff_lottie_lib_cache', 'riff_track_stats'
+
 ]);
 
 function applyDefaultsObject(defs, overwrite = false) {
