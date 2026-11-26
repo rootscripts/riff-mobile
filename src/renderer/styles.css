@@ -8473,7 +8473,7 @@ body.mini.mini-lyrics-on #btn-mini-lyrics {
   position: relative;
   width: min(1060px, 94vw);
   height: min(750px, 88vh);
-  background: var(--md-sys-color-background-solid, #121212) !important;
+  background: #121212 !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   border-radius: 28px;
@@ -12917,14 +12917,23 @@ body.perf .i18n-shape-box {
 }
 
 .np-queue-panel {
+
   position: fixed;
+
   top: 72px;
+
   right: 16px;
+
   bottom: calc(var(--playbar-space, 120px) + 8px);
+
   width: 368px;
+
   max-width: calc(100vw - 32px);
+
   display: flex;
+
   flex-direction: column;
+
   background: var(--md-sys-color-surface-container-solid, #181818) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -13168,32 +13177,59 @@ body.perf .riff-orbit-item,
   border-radius: 12px;
   z-index: 900;
   box-shadow: none !important;
+
   border: none !important;
-  background: #181818 !important;
+
+  background: var(--md-sys-color-surface-container-high-solid, #181818) !important;
+
   backdrop-filter: none !important;
+
   -webkit-backdrop-filter: none !important;
+
   opacity: 0;
+
   transform: scale(0.92) translateZ(0);
+
   transform-origin: center center;
+
   pointer-events: none;
+
   will-change: transform, opacity;
+
   backface-visibility: hidden;
+
   contain: layout paint;
+
   transition: opacity 160ms ease, transform 190ms cubic-bezier(0.2, 0, 0, 1);
+
 }
+
 .search-history-panel.open {
+
   opacity: 1;
+
   transform: scale(1) translateZ(0);
+
   pointer-events: auto;
+
 }
+
 body.perf .search-history-panel {
+
   transition: none !important;
+
 }
+
 body:not(.perf) :is(.np-queue-panel, #np-queue-panel, #rail-drawer, .rail-drawer, .audio-menu-card, #audio-menu, .audio-menu-card.connected-editor, .m3-dropdown-menu, .m3-dropdown-panel, .riff-ctx-menu, .search-history-panel, .lyrics-action-sheet, .lyrics-panel-sheet, #view-settings .settings-view) {
+
   background: var(--md-sys-color-surface-container-solid, #181818) !important;
+
   backdrop-filter: none !important;
+
   -webkit-backdrop-filter: none !important;
+
   box-shadow: none !important;
+
 }
 .search-history-panel.hidden { display: none !important; opacity: 0; pointer-events: none; }
 .sh-head {
@@ -14054,32 +14090,59 @@ body:not(.cover-bg-on) .cover-bg-layer {
 .account-avatar-picker:hover .account-avatar-overlay { opacity: 1; }
 body.perf .account-avatar-overlay { transition: none !important; }
 body:not(.perf) :is(.np-queue-panel, #np-queue-panel, #rail-drawer, .rail-drawer, .audio-menu-card, #audio-menu, .audio-menu-card.connected-editor, .m3-dropdown-menu, .m3-dropdown-panel, .riff-ctx-menu, .search-history-panel, .lyrics-action-sheet, .lyrics-panel-sheet, #view-settings .settings-view) {
+
   background: var(--md-sys-color-surface-container-solid, #181818) !important;
+
   backdrop-filter: none !important;
+
   -webkit-backdrop-filter: none !important;
+
   box-shadow: none !important;
+
 }
+
 .tg-account-center,
+
 .sp-pane {
+
   background: transparent !important;
+
   backdrop-filter: none !important;
+
   -webkit-backdrop-filter: none !important;
+
   box-shadow: none !important;
+
 }
+
 #view-settings,
+
 #view-settings.active {
+
   -webkit-mask-image: none !important;
+
   mask-image: none !important;
+
   backdrop-filter: none !important;
+
   -webkit-backdrop-filter: none !important;
+
   filter: none !important;
+
   transform: none !important;
+
   will-change: auto !important;
+
 }
+
 #view-settings .settings-view {
-  background: var(--md-sys-color-background-solid, #121212) !important;
+
+  background: var(--md-sys-color-surface-solid, #121212) !important;
+
   backdrop-filter: none !important;
+
   -webkit-backdrop-filter: none !important;
+
 }
 #view-settings .settings-nav {
   background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid, #121316) calc(min(var(--ui-alpha, 75%), 75%) * 0.55), transparent) !important;

@@ -21,7 +21,6 @@
   #btn-tvk-presets,
   #btn-tvk-lyrics-toggle,
   #tvk-mobile-volume,
-  #tvk-mobile-prog-rail,
   .mobile-inline-search-close,
   #mobile-lib-folder-bar,
   #mobile-lib-folder-grid-view,
@@ -36,18 +35,10 @@
   .tvk-mobile-header,
   .tvk-mobile-header-actions,
   .tvk-track-head,
-  .tvk-controls-primary,
-  .tvk-controls-secondary,
   .m-set-row-icon,
   .m-set-row-text {
     display: contents !important;
   }
-
-  #tvk-controls #btn-tvk-shuffle { order: 1; }
-  #tvk-controls #btn-tvk-prev { order: 2; }
-  #tvk-controls .play-pause-wrapper { order: 3; }
-  #tvk-controls #btn-tvk-next { order: 4; }
-  #tvk-controls #btn-tvk-repeat { order: 5; }
 }
 
 /* --- Mobile Viewports (<= 768px) --- */
@@ -270,7 +261,14 @@
     display: none !important;
   }
 
-  /* Pure Monochrome Neutral Dark Glass (0 Blue Tint, 0 Shadows/Glows) */
+  html body .context-menu,
+  html body .sp-menu,
+  html body .m3-dropdown-menu,
+  html body .sb-create-popover,
+  html body .custom-context-menu,
+  html body .track-context-menu,
+  html body .riff-ctx-menu,
+  html body #riff-context-menu,
   .context-menu,
   .sp-menu,
   .m3-dropdown-menu,
@@ -279,7 +277,7 @@
   .track-context-menu,
   .riff-ctx-menu,
   #riff-context-menu {
-    background: var(--md-sys-color-surface-container-solid, #181818) !important;
+    background: var(--md-sys-color-surface-container-high-solid, #181818) !important;
     color: var(--md-sys-color-on-surface) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
@@ -351,7 +349,7 @@
     width: 236px !important;
     min-width: 236px !important;
     max-width: 236px !important;
-    background: var(--md-sys-color-surface-container-solid, #181818) !important;
+    background: var(--md-sys-color-surface-container-high-solid, #181818) !important;
     color: var(--md-sys-color-on-surface) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
@@ -652,7 +650,6 @@
     flex-shrink: 0 !important;
   }
 
-  /* 5. Search History Dropdown (#search-history-dropdown, #search-history-panel, .search-history-panel) */
   #search-history-panel,
   #search-history-dropdown,
   .search-history-panel {
@@ -1139,8 +1136,11 @@
     border-radius: 6px !important;
   }
 
-  html body:not(.perf) #np-queue-panel.np-queue-panel,
-  html body #np-queue-panel.np-queue-panel,
+  html body #np-queue-panel,
+  html body #queue-panel,
+  html body .np-queue-panel,
+  html body:not(.perf) #np-queue-panel,
+  html body:not(.perf) .np-queue-panel,
   #np-queue-panel,
   #queue-panel,
   .np-queue-panel {
@@ -1171,22 +1171,6 @@
     transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease, visibility 0s linear 240ms !important;
   }
 
-  #np-queue-panel .np-queue-autoplay-label,
-  #np-queue-panel .np-queue-title,
-  #np-queue-panel .np-queue-close {
-    color: var(--md-sys-color-on-surface) !important;
-  }
-
-  #np-queue-panel .np-queue-heading,
-  #np-queue-panel .np-queue-artist,
-  #np-queue-panel .np-queue-empty {
-    color: var(--md-sys-color-on-surface-variant) !important;
-  }
-
-  #np-queue-panel .np-queue-row.playing .np-queue-title {
-    color: var(--md-sys-color-primary) !important;
-  }
-
   #np-queue-panel.open,
   #queue-panel.open,
   .np-queue-panel.open {
@@ -1200,11 +1184,42 @@
   .np-queue-head {
     height: 56px !important;
     padding: 0 16px !important;
-    border-bottom: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent) !important;
+    border-bottom: none !important;
+    background: transparent !important;
     display: flex !important;
     align-items: center !important;
     justify-content: space-between !important;
     flex-shrink: 0 !important;
+  }
+
+  .np-queue-autoplay-bar {
+    background: transparent !important;
+    border-bottom: none !important;
+  }
+
+  .np-queue-autoplay-label {
+    color: var(--md-sys-color-on-surface) !important;
+  }
+
+  .np-queue-heading {
+    color: var(--md-sys-color-on-surface-variant) !important;
+  }
+
+  .np-queue-title {
+    color: var(--md-sys-color-on-surface) !important;
+  }
+
+  .np-queue-artist,
+  .np-queue-empty {
+    color: var(--md-sys-color-on-surface-variant) !important;
+  }
+
+  .np-queue-row.playing {
+    background: color-mix(in srgb, var(--md-sys-color-primary) 14%, transparent) !important;
+  }
+
+  .np-queue-row.playing .np-queue-title {
+    color: var(--md-sys-color-primary) !important;
   }
 
   .np-queue-tabs {
@@ -1292,6 +1307,7 @@
     height: 44px !important;
     min-width: 44px !important;
     border-radius: 6px !important;
+    background: var(--md-sys-color-surface-container-high-solid) !important;
     flex-shrink: 0 !important;
     overflow: hidden !important;
   }
@@ -1529,7 +1545,6 @@
     display: none !important;
   }
 
-  /* Settings search box */
   #view-settings .settings-nav .settings-search-box,
   .settings-search-box {
     width: 100% !important;
@@ -1540,7 +1555,7 @@
     min-height: 44px !important;
     padding: 0 14px !important;
     border-radius: 14px !important;
-    background: #181818 !important;
+    background: var(--md-sys-color-surface-container-high-solid, #181818) !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
@@ -1548,7 +1563,7 @@
   }
 
   #view-settings .settings-nav .settings-search-box .settings-search-icon {
-    color: #8a8a8a !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
     fill: currentColor !important;
     stroke: none !important;
   }
@@ -1559,14 +1574,14 @@
     background: transparent !important;
     border: none !important;
     outline: none !important;
-    color: #ffffff !important;
+    color: var(--md-sys-color-on-surface) !important;
     font-family: 'Inter', 'Google Sans', var(--font-family), sans-serif !important;
     font-size: calc(14.5px * var(--font-scale, 1)) !important;
   }
 
   #view-settings .settings-nav .settings-search-box input::placeholder {
-    color: #7c7c7c !important;
-    opacity: 1 !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+    opacity: 0.72 !important;
   }
 
   html body #view-settings .settings-nav .settings-nav-btn:not(#settings-nav-account),
@@ -1584,9 +1599,9 @@
     padding: 11px 14px !important;
     margin: 0 0 2px 0 !important;
     border-radius: 16px !important;
-    background: #181818 !important;
-    background-color: #181818 !important;
-    color: #ffffff !important;
+    background: var(--md-sys-color-surface-container-solid, #181818) !important;
+    background-color: var(--md-sys-color-surface-container-solid, #181818) !important;
+    color: var(--md-sys-color-on-surface) !important;
     font-family: 'Inter', 'Google Sans', var(--font-family), sans-serif !important;
     border: none !important;
     outline: none !important;
@@ -1656,9 +1671,9 @@
     gap: 14px !important;
     padding: 12px 14px !important;
     border-radius: 16px !important;
-    background: #181818 !important;
-    background-color: #181818 !important;
-    color: #ffffff !important;
+    background: var(--md-sys-color-surface-container-solid, #181818) !important;
+    background-color: var(--md-sys-color-surface-container-solid, #181818) !important;
+    color: var(--md-sys-color-on-surface) !important;
     opacity: 1 !important;
     visibility: visible !important;
     border: none !important;
@@ -1724,8 +1739,8 @@
     font-size: calc(15.5px * var(--font-scale, 1)) !important;
     font-weight: 600 !important;
     line-height: 1.25 !important;
-    color: #ffffff !important;
-    -webkit-text-fill-color: #ffffff !important;
+    color: var(--md-sys-color-on-surface) !important;
+    -webkit-text-fill-color: var(--md-sys-color-on-surface) !important;
     opacity: 1 !important;
     visibility: visible !important;
     white-space: nowrap !important;
@@ -1738,7 +1753,7 @@
     display: block !important;
     font-size: calc(12.5px * var(--font-scale, 1)) !important;
     line-height: 1.25 !important;
-    color: #8c8c8c !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
     opacity: 1 !important;
     visibility: visible !important;
     white-space: nowrap !important;
@@ -3516,8 +3531,9 @@
     max-height: 50vh !important;
     border-radius: 16px !important;
     z-index: 100250 !important;
-    background: #181818 !important;
-    background-color: #181818 !important;
+    background: var(--md-sys-color-surface-container-solid, #181818) !important;
+    background-color: var(--md-sys-color-surface-container-solid, #181818) !important;
+    color: var(--md-sys-color-on-surface) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     padding: 16px !important;
@@ -3715,6 +3731,9 @@
     display: none !important;
   }
 
+  html body #audio-settings-modal .audio-menu-card,
+  html body #audio-settings-modal .settings-card.audio-menu-card,
+  html body #audio-settings-modal .audio-menu-card.connected-editor,
   #audio-settings-modal .audio-menu-card,
   #audio-settings-modal .settings-card.audio-menu-card,
   #audio-settings-modal .audio-menu-card.connected-editor {
@@ -3735,7 +3754,8 @@
     box-sizing: border-box !important;
     overflow-y: auto !important;
     overflow-x: hidden !important;
-    background: #181818 !important;
+    background: var(--md-sys-color-surface-container-solid, #181818) !important;
+    color: var(--md-sys-color-on-surface) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     border: none !important;
@@ -4143,7 +4163,7 @@
   }
 
   html body #view-artist .artist-skel-box {
-    background: linear-gradient(90deg, #1b1b1b 25%, #2a2a2a 50%, #1b1b1b 75%) !important;
+    background: linear-gradient(90deg, var(--md-sys-color-surface-container-solid, #1b1b1b) 25%, var(--md-sys-color-surface-container-highest-solid, #2a2a2a) 50%, var(--md-sys-color-surface-container-solid, #1b1b1b) 75%) !important;
     background-size: 200% 100% !important;
     animation: artistSkelShimmer 1.35s ease-in-out infinite !important;
     border: none !important;
@@ -4151,7 +4171,7 @@
   }
 
   html body #view-artist.artist-loading .artist-hero {
-    background: linear-gradient(90deg, #1a1a1a 25%, #262626 50%, #1a1a1a 75%) !important;
+    background: linear-gradient(90deg, var(--md-sys-color-surface-container-solid, #1a1a1a) 25%, var(--md-sys-color-surface-container-highest-solid, #262626) 50%, var(--md-sys-color-surface-container-solid, #1a1a1a) 75%) !important;
     background-size: 200% 100% !important;
     animation: artistSkelShimmer 1.35s ease-in-out infinite !important;
   }
@@ -4263,7 +4283,7 @@
     line-height: 1.1 !important;
     letter-spacing: -0.025em !important;
     text-align: center !important;
-    color: #ffffff !important;
+    color: var(--md-sys-color-on-surface) !important;
     text-shadow: none !important;
   }
 
@@ -4310,7 +4330,7 @@
     order: 2 !important;
     font-size: calc(13.5px * var(--font-scale, 1)) !important;
     text-align: center !important;
-    color: rgba(255, 255, 255, 0.78) !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
     text-shadow: none !important;
     margin-top: 2px !important;
   }
@@ -5341,7 +5361,7 @@
     inset: 0 !important;
   }
 
-  html body footer#playbar.playbar::before {
+  html body footer#playbar.playbar::after {
     display: none !important;
     content: none !important;
   }
@@ -5382,6 +5402,11 @@
     border-radius: 0 !important;
   }
 
+  html body:is(.theme-light, .light, [data-theme="light"]) footer#playbar.playbar > .mobile-playbar-progress-fill,
+  html body:is(.theme-light, .light, [data-theme="light"]) footer#playbar.playbar::before {
+    background: color-mix(in srgb, var(--md-sys-color-primary) 16%, transparent) !important;
+  }
+
   html body footer#playbar.playbar #bottom-visualizer,
   html body footer#playbar.playbar .playbar-bg-visualizer {
     position: absolute !important;
@@ -5414,11 +5439,25 @@
     flex: 0 0 44px !important;
     margin: 0 !important;
     border-radius: 4px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    filter: none !important;
+  }
+
+  html body footer#playbar.playbar .m3c-wrap {
+    background: transparent !important;
+    box-shadow: none !important;
+    filter: none !important;
   }
 
   html body footer#playbar.playbar .track-artwork,
   html body footer#playbar.playbar .artwork-fallback {
     border-radius: 4px !important;
+  }
+
+  html body:is(.theme-light, .light, [data-theme="light"]) footer#playbar.playbar .artwork-fallback {
+    background: var(--md-sys-color-surface-container-high-solid) !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
   }
 
   html body footer#playbar.playbar .track-meta {
@@ -5675,7 +5714,7 @@
     font-size: calc(22px * var(--font-scale, 1)) !important;
     font-weight: 700 !important;
     letter-spacing: -0.02em !important;
-    color: #ffffff !important;
+    color: var(--md-sys-color-on-surface) !important;
   }
 
   html body #view-settings .mobile-settings-close-btn {
@@ -5686,7 +5725,7 @@
     border-radius: 0 !important;
     background: transparent !important;
     background-color: transparent !important;
-    color: #b5b5b5 !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
@@ -5696,7 +5735,7 @@
   html body #view-settings .mobile-settings-close-btn:active {
     background: transparent !important;
     background-color: transparent !important;
-    color: #ffffff !important;
+    color: var(--md-sys-color-on-surface) !important;
   }
 
   html body #view-settings .mobile-settings-close-btn svg {
@@ -5747,9 +5786,9 @@
     padding: 11px 14px !important;
     margin: 0 0 2px 0 !important;
     border-radius: 16px !important;
-    background: #181818 !important;
-    background-color: #181818 !important;
-    color: #ffffff !important;
+    background: var(--md-sys-color-surface-container-solid, #181818) !important;
+    background-color: var(--md-sys-color-surface-container-solid, #181818) !important;
+    color: var(--md-sys-color-on-surface) !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
@@ -5788,12 +5827,13 @@
   html body #view-settings .settings-nav .settings-nav-btn:not(#settings-nav-account):active,
   html body #view-settings .settings-nav .settings-nav-btn.active:not(#settings-nav-account):active,
   html body #view-settings .settings-nav #settings-nav-account:active {
-    background: #222222 !important;
-    background-color: #222222 !important;
+    background: var(--md-sys-color-surface-container-high-solid, #222222) !important;
+    background-color: var(--md-sys-color-surface-container-high-solid, #222222) !important;
     transform: none !important;
   }
 
-  html body #view-settings .settings-nav .settings-nav-btn .m-set-row-icon {
+  html body #view-settings .settings-nav .settings-nav-btn .m-set-row-icon,
+  html body #view-settings .settings-nav .settings-nav-btn.active .m-set-row-icon {
     width: 24px !important;
     height: 24px !important;
     min-width: 24px !important;
@@ -5803,7 +5843,7 @@
     border-radius: 0 !important;
     background: transparent !important;
     background-color: transparent !important;
-    color: #eaeaea !important;
+    color: var(--md-sys-color-on-surface) !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -5812,7 +5852,9 @@
     box-shadow: none !important;
   }
 
-  html body #view-settings .settings-nav .settings-nav-btn .m-set-row-icon svg {
+  html body #view-settings .settings-nav .settings-nav-btn .m-set-row-icon svg,
+  html body #view-settings .settings-nav .settings-nav-btn.active .m-set-row-icon svg,
+  html body #view-settings .settings-nav .settings-nav-btn.active svg {
     display: block !important;
     width: 22px !important;
     height: 22px !important;
@@ -5820,7 +5862,13 @@
     min-height: 22px !important;
     fill: currentColor !important;
     stroke: none !important;
-    color: #eaeaea !important;
+    color: var(--md-sys-color-on-surface) !important;
+  }
+
+  html body #view-settings .settings-nav .settings-nav-btn i.mkt-riff-ico,
+  html body #view-settings .settings-nav .settings-nav-btn.active i.mkt-riff-ico,
+  html body #view-settings .settings-nav #settings-nav-marketplace i.mkt-riff-ico {
+    background-color: var(--md-sys-color-on-surface) !important;
   }
 
   html body #view-settings .settings-nav .settings-nav-btn .m-set-row-text {
@@ -5839,7 +5887,7 @@
     font-size: calc(15px * var(--font-scale, 1)) !important;
     font-weight: 600 !important;
     line-height: 1.25 !important;
-    color: #ffffff !important;
+    color: var(--md-sys-color-on-surface) !important;
     white-space: nowrap !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
@@ -5850,7 +5898,7 @@
     font-size: calc(12px * var(--font-scale, 1)) !important;
     font-weight: 400 !important;
     line-height: 1.25 !important;
-    color: #8c8c8c !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
     white-space: nowrap !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
@@ -5865,7 +5913,7 @@
     align-items: center !important;
     justify-content: center !important;
     margin-left: auto !important;
-    color: #6b6b6b !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
     flex-shrink: 0 !important;
   }
 
@@ -5880,7 +5928,7 @@
     stroke-width: 1.5 !important;
     stroke-linecap: round !important;
     stroke-linejoin: round !important;
-    color: #6b6b6b !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
   }
 
   html body #view-settings .settings-nav .settings-search-box,
@@ -5943,7 +5991,7 @@
   }
 
   html body #view-settings .mobile-settings-back-btn {
-    color: #ffffff !important;
+    color: var(--md-sys-color-on-surface) !important;
     gap: 4px !important;
   }
 
@@ -5965,8 +6013,9 @@
 
   html body #view-settings .setting-item,
   html body #view-settings .m3-group > .setting-item {
-    background: #181818 !important;
-    background-color: #181818 !important;
+    background: var(--md-sys-color-surface-container-solid, #181818) !important;
+    background-color: var(--md-sys-color-surface-container-solid, #181818) !important;
+    color: var(--md-sys-color-on-surface) !important;
     border-radius: 14px !important;
     border: none !important;
     outline: none !important;
@@ -7746,8 +7795,8 @@
 
   html body #custom-lyrics-modal .custom-lyrics-card,
   html body #sync-mode-overlay .sync-mode-card {
-    background: #141414 !important;
-    background-color: #141414 !important;
+    background: var(--md-sys-color-surface-container-solid, #141414) !important;
+    background-color: var(--md-sys-color-surface-container-solid, #141414) !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
@@ -7757,7 +7806,7 @@
     max-height: 85dvh !important;
     padding: 20px 16px !important;
     box-sizing: border-box !important;
-    color: #ffffff !important;
+    color: var(--md-sys-color-on-surface) !important;
   }
 
   html body #custom-lyrics-modal.visible .custom-lyrics-card,
@@ -7767,11 +7816,11 @@
   }
 
   html body #custom-lyrics-modal .custom-lyrics-textarea {
-    background: rgba(255, 255, 255, 0.06) !important;
+    background: var(--md-sys-color-surface-container-high-solid, #202020) !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
-    color: #ffffff !important;
+    color: var(--md-sys-color-on-surface) !important;
     border-radius: 12px !important;
     min-height: 160px !important;
     max-height: 280px !important;
@@ -7782,7 +7831,8 @@
 
   html body #custom-lyrics-modal .custom-lyrics-tip,
   html body #custom-lyrics-modal .custom-lyrics-track-info {
-    background: rgba(255, 255, 255, 0.05) !important;
+    background: var(--md-sys-color-surface-container-high-solid, #202020) !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
@@ -7804,6 +7854,8 @@
     width: 100% !important;
     max-width: 100vw !important;
     border-radius: 20px 20px 0 0 !important;
+    background: var(--md-sys-color-surface-container-high-solid, #181818) !important;
+    color: var(--md-sys-color-on-surface) !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
@@ -7813,6 +7865,10 @@
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
+  }
+  html body .restart-drawer-btn:not(.btn-ok) {
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent) !important;
+    color: var(--md-sys-color-on-surface) !important;
   }
 
   /* --- Universal Mobile Performance Optimizations (Smooth 90Hz / 120Hz on all devices) --- */
@@ -7868,10 +7924,11 @@
   .track-context-menu,
   .riff-ctx-menu,
   #riff-context-menu,
-  #rail-drawer,
+  #rail-drawer:not(.in-tvk),
   .restart-drawer,
   .mkt-undo-bar {
-    background: #181818 !important;
+    background: var(--md-sys-color-surface-container-high-solid, #181818) !important;
+    color: var(--md-sys-color-on-surface) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
@@ -7998,7 +8055,6 @@
     transition: none !important;
   }
 
-  /* Universal Grab Handle Stripe on Top of Every Mobile Bottom Sheet - ONLY direct child card gets exactly one handle */
   .modal-backdrop > :is(.dialog-card, .modal-card, .settings-card, .audio-menu-card, .download-modal-card, .cache-modal-card, .custom-lyrics-card, .ota-update-sheet)::before,
   html body .modal-backdrop > :is(.dialog-card, .modal-card, .settings-card, .audio-menu-card, .download-modal-card, .cache-modal-card, .custom-lyrics-card, .ota-update-sheet)::before {
     content: "" !important;
@@ -8006,7 +8062,7 @@
     width: 36px !important;
     height: 4px !important;
     border-radius: 999px !important;
-    background: rgba(255, 255, 255, 0.32) !important;
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 28%, transparent) !important;
     margin: 0 auto 12px auto !important;
     flex-shrink: 0 !important;
     pointer-events: none !important;
@@ -8824,130 +8880,6 @@
     background: var(--md-sys-color-surface-container-high-solid, #242424) !important;
     color: var(--md-sys-color-on-surface) !important;
     font-weight: 600 !important;
-  }
-
-  html body #mobile-bottom-nav {
-    transition: background-color 240ms cubic-bezier(0.22, 1, 0.36, 1), left 300ms cubic-bezier(0.22, 1, 0.36, 1), right 300ms cubic-bezier(0.22, 1, 0.36, 1), padding 300ms cubic-bezier(0.22, 1, 0.36, 1) !important;
-  }
-
-  html body #mobile-bottom-nav .mobile-nav-btn {
-    transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1), transform 280ms cubic-bezier(0.22, 1, 0.36, 1), flex-basis 300ms cubic-bezier(0.22, 1, 0.36, 1), width 300ms cubic-bezier(0.22, 1, 0.36, 1), max-width 300ms cubic-bezier(0.22, 1, 0.36, 1) !important;
-  }
-
-  html body #mobile-bottom-nav #btn-mobile-nav-home,
-  html body #mobile-bottom-nav #btn-mobile-nav-presets {
-    position: relative !important;
-    z-index: 1 !important;
-    isolation: isolate !important;
-  }
-
-  html body #mobile-bottom-nav #btn-mobile-nav-home::before,
-  html body #mobile-bottom-nav #btn-mobile-nav-presets::before {
-    content: "" !important;
-    display: block !important;
-    position: absolute !important;
-    inset: 0 !important;
-    border-radius: 999px !important;
-    background: var(--md-sys-color-surface-container-high-solid, #1e1e1e) !important;
-    box-shadow: none !important;
-    border: none !important;
-    pointer-events: none !important;
-    z-index: -1 !important;
-    opacity: 0 !important;
-    transform: scale(0.75) !important;
-    transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1), transform 280ms cubic-bezier(0.22, 1, 0.36, 1) !important;
-  }
-
-  html body.mobile-nav-collapsed #mobile-bottom-nav {
-    background: transparent !important;
-    background-color: transparent !important;
-    left: 12px !important;
-    right: 12px !important;
-    padding: 0 !important;
-    justify-content: space-between !important;
-    overflow: visible !important;
-    pointer-events: none !important;
-  }
-
-  html body.mobile-nav-collapsed #mobile-bottom-nav #btn-mobile-nav-library,
-  html body.mobile-nav-collapsed #mobile-bottom-nav #btn-mobile-nav-queue,
-  html body.mobile-nav-collapsed #mobile-bottom-nav #btn-mobile-nav-more {
-    flex: 0 0 0 !important;
-    width: 0 !important;
-    min-width: 0 !important;
-    max-width: 0 !important;
-    opacity: 0 !important;
-    transform: scale(0.55) !important;
-    pointer-events: none !important;
-    overflow: hidden !important;
-  }
-
-  html body.mobile-nav-collapsed #mobile-bottom-nav #btn-mobile-nav-home,
-  html body.mobile-nav-collapsed #mobile-bottom-nav #btn-mobile-nav-presets {
-    flex: 0 0 56px !important;
-    width: 56px !important;
-    min-width: 56px !important;
-    max-width: 56px !important;
-    height: 56px !important;
-    pointer-events: auto !important;
-    opacity: 1 !important;
-  }
-
-  html body.mobile-nav-collapsed #mobile-bottom-nav #btn-mobile-nav-home::before,
-  html body.mobile-nav-collapsed #mobile-bottom-nav #btn-mobile-nav-presets::before {
-    opacity: 1 !important;
-    transform: scale(1) !important;
-  }
-
-  html body.has-track.mobile-nav-collapsed:not(.no-track) footer#playbar.playbar,
-  html body.has-track.mobile-nav-collapsed:not(.no-track) #playbar {
-    left: 76px !important;
-    right: 76px !important;
-    width: auto !important;
-    height: 56px !important;
-    min-height: 56px !important;
-    max-height: 56px !important;
-    border-radius: 999px !important;
-    padding: 0 10px !important;
-    gap: 8px !important;
-    transform: translate3d(0, 64px, 0) !important;
-    opacity: 1 !important;
-    pointer-events: auto !important;
-    visibility: visible !important;
-  }
-
-  html body.has-track.mobile-nav-collapsed:not(.no-track) footer#playbar.playbar .artwork-wrapper,
-  html body.has-track.mobile-nav-collapsed:not(.no-track) footer#playbar.playbar .m3c-wrap,
-  html body.has-track.mobile-nav-collapsed:not(.no-track) footer#playbar.playbar .track-artwork,
-  html body.has-track.mobile-nav-collapsed:not(.no-track) footer#playbar.playbar .artwork-fallback {
-    width: 36px !important;
-    height: 36px !important;
-    min-width: 36px !important;
-    min-height: 36px !important;
-    max-width: 36px !important;
-    max-height: 36px !important;
-    flex: 0 0 36px !important;
-    border-radius: 8px !important;
-  }
-
-  html body.has-track.mobile-nav-collapsed:not(.no-track) footer#playbar.playbar #btn-toggle-fav,
-  html body.has-track.mobile-nav-collapsed:not(.no-track) footer#playbar.playbar #btn-playbar-more {
-    width: 0 !important;
-    min-width: 0 !important;
-    max-width: 0 !important;
-    opacity: 0 !important;
-    pointer-events: none !important;
-    overflow: hidden !important;
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-
-  html body.perf #mobile-bottom-nav,
-  html body.perf #mobile-bottom-nav .mobile-nav-btn,
-  html body.perf #mobile-bottom-nav #btn-mobile-nav-home::before,
-  html body.perf #mobile-bottom-nav #btn-mobile-nav-presets::before,
-  html body.perf footer#playbar.playbar {
-    transition: none !important;
   }
 }
 
