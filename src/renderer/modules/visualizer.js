@@ -1274,6 +1274,10 @@ window.scrubProgress = scrubProgress;
           }
         } else if (isTvkOpen && tvkScrubber) {
           const tCtx = tvkScrubber.getContext('2d');
+          const tvkRowNode = tvkProgRowEl || document.getElementById('tvk-progress-row');
+          if ((!cachedTvkProgWidth || cachedTvkProgWidth <= 0) && tvkRowNode && tvkRowNode.clientWidth > 0) {
+            cachedTvkProgWidth = Math.round(tvkRowNode.clientWidth);
+          }
           const tw = cachedTvkProgWidth || 320;
           const th = 36;
           applyCanvasDimensions(tvkScrubber, tw, th, dpr, false);
@@ -1291,10 +1295,10 @@ window.scrubProgress = scrubProgress;
           scrubKnobAnim += (targetAnim - scrubKnobAnim) * Math.min(1, Math.max(0, dt * 16));
           scrubKnobAnim = Math.max(0, Math.min(1, Number.isFinite(scrubKnobAnim) ? scrubKnobAnim : 0));
 
-          const targetTvkThick = (isDraggingScrubber || isHoveringTvkScrubber || isMob) ? 1 : 0;
+          const targetTvkThick = (isDraggingScrubber || isHoveringTvkScrubber) ? 1 : 0;
           tvkThicknessAnim += (targetTvkThick - tvkThicknessAnim) * Math.min(1, Math.max(0, dt * 14));
           tvkThicknessAnim = Math.max(0, Math.min(1, Number.isFinite(tvkThicknessAnim) ? tvkThicknessAnim : 0));
-          const currentTvkLineWidth = isMob ? 5.5 : (5.5 + (8.5 - 5.5) * tvkThicknessAnim);
+          const currentTvkLineWidth = 5.5 + (8.5 - 5.5) * tvkThicknessAnim;
 
           const padLeft = 10;
           const padRight = 10;
@@ -1305,7 +1309,6 @@ window.scrubProgress = scrubProgress;
           scrubPrevKnobX = knobCenterX;
 
           const k = (2 * Math.PI) / 42;
-
           if (state.isPlaying) {
             scrubPhase = (scrubPhase + 3.5 * dt) % (Math.PI * 200);
           }
@@ -1318,7 +1321,7 @@ window.scrubProgress = scrubProgress;
           tCtx.save();
           tCtx.shadowBlur = 0;
           tCtx.shadowColor = 'transparent';
-          tCtx.globalAlpha = 0.28;
+          tCtx.globalAlpha = 0.20;
           tCtx.beginPath();
           tCtx.lineWidth = currentTvkLineWidth;
           tCtx.lineCap = 'round';
@@ -1338,7 +1341,7 @@ window.scrubProgress = scrubProgress;
             tCtx.lineJoin = 'round';
             tCtx.strokeStyle = '#ffffff';
 
-            const isTvkWavy = !isMob && !document.body.classList.contains('no-wavy') && localStorage.getItem('riff_wavy_progress') === 'true';
+            const isTvkWavy = !document.body.classList.contains('no-wavy') && localStorage.getItem('riff_wavy_progress') === 'true';
             if (!isTvkWavy) {
               tCtx.moveTo(waveStart, centerY);
               tCtx.lineTo(waveEnd, centerY);
@@ -1407,6 +1410,10 @@ window.scrubProgress = scrubProgress;
     const tCtx = tvkScrubber.getContext('2d');
     if (!tCtx) return;
     const curDpr = window.__getDpr();
+    const tvkRowNode = tvkProgRowEl || document.getElementById('tvk-progress-row');
+    if (tvkRowNode && tvkRowNode.clientWidth > 0 && Math.abs(Math.round(tvkRowNode.clientWidth) - (cachedTvkProgWidth || 0)) > 1) {
+      cachedTvkProgWidth = Math.round(tvkRowNode.clientWidth);
+    }
     const tw = cachedTvkProgWidth || 320;
     const th = 36;
     applyCanvasDimensions(tvkScrubber, tw, th, curDpr, false);
@@ -1417,22 +1424,14 @@ window.scrubProgress = scrubProgress;
     const trackWidth = Math.max(0, tw - padLeft - padRight);
     const targetProgress = dur > 0 ? Math.max(0, Math.min(1, cur / dur)) : 0;
     scrubProgress = targetProgress;
-    const mProgFill = document.getElementById('tvk-mobile-prog-fill');
-    if (mProgFill) {
-      const mPct = `${(targetProgress * 100).toFixed(3)}%`;
-      if (mProgFill._lastW !== mPct) {
-        mProgFill._lastW = mPct;
-        mProgFill.style.width = mPct;
-      }
-    }
     const knobCenterX = Math.max(padLeft, Math.min(tw - padRight, padLeft + scrubProgress * trackWidth));
-    const currentTvkLineWidth = 5.5;
+    const currentTvkLineWidth = isDraggingScrubber ? 8.5 : 5.5;
     const centerY = th / 2;
 
     tCtx.save();
     tCtx.shadowBlur = 0;
     tCtx.shadowColor = 'transparent';
-    tCtx.globalAlpha = 0.30;
+    tCtx.globalAlpha = 0.20;
     tCtx.beginPath();
     tCtx.lineWidth = currentTvkLineWidth;
     tCtx.lineCap = 'round';
@@ -1449,10 +1448,23 @@ window.scrubProgress = scrubProgress;
       tCtx.beginPath();
       tCtx.lineWidth = currentTvkLineWidth;
       tCtx.lineCap = 'round';
+      tCtx.lineJoin = 'round';
       tCtx.strokeStyle = '#ffffff';
-      tCtx.moveTo(padLeft, centerY);
-      tCtx.lineTo(knobCenterX, centerY);
-      tCtx.stroke();
+      const isTvkWavy = !document.body.classList.contains('no-wavy') && localStorage.getItem('riff_wavy_progress') === 'true';
+      if (!isTvkWavy) {
+        tCtx.moveTo(padLeft, centerY);
+        tCtx.lineTo(knobCenterX, centerY);
+        tCtx.stroke();
+      } else {
+        const k = (2 * Math.PI) / 42;
+        for (let x = padLeft; x <= knobCenterX; x += 2) {
+          const y = centerY + Math.sin((x - padLeft) * k + scrubPhase) * 3;
+          if (x === padLeft) tCtx.moveTo(x, y);
+          else tCtx.lineTo(x, y);
+        }
+        tCtx.lineTo(knobCenterX, centerY + Math.sin((knobCenterX - padLeft) * k + scrubPhase) * 3);
+        tCtx.stroke();
+      }
       tCtx.restore();
     }
 

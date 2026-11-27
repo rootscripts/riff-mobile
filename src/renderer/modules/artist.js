@@ -1007,7 +1007,7 @@
     const iconType = localStorage.getItem('riff_top_moment_icon') || 'heart';
     if (iconType === 'minecraft') {
       const mcSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9" shape-rendering="crispEdges" width="18" height="18" style="display:block;image-rendering:pixelated;"><rect x="2" y="0" width="1" height="1" fill="#000000"/><rect x="3" y="0" width="1" height="1" fill="#000000"/><rect x="5" y="0" width="1" height="1" fill="#000000"/><rect x="6" y="0" width="1" height="1" fill="#000000"/><rect x="1" y="1" width="1" height="1" fill="#000000"/><rect x="2" y="1" width="1" height="1" fill="#ff1313"/><rect x="3" y="1" width="1" height="1" fill="#ff1313"/><rect x="4" y="1" width="1" height="1" fill="#000000"/><rect x="5" y="1" width="1" height="1" fill="#ff1313"/><rect x="6" y="1" width="1" height="1" fill="#ff1313"/><rect x="7" y="1" width="1" height="1" fill="#000000"/><rect x="0" y="2" width="1" height="1" fill="#000000"/><rect x="1" y="2" width="1" height="1" fill="#ff1313"/><rect x="2" y="2" width="1" height="1" fill="#ffc8c8"/><rect x="3" y="2" width="1" height="1" fill="#ff1313"/><rect x="4" y="2" width="1" height="1" fill="#ff1313"/><rect x="5" y="2" width="1" height="1" fill="#ff1313"/><rect x="6" y="2" width="1" height="1" fill="#ff1313"/><rect x="7" y="2" width="1" height="1" fill="#ff1313"/><rect x="8" y="2" width="1" height="1" fill="#000000"/><rect x="0" y="3" width="1" height="1" fill="#000000"/><rect x="1" y="3" width="1" height="1" fill="#ff1313"/><rect x="2" y="3" width="1" height="1" fill="#ff1313"/><rect x="3" y="3" width="1" height="1" fill="#ff1313"/><rect x="4" y="3" width="1" height="1" fill="#ff1313"/><rect x="5" y="3" width="1" height="1" fill="#ff1313"/><rect x="6" y="3" width="1" height="1" fill="#ff1313"/><rect x="7" y="3" width="1" height="1" fill="#ff1313"/><rect x="8" y="3" width="1" height="1" fill="#000000"/><rect x="0" y="4" width="1" height="1" fill="#000000"/><rect x="1" y="4" width="1" height="1" fill="#bb1313"/><rect x="2" y="4" width="1" height="1" fill="#ff1313"/><rect x="3" y="4" width="1" height="1" fill="#ff1313"/><rect x="4" y="4" width="1" height="1" fill="#ff1313"/><rect x="5" y="4" width="1" height="1" fill="#ff1313"/><rect x="6" y="4" width="1" height="1" fill="#ff1313"/><rect x="7" y="4" width="1" height="1" fill="#bb1313"/><rect x="8" y="4" width="1" height="1" fill="#000000"/><rect x="1" y="5" width="1" height="1" fill="#000000"/><rect x="2" y="5" width="1" height="1" fill="#bb1313"/><rect x="3" y="5" width="1" height="1" fill="#ff1313"/><rect x="4" y="5" width="1" height="1" fill="#ff1313"/><rect x="5" y="5" width="1" height="1" fill="#ff1313"/><rect x="6" y="5" width="1" height="1" fill="#bb1313"/><rect x="7" y="5" width="1" height="1" fill="#000000"/><rect x="2" y="6" width="1" height="1" fill="#000000"/><rect x="3" y="6" width="1" height="1" fill="#bb1313"/><rect x="4" y="6" width="1" height="1" fill="#ff1313"/><rect x="5" y="6" width="1" height="1" fill="#bb1313"/><rect x="6" y="6" width="1" height="1" fill="#000000"/><rect x="3" y="7" width="1" height="1" fill="#000000"/><rect x="4" y="7" width="1" height="1" fill="#bb1313"/><rect x="5" y="7" width="1" height="1" fill="#000000"/><rect x="4" y="8" width="1" height="1" fill="#000000"/></svg>';
-      return `<div class="top-moment-inner top-moment-mc" style="width:18px;height:18px;position:relative;background:none !important;border-radius:0 !important;mask:none !important;-webkit-mask:none !important;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.5));">
+      return `<div class="top-moment-inner top-moment-mc" style="width:18px;height:18px;position:relative;background:none !important;border-radius:0 !important;mask:none !important;-webkit-mask:none !important;filter:none !important;">
         <div style="position:absolute;inset:0;opacity:0.42;pointer-events:none;">${mcSvg}</div>
         <div style="position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--fill-pct, 0%)) 0 0);pointer-events:none;">${mcSvg}</div>
       </div>`;
@@ -1038,7 +1038,12 @@
       if (momentTime === null || dur <= 0 || momentTime > dur) {
         if (pin) {
           pin.classList.remove('visible');
+          pin._lastLeft = '';
+          pin._lastFill = '';
           setTimeout(() => { if (pin && !pin.classList.contains('visible')) pin.style.display = 'none'; }, 240);
+        }
+        if (containerId === 'tvk-progress-row' && typeof window.drawTvkScrubberNow === 'function') {
+          window.drawTvkScrubberNow();
         }
         return;
       }
@@ -1064,18 +1069,40 @@
         targetLeft = `calc(5.5px + (100% - 11px) * ${ratio.toFixed(4)})`;
       }
 
+      const curPos = (el.nativeAudio && Number.isFinite(el.nativeAudio.currentTime)) ? el.nativeAudio.currentTime : 0;
+      const trackW = container.clientWidth || 0;
+      if (trackW > 0) {
+        const pad = containerId === 'tvk-progress-row' ? 10 : 5.5;
+        const innerW = Math.max(0, trackW - pad * 2);
+        const curPx = pad + Math.max(0, Math.min(1, curPos / dur)) * innerW;
+        const momentPx = pad + ratio * innerW;
+        const initFillPct = Math.max(0, Math.min(100, ((curPx - (momentPx - 9)) / 18) * 100));
+        const initFillStr = `${initFillPct.toFixed(1)}%`;
+        pin._lastFill = initFillStr;
+        pin.style.setProperty('--fill-pct', initFillStr);
+      }
+
       const wasVisible = !isNewPin && pin.classList.contains('visible');
       pin.style.display = 'flex';
+      pin._lastLeft = '';
 
       if (!wasVisible) {
         pin.style.transition = 'none';
         pin.style.left = targetLeft;
         void pin.offsetWidth;
         pin.style.transition = '';
-        requestAnimationFrame(() => pin.classList.add('visible'));
+        requestAnimationFrame(() => {
+          pin.classList.add('visible');
+          if (containerId === 'tvk-progress-row' && typeof window.drawTvkScrubberNow === 'function') {
+            window.drawTvkScrubberNow();
+          }
+        });
       } else {
         pin.classList.add('visible');
         pin.style.left = targetLeft;
+        if (containerId === 'tvk-progress-row' && typeof window.drawTvkScrubberNow === 'function') {
+          window.drawTvkScrubberNow();
+        }
       }
 
       pin.title = `${typeof t === 'function' ? t('Top moment') : 'Top moment'}: ${formatDuration(momentTime)} (click to jump, right click to remove)`;

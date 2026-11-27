@@ -1595,7 +1595,7 @@
     border: none !important;
     outline: none !important;
     color: var(--md-sys-color-on-surface) !important;
-    font-family: 'Inter', 'Google Sans', var(--font-family), sans-serif !important;
+    font-family: var(--font-family) !important;
     font-size: calc(14.5px * var(--font-scale, 1)) !important;
   }
 
@@ -1622,7 +1622,7 @@
     background: var(--md-sys-color-surface-container-solid, #181818) !important;
     background-color: var(--md-sys-color-surface-container-solid, #181818) !important;
     color: var(--md-sys-color-on-surface) !important;
-    font-family: 'Inter', 'Google Sans', var(--font-family), sans-serif !important;
+    font-family: var(--font-family) !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
@@ -1634,9 +1634,9 @@
     transition: background-color 120ms ease !important;
   }
 
-  .settings-nav-btn svg,
-  .settings-nav-btn:not(#settings-nav-account) svg,
-  .settings-nav-btn[data-cat="interface"] svg {
+  .settings-nav-btn .m-set-row-icon svg,
+  .settings-nav-btn:not(#settings-nav-account) .m-set-row-icon svg,
+  .settings-nav-btn[data-cat="interface"] .m-set-row-icon svg {
     display: block !important;
     width: 22px !important;
     height: 22px !important;
@@ -1793,43 +1793,38 @@
     min-height: 0 !important;
     max-height: none !important;
     flex: 0 0 auto !important;
-    padding: 12px 14px !important;
-    gap: 8px !important;
-    border-radius: 8px !important;
+    padding: 14px 16px !important;
+    gap: 10px !important;
+    border-radius: 14px !important;
     text-align: left !important;
     width: 100% !important;
     max-width: 100% !important;
     box-sizing: border-box !important;
     border: none !important;
     box-shadow: none !important;
-    background: var(--md-sys-color-surface-container) !important;
+    background: var(--md-sys-color-surface-container-solid, #181818) !important;
     overflow: visible !important;
-    margin-bottom: 8px !important;
+    margin-bottom: 0 !important;
   }
 
   html body .setting-item-top,
   .setting-item-top {
     display: flex !important;
     flex-direction: row !important;
+    flex-wrap: wrap !important;
     align-items: center !important;
     justify-content: space-between !important;
     flex: 0 0 auto !important;
     width: 100% !important;
     height: auto !important;
     min-height: 0 !important;
-    gap: 12px !important;
+    gap: 10px 14px !important;
     text-align: left !important;
   }
 
-  /* Use flex-wrap to prevent 1-letter vertical text squeezing without :has() */
-  html body .setting-item-top,
-  .setting-item-top {
-    flex-wrap: wrap !important;
-    align-items: center !important;
-    gap: 8px 12px !important;
-  }
   html body .setting-item-top > .m3-dropdown,
   html body .setting-item-top > .theme-mode-toggle,
+  html body .setting-item-top > .theme-mode-selector,
   html body .setting-item-top > select,
   html body .setting-item-top > .m3-segmented-btn {
     flex: 1 0 100% !important;
@@ -1838,27 +1833,29 @@
 
   html body .setting-info,
   .setting-info {
-    flex: 1 1 auto !important;
-    min-width: 120px !important;
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
     max-width: 100% !important;
     text-align: left !important;
   }
 
   html body .setting-name,
   .setting-name {
-    font-size: calc(14px * var(--font-scale, 1)) !important;
+    font-size: calc(14.5px * var(--font-scale, 1)) !important;
     font-weight: 600 !important;
+    line-height: 1.3 !important;
     color: var(--md-sys-color-on-surface) !important;
-    word-break: break-word !important;
+    word-break: normal !important;
     overflow-wrap: break-word !important;
     white-space: normal !important;
   }
 
   .setting-hint {
-    font-size: calc(12px * var(--font-scale, 1)) !important;
+    font-size: calc(12.5px * var(--font-scale, 1)) !important;
     color: var(--md-sys-color-on-surface-variant) !important;
-    line-height: 1.4 !important;
-    word-break: break-word !important;
+    line-height: 1.38 !important;
+    opacity: 0.78 !important;
+    word-break: normal !important;
     overflow-wrap: break-word !important;
   }
 
@@ -3741,7 +3738,7 @@
   }
 
   #rail-drawer.in-tvk .rail-drawer-title {
-    font-family: 'Inter', 'Google Sans', var(--font-family), sans-serif !important;
+    font-family: var(--font-family) !important;
     font-size: calc(16px * var(--font-scale, 1)) !important;
     font-weight: 700 !important;
     color: #ffffff !important;
@@ -5773,7 +5770,7 @@
     background: transparent !important;
     background-color: transparent !important;
     border: none !important;
-    font-family: 'Inter', 'Google Sans', var(--font-family), sans-serif !important;
+    font-family: var(--font-family) !important;
   }
 
   html body #view-settings.m-settings-enter {
@@ -5951,8 +5948,7 @@
   }
 
   html body #view-settings .settings-nav .settings-nav-btn .m-set-row-icon svg,
-  html body #view-settings .settings-nav .settings-nav-btn.active .m-set-row-icon svg,
-  html body #view-settings .settings-nav .settings-nav-btn.active svg {
+  html body #view-settings .settings-nav .settings-nav-btn.active .m-set-row-icon svg {
     display: block !important;
     width: 22px !important;
     height: 22px !important;
@@ -6015,6 +6011,9 @@
     flex-shrink: 0 !important;
   }
 
+  html body #view-settings .settings-nav .settings-nav-btn .m-set-row-chev svg,
+  html body #view-settings .settings-nav .settings-nav-btn.active .m-set-row-chev svg,
+  html body #view-settings .settings-nav #settings-nav-account .m-set-row-chev svg,
   html body #view-settings .settings-nav .m-set-row-chev svg {
     display: block !important;
     width: 16px !important;
@@ -6109,27 +6108,16 @@
     height: 24px !important;
   }
 
-  html body #view-settings .setting-item,
-  html body #view-settings .m3-group > .setting-item {
-    background: var(--md-sys-color-surface-container-solid, #181818) !important;
-    background-color: var(--md-sys-color-surface-container-solid, #181818) !important;
-    color: var(--md-sys-color-on-surface) !important;
-    border-radius: 14px !important;
-    border: none !important;
-    outline: none !important;
-    box-shadow: none !important;
-  }
-
   html body #view-settings .settings-section {
     padding: 0 !important;
     margin: 0 !important;
-    gap: 8px !important;
+    gap: 10px !important;
   }
 
   html body #view-settings .m3-group {
     padding: 0 !important;
-    margin: 0 0 12px 0 !important;
-    gap: 8px !important;
+    margin: 0 0 14px 0 !important;
+    gap: 2px !important;
     background: transparent !important;
   }
 
@@ -6139,52 +6127,98 @@
     flex-direction: column !important;
     align-items: stretch !important;
     justify-content: center !important;
-    padding: 12px 14px !important;
+    padding: 14px 16px !important;
     margin: 0 !important;
     gap: 10px !important;
-    border-radius: 12px !important;
-    background: var(--md-sys-color-surface-container) !important;
+    border-radius: 4px !important;
+    background: var(--md-sys-color-surface-container-solid, #181818) !important;
+    background-color: var(--md-sys-color-surface-container-solid, #181818) !important;
+    color: var(--md-sys-color-on-surface) !important;
     width: 100% !important;
     box-sizing: border-box !important;
-    min-height: 0 !important;
+    min-height: 54px !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  html body #view-settings .m3-group > .setting-item:first-child,
+  html body #view-settings .m3-group > .setting-item.m-set-card-first {
+    border-radius: 16px 16px 4px 4px !important;
+  }
+
+  html body #view-settings .m3-group > .setting-item.m-set-card-mid {
+    border-radius: 4px !important;
+  }
+
+  html body #view-settings .m3-group > .setting-item:last-child,
+  html body #view-settings .m3-group > .setting-item.m-set-card-last {
+    border-radius: 4px 4px 16px 16px !important;
+  }
+
+  html body #view-settings .m3-group > .setting-item:only-child,
+  html body #view-settings .m3-group > .setting-item.m-set-card-only {
+    border-radius: 16px !important;
   }
 
   html body #view-settings .setting-item-top {
     display: flex !important;
     flex-direction: row !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    gap: 12px !important;
-    width: 100% !important;
-    flex-wrap: nowrap !important;
-  }
-
-  html body #view-settings .setting-item-top > div:first-child,
-  html body #view-settings .setting-item-top > span.setting-name:first-child {
-    flex: 1 1 0 !important;
-    min-width: 0 !important;
-  }
-
-  /* Stack setting-item-top elements cleanly without heavy :has() */
-  html body #view-settings .setting-item-top {
     flex-wrap: wrap !important;
     align-items: center !important;
-    gap: 10px !important;
-  }
-  html body #view-settings .setting-item-top > .m3-dropdown,
-  html body #view-settings .setting-item-top > .theme-mode-toggle,
-  html body #view-settings .setting-item-top > select,
-  html body #view-settings .setting-item-top > #proxy-manager-box {
-    flex: 1 0 100% !important;
+    justify-content: space-between !important;
+    gap: 10px 14px !important;
     width: 100% !important;
-    max-width: 100% !important;
   }
+
   html body #view-settings .setting-item-top > div:first-child,
   html body #view-settings .setting-item-top > span.setting-name:first-child {
-    flex: 1 1 auto !important;
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
     max-width: 100% !important;
     white-space: normal !important;
     word-break: normal !important;
+    overflow-wrap: break-word !important;
+  }
+
+  html body #view-settings .setting-item-top > div:first-child > div {
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+  }
+
+  html body #view-settings .setting-item-top > .effect-switch-btn,
+  html body #view-settings .setting-item-top > .m3-switch,
+  html body #view-settings .setting-item-top > .btn-pill-primary,
+  html body #view-settings .setting-item-top > .btn-outline-pill,
+  html body #view-settings .setting-item-top > .setting-value,
+  html body #view-settings .setting-item-top > .setting-val,
+  html body #view-settings .setting-item-top > div:last-child:not(:first-child) {
+    flex: 0 0 auto !important;
+    flex-shrink: 0 !important;
+    margin-left: auto !important;
+  }
+
+  html body #view-settings .setting-item-top > .m3-dropdown,
+  html body #view-settings .setting-item-top > .theme-mode-toggle,
+  html body #view-settings .setting-item-top > .theme-mode-selector,
+  html body #view-settings .setting-item-top > select,
+  html body #view-settings .setting-item-top > #proxy-manager-box,
+  html body #view-settings .setting-item-top > #account-promocode-input {
+    flex: 1 0 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: 0 !important;
+  }
+
+  html body #view-settings .setting-item-top > div > span:not(.setting-name):not(.riff-beta-badge):not(.setting-value):not(.setting-val),
+  html body #view-settings .setting-item-top > div > div > span:not(.setting-name):not(.riff-beta-badge):not(.setting-value):not(.setting-val),
+  html body #view-settings .setting-hint {
+    font-size: calc(12.5px * var(--font-scale, 1)) !important;
+    line-height: 1.38 !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+    opacity: 0.78 !important;
+    font-weight: 400 !important;
+    white-space: normal !important;
     overflow-wrap: break-word !important;
   }
 
@@ -6197,7 +6231,14 @@
     width: 100% !important;
     max-width: 100% !important;
     min-width: 0 !important;
-    flex: 0 0 auto !important;
+    flex: 1 0 100% !important;
+  }
+
+  html body #view-settings #account-promocode-input {
+    height: 42px !important;
+    border-radius: 10px !important;
+    background: var(--md-sys-color-surface-container-high-solid, #242424) !important;
+    color: var(--md-sys-color-on-surface) !important;
   }
 
   html body #view-settings .theme-mode-toggle,
@@ -6208,8 +6249,34 @@
     padding: 4px !important;
     gap: 4px !important;
     border-radius: 12px !important;
-    background: var(--md-sys-color-surface-container-high) !important;
+    background: var(--md-sys-color-surface-container-high-solid, #242424) !important;
     box-sizing: border-box !important;
+  }
+
+  html body:is(.theme-light, .light, [data-theme="light"]) #view-settings .setting-item,
+  html body:is(.theme-light, .light, [data-theme="light"]) #view-settings .m3-group > .setting-item {
+    background: var(--md-sys-color-surface-container-solid, #f2f2f5) !important;
+    background-color: var(--md-sys-color-surface-container-solid, #f2f2f5) !important;
+    color: var(--md-sys-color-on-surface, #111111) !important;
+  }
+
+  html body:is(.theme-light, .light, [data-theme="light"]) #view-settings .m3-dropdown-trigger,
+  html body:is(.theme-light, .light, [data-theme="light"]) #view-settings .theme-mode-toggle,
+  html body:is(.theme-light, .light, [data-theme="light"]) #view-settings .theme-mode-selector,
+  html body:is(.theme-light, .light, [data-theme="light"]) #view-settings .pill-text-input,
+  html body:is(.theme-light, .light, [data-theme="light"]) #view-settings #account-promocode-input {
+    background: var(--md-sys-color-surface-container-high-solid, #e8e8ee) !important;
+    color: var(--md-sys-color-on-surface, #111111) !important;
+  }
+
+  html body:is(.theme-light, .light, [data-theme="light"]) #view-settings .m3-dropdown-menu {
+    background: var(--md-sys-color-surface-container-lowest-solid, #ffffff) !important;
+    color: var(--md-sys-color-on-surface, #111111) !important;
+  }
+
+  html body:is(.theme-light, .light, [data-theme="light"]) #view-settings .btn-outline-pill {
+    background: var(--md-sys-color-surface-container-high-solid, #e8e8ee) !important;
+    color: var(--md-sys-color-on-surface, #111111) !important;
   }
 
   html body #view-settings .theme-toggle-indicator {
@@ -6818,31 +6885,31 @@
   html body #tvk-squiggly-canvas,
   #tvk-squiggly-canvas,
   .tvk-squiggly-canvas {
-    display: none !important;
+    display: block !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    height: 36px !important;
+    pointer-events: none !important;
+    z-index: 5 !important;
   }
 
   html body .tv-karaoke #tvk-progress-row #tvk-mobile-prog-rail,
   html body .tv-karaoke #tvk-mobile-prog-rail,
   #tvk-mobile-prog-rail {
-    position: absolute !important;
-    left: 10px !important;
-    right: 10px !important;
-    top: 18px !important;
-    transform: translateY(-50%) !important;
-    height: 7px !important;
-    border-radius: 999px !important;
-    background: rgba(255, 255, 255, 0.22) !important;
-    overflow: hidden !important;
-    pointer-events: none !important;
-    border: none !important;
-    box-shadow: none !important;
-    z-index: 5 !important;
-    transition: height 0.14s ease !important;
+    display: none !important;
   }
 
-  html body .tv-karaoke #tvk-progress-row.dragging #tvk-mobile-prog-rail,
-  html body .tv-karaoke #tvk-progress-row:active #tvk-mobile-prog-rail {
-    height: 10px !important;
+  html body .tv-karaoke #tvk-progress-row #tvk-top-moment-pin,
+  html body #tvk-top-moment-pin {
+    position: absolute !important;
+    top: 18px !important;
+    transform: translate(-50%, -50%) !important;
+    width: 18px !important;
+    height: 18px !important;
+    z-index: 12 !important;
+    --top-moment-unfill: rgba(255, 255, 255, 0.30);
   }
 
   html body .tv-karaoke #tvk-progress-row #tvk-mobile-prog-fill,
@@ -8327,6 +8394,8 @@
     right: auto !important;
     width: 100% !important;
     max-width: 100vw !important;
+    background: var(--md-sys-color-surface-container-high-solid, #181818) !important;
+    color: var(--md-sys-color-on-surface) !important;
     border-radius: 20px 20px 0 0 !important;
     border: none !important;
     box-shadow: none !important;
@@ -8341,6 +8410,45 @@
     transform: translateY(100%) !important;
     transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease !important;
     opacity: 0 !important;
+  }
+
+  html body:is(.theme-light, .light, [data-theme="light"]) .modal-backdrop :is(.dialog-card, .modal-card, .settings-card, .download-modal-card, .cache-modal-card, .custom-lyrics-card, .ota-update-sheet) {
+    background: var(--md-sys-color-surface-container-lowest-solid, #ffffff) !important;
+    color: var(--md-sys-color-on-surface, #111111) !important;
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+  }
+
+  html body:is(.theme-light, .light, [data-theme="light"]) .modal-backdrop > :is(.dialog-card, .modal-card, .settings-card, .download-modal-card, .cache-modal-card, .custom-lyrics-card, .ota-update-sheet)::before {
+    background: rgba(0, 0, 0, 0.18) !important;
+  }
+
+  html body:is(.theme-light, .light, [data-theme="light"]) .modal-backdrop :is(.dialog-card, .modal-card, .settings-card) :is(h2, h3, .modal-title) {
+    color: var(--md-sys-color-on-surface, #111111) !important;
+  }
+
+  html body:is(.theme-light, .light, [data-theme="light"]) .modal-backdrop :is(.dialog-card, .modal-card, .settings-card) :is(p, .dialog-label, #delete-playlist-msg, #delete-preset-msg, #lang-restart-msg) {
+    color: var(--md-sys-color-on-surface-variant, #49454f) !important;
+  }
+
+  html body:is(.theme-light, .light, [data-theme="light"]) .modal-backdrop :is(.dialog-card, .modal-card, .settings-card) .btn-outline-pill {
+    background: var(--md-sys-color-surface-container-high-solid, #ececef) !important;
+    color: var(--md-sys-color-on-surface, #111111) !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  html body:is(.theme-light, .light, [data-theme="light"]) .modal-backdrop :is(.dialog-card, .modal-card, .settings-card) .btn-pill-primary {
+    background: var(--md-sys-color-primary) !important;
+    color: var(--md-sys-color-on-primary, #ffffff) !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  html body:is(.theme-light, .light, [data-theme="light"]) .modal-backdrop :is(.dialog-card, .modal-card, .settings-card) .pill-text-input {
+    background: var(--md-sys-color-surface-container-high-solid, #ececef) !important;
+    color: var(--md-sys-color-on-surface, #111111) !important;
   }
 
   html body .modal-backdrop.visible .dialog-card,
@@ -9133,7 +9241,7 @@
     align-items: center !important;
     text-align: center !important;
     gap: 12px !important;
-    font-family: 'Inter', 'Google Sans', var(--font-family), -apple-system, BlinkMacSystemFont, sans-serif !important;
+    font-family: var(--font-family) !important;
     transform: scale(0.96);
     transition: transform 200ms cubic-bezier(0.2, 0, 0, 1);
   }

@@ -923,7 +923,11 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
 
     const rgb = hexToRgb(hexColor);
     const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
-    if (el.sliderHue) el.sliderHue.value = hsl.h;
+    if (el.sliderHue) {
+      el.sliderHue.value = hsl.h;
+      const hueWrap = el.sliderHue.closest('.sl');
+      if (hueWrap) hueWrap.style.setProperty('--v', String(Math.max(0, Math.min(1, hsl.h / 360))));
+    }
     if (el.valHue) el.valHue.textContent = hsl.h + '°';
 
     if (el.sliderIntensity) {
@@ -1216,6 +1220,16 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     }
   }
 
+  function ensureUbuntuFontLoaded() {
+    if (!document.getElementById('riff-font-ubuntu')) {
+      const link = document.createElement('link');
+      link.id = 'riff-font-ubuntu';
+      link.rel = 'stylesheet';
+      link.href = 'https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&display=swap';
+      document.head.appendChild(link);
+    }
+  }
+
   function ensureSfFontLoaded() {
     if (!document.getElementById('riff-font-sf-pro')) {
       const link = document.createElement('link');
@@ -1234,6 +1248,9 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     if (f === 'inter') {
       ensureInterFontLoaded();
       document.documentElement.style.setProperty('--font-family', "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif");
+    } else if (f === 'ubuntu') {
+      ensureUbuntuFontLoaded();
+      document.documentElement.style.setProperty('--font-family', "'Ubuntu', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif");
     } else if (f === 'sf') {
       ensureSfFontLoaded();
       document.documentElement.style.setProperty('--font-family', SF_FONT_STACK);
@@ -1244,10 +1261,12 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     }
     const fontOptGoogle = document.getElementById('font-opt-google');
     const fontOptSf = document.getElementById('font-opt-sf');
+    const fontOptUbuntu = document.getElementById('font-opt-ubuntu');
     const fontOptSystem = document.getElementById('font-opt-system');
     const fontOptInter = document.getElementById('font-opt-inter');
     if (fontOptGoogle) fontOptGoogle.classList.toggle('active', f === 'google');
     if (fontOptSf) fontOptSf.classList.toggle('active', f === 'sf');
+    if (fontOptUbuntu) fontOptUbuntu.classList.toggle('active', f === 'ubuntu');
     if (fontOptSystem) fontOptSystem.classList.toggle('active', f === 'system');
     if (fontOptInter) fontOptInter.classList.toggle('active', f === 'inter');
   }
@@ -1406,8 +1425,18 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
 
   var fontOptGoogle = document.getElementById('font-opt-google');
   var fontOptSf = document.getElementById('font-opt-sf');
+  var fontOptUbuntu = document.getElementById('font-opt-ubuntu');
   var fontOptSystem = document.getElementById('font-opt-system');
   var fontToggleContainer = document.getElementById('font-toggle');
+  if (fontToggleContainer && !fontOptUbuntu) {
+    fontOptUbuntu = document.createElement('button');
+    fontOptUbuntu.type = 'button';
+    fontOptUbuntu.className = 'theme-mode-btn';
+    fontOptUbuntu.id = 'font-opt-ubuntu';
+    fontOptUbuntu.dataset.font = 'ubuntu';
+    fontOptUbuntu.textContent = 'Ubuntu';
+    fontToggleContainer.appendChild(fontOptUbuntu);
+  }
   var fontOptInter = document.getElementById('font-opt-inter');
   if (fontToggleContainer && !fontOptInter) {
     fontOptInter = document.createElement('button');
@@ -1421,6 +1450,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
 
   var googleIconSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="margin-right:6px;vertical-align:-2px;"><path d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z"/></svg>';
   var appleIconSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="margin-right:6px;vertical-align:-2px;"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.37c.61-.75 1.04-1.8 0.92-2.85-.9.04-2 .6-2.65 1.35-.58.66-1.09 1.73-.96 2.76 1.01.08 2.08-.51 2.69-1.26z"/></svg>';
+  var ubuntuIconSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="margin-right:6px;vertical-align:-2px;"><circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="3.8" r="2"/><circle cx="5" cy="16.2" r="2"/><circle cx="19" cy="16.2" r="2"/></svg>';
   var systemIconSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="margin-right:6px;vertical-align:-2px;"><path d="M20 18c1.1 0 1.99-.9 1.99-2L22 6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2H0v2h24v-2h-4zM4 6h16v10H4V6z"/></svg>';
   if (fontOptGoogle) {
     fontOptGoogle.innerHTML = googleIconSvg + 'Google Sans';
@@ -1435,6 +1465,14 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     fontOptSf.onclick = () => {
       localStorage.setItem('riff_font', 'sf');
       applyFont('sf');
+      if (typeof syncAllThemeToggleIndicators === 'function') requestAnimationFrame(syncAllThemeToggleIndicators);
+    };
+  }
+  if (fontOptUbuntu) {
+    fontOptUbuntu.innerHTML = ubuntuIconSvg + 'Ubuntu';
+    fontOptUbuntu.onclick = () => {
+      localStorage.setItem('riff_font', 'ubuntu');
+      applyFont('ubuntu');
       if (typeof syncAllThemeToggleIndicators === 'function') requestAnimationFrame(syncAllThemeToggleIndicators);
     };
   }
