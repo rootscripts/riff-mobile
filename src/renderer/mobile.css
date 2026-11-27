@@ -7720,6 +7720,12 @@
     box-sizing: border-box !important;
   }
 
+  html body #view-playlist-detail .playlist-actions {
+    flex-wrap: wrap !important;
+    row-gap: 6px !important;
+    column-gap: 8px !important;
+  }
+
   html body #view-favorites .playlist-actions .playlist-table-toolbar,
   html body #view-playlist-detail .playlist-actions .playlist-table-toolbar,
   html body #view-local .playlist-actions .playlist-table-toolbar,
@@ -7730,6 +7736,81 @@
     margin: 0 0 0 auto !important;
     padding: 0 !important;
     min-height: 0 !important;
+  }
+
+  html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) #btn-save-community-playlist,
+  html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) .comm-save-lib-btn {
+    order: 10 !important;
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    min-height: 36px !important;
+    height: auto !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    margin: 2px 0 0 0 !important;
+    padding: 6px 8px !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    filter: none !important;
+    color: var(--md-sys-color-on-surface) !important;
+    font-size: calc(13.5px * var(--font-scale, 1)) !important;
+    font-weight: 600 !important;
+    line-height: 1.25 !important;
+    white-space: normal !important;
+    text-align: center !important;
+    box-sizing: border-box !important;
+  }
+
+  html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) #btn-save-community-playlist:hover,
+  html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) .comm-save-lib-btn:hover,
+  html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) #btn-save-community-playlist:active,
+  html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) .comm-save-lib-btn:active,
+  html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) #btn-save-community-playlist:focus,
+  html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) .comm-save-lib-btn:focus,
+  html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) #btn-save-community-playlist.is-saved,
+  html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) .comm-save-lib-btn.is-saved {
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    filter: none !important;
+  }
+
+  html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) #btn-save-community-playlist:active,
+  html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) .comm-save-lib-btn:active {
+    opacity: 0.72 !important;
+  }
+
+  html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) #btn-save-community-playlist.is-saved,
+  html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) .comm-save-lib-btn.is-saved {
+    color: var(--md-sys-color-primary) !important;
+    opacity: 0.9 !important;
+  }
+
+  html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) #btn-save-community-playlist svg,
+  html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) .comm-save-lib-btn svg {
+    flex-shrink: 0 !important;
+    width: 16px !important;
+    height: 16px !important;
+  }
+
+  html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) #btn-save-community-playlist::before,
+  html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) #btn-save-community-playlist::after,
+  html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) .comm-save-lib-btn::before,
+  html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) .comm-save-lib-btn::after {
+    content: none !important;
+    display: none !important;
   }
 
   /* 8. Track Rows: Flush Left Alignment, Tight Artist Hitbox, Always-Visible Actions */
