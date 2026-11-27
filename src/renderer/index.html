@@ -1516,6 +1516,42 @@
               </div>
             </div>
 
+            <div class="setting-item" id="setting-mobile-swipe-action-row">
+              <div class="setting-item-top" style="align-items: center;">
+                <div style="display: flex; flex-direction: column; gap: 2px;">
+                  <span class="setting-name" id="mobile-swipe-setting-title" data-i18n>Track swipe action</span>
+                  <span class="setting-hint" id="mobile-swipe-setting-hint" data-i18n>Action triggered when swiping right on a track</span>
+                </div>
+                <div class="m3-dropdown mobile-swipe-dropdown" id="mobile-swipe-action-dropdown">
+                  <button class="m3-dropdown-trigger" id="mobile-swipe-action-trigger" type="button">
+                    <span class="mobile-swipe-opt-inner">
+                      <span class="mobile-swipe-opt-icon" id="mobile-swipe-action-trigger-icon" data-swipe-ico="queue"></span>
+                      <span class="mobile-swipe-opt-text" id="mobile-swipe-action-trigger-text">Add to Queue</span>
+                    </span>
+                    <svg class="m3-dropdown-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                  </button>
+                  <div class="m3-dropdown-menu" id="mobile-swipe-action-menu">
+                    <button class="m3-dropdown-option selected" data-value="queue" type="button">
+                      <span class="mobile-swipe-opt-icon" data-swipe-ico="queue"></span>
+                      <span class="mobile-swipe-opt-text">Add to Queue</span>
+                    </button>
+                    <button class="m3-dropdown-option" data-value="like" type="button">
+                      <span class="mobile-swipe-opt-icon" data-swipe-ico="like"></span>
+                      <span class="mobile-swipe-opt-text">Like</span>
+                    </button>
+                    <button class="m3-dropdown-option" data-value="block" type="button">
+                      <span class="mobile-swipe-opt-icon" data-swipe-ico="block"></span>
+                      <span class="mobile-swipe-opt-text">Block</span>
+                    </button>
+                    <button class="m3-dropdown-option" data-value="add" type="button">
+                      <span class="mobile-swipe-opt-icon" data-swipe-ico="add"></span>
+                      <span class="mobile-swipe-opt-text">Add</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <div class="setting-item" id="setting-art-font-row">
               <div class="setting-item-top" style="align-items: center;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">

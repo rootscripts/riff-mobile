@@ -955,9 +955,9 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     const mobBottomNav = document.getElementById('mobile-bottom-nav');
     if (mobBottomNav) {
       mobBottomNav.querySelectorAll('.mobile-nav-btn, .nav-indicator, [data-tg-nav="1"]').forEach((node) => {
-        node.style.setProperty('background', 'transparent', 'important');
-        node.style.setProperty('background-color', 'transparent', 'important');
-        node.style.setProperty('background-image', 'none', 'important');
+        node.style.removeProperty('background');
+        node.style.removeProperty('background-color');
+        node.style.removeProperty('background-image');
       });
     }
   }

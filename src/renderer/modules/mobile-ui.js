@@ -246,6 +246,12 @@
         window.closeCellularWarningModal(false);
         return;
       }
+      if (typeof window.isMobileSwipeAddSheetOpen === 'function' && window.isMobileSwipeAddSheetOpen()) {
+        e.preventDefault();
+        e.stopPropagation();
+        window.closeMobileSwipeAddSheet();
+        return;
+      }
       if (typeof window.isMobileTrackSheetOpen === 'function' && window.isMobileTrackSheetOpen()) {
         e.preventDefault();
         e.stopPropagation();
@@ -2458,6 +2464,7 @@
         if (isMobile()) {
           enhanceMobileSettingsNav();
           syncMobileAccountSubtitle();
+          syncMobileSwipeDropdownUI();
         }
       }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
     }
@@ -4465,6 +4472,8 @@
       if (moreMenu && !moreMenu.classList.contains('hidden')) return true;
       const sheet = document.getElementById('mobile-track-sheet-backdrop');
       if (sheet && sheet.classList.contains('open')) return true;
+      const addSheet = document.getElementById('mobile-swipe-add-backdrop');
+      if (addSheet && addSheet.classList.contains('open')) return true;
       return false;
     };
 
@@ -4590,6 +4599,750 @@
     }, { passive: true, capture: true });
   }
 
+  const MOBILE_SWIPE_ACTION_KEY = 'riff_mobile_swipe_action';
+  const MOBILE_SWIPE_ACTIONS = {
+    queue: {
+      color: '#1DB954',
+      icon: MTS_SOLAR_ICONS.queue,
+      labelEn: 'Add to Queue',
+      labelRu: 'В очередь'
+    },
+    like: {
+      color: '#6366F1',
+      icon: MTS_SOLAR_ICONS.favOn,
+      labelEn: 'Like',
+      labelRu: 'Нравится',
+      activeEn: 'Unlike',
+      activeRu: 'Убрать лайк'
+    },
+    block: {
+      color: '#E53935',
+      icon: MTS_SOLAR_ICONS['block-track'],
+      labelEn: 'Block',
+      labelRu: 'Заблокировать',
+      activeEn: 'Unblock',
+      activeRu: 'Разблокировать'
+    },
+    add: {
+      color: '#B35CF6',
+      icon: MTS_SOLAR_ICONS.playlist,
+      labelEn: 'Add',
+      labelRu: 'Добавить'
+    }
+  };
+
+  function getMobileSwipeAction() {
+    try {
+      const raw = localStorage.getItem(MOBILE_SWIPE_ACTION_KEY);
+      if (raw && Object.prototype.hasOwnProperty.call(MOBILE_SWIPE_ACTIONS, raw)) {
+        return raw;
+      }
+    } catch (_) {}
+    return 'queue';
+  }
+
+  function setMobileSwipeAction(val) {
+    const next = Object.prototype.hasOwnProperty.call(MOBILE_SWIPE_ACTIONS, val) ? val : 'queue';
+    try {
+      localStorage.setItem(MOBILE_SWIPE_ACTION_KEY, next);
+    } catch (_) {}
+    return next;
+  }
+
+  function getMobileSwipeOptionLabel(key, activeState) {
+    const cfg = MOBILE_SWIPE_ACTIONS[key] || MOBILE_SWIPE_ACTIONS.queue;
+    const ru = isRussianLocale();
+    if (activeState && cfg.activeEn) {
+      return ru ? cfg.activeRu : cfg.activeEn;
+    }
+    return ru ? cfg.labelRu : cfg.labelEn;
+  }
+
+  function syncMobileSwipeDropdownUI() {
+    const dropdown = document.getElementById('mobile-swipe-action-dropdown');
+    if (!dropdown) return;
+    const cur = getMobileSwipeAction();
+    const ru = isRussianLocale();
+    const titleEl = document.getElementById('mobile-swipe-setting-title');
+    const hintEl = document.getElementById('mobile-swipe-setting-hint');
+    if (titleEl) titleEl.textContent = ru ? 'Действие при свайпе трека' : 'Track swipe action';
+    if (hintEl) hintEl.textContent = ru ? 'Действие при свайпе вправо по карточке трека' : 'Action triggered when swiping right on a track';
+
+    const trigIcon = document.getElementById('mobile-swipe-action-trigger-icon');
+    const trigText = document.getElementById('mobile-swipe-action-trigger-text');
+    const cfg = MOBILE_SWIPE_ACTIONS[cur] || MOBILE_SWIPE_ACTIONS.queue;
+    if (trigIcon) {
+      trigIcon.setAttribute('data-swipe-ico', cur);
+      trigIcon.innerHTML = cfg.icon;
+    }
+    if (trigText) {
+      trigText.textContent = getMobileSwipeOptionLabel(cur, false);
+    }
+
+    dropdown.querySelectorAll('.m3-dropdown-option').forEach((opt) => {
+      const val = opt.dataset.value || 'queue';
+      const optCfg = MOBILE_SWIPE_ACTIONS[val] || MOBILE_SWIPE_ACTIONS.queue;
+      opt.classList.toggle('selected', val === cur);
+      const icoEl = opt.querySelector('.mobile-swipe-opt-icon');
+      const txtEl = opt.querySelector('.mobile-swipe-opt-text');
+      if (icoEl) {
+        icoEl.setAttribute('data-swipe-ico', val);
+        if (!icoEl.firstElementChild) icoEl.innerHTML = optCfg.icon;
+      }
+      if (txtEl) {
+        txtEl.textContent = getMobileSwipeOptionLabel(val, false);
+      }
+    });
+  }
+
+  function initMobileSwipeActionSetting() {
+    const row = document.getElementById('setting-mobile-swipe-action-row');
+    const dropdown = document.getElementById('mobile-swipe-action-dropdown');
+    const trigger = document.getElementById('mobile-swipe-action-trigger');
+    const menu = document.getElementById('mobile-swipe-action-menu');
+    if (!dropdown || !trigger || !menu) return;
+
+    syncMobileSwipeDropdownUI();
+    if (dropdown._swipeSettingBound) return;
+    dropdown._swipeSettingBound = true;
+
+    const closeDropdown = () => {
+      dropdown.classList.remove('open');
+      if (row) row.classList.remove('is-dropdown-open');
+    };
+
+    trigger.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const willOpen = !dropdown.classList.contains('open');
+      document.querySelectorAll('.m3-dropdown.open').forEach((d) => {
+        if (d !== dropdown) d.classList.remove('open');
+      });
+      dropdown.classList.toggle('open', willOpen);
+      if (row) row.classList.toggle('is-dropdown-open', willOpen);
+    });
+
+    menu.querySelectorAll('.m3-dropdown-option').forEach((opt) => {
+      opt.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setMobileSwipeAction(opt.dataset.value || 'queue');
+        syncMobileSwipeDropdownUI();
+        closeDropdown();
+      });
+    });
+
+    document.addEventListener('click', (e) => {
+      if (dropdown.classList.contains('open') && !dropdown.contains(e.target)) {
+        closeDropdown();
+      }
+    });
+  }
+
+  let msaBackdrop = null;
+  let msaSheet = null;
+  let msaCloseTimer = null;
+  let msaClosing = false;
+  let msaTrack = null;
+
+  function isSameTrackSafe(a, b) {
+    if (!a || !b) return false;
+    if (typeof window.isSameTrack === 'function') return Boolean(window.isSameTrack(a, b));
+    if (a.id && b.id && String(a.id) === String(b.id)) return true;
+    const at = String(a.title || '').trim().toLowerCase();
+    const bt = String(b.title || '').trim().toLowerCase();
+    const aa = String(a.artist || '').trim().toLowerCase();
+    const ba = String(b.artist || '').trim().toLowerCase();
+    return Boolean(at && bt && at === bt && aa === ba);
+  }
+
+  function isTrackFavoritedSafe(track) {
+    if (!track) return false;
+    if (typeof window.isTrackFavorited === 'function') return Boolean(window.isTrackFavorited(track));
+    const favs = getFavoritesSafe();
+    return favs.some((f) => isSameTrackSafe(f, track));
+  }
+
+  function syncVisibleFavRowHearts(track, isFavNow) {
+    document.querySelectorAll('.track-row, .track-item').forEach((node) => {
+      if (node._trackData && isSameTrackSafe(node._trackData, track)) {
+        const svg = node.querySelector('.btn-row-fav svg, .btn-fav svg');
+        if (svg) svg.setAttribute('fill', isFavNow ? 'currentColor' : 'none');
+      }
+    });
+  }
+
+  function isMobileSwipeAddSheetOpen() {
+    return Boolean(msaBackdrop && !msaBackdrop.classList.contains('hidden') && !msaClosing);
+  }
+  window.isMobileSwipeAddSheetOpen = isMobileSwipeAddSheetOpen;
+
+  function closeMobileSwipeAddSheet() {
+    if (!msaBackdrop || !msaSheet || msaBackdrop.classList.contains('hidden')) {
+      msaClosing = false;
+      msaTrack = null;
+      return;
+    }
+    if (msaCloseTimer) {
+      clearTimeout(msaCloseTimer);
+      msaCloseTimer = null;
+    }
+    msaClosing = true;
+    msaBackdrop.classList.remove('open');
+    msaBackdrop.classList.add('closing');
+    msaSheet.style.transition = '';
+    msaSheet.style.transform = '';
+    msaBackdrop.style.transition = '';
+    msaBackdrop.style.opacity = '';
+    msaCloseTimer = setTimeout(() => {
+      msaCloseTimer = null;
+      msaClosing = false;
+      msaTrack = null;
+      if (msaBackdrop) {
+        msaBackdrop.classList.remove('open', 'closing');
+        msaBackdrop.classList.add('hidden');
+        msaBackdrop.setAttribute('aria-hidden', 'true');
+      }
+    }, 220);
+  }
+  window.closeMobileSwipeAddSheet = closeMobileSwipeAddSheet;
+
+  function ensureMobileSwipeAddSheet() {
+    if (msaBackdrop && msaSheet && msaBackdrop.isConnected) return;
+    msaBackdrop = document.getElementById('mobile-swipe-add-backdrop');
+    if (!msaBackdrop) {
+      msaBackdrop = document.createElement('div');
+      msaBackdrop.id = 'mobile-swipe-add-backdrop';
+      msaBackdrop.className = 'hidden';
+      msaBackdrop.setAttribute('aria-hidden', 'true');
+      msaBackdrop.innerHTML = '<div id="mobile-swipe-add-sheet" role="dialog" aria-modal="true"><div class="msa-handle-zone"><div class="msa-handle"></div></div><div class="msa-header"></div><div class="msa-list"></div><div class="msa-footer"><button type="button" class="msa-btn msa-btn-cancel" id="btn-msa-cancel"></button><button type="button" class="msa-btn msa-btn-ok" id="btn-msa-ok"></button></div></div>';
+      document.body.appendChild(msaBackdrop);
+    }
+    msaSheet = msaBackdrop.querySelector('#mobile-swipe-add-sheet');
+
+    let downSelf = false;
+    msaBackdrop.addEventListener('pointerdown', (e) => {
+      downSelf = (e.target === msaBackdrop);
+    }, { passive: true });
+    msaBackdrop.addEventListener('click', (e) => {
+      if (e.target === msaBackdrop && downSelf) {
+        downSelf = false;
+        closeMobileSwipeAddSheet();
+      }
+    });
+
+    let dragStartY = 0;
+    let dragStartX = 0;
+    let canSheetDrag = false;
+    let sheetDragging = false;
+    let sheetLocked = false;
+    let sheetLastDy = 0;
+
+    msaSheet.addEventListener('touchstart', (e) => {
+      if (!e.touches || e.touches.length !== 1) return;
+      const listEl = msaSheet.querySelector('.msa-list');
+      const inList = Boolean(e.target && e.target.closest && e.target.closest('.msa-list'));
+      dragStartX = e.touches[0].clientX;
+      dragStartY = e.touches[0].clientY;
+      canSheetDrag = !inList || !listEl || listEl.scrollTop <= 1;
+      sheetDragging = false;
+      sheetLocked = false;
+      sheetLastDy = 0;
+    }, { passive: true });
+
+    msaSheet.addEventListener('touchmove', (e) => {
+      if (!canSheetDrag || sheetLocked || !e.touches || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - dragStartX;
+      const dy = e.touches[0].clientY - dragStartY;
+      if (!sheetDragging) {
+        if (dy < -5 || Math.abs(dx) > Math.abs(dy)) {
+          sheetLocked = true;
+          return;
+        }
+        if (dy > 10) {
+          sheetDragging = true;
+          msaSheet.style.transition = 'none';
+          msaBackdrop.style.transition = 'none';
+        } else {
+          return;
+        }
+      }
+      if (e.cancelable) e.preventDefault();
+      sheetLastDy = Math.max(0, dy);
+      const h = Math.max(220, msaSheet.offsetHeight || 360);
+      msaSheet.style.transform = `translate3d(0, ${sheetLastDy}px, 0)`;
+      msaBackdrop.style.opacity = String(Math.max(0, 1 - (sheetLastDy / h)));
+    }, { passive: false });
+
+    const finishSheetDrag = () => {
+      if (!sheetDragging) {
+        canSheetDrag = false;
+        sheetLocked = false;
+        return;
+      }
+      sheetDragging = false;
+      canSheetDrag = false;
+      sheetLocked = false;
+      if (sheetLastDy > 68) {
+        closeMobileSwipeAddSheet();
+      } else {
+        msaSheet.style.transition = '';
+        msaBackdrop.style.transition = '';
+        msaSheet.style.transform = '';
+        msaBackdrop.style.opacity = '';
+      }
+    };
+    msaSheet.addEventListener('touchend', finishSheetDrag, { passive: true });
+    msaSheet.addEventListener('touchcancel', finishSheetDrag, { passive: true });
+  }
+
+  function openMobileSwipeAddSheet(track) {
+    if (!track) return;
+    ensureMobileSwipeAddSheet();
+    if (msaCloseTimer) {
+      clearTimeout(msaCloseTimer);
+      msaCloseTimer = null;
+    }
+    msaClosing = false;
+    msaTrack = track;
+
+    const ru = isRussianLocale();
+    const headerEl = msaSheet.querySelector('.msa-header');
+    const listEl = msaSheet.querySelector('.msa-list');
+    const cancelBtn = msaSheet.querySelector('#btn-msa-cancel');
+    const okBtn = msaSheet.querySelector('#btn-msa-ok');
+    const checkSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+
+    const thumb = (typeof window.getTrackThumbUrl === 'function' ? window.getTrackThumbUrl(track) : '') || track.thumbnail || track.cover || '';
+    headerEl.innerHTML = `<div class="msa-art">${thumb ? `<img src="${escapeHtml(thumb)}" alt="" referrerpolicy="no-referrer">` : MTS_SOLAR_ICONS.musicNote}</div><div class="msa-meta"><div class="msa-title">${escapeHtml(ru ? 'Сохранить в...' : 'Save to...')}</div><div class="msa-sub">${escapeHtml((track.title || 'Untitled') + (track.artist ? ' • ' + track.artist : ''))}</div></div>`;
+    const headerImg = headerEl.querySelector('.msa-art img');
+    if (headerImg) {
+      headerImg.onerror = () => {
+        const box = headerEl.querySelector('.msa-art');
+        if (box) box.innerHTML = MTS_SOLAR_ICONS.musicNote;
+      };
+    }
+
+    const initialFav = isTrackFavoritedSafe(track);
+    let favChecked = initialFav;
+    const playlists = (window.state && Array.isArray(window.state.playlists)) ? window.state.playlists : getPlaylistsSafe();
+    const initialPlState = new Map();
+    const currentPlState = new Map();
+
+    listEl.innerHTML = '';
+
+    const favRow = document.createElement('button');
+    favRow.type = 'button';
+    favRow.className = 'msa-row' + (favChecked ? ' is-checked' : '');
+    const favLen = getFavoritesSafe().length;
+    favRow.innerHTML = `<div class="msa-row-art is-fav-art">${MTS_SOLAR_ICONS.favOn}</div><div class="msa-row-info"><span class="msa-row-name">${escapeHtml(ru ? 'Любимые треки' : 'Liked Songs')}</span><span class="msa-row-count">${favLen} ${ru ? 'треков' : (favLen === 1 ? 'song' : 'songs')}</span></div><span class="msa-checkbox" aria-hidden="true">${checkSvg}</span>`;
+    favRow.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      favChecked = !favChecked;
+      favRow.classList.toggle('is-checked', favChecked);
+    });
+    listEl.appendChild(favRow);
+
+    playlists.forEach((pl) => {
+      if (!pl) return;
+      const inPl = Array.isArray(pl.tracks) && pl.tracks.some((t) => isSameTrackSafe(t, track));
+      initialPlState.set(pl.id, inPl);
+      currentPlState.set(pl.id, inPl);
+
+      const rowBtn = document.createElement('button');
+      rowBtn.type = 'button';
+      rowBtn.className = 'msa-row' + (inPl ? ' is-checked' : '');
+
+      const artBox = document.createElement('div');
+      artBox.className = 'msa-row-art';
+      if (typeof window.renderPlaylistCover === 'function') {
+        window.renderPlaylistCover(artBox, pl, 40);
+      } else {
+        artBox.innerHTML = MTS_SOLAR_ICONS.musicNote;
+      }
+
+      const info = document.createElement('div');
+      info.className = 'msa-row-info';
+      const cnt = Array.isArray(pl.tracks) ? pl.tracks.length : 0;
+      info.innerHTML = `<span class="msa-row-name">${escapeHtml(pl.name || 'Playlist')}</span><span class="msa-row-count">${cnt} ${ru ? 'треков' : (cnt === 1 ? 'track' : 'tracks')}</span>`;
+
+      const chk = document.createElement('span');
+      chk.className = 'msa-checkbox';
+      chk.setAttribute('aria-hidden', 'true');
+      chk.innerHTML = checkSvg;
+
+      rowBtn.append(artBox, info, chk);
+      rowBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const nextVal = !currentPlState.get(pl.id);
+        currentPlState.set(pl.id, nextVal);
+        rowBtn.classList.toggle('is-checked', nextVal);
+      });
+      listEl.appendChild(rowBtn);
+    });
+
+    if (cancelBtn) {
+      cancelBtn.textContent = ru ? 'Отмена' : 'Cancel';
+      cancelBtn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        closeMobileSwipeAddSheet();
+      };
+    }
+
+    if (okBtn) {
+      okBtn.textContent = 'OK';
+      okBtn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const targetTrack = msaTrack;
+        if (!targetTrack) {
+          closeMobileSwipeAddSheet();
+          return;
+        }
+        let addedCount = 0;
+        let removedCount = 0;
+
+        if (favChecked !== initialFav) {
+          if (typeof window.toggleFavoriteTrack === 'function') {
+            window.toggleFavoriteTrack(targetTrack);
+          } else if (typeof window.toggleFavorite === 'function') {
+            window.toggleFavorite(targetTrack);
+          }
+          syncVisibleFavRowHearts(targetTrack, favChecked);
+          if (favChecked) addedCount++;
+          else removedCount++;
+        }
+
+        let playlistsChanged = false;
+        let currentPlTouched = null;
+        playlists.forEach((pl) => {
+          if (!pl) return;
+          const wasIn = Boolean(initialPlState.get(pl.id));
+          const nowIn = Boolean(currentPlState.get(pl.id));
+          if (wasIn === nowIn) return;
+          if (!Array.isArray(pl.tracks)) pl.tracks = [];
+          if (nowIn) {
+            const stamped = typeof window.stampAddedAt === 'function' ? window.stampAddedAt(targetTrack) : Object.assign({}, targetTrack, { addedAt: Date.now() });
+            pl.tracks.push(stamped);
+            addedCount++;
+          } else {
+            pl.tracks = pl.tracks.filter((t) => !isSameTrackSafe(t, targetTrack));
+            removedCount++;
+          }
+          playlistsChanged = true;
+          if (window.state && window.state.currentView === 'playlist-detail' && window.state.currentPlaylistId === pl.id) {
+            currentPlTouched = pl;
+          }
+        });
+
+        if (playlistsChanged) {
+          try {
+            localStorage.setItem('devsize_playlists', JSON.stringify(playlists));
+          } catch (_) {}
+          if (typeof window.renderPlaylistsList === 'function') window.renderPlaylistsList();
+          if (typeof window.renderSidebarLibraryFeed === 'function') window.renderSidebarLibraryFeed();
+          if (typeof window.renderMobileLibraryItems === 'function') window.renderMobileLibraryItems();
+          if (typeof window.updateRpSaveButton === 'function') window.updateRpSaveButton();
+          if (currentPlTouched && typeof window.updatePlaylistTracksUpper === 'function') {
+            window.updatePlaylistTracksUpper(currentPlTouched);
+          }
+        }
+
+        if (typeof window.showToast === 'function' && (addedCount > 0 || removedCount > 0)) {
+          if (addedCount > 0 && removedCount === 0) {
+            window.showToast(ru ? 'Сохранено' : 'Saved', 'success');
+          } else if (removedCount > 0 && addedCount === 0) {
+            window.showToast(ru ? 'Удалено из выбранных списков' : 'Removed from selected lists', 'info');
+          } else {
+            window.showToast(ru ? 'Изменения сохранены' : 'Changes saved', 'success');
+          }
+        }
+
+        closeMobileSwipeAddSheet();
+      };
+    }
+
+    listEl.scrollTop = 0;
+    msaBackdrop.style.opacity = '';
+    msaBackdrop.style.transition = '';
+    msaSheet.style.transform = '';
+    msaSheet.style.transition = '';
+    msaBackdrop.classList.remove('hidden', 'closing', 'open');
+    msaBackdrop.setAttribute('aria-hidden', 'false');
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (msaBackdrop && !msaClosing) {
+          msaBackdrop.classList.add('open');
+        }
+      });
+    });
+  }
+
+  function resolveSwipeCardBg(row) {
+    const parseOpaque = (c) => {
+      if (!c || c === 'transparent') return '';
+      const m = c.match(/^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)$/i);
+      if (!m) return c;
+      const alpha = typeof m[4] === 'undefined' ? 1 : parseFloat(m[4]);
+      return alpha >= 0.92 ? c : '';
+    };
+    if (row && row.classList.contains('playing')) {
+      const pill = row.parentElement && row.parentElement.querySelector(':scope > .mobile-track-active-pill');
+      if (pill) {
+        const pillBg = parseOpaque(getComputedStyle(pill).backgroundColor);
+        if (pillBg) return pillBg;
+      }
+      const hi = getComputedStyle(document.documentElement).getPropertyValue('--md-sys-color-surface-container-high-solid').trim();
+      if (hi) return hi;
+    }
+    let cur = row ? row.parentElement : null;
+    while (cur && cur.nodeType === 1) {
+      const bg = parseOpaque(getComputedStyle(cur).backgroundColor);
+      if (bg) return bg;
+      cur = cur.parentElement;
+    }
+    const rootBg = getComputedStyle(document.documentElement).getPropertyValue('--md-sys-color-background').trim() || getComputedStyle(document.documentElement).getPropertyValue('--md-sys-color-surface').trim();
+    return rootBg || '#121212';
+  }
+
+  function executeMobileSwipeAction(track, row) {
+    if (!track) return;
+    const action = getMobileSwipeAction();
+    const ru = isRussianLocale();
+    if (action === 'queue') {
+      if (typeof window.addTrackToQueue === 'function') {
+        window.addTrackToQueue(track);
+      }
+      return;
+    }
+    if (action === 'like') {
+      const wasFav = isTrackFavoritedSafe(track);
+      if (typeof window.toggleFavoriteTrack === 'function') {
+        window.toggleFavoriteTrack(track, row);
+      } else if (typeof window.toggleFavorite === 'function') {
+        window.toggleFavorite(track);
+      }
+      const nowFav = !wasFav;
+      syncVisibleFavRowHearts(track, nowFav);
+      if (typeof window.showToast === 'function') {
+        window.showToast(
+          nowFav
+            ? (ru ? 'Добавлено в Любимые треки' : 'Added to Liked Songs')
+            : (ru ? 'Удалено из Любимых треков' : 'Removed from Liked Songs'),
+          nowFav ? 'success' : 'info'
+        );
+      }
+      return;
+    }
+    if (action === 'block') {
+      if (typeof window.toggleBlockTrack === 'function') {
+        window.toggleBlockTrack(track);
+      }
+      return;
+    }
+    if (action === 'add') {
+      openMobileSwipeAddSheet(track);
+    }
+  }
+
+  function initMobileTrackSwipeRight() {
+    if (window._mobileTrackSwipeBound) return;
+    window._mobileTrackSwipeBound = true;
+
+    const AXIS_LOCK_PX = 10;
+    const TRIGGER_THRESHOLD = 78;
+    const MAX_DRAG = 132;
+
+    let activeRow = null;
+    let activeHost = null;
+    let activeReveal = null;
+    let activeTrack = null;
+    let startX = 0;
+    let startY = 0;
+    let axis = null;
+    let currentDx = 0;
+    let crossedThreshold = false;
+    let suppressClickUntil = 0;
+
+    const getRowTrack = (row) => {
+      if (!row) return null;
+      if (row._trackData) return row._trackData;
+      const id = row.dataset ? row.dataset.trackId : '';
+      const title = row.dataset ? row.dataset.trackTitle : '';
+      const artist = row.dataset ? row.dataset.trackArtist : '';
+      if (id || title) return { id, title, artist };
+      return null;
+    };
+
+    const cleanupRowArtifacts = (rowRef, revealRef, hostRef) => {
+      if (rowRef) {
+        if (rowRef._swipeCleanupTimer) {
+          clearTimeout(rowRef._swipeCleanupTimer);
+          rowRef._swipeCleanupTimer = null;
+        }
+        if (rowRef._swipeEndHandler) {
+          rowRef.removeEventListener('transitionend', rowRef._swipeEndHandler);
+          rowRef._swipeEndHandler = null;
+        }
+        rowRef.classList.remove('is-swiping', 'is-swipe-returning');
+        rowRef.style.removeProperty('transform');
+        rowRef.style.removeProperty('--mobile-swipe-card-bg');
+      }
+      if (revealRef && revealRef.parentElement) {
+        revealRef.remove();
+      }
+      if (hostRef && !hostRef.querySelector(':scope > .mobile-swipe-reveal')) {
+        hostRef.classList.remove('mobile-swipe-host');
+      }
+    };
+
+    document.addEventListener('click', (e) => {
+      if (!isMobile()) return;
+      if (Date.now() < suppressClickUntil && e.target && e.target.closest && e.target.closest('.track-row, .track-item')) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+      }
+    }, true);
+
+    document.addEventListener('touchstart', (e) => {
+      if (!isMobile() || !e.touches || e.touches.length !== 1) return;
+      if (document.body.classList.contains('track-selection-mode')) return;
+      if (!e.target || !e.target.closest) return;
+      if (e.target.closest('input, textarea, select')) return;
+
+      const row = e.target.closest('.track-row, .track-item');
+      if (!row || !row.parentElement) return;
+      if (row.classList.contains('is-dragging') || row.classList.contains('dragging')) return;
+
+      const track = getRowTrack(row);
+      if (!track) return;
+
+      if (row._swipeCleanupTimer) {
+        cleanupRowArtifacts(row, row._swipeRevealRef, row.parentElement);
+      }
+
+      activeRow = row;
+      activeHost = row.parentElement;
+      activeTrack = track;
+      activeReveal = null;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      axis = null;
+      currentDx = 0;
+      crossedThreshold = false;
+    }, { passive: true });
+
+    document.addEventListener('touchmove', (e) => {
+      if (!activeRow || !e.touches || e.touches.length !== 1) return;
+      const rawDx = e.touches[0].clientX - startX;
+      const rawDy = e.touches[0].clientY - startY;
+
+      if (axis === null) {
+        if (Math.abs(rawDx) < AXIS_LOCK_PX && Math.abs(rawDy) < AXIS_LOCK_PX) {
+          return;
+        }
+        if (rawDx > AXIS_LOCK_PX && rawDx > Math.abs(rawDy) * 1.15) {
+          axis = 'horizontal';
+          const actionKey = getMobileSwipeAction();
+          const cfg = MOBILE_SWIPE_ACTIONS[actionKey] || MOBILE_SWIPE_ACTIONS.queue;
+          const isActiveState = (actionKey === 'like' && isTrackFavoritedSafe(activeTrack)) ||
+            (actionKey === 'block' && typeof window.isTrackBlocked === 'function' && window.isTrackBlocked(activeTrack));
+          const label = getMobileSwipeOptionLabel(actionKey, isActiveState);
+
+          const cardBg = resolveSwipeCardBg(activeRow);
+          activeRow.style.setProperty('--mobile-swipe-card-bg', cardBg);
+          activeHost.classList.add('mobile-swipe-host');
+
+          const reveal = document.createElement('div');
+          reveal.className = 'mobile-swipe-reveal';
+          reveal.setAttribute('aria-hidden', 'true');
+          reveal.style.top = `${activeRow.offsetTop}px`;
+          reveal.style.height = `${activeRow.offsetHeight || 56}px`;
+          reveal.style.backgroundColor = cfg.color;
+          reveal.innerHTML = `<div class="mobile-swipe-reveal-inner"><span class="mobile-swipe-icon">${cfg.icon}</span><span class="mobile-swipe-label">${escapeHtml(label)}</span></div>`;
+          activeHost.insertBefore(reveal, activeRow);
+          activeReveal = reveal;
+          activeRow._swipeRevealRef = reveal;
+          activeRow.classList.add('is-swiping');
+        } else {
+          axis = 'vertical';
+          activeRow = null;
+          activeHost = null;
+          activeTrack = null;
+          return;
+        }
+      }
+
+      if (axis !== 'horizontal') return;
+      if (e.cancelable) e.preventDefault();
+
+      let nextDx = Math.max(0, rawDx);
+      if (nextDx > TRIGGER_THRESHOLD) {
+        nextDx = TRIGGER_THRESHOLD + (nextDx - TRIGGER_THRESHOLD) * 0.35;
+      }
+      currentDx = Math.min(MAX_DRAG, nextDx);
+      activeRow.style.transform = `translate3d(${currentDx.toFixed(1)}px, 0, 0)`;
+
+      const isReady = currentDx >= TRIGGER_THRESHOLD;
+      if (activeReveal) {
+        activeReveal.classList.toggle('is-ready', isReady);
+      }
+      if (isReady && !crossedThreshold) {
+        crossedThreshold = true;
+        try {
+          if (navigator.vibrate) navigator.vibrate(12);
+        } catch (_) {}
+      } else if (!isReady && crossedThreshold) {
+        crossedThreshold = false;
+      }
+    }, { passive: false });
+
+    const finishSwipe = (isCancel) => {
+      if (!activeRow) return;
+      const rowRef = activeRow;
+      const hostRef = activeHost;
+      const revealRef = activeReveal;
+      const trackRef = activeTrack;
+      const wasHorizontal = axis === 'horizontal';
+      const didTrigger = !isCancel && wasHorizontal && currentDx >= TRIGGER_THRESHOLD;
+
+      activeRow = null;
+      activeHost = null;
+      activeReveal = null;
+      activeTrack = null;
+      axis = null;
+      currentDx = 0;
+      crossedThreshold = false;
+
+      if (!wasHorizontal) return;
+      suppressClickUntil = Date.now() + 360;
+
+      if (didTrigger && trackRef) {
+        executeMobileSwipeAction(trackRef, rowRef);
+      }
+
+      rowRef.classList.add('is-swipe-returning');
+      rowRef.style.transform = 'translate3d(0, 0, 0)';
+
+      const finalize = () => {
+        cleanupRowArtifacts(rowRef, revealRef, hostRef);
+      };
+      const onEnd = (ev) => {
+        if (ev.target === rowRef && ev.propertyName === 'transform') {
+          finalize();
+        }
+      };
+      rowRef._swipeEndHandler = onEnd;
+      rowRef.addEventListener('transitionend', onEnd);
+      rowRef._swipeCleanupTimer = setTimeout(finalize, 320);
+    };
+
+    document.addEventListener('touchend', () => finishSwipe(false), { passive: true });
+    document.addEventListener('touchcancel', () => finishSwipe(true), { passive: true });
+  }
+
   function initMobileUI() {
     removeLegacyRuntimeStyles();
     preventDesktopMiniPlayer();
@@ -4606,6 +5359,8 @@
     initMobileInlineSearch();
     initMobileLibraryView();
     initMobileSettings();
+    initMobileSwipeActionSetting();
+    initMobileTrackSwipeRight();
     initMiniPlaybar();
     initMobileScrollCollapsibleBars();
     initInlineTrackEqualizer();

@@ -5141,9 +5141,9 @@ function bindCoverHoldZoom(wrapEl) {
     btn.dataset.tgNav = '1';
     btn.dataset.navKind = kind;
     if (btn.classList.contains('mobile-nav-btn') || btn.closest('#mobile-bottom-nav')) {
-      btn.style.setProperty('background', 'transparent', 'important');
-      btn.style.setProperty('background-color', 'transparent', 'important');
-      btn.style.setProperty('background-image', 'none', 'important');
+      btn.style.removeProperty('background');
+      btn.style.removeProperty('background-color');
+      btn.style.removeProperty('background-image');
     }
     const existing = btn.querySelector('svg.tg-nav-ico');
     if (existing && existing.dataset.tgKind === kind) return;
@@ -13695,4 +13695,5 @@ window.updatePlayPauseButton = updatePlayPauseButton;
 window.formatDuration = formatDuration;
 window.goHome = goHome;
 window.performSearch = performSearch;
+if (typeof addTrackToQueue === 'function') window.addTrackToQueue = addTrackToQueue;
 

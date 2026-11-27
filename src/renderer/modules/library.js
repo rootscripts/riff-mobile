@@ -8328,4 +8328,13 @@ window.openFolderInAppMenu = openFolderInAppMenu;
 window.openMoveToFolderPicker = openMoveToFolderPicker;
 window.getFolderForPlaylist = getFolderForPlaylist;
 window.installPlaylistFolderContextMenuHook = installPlaylistFolderContextMenuHook;
+if (typeof toggleFavoriteTrack === 'function') window.toggleFavoriteTrack = toggleFavoriteTrack;
+if (typeof toggleBlockTrack === 'function') window.toggleBlockTrack = toggleBlockTrack;
+if (typeof isTrackBlocked === 'function') window.isTrackBlocked = isTrackBlocked;
+if (typeof renderPlaylistsList === 'function') window.renderPlaylistsList = renderPlaylistsList;
+if (typeof updateRpSaveButton === 'function') window.updateRpSaveButton = updateRpSaveButton;
+if (typeof stampAddedAt === 'function') window.stampAddedAt = stampAddedAt;
+if (typeof isSameTrack === 'function') window.isSameTrack = isSameTrack;
+if (typeof isTrackInPlaylist === 'function') window.isTrackInPlaylist = isTrackInPlaylist;
+if (typeof updatePlaylistTracksUpper === 'function') window.updatePlaylistTracksUpper = updatePlaylistTracksUpper;
 
