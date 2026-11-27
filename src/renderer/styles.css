@@ -11576,7 +11576,7 @@ svg.riff-heart-icon.is-liked path,
 
 /* Strictly preserve playbar playback controls morphology, rounding and stroke */
 .play-pause-morph path,
-.btn-play-pause svg path {
+.btn-play-pause svg:not(.solar) path {
   stroke: currentColor !important;
   stroke-width: 2px !important;
   stroke-linejoin: round !important;
@@ -18893,9 +18893,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
 
       
       #btn-shuffle svg,
-      #btn-repeat svg,
-      #btn-tvk-shuffle svg,
-      #btn-tvk-repeat svg {
+      #btn-tvk-shuffle svg {
         fill: none !important;
         stroke: currentColor !important;
         stroke-width: 2.2px !important;
@@ -18907,17 +18905,27 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       #btn-shuffle svg path,
       #btn-shuffle svg polyline,
       #btn-shuffle svg line,
-      #btn-repeat svg path,
-      #btn-repeat svg polyline,
-      #btn-repeat svg line,
       #btn-tvk-shuffle svg path,
       #btn-tvk-shuffle svg polyline,
-      #btn-tvk-shuffle svg line,
-      #btn-tvk-repeat svg path,
-      #btn-tvk-repeat svg polyline,
-      #btn-tvk-repeat svg line {
+      #btn-tvk-shuffle svg line {
         fill: none !important;
         stroke: currentColor !important;
+      }
+      #btn-repeat svg,
+      #btn-tvk-repeat svg {
+        fill: currentColor !important;
+        stroke: none !important;
+        stroke-width: 0 !important;
+        width: 20px !important;
+        height: 20px !important;
+      }
+      #btn-repeat svg path,
+      #btn-tvk-repeat svg path,
+      svg.solar-repeat-bold,
+      svg.solar-repeat-bold path {
+        fill: currentColor !important;
+        stroke: none !important;
+        stroke-width: 0 !important;
       }
 
       #btn-next svg,
