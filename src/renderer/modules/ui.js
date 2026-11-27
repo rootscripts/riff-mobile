@@ -156,6 +156,16 @@ window.customThemes = customThemes;
     }
   }
 
+  function ensureUbuntuFontLoaded() {
+    if (!document.getElementById('font-ubuntu')) {
+      const link = document.createElement('link');
+      link.id = 'font-ubuntu';
+      link.rel = 'stylesheet';
+      link.href = 'https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&display=swap';
+      document.head.appendChild(link);
+    }
+  }
+
   function applyFont(font) {
     const f = (typeof font === 'string' && font) ? font : (localStorage.getItem('riff_font') || 'google');
     if (typeof state !== 'undefined' && state) {
@@ -164,6 +174,9 @@ window.customThemes = customThemes;
     if (f === 'inter') {
       ensureInterFontLoaded();
       document.documentElement.style.setProperty('--font-family', "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif");
+    } else if (f === 'ubuntu') {
+      ensureUbuntuFontLoaded();
+      document.documentElement.style.setProperty('--font-family', "'Ubuntu', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif");
     } else if (f === 'sf') {
       ensureSfFontLoaded();
       document.documentElement.style.setProperty('--font-family', SF_FONT_STACK);
@@ -172,14 +185,21 @@ window.customThemes = customThemes;
     } else {
       document.documentElement.style.removeProperty('--font-family');
     }
-    const fontOptGoogle = document.getElementById('font-opt-google');
-    const fontOptSf = document.getElementById('font-opt-sf');
-    const fontOptSystem = document.getElementById('font-opt-system');
-    const fontOptInter = document.getElementById('font-opt-inter');
-    if (fontOptGoogle) fontOptGoogle.classList.toggle('active', f === 'google');
-    if (fontOptSf) fontOptSf.classList.toggle('active', f === 'sf');
-    if (fontOptSystem) fontOptSystem.classList.toggle('active', f === 'system');
-    if (fontOptInter) fontOptInter.classList.toggle('active', f === 'inter');
+    const fontToggle = document.getElementById('font-toggle');
+    if (fontToggle) {
+      fontToggle.querySelectorAll('.theme-mode-btn').forEach(b => b.classList.toggle('active', b.dataset.font === f));
+    } else {
+      const fontOptGoogle = document.getElementById('font-opt-google');
+      const fontOptSf = document.getElementById('font-opt-sf');
+      const fontOptUbuntu = document.getElementById('font-opt-ubuntu');
+      const fontOptSystem = document.getElementById('font-opt-system');
+      const fontOptInter = document.getElementById('font-opt-inter');
+      if (fontOptGoogle) fontOptGoogle.classList.toggle('active', f === 'google');
+      if (fontOptSf) fontOptSf.classList.toggle('active', f === 'sf');
+      if (fontOptUbuntu) fontOptUbuntu.classList.toggle('active', f === 'ubuntu');
+      if (fontOptSystem) fontOptSystem.classList.toggle('active', f === 'system');
+      if (fontOptInter) fontOptInter.classList.toggle('active', f === 'inter');
+    }
   }
 
   Object.assign(state, {
@@ -5642,10 +5662,11 @@ function bindCoverHoldZoom(wrapEl) {
   });
 
   [
-    { btn: fontOptGoogle, key: 'google' },
-    { btn: fontOptSf, key: 'sf' },
-    { btn: fontOptSystem, key: 'system' },
-    { btn: fontOptInter, key: 'inter' }
+    { btn: document.getElementById('font-opt-google'), key: 'google' },
+    { btn: document.getElementById('font-opt-sf'), key: 'sf' },
+    { btn: document.getElementById('font-opt-ubuntu'), key: 'ubuntu' },
+    { btn: document.getElementById('font-opt-system'), key: 'system' },
+    { btn: document.getElementById('font-opt-inter'), key: 'inter' }
   ].forEach(({ btn, key }) => {
     if (btn) {
       btn.addEventListener('click', () => {

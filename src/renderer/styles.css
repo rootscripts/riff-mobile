@@ -16568,12 +16568,6 @@ body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list)
 body.theme-light, body.light, body[data-theme="light"] {
   --top-moment-unfill: color-mix(in srgb, var(--md-sys-color-on-surface, #000000) 28%, var(--md-sys-color-surface-container, #f0edf6));
 }
-.tv-karaoke #tvk-top-moment-pin,
-body.theme-light .tv-karaoke #tvk-top-moment-pin,
-body.light .tv-karaoke #tvk-top-moment-pin,
-body[data-theme="light"] .tv-karaoke #tvk-top-moment-pin {
-  --top-moment-unfill: rgba(255, 255, 255, 0.30);
-}
 .top-moment-inner {
   width: 18px !important;
   height: 18px !important;

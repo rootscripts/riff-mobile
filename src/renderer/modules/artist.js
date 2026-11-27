@@ -1034,8 +1034,14 @@
     ['scrubber-track', 'tvk-progress-row'].forEach(containerId => {
       const container = document.getElementById(containerId);
       if (!container) return;
+      const mobileRail = containerId === 'tvk-progress-row' ? document.getElementById('tvk-mobile-prog-rail') : null;
       let pin = container.querySelector('.top-moment-pin');
       if (momentTime === null || dur <= 0 || momentTime > dur) {
+        if (mobileRail) {
+          mobileRail.classList.remove('has-top-moment');
+          mobileRail.style.removeProperty('--tm-x');
+          mobileRail._lastTmX = '';
+        }
         if (pin) {
           pin.classList.remove('visible');
           pin._lastLeft = '';
@@ -1065,17 +1071,25 @@
       let targetLeft = '';
       if (containerId === 'tvk-progress-row') {
         targetLeft = `calc(10px + (100% - 20px) * ${ratio.toFixed(4)})`;
+        if (mobileRail) {
+          const tmX = `${(ratio * 100).toFixed(4)}%`;
+          mobileRail.classList.add('has-top-moment');
+          if (mobileRail._lastTmX !== tmX) {
+            mobileRail._lastTmX = tmX;
+            mobileRail.style.setProperty('--tm-x', tmX);
+          }
+        }
       } else {
         targetLeft = `calc(5.5px + (100% - 11px) * ${ratio.toFixed(4)})`;
       }
 
       const curPos = (el.nativeAudio && Number.isFinite(el.nativeAudio.currentTime)) ? el.nativeAudio.currentTime : 0;
-      const trackW = container.clientWidth || 0;
-      if (trackW > 0) {
-        const pad = containerId === 'tvk-progress-row' ? 10 : 5.5;
-        const innerW = Math.max(0, trackW - pad * 2);
-        const curPx = pad + Math.max(0, Math.min(1, curPos / dur)) * innerW;
-        const momentPx = pad + ratio * innerW;
+      const innerW = (mobileRail && mobileRail.clientWidth > 0)
+        ? mobileRail.clientWidth
+        : Math.max(0, (container.clientWidth || 0) - (containerId === 'tvk-progress-row' ? 20 : 11));
+      if (innerW > 0) {
+        const curPx = Math.max(0, Math.min(1, curPos / dur)) * innerW;
+        const momentPx = ratio * innerW;
         const initFillPct = Math.max(0, Math.min(100, ((curPx - (momentPx - 9)) / 18) * 100));
         const initFillStr = `${initFillPct.toFixed(1)}%`;
         pin._lastFill = initFillStr;
@@ -1084,7 +1098,7 @@
 
       const wasVisible = !isNewPin && pin.classList.contains('visible');
       pin.style.display = 'flex';
-      pin._lastLeft = '';
+      pin._lastLeft = targetLeft;
 
       if (!wasVisible) {
         pin.style.transition = 'none';

@@ -1274,10 +1274,6 @@ window.scrubProgress = scrubProgress;
           }
         } else if (isTvkOpen && tvkScrubber) {
           const tCtx = tvkScrubber.getContext('2d');
-          const tvkRowNode = tvkProgRowEl || document.getElementById('tvk-progress-row');
-          if ((!cachedTvkProgWidth || cachedTvkProgWidth <= 0) && tvkRowNode && tvkRowNode.clientWidth > 0) {
-            cachedTvkProgWidth = Math.round(tvkRowNode.clientWidth);
-          }
           const tw = cachedTvkProgWidth || 320;
           const th = 36;
           applyCanvasDimensions(tvkScrubber, tw, th, dpr, false);
@@ -1295,10 +1291,10 @@ window.scrubProgress = scrubProgress;
           scrubKnobAnim += (targetAnim - scrubKnobAnim) * Math.min(1, Math.max(0, dt * 16));
           scrubKnobAnim = Math.max(0, Math.min(1, Number.isFinite(scrubKnobAnim) ? scrubKnobAnim : 0));
 
-          const targetTvkThick = (isDraggingScrubber || isHoveringTvkScrubber) ? 1 : 0;
+          const targetTvkThick = (isDraggingScrubber || isHoveringTvkScrubber || isMob) ? 1 : 0;
           tvkThicknessAnim += (targetTvkThick - tvkThicknessAnim) * Math.min(1, Math.max(0, dt * 14));
           tvkThicknessAnim = Math.max(0, Math.min(1, Number.isFinite(tvkThicknessAnim) ? tvkThicknessAnim : 0));
-          const currentTvkLineWidth = 5.5 + (8.5 - 5.5) * tvkThicknessAnim;
+          const currentTvkLineWidth = isMob ? 5.5 : (5.5 + (8.5 - 5.5) * tvkThicknessAnim);
 
           const padLeft = 10;
           const padRight = 10;
@@ -1309,6 +1305,7 @@ window.scrubProgress = scrubProgress;
           scrubPrevKnobX = knobCenterX;
 
           const k = (2 * Math.PI) / 42;
+
           if (state.isPlaying) {
             scrubPhase = (scrubPhase + 3.5 * dt) % (Math.PI * 200);
           }
@@ -1321,7 +1318,7 @@ window.scrubProgress = scrubProgress;
           tCtx.save();
           tCtx.shadowBlur = 0;
           tCtx.shadowColor = 'transparent';
-          tCtx.globalAlpha = 0.20;
+          tCtx.globalAlpha = 0.28;
           tCtx.beginPath();
           tCtx.lineWidth = currentTvkLineWidth;
           tCtx.lineCap = 'round';
@@ -1341,7 +1338,7 @@ window.scrubProgress = scrubProgress;
             tCtx.lineJoin = 'round';
             tCtx.strokeStyle = '#ffffff';
 
-            const isTvkWavy = !document.body.classList.contains('no-wavy') && localStorage.getItem('riff_wavy_progress') === 'true';
+            const isTvkWavy = !isMob && !document.body.classList.contains('no-wavy') && localStorage.getItem('riff_wavy_progress') === 'true';
             if (!isTvkWavy) {
               tCtx.moveTo(waveStart, centerY);
               tCtx.lineTo(waveEnd, centerY);
@@ -1364,35 +1361,64 @@ window.scrubProgress = scrubProgress;
             tCtx.restore();
           }
 
-          if (momentTime !== null) {
+          const mobileRailLoop = document.getElementById('tvk-mobile-prog-rail');
+          if (momentTime !== null && dur > 0) {
             const pin2 = (cachedTvkTopMomentPin && cachedTvkTopMomentPin.isConnected) ? cachedTvkTopMomentPin : (cachedTvkTopMomentPin = document.getElementById('tvk-top-moment-pin'));
             if (pin2 && pin2.classList.contains('visible')) {
-              const tvkCurPx = padLeft + Math.max(0, Math.min(1, cur / dur)) * trackWidth;
-              const tvkMomentPx = padLeft + Math.max(0, Math.min(1, momentTime / dur)) * trackWidth;
-              tCtx.save();
-              tCtx.globalCompositeOperation = 'destination-out';
-              tCtx.beginPath();
-              tCtx.arc(tvkMomentPx, centerY, 9.5, 0, Math.PI * 2);
-              tCtx.fill();
-              tCtx.restore();
+              const momRatio = Math.max(0, Math.min(1, momentTime / dur));
+              if (mobileRailLoop && mobileRailLoop.clientWidth > 0) {
+                const railW = mobileRailLoop.clientWidth;
+                const tmX = `${(momRatio * 100).toFixed(4)}%`;
+                if (!mobileRailLoop.classList.contains('has-top-moment')) mobileRailLoop.classList.add('has-top-moment');
+                if (mobileRailLoop._lastTmX !== tmX) {
+                  mobileRailLoop._lastTmX = tmX;
+                  mobileRailLoop.style.setProperty('--tm-x', tmX);
+                }
+                const leftStr = `calc(10px + (100% - 20px) * ${momRatio.toFixed(4)})`;
+                if (pin2._lastLeft !== leftStr) {
+                  pin2._lastLeft = leftStr;
+                  pin2.style.left = leftStr;
+                }
+                const curRailPx = Math.max(0, Math.min(1, cur / dur)) * railW;
+                const momRailPx = momRatio * railW;
+                const tvkFillPct = Math.max(0, Math.min(100, ((curRailPx - (momRailPx - 9)) / 18) * 100));
+                const fillStr = `${tvkFillPct.toFixed(1)}%`;
+                if (pin2._lastFill !== fillStr) {
+                  pin2._lastFill = fillStr;
+                  pin2.style.setProperty('--fill-pct', fillStr);
+                }
+              } else {
+                const tvkCurPx = padLeft + Math.max(0, Math.min(1, cur / dur)) * trackWidth;
+                const tvkMomentPx = padLeft + momRatio * trackWidth;
+                tCtx.save();
+                tCtx.globalCompositeOperation = 'destination-out';
+                tCtx.beginPath();
+                tCtx.arc(tvkMomentPx, centerY, 9.5, 0, Math.PI * 2);
+                tCtx.fill();
+                tCtx.restore();
 
-              const leftStr = `${tvkMomentPx}px`;
-              const topStr = `${centerY}px`;
-              if (pin2._lastLeft !== leftStr) {
-                pin2._lastLeft = leftStr;
-                pin2.style.left = leftStr;
-              }
-              if (pin2._lastTop !== topStr) {
-                pin2._lastTop = topStr;
-                pin2.style.top = topStr;
-              }
-              const tvkFillPct = Math.max(0, Math.min(100, ((tvkCurPx - (tvkMomentPx - 9)) / 18) * 100));
-              const fillStr = `${tvkFillPct.toFixed(1)}%`;
-              if (pin2._lastFill !== fillStr) {
-                pin2._lastFill = fillStr;
-                pin2.style.setProperty('--fill-pct', fillStr);
+                const leftStr = `${tvkMomentPx}px`;
+                const topStr = `${centerY}px`;
+                if (pin2._lastLeft !== leftStr) {
+                  pin2._lastLeft = leftStr;
+                  pin2.style.left = leftStr;
+                }
+                if (pin2._lastTop !== topStr) {
+                  pin2._lastTop = topStr;
+                  pin2.style.top = topStr;
+                }
+                const tvkFillPct = Math.max(0, Math.min(100, ((tvkCurPx - (tvkMomentPx - 9)) / 18) * 100));
+                const fillStr = `${tvkFillPct.toFixed(1)}%`;
+                if (pin2._lastFill !== fillStr) {
+                  pin2._lastFill = fillStr;
+                  pin2.style.setProperty('--fill-pct', fillStr);
+                }
               }
             }
+          } else if (mobileRailLoop && mobileRailLoop.classList.contains('has-top-moment')) {
+            mobileRailLoop.classList.remove('has-top-moment');
+            mobileRailLoop.style.removeProperty('--tm-x');
+            mobileRailLoop._lastTmX = '';
           }
         }
       }
@@ -1410,10 +1436,6 @@ window.scrubProgress = scrubProgress;
     const tCtx = tvkScrubber.getContext('2d');
     if (!tCtx) return;
     const curDpr = window.__getDpr();
-    const tvkRowNode = tvkProgRowEl || document.getElementById('tvk-progress-row');
-    if (tvkRowNode && tvkRowNode.clientWidth > 0 && Math.abs(Math.round(tvkRowNode.clientWidth) - (cachedTvkProgWidth || 0)) > 1) {
-      cachedTvkProgWidth = Math.round(tvkRowNode.clientWidth);
-    }
     const tw = cachedTvkProgWidth || 320;
     const th = 36;
     applyCanvasDimensions(tvkScrubber, tw, th, curDpr, false);
@@ -1424,14 +1446,22 @@ window.scrubProgress = scrubProgress;
     const trackWidth = Math.max(0, tw - padLeft - padRight);
     const targetProgress = dur > 0 ? Math.max(0, Math.min(1, cur / dur)) : 0;
     scrubProgress = targetProgress;
+    const mProgFill = document.getElementById('tvk-mobile-prog-fill');
+    if (mProgFill) {
+      const mPct = `${(targetProgress * 100).toFixed(3)}%`;
+      if (mProgFill._lastW !== mPct) {
+        mProgFill._lastW = mPct;
+        mProgFill.style.width = mPct;
+      }
+    }
     const knobCenterX = Math.max(padLeft, Math.min(tw - padRight, padLeft + scrubProgress * trackWidth));
-    const currentTvkLineWidth = isDraggingScrubber ? 8.5 : 5.5;
+    const currentTvkLineWidth = 5.5;
     const centerY = th / 2;
 
     tCtx.save();
     tCtx.shadowBlur = 0;
     tCtx.shadowColor = 'transparent';
-    tCtx.globalAlpha = 0.20;
+    tCtx.globalAlpha = 0.30;
     tCtx.beginPath();
     tCtx.lineWidth = currentTvkLineWidth;
     tCtx.lineCap = 'round';
@@ -1448,58 +1478,78 @@ window.scrubProgress = scrubProgress;
       tCtx.beginPath();
       tCtx.lineWidth = currentTvkLineWidth;
       tCtx.lineCap = 'round';
-      tCtx.lineJoin = 'round';
       tCtx.strokeStyle = '#ffffff';
-      const isTvkWavy = !document.body.classList.contains('no-wavy') && localStorage.getItem('riff_wavy_progress') === 'true';
-      if (!isTvkWavy) {
-        tCtx.moveTo(padLeft, centerY);
-        tCtx.lineTo(knobCenterX, centerY);
-        tCtx.stroke();
-      } else {
-        const k = (2 * Math.PI) / 42;
-        for (let x = padLeft; x <= knobCenterX; x += 2) {
-          const y = centerY + Math.sin((x - padLeft) * k + scrubPhase) * 3;
-          if (x === padLeft) tCtx.moveTo(x, y);
-          else tCtx.lineTo(x, y);
-        }
-        tCtx.lineTo(knobCenterX, centerY + Math.sin((knobCenterX - padLeft) * k + scrubPhase) * 3);
-        tCtx.stroke();
-      }
+      tCtx.moveTo(padLeft, centerY);
+      tCtx.lineTo(knobCenterX, centerY);
+      tCtx.stroke();
       tCtx.restore();
     }
 
+    const mobileRailNow = document.getElementById('tvk-mobile-prog-rail');
     if (state.currentTrack) {
       const tvkMomentTime = typeof getTopMoment === 'function' ? getTopMoment(state.currentTrack) : null;
       if (tvkMomentTime !== null && dur > 0) {
         const pin2 = (cachedTvkTopMomentPin && cachedTvkTopMomentPin.isConnected) ? cachedTvkTopMomentPin : (cachedTvkTopMomentPin = document.getElementById('tvk-top-moment-pin'));
         if (pin2 && pin2.classList.contains('visible')) {
-          const tvkCurPx = knobCenterX;
-          const tvkMomentPx = padLeft + Math.max(0, Math.min(1, tvkMomentTime / dur)) * trackWidth;
-          tCtx.save();
-          tCtx.globalCompositeOperation = 'destination-out';
-          tCtx.beginPath();
-          tCtx.arc(tvkMomentPx, centerY, 9.5, 0, Math.PI * 2);
-          tCtx.fill();
-          tCtx.restore();
+          const momRatio = Math.max(0, Math.min(1, tvkMomentTime / dur));
+          if (mobileRailNow && mobileRailNow.clientWidth > 0) {
+            const railW = mobileRailNow.clientWidth;
+            const tmX = `${(momRatio * 100).toFixed(4)}%`;
+            if (!mobileRailNow.classList.contains('has-top-moment')) mobileRailNow.classList.add('has-top-moment');
+            if (mobileRailNow._lastTmX !== tmX) {
+              mobileRailNow._lastTmX = tmX;
+              mobileRailNow.style.setProperty('--tm-x', tmX);
+            }
+            const leftStr = `calc(10px + (100% - 20px) * ${momRatio.toFixed(4)})`;
+            if (pin2._lastLeft !== leftStr) {
+              pin2._lastLeft = leftStr;
+              pin2.style.left = leftStr;
+            }
+            const curRailPx = targetProgress * railW;
+            const momRailPx = momRatio * railW;
+            const tvkFillPct = Math.max(0, Math.min(100, ((curRailPx - (momRailPx - 9)) / 18) * 100));
+            const fillStr = `${tvkFillPct.toFixed(1)}%`;
+            if (pin2._lastFill !== fillStr) {
+              pin2._lastFill = fillStr;
+              pin2.style.setProperty('--fill-pct', fillStr);
+            }
+          } else {
+            const tvkCurPx = knobCenterX;
+            const tvkMomentPx = padLeft + momRatio * trackWidth;
+            tCtx.save();
+            tCtx.globalCompositeOperation = 'destination-out';
+            tCtx.beginPath();
+            tCtx.arc(tvkMomentPx, centerY, 9.5, 0, Math.PI * 2);
+            tCtx.fill();
+            tCtx.restore();
 
-          const leftStr = `${tvkMomentPx}px`;
-          const topStr = `${centerY}px`;
-          if (pin2._lastLeft !== leftStr) {
-            pin2._lastLeft = leftStr;
-            pin2.style.left = leftStr;
-          }
-          if (pin2._lastTop !== topStr) {
-            pin2._lastTop = topStr;
-            pin2.style.top = topStr;
-          }
-          const tvkFillPct = Math.max(0, Math.min(100, ((tvkCurPx - (tvkMomentPx - 9)) / 18) * 100));
-          const fillStr = `${tvkFillPct.toFixed(1)}%`;
-          if (pin2._lastFill !== fillStr) {
-            pin2._lastFill = fillStr;
-            pin2.style.setProperty('--fill-pct', fillStr);
+            const leftStr = `${tvkMomentPx}px`;
+            const topStr = `${centerY}px`;
+            if (pin2._lastLeft !== leftStr) {
+              pin2._lastLeft = leftStr;
+              pin2.style.left = leftStr;
+            }
+            if (pin2._lastTop !== topStr) {
+              pin2._lastTop = topStr;
+              pin2.style.top = topStr;
+            }
+            const tvkFillPct = Math.max(0, Math.min(100, ((tvkCurPx - (tvkMomentPx - 9)) / 18) * 100));
+            const fillStr = `${tvkFillPct.toFixed(1)}%`;
+            if (pin2._lastFill !== fillStr) {
+              pin2._lastFill = fillStr;
+              pin2.style.setProperty('--fill-pct', fillStr);
+            }
           }
         }
+      } else if (mobileRailNow && mobileRailNow.classList.contains('has-top-moment')) {
+        mobileRailNow.classList.remove('has-top-moment');
+        mobileRailNow.style.removeProperty('--tm-x');
+        mobileRailNow._lastTmX = '';
       }
+    } else if (mobileRailNow && mobileRailNow.classList.contains('has-top-moment')) {
+      mobileRailNow.classList.remove('has-top-moment');
+      mobileRailNow.style.removeProperty('--tm-x');
+      mobileRailNow._lastTmX = '';
     }
   }
   window.drawTvkScrubberNow = drawTvkScrubberNow;
