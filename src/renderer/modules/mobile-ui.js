@@ -5081,20 +5081,27 @@
 
   function resolveSwipeCardBg(row) {
     const parseOpaque = (c) => {
-      if (!c || c === 'transparent') return '';
-      const m = c.match(/^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)$/i);
-      if (!m) return c;
-      const alpha = typeof m[4] === 'undefined' ? 1 : parseFloat(m[4]);
-      return alpha >= 0.92 ? c : '';
+      if (!c || c === 'transparent' || c === 'none') return '';
+      const slash = c.match(/\/\s*([\d.]+)(%?)\s*\)$/);
+      if (slash) {
+        const a = slash[2] ? parseFloat(slash[1]) / 100 : parseFloat(slash[1]);
+        return a >= 0.92 ? c : '';
+      }
+      const m = c.match(/^rgba\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+\s*,\s*([\d.]+)\s*\)$/i);
+      if (m) {
+        return parseFloat(m[1]) >= 0.92 ? c : '';
+      }
+      return c;
     };
+    const rootStyle = getComputedStyle(document.documentElement);
     if (row && row.classList.contains('playing')) {
+      const hi = rootStyle.getPropertyValue('--md-sys-color-surface-container-high-solid').trim();
+      if (hi) return hi;
       const pill = row.parentElement && row.parentElement.querySelector(':scope > .mobile-track-active-pill');
       if (pill) {
         const pillBg = parseOpaque(getComputedStyle(pill).backgroundColor);
         if (pillBg) return pillBg;
       }
-      const hi = getComputedStyle(document.documentElement).getPropertyValue('--md-sys-color-surface-container-high-solid').trim();
-      if (hi) return hi;
     }
     let cur = row ? row.parentElement : null;
     while (cur && cur.nodeType === 1) {
@@ -5102,7 +5109,9 @@
       if (bg) return bg;
       cur = cur.parentElement;
     }
-    const rootBg = getComputedStyle(document.documentElement).getPropertyValue('--md-sys-color-background').trim() || getComputedStyle(document.documentElement).getPropertyValue('--md-sys-color-surface').trim();
+    const rootBg = rootStyle.getPropertyValue('--md-sys-color-background').trim() ||
+      rootStyle.getPropertyValue('--md-sys-color-surface-container-lowest-solid').trim() ||
+      rootStyle.getPropertyValue('--md-sys-color-surface').trim();
     return rootBg || '#121212';
   }
 
@@ -5152,7 +5161,7 @@
 
     const AXIS_LOCK_PX = 10;
     const TRIGGER_THRESHOLD = 78;
-    const MAX_DRAG = 132;
+    const MAX_DRAG = 148;
 
     let activeRow = null;
     let activeHost = null;
@@ -5162,6 +5171,8 @@
     let startY = 0;
     let axis = null;
     let currentDx = 0;
+    let pendingDx = 0;
+    let moveRaf = 0;
     let crossedThreshold = false;
     let suppressClickUntil = 0;
 
@@ -5185,8 +5196,18 @@
           rowRef.removeEventListener('transitionend', rowRef._swipeEndHandler);
           rowRef._swipeEndHandler = null;
         }
+        rowRef._swipeRevealRef = null;
         rowRef.classList.remove('is-swiping', 'is-swipe-returning');
         rowRef.style.removeProperty('transform');
+        rowRef.style.removeProperty('transition');
+        rowRef.style.removeProperty('position');
+        rowRef.style.removeProperty('z-index');
+        rowRef.style.removeProperty('background');
+        rowRef.style.removeProperty('background-color');
+        rowRef.style.removeProperty('border-radius');
+        rowRef.style.removeProperty('will-change');
+        rowRef.style.removeProperty('content-visibility');
+        rowRef.style.removeProperty('contain');
         rowRef.style.removeProperty('--mobile-swipe-card-bg');
       }
       if (revealRef && revealRef.parentElement) {
@@ -5194,6 +5215,15 @@
       }
       if (hostRef && !hostRef.querySelector(':scope > .mobile-swipe-reveal')) {
         hostRef.classList.remove('mobile-swipe-host');
+      }
+    };
+
+    const applyDragFrame = () => {
+      moveRaf = 0;
+      if (!activeRow || axis !== 'horizontal') return;
+      activeRow.style.setProperty('transform', `translate3d(${pendingDx.toFixed(1)}px, 0, 0)`, 'important');
+      if (activeReveal) {
+        activeReveal.classList.toggle('is-ready', pendingDx >= TRIGGER_THRESHOLD);
       }
     };
 
@@ -5219,7 +5249,11 @@
       const track = getRowTrack(row);
       if (!track) return;
 
-      if (row._swipeCleanupTimer) {
+      if (moveRaf) {
+        cancelAnimationFrame(moveRaf);
+        moveRaf = 0;
+      }
+      if (row._swipeCleanupTimer || row._swipeRevealRef) {
         cleanupRowArtifacts(row, row._swipeRevealRef, row.parentElement);
       }
 
@@ -5231,6 +5265,7 @@
       startY = e.touches[0].clientY;
       axis = null;
       currentDx = 0;
+      pendingDx = 0;
       crossedThreshold = false;
     }, { passive: true });
 
@@ -5243,7 +5278,7 @@
         if (Math.abs(rawDx) < AXIS_LOCK_PX && Math.abs(rawDy) < AXIS_LOCK_PX) {
           return;
         }
-        if (rawDx > AXIS_LOCK_PX && rawDx > Math.abs(rawDy) * 1.15) {
+        if (rawDx > AXIS_LOCK_PX && rawDx > Math.abs(rawDy) * 1.2) {
           axis = 'horizontal';
           const actionKey = getMobileSwipeAction();
           const cfg = MOBILE_SWIPE_ACTIONS[actionKey] || MOBILE_SWIPE_ACTIONS.queue;
@@ -5252,20 +5287,45 @@
           const label = getMobileSwipeOptionLabel(actionKey, isActiveState);
 
           const cardBg = resolveSwipeCardBg(activeRow);
-          activeRow.style.setProperty('--mobile-swipe-card-bg', cardBg);
           activeHost.classList.add('mobile-swipe-host');
+
+          let rowTop = activeRow.offsetTop;
+          let rowLeft = activeRow.offsetLeft;
+          const rowWidth = activeRow.offsetWidth || 300;
+          const rowHeight = activeRow.offsetHeight || 56;
+          if (activeRow.offsetParent !== activeHost) {
+            const rRect = activeRow.getBoundingClientRect();
+            const hRect = activeHost.getBoundingClientRect();
+            rowTop = rRect.top - hRect.top + activeHost.scrollTop;
+            rowLeft = rRect.left - hRect.left + activeHost.scrollLeft;
+          }
+          const revealWidth = rowWidth > 16 ? Math.min(rowWidth - 8, MAX_DRAG + 24) : rowWidth;
 
           const reveal = document.createElement('div');
           reveal.className = 'mobile-swipe-reveal';
           reveal.setAttribute('aria-hidden', 'true');
-          reveal.style.top = `${activeRow.offsetTop}px`;
-          reveal.style.height = `${activeRow.offsetHeight || 56}px`;
+          reveal.style.top = `${rowTop}px`;
+          reveal.style.left = `${rowLeft}px`;
+          reveal.style.width = `${revealWidth}px`;
+          reveal.style.height = `${rowHeight}px`;
           reveal.style.backgroundColor = cfg.color;
           reveal.innerHTML = `<div class="mobile-swipe-reveal-inner"><span class="mobile-swipe-icon">${cfg.icon}</span><span class="mobile-swipe-label">${escapeHtml(label)}</span></div>`;
           activeHost.insertBefore(reveal, activeRow);
           activeReveal = reveal;
           activeRow._swipeRevealRef = reveal;
-          activeRow.classList.add('is-swiping');
+
+          activeRow.classList.add('no-enter-anim', 'is-swiping');
+          activeRow.style.setProperty('--mobile-swipe-card-bg', cardBg);
+          activeRow.style.setProperty('animation', 'none', 'important');
+          activeRow.style.setProperty('transition', 'none', 'important');
+          activeRow.style.setProperty('position', 'relative', 'important');
+          activeRow.style.setProperty('z-index', '3', 'important');
+          activeRow.style.setProperty('background', cardBg, 'important');
+          activeRow.style.setProperty('background-color', cardBg, 'important');
+          activeRow.style.setProperty('border-radius', '0 8px 8px 0', 'important');
+          activeRow.style.setProperty('will-change', 'transform', 'important');
+          activeRow.style.setProperty('content-visibility', 'visible', 'important');
+          activeRow.style.setProperty('contain', 'none', 'important');
         } else {
           axis = 'vertical';
           activeRow = null;
@@ -5283,12 +5343,13 @@
         nextDx = TRIGGER_THRESHOLD + (nextDx - TRIGGER_THRESHOLD) * 0.35;
       }
       currentDx = Math.min(MAX_DRAG, nextDx);
-      activeRow.style.transform = `translate3d(${currentDx.toFixed(1)}px, 0, 0)`;
+      pendingDx = currentDx;
+
+      if (!moveRaf) {
+        moveRaf = requestAnimationFrame(applyDragFrame);
+      }
 
       const isReady = currentDx >= TRIGGER_THRESHOLD;
-      if (activeReveal) {
-        activeReveal.classList.toggle('is-ready', isReady);
-      }
       if (isReady && !crossedThreshold) {
         crossedThreshold = true;
         try {
@@ -5300,13 +5361,18 @@
     }, { passive: false });
 
     const finishSwipe = (isCancel) => {
+      if (moveRaf) {
+        cancelAnimationFrame(moveRaf);
+        moveRaf = 0;
+      }
       if (!activeRow) return;
       const rowRef = activeRow;
       const hostRef = activeHost;
       const revealRef = activeReveal;
       const trackRef = activeTrack;
       const wasHorizontal = axis === 'horizontal';
-      const didTrigger = !isCancel && wasHorizontal && currentDx >= TRIGGER_THRESHOLD;
+      const finalDx = currentDx;
+      const didTrigger = !isCancel && wasHorizontal && finalDx >= TRIGGER_THRESHOLD;
 
       activeRow = null;
       activeHost = null;
@@ -5314,6 +5380,7 @@
       activeTrack = null;
       axis = null;
       currentDx = 0;
+      pendingDx = 0;
       crossedThreshold = false;
 
       if (!wasHorizontal) return;
@@ -5323,12 +5390,19 @@
         executeMobileSwipeAction(trackRef, rowRef);
       }
 
-      rowRef.classList.add('is-swipe-returning');
-      rowRef.style.transform = 'translate3d(0, 0, 0)';
-
       const finalize = () => {
         cleanupRowArtifacts(rowRef, revealRef, hostRef);
       };
+
+      if (finalDx < 0.5) {
+        finalize();
+        return;
+      }
+
+      rowRef.classList.add('is-swipe-returning');
+      rowRef.style.setProperty('transition', 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)', 'important');
+      rowRef.style.setProperty('transform', 'translate3d(0px, 0, 0)', 'important');
+
       const onEnd = (ev) => {
         if (ev.target === rowRef && ev.propertyName === 'transform') {
           finalize();
