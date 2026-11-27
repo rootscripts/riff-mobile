@@ -14,7 +14,7 @@ if (typeof Number !== 'undefined' && !Number.prototype.unref) {
   Object.defineProperty(Number.prototype, 'ref', { value: function () { return this; }, configurable: true });
 }
 
-const { Capacitor } = require('@capacitor/core');
+const { Capacitor, CapacitorHttp } = require('@capacitor/core');
 const store = require('./shims/store');
 const http = require('./shims/http');
 const fs = require('./shims/fs');
@@ -266,10 +266,72 @@ async function resolveLocalUrl(u) {
   throw new Error(`no file behind ${u} (${r.status})`);
 }
 
+async function nativeHttpFetch(url, init = {}) {
+  const capHttp = CapacitorHttp || (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorHttp);
+  if (!capHttp || typeof capHttp.request !== 'function') throw new Error('CapacitorHttp unavailable');
+  if (init.signal && init.signal.aborted) throw abortError();
+  const method = (init.method || 'GET').toUpperCase();
+  const headers = plainHeaders(init.headers);
+  const reqOpts = {
+    url,
+    method,
+    headers,
+    responseType: 'text',
+    connectTimeout: 15000,
+    readTimeout: 15000,
+  };
+  if (method !== 'GET' && method !== 'HEAD' && init.body !== undefined) {
+    reqOpts.data = init.body;
+  }
+  const res = await capHttp.request(reqOpts);
+  if (init.signal && init.signal.aborted) throw abortError();
+  const status = Number(res && res.status) || 200;
+  const safeHeaders = {};
+  if (res && res.headers && typeof res.headers === 'object') {
+    for (const [k, v] of Object.entries(res.headers)) {
+      if (k && /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/.test(k) && v != null && typeof v !== 'object') {
+        safeHeaders[k] = String(v);
+      }
+    }
+  }
+  let body = null;
+  if (status !== 204 && status !== 304 && method !== 'HEAD') {
+    if (typeof res.data === 'string') body = res.data;
+    else if (res.data != null) body = JSON.stringify(res.data);
+    else body = '';
+  }
+  return new Response(body, { status, headers: safeHeaders });
+}
+
+async function fetchExternal(input, init = {}) {
+  const rawUrl = typeof input === 'string' ? input : input instanceof URL ? input.href : input && input.url;
+  try {
+    return await pageFetch(input, init);
+  } catch (firstErr) {
+    if ((firstErr && firstErr.name === 'AbortError') || (init && init.signal && init.signal.aborted)) {
+      throw firstErr;
+    }
+    if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) throw firstErr;
+    if (Capacitor && typeof Capacitor.isNativePlatform === 'function' && Capacitor.isNativePlatform()) {
+      try {
+        return await nativeHttpFetch(rawUrl, init);
+      } catch (_) {}
+    }
+    if (typeof window.CapacitorWebFetch === 'function') {
+      try {
+        const cleanInit = { ...(init || {}) };
+        delete cleanInit.cache;
+        return await window.CapacitorWebFetch(rawUrl, cleanInit);
+      } catch (_) {}
+    }
+    throw firstErr;
+  }
+}
+
 window.fetch = async (input, init = {}) => {
-  const rawUrl = typeof input === 'string' ? input : input && input.url;
+  const rawUrl = typeof input === 'string' ? input : input instanceof URL ? input.href : input && input.url;
   const urlPath = normalizeLocalUrl(rawUrl);
-  if (!urlPath) return pageFetch(input, init);
+  if (!urlPath) return fetchExternal(input, init);
   if (init.signal && init.signal.aborted) throw abortError();
 
   if (urlPath.startsWith('/api/stream-info')) {

@@ -7536,6 +7536,62 @@ function bindCoverHoldZoom(wrapEl) {
   }
   window.mktTab = mktTab;
 
+  function mktBustUrl(url) {
+    try {
+      const u = new URL(url);
+      u.searchParams.set('_t', String(Date.now()));
+      return u.href;
+    } catch (_) {
+      return url;
+    }
+  }
+
+  async function mktFetchText(url) {
+    const bustUrl = mktBustUrl(url);
+    const cap = typeof window !== 'undefined' ? window.Capacitor : null;
+    const isNative = !!(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
+    const capHttp = cap && cap.Plugins && cap.Plugins.CapacitorHttp;
+    let lastErr = null;
+
+    if (isNative && capHttp && typeof capHttp.request === 'function') {
+      try {
+        const res = await capHttp.request({
+          url: bustUrl,
+          method: 'GET',
+          headers: { Accept: '*/*' },
+          responseType: 'text',
+          connectTimeout: 15000,
+          readTimeout: 15000
+        });
+        const status = Number(res && res.status) || 0;
+        if (status >= 200 && status < 300) {
+          return typeof res.data === 'string' ? res.data : (res.data != null ? JSON.stringify(res.data) : '');
+        }
+        throw new Error(`HTTP ${status || 'error'}`);
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+
+    const webFetch = (isNative && typeof window.CapacitorWebFetch === 'function')
+      ? window.CapacitorWebFetch.bind(window)
+      : fetch;
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 15000) : null;
+    try {
+      const opts = isNative
+        ? (ctrl ? { signal: ctrl.signal } : undefined)
+        : (ctrl ? { cache: 'no-store', signal: ctrl.signal } : { cache: 'no-store' });
+      const res = await webFetch(bustUrl, opts);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.text();
+    } catch (err) {
+      throw err || lastErr || new Error('Failed to fetch');
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
   async function mktLoad(force) {
     if (mktState.loading) return;
     if (!force && mktState.items.length > 0) {
@@ -7546,9 +7602,8 @@ function bindCoverHoldZoom(wrapEl) {
     mktState.error = '';
     mktRender();
     try {
-      const res = await fetch(MKT_API_URL, { cache: 'no-store' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
+      const rawText = await mktFetchText(MKT_API_URL);
+      const data = JSON.parse(String(rawText || '').replace(/^\uFEFF/, ''));
       const rawList = Array.isArray(data)
         ? data
         : Array.isArray(data && data.items)
@@ -7673,9 +7728,7 @@ function bindCoverHoldZoom(wrapEl) {
       btn.textContent = '...';
     }
     try {
-      const res = await fetch(item.download_url, { cache: 'no-store' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const content = await res.text();
+      const content = await mktFetchText(item.download_url);
       if (!content) throw new Error('Empty file');
 
       if (item.kind === 'themes') {

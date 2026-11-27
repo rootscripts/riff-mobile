@@ -21,6 +21,25 @@ function pickFiles(accept, multiple) {
 const extOf = (name) => (String(name || '').match(/\.([a-z0-9]+)$/i) || [, 'bin'])[1].toLowerCase();
 const noop = () => {};
 const asyncNoop = async () => {};
+const MOB_THEMES_KEY = 'riff_mobile_themes';
+const MOB_PLUGINS_KEY = 'riff_mobile_plugins';
+
+function readStoredList(key) {
+  try {
+    if (typeof localStorage === 'undefined') return [];
+    const raw = JSON.parse(localStorage.getItem(key) || '[]');
+    return Array.isArray(raw) ? raw : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function writeStoredList(key, arr) {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    localStorage.setItem(key, JSON.stringify(Array.isArray(arr) ? arr : []));
+  } catch (_) {}
+}
 
 module.exports = function createElectronAPI({ ready, port, fs, fileUrlFor }) {
   const visibilityListeners = new Set();
@@ -270,15 +289,81 @@ module.exports = function createElectronAPI({ ready, port, fs, fileUrlFor }) {
     discordRpcSetEnabled: noop,
     discordRpcUpdate: noop,
 
-    listPlugins: async () => [],
-    listThemes: async () => [],
-    disableAllPlugins: noop,
-    disableAllThemes: noop,
-    removePlugin: noop,
-    removeTheme: noop,
-    setPluginEnabled: noop,
-    setThemeEnabled: noop,
-    importThemes: async () => ({ success: false }),
+    listPlugins: async () => readStoredList(MOB_PLUGINS_KEY),
+    listThemes: async () => readStoredList(MOB_THEMES_KEY),
+    installThemeRaw: async (entry) => {
+      if (!entry || typeof entry !== 'object') return null;
+      const list = readStoredList(MOB_THEMES_KEY);
+      const id = entry.id || `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+      const next = { ...entry, id };
+      const idx = list.findIndex((x) => x && (x.id === id || (next.mktId && x.mktId === next.mktId)));
+      if (idx >= 0) list[idx] = next; else list.push(next);
+      writeStoredList(MOB_THEMES_KEY, list);
+      return next;
+    },
+    installPluginRaw: async (entry) => {
+      if (!entry || typeof entry !== 'object' || !entry.file) return null;
+      const list = readStoredList(MOB_PLUGINS_KEY);
+      const next = { ...entry };
+      const idx = list.findIndex((x) => x && (x.file === next.file || (next.mktId && x.mktId === next.mktId)));
+      if (idx >= 0) list[idx] = next; else list.push(next);
+      writeStoredList(MOB_PLUGINS_KEY, list);
+      return next;
+    },
+    disableAllPlugins: () => {
+      const list = readStoredList(MOB_PLUGINS_KEY);
+      list.forEach((x) => { if (x) x.enabled = false; });
+      writeStoredList(MOB_PLUGINS_KEY, list);
+    },
+    disableAllThemes: () => {
+      const list = readStoredList(MOB_THEMES_KEY);
+      list.forEach((x) => { if (x) x.enabled = false; });
+      writeStoredList(MOB_THEMES_KEY, list);
+    },
+    removePlugin: (file) => {
+      writeStoredList(MOB_PLUGINS_KEY, readStoredList(MOB_PLUGINS_KEY).filter((x) => x && x.file !== file));
+    },
+    removeTheme: (id) => {
+      writeStoredList(MOB_THEMES_KEY, readStoredList(MOB_THEMES_KEY).filter((x) => x && x.id !== id));
+    },
+    setPluginEnabled: (file, enabled) => {
+      const list = readStoredList(MOB_PLUGINS_KEY);
+      list.forEach((x) => { if (x && x.file === file) x.enabled = !!enabled; });
+      writeStoredList(MOB_PLUGINS_KEY, list);
+    },
+    setThemeEnabled: (id, enabled) => {
+      const list = readStoredList(MOB_THEMES_KEY);
+      list.forEach((x) => { if (x && x.id === id) x.enabled = !!enabled; });
+      writeStoredList(MOB_THEMES_KEY, list);
+    },
+    async importThemes() {
+      const files = await pickFiles('.css,text/css', true);
+      if (!files || !files.length) return [];
+      const list = readStoredList(MOB_THEMES_KEY);
+      const added = [];
+      for (const f of files) {
+        try {
+          const css = await f.text();
+          if (!css || css.length > 2 * 1024 * 1024) continue;
+          const pick = (k) => {
+            const m = css.match(new RegExp('@' + k + '[ \\t]+([^\\r\\n*]+)'));
+            return m ? m[1].trim() : '';
+          };
+          const entry = {
+            id: `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+            name: pick('name') || f.name.replace(/\.css$/i, ''),
+            author: pick('author'),
+            description: pick('description'),
+            enabled: false,
+            css,
+          };
+          list.push(entry);
+          added.push(entry);
+        } catch (_) {}
+      }
+      if (added.length) writeStoredList(MOB_THEMES_KEY, list);
+      return added;
+    },
     accountExport: async () => ({ success: false }),
     accountImport: async () => ({ success: false }),
 
