@@ -7057,7 +7057,15 @@ window.HomeCache = HomeCache;
         }
       });
       cached.mixes = cached.mixes.filter(m => m && Array.isArray(m.tracks) && m.tracks.length >= 4);
+      cached.mixes.forEach((m, idx) => {
+        m.mixIndex = idx + 1;
+        m.title = `Daily Mix ${idx + 1}`;
+      });
       if (cached.mixes.length > 0) {
+        try {
+          localStorage.setItem(MIX_KEY, JSON.stringify({ day: today, mixes: cached.mixes }));
+          if (window.HomeCache) window.HomeCache.set('daily_mixes', { day: today, mixes: cached.mixes });
+        } catch (_) {}
         if (typeof renderMadeForYou === 'function') renderMadeForYou();
         return cached;
       }
@@ -7141,11 +7149,13 @@ window.HomeCache = HomeCache;
               uniqueMixTracks.push(tr);
             }
             if (uniqueMixTracks.length >= 4) {
-              const mixSeed = (uniqueMixTracks[0]?.id || '') + (uniqueMixTracks[1]?.id || '') + Date.now().toString(36) + '_' + i;
-              const mixId = 'dm_' + today + '_' + (i + 1) + '_' + hashMixSeed(mixSeed);
+              const mixNum = generatedMixes.length + 1;
+              const mixSeed = (uniqueMixTracks[0]?.id || '') + (uniqueMixTracks[1]?.id || '') + Date.now().toString(36) + '_' + mixNum;
+              const mixId = 'dm_' + today + '_' + mixNum + '_' + hashMixSeed(mixSeed);
               generatedMixes.push({
                 id: mixId,
-                title: 'Daily Mix ' + (i + 1),
+                mixIndex: mixNum,
+                title: 'Daily Mix ' + mixNum,
                 type: 'Daily Mix',
                 isDailyMix: true,
                 artists: bucket.artists,
@@ -7286,17 +7296,20 @@ window.HomeCache = HomeCache;
         sub = cleanList.slice(0, 3).join(', ') + (cleanList.length > 3 ? '...' : '');
       }
 
+      const mixNum = i + 1;
+      const mixTitle = `Daily Mix ${mixNum}`;
       const card = spCard({
         cover,
         gridCovers: fourCovers.length >= 4 ? fourCovers : null,
-        title: mix.title || `Daily Mix ${i + 1}`,
+        title: mixTitle,
         sub,
-        mixIndex: i + 1,
+        mixIndex: mixNum,
         onClick: () => {
           if (mix.tracks && mix.tracks.length > 0) {
             openAlbum({
-              id: mix.id || `daily-mix-${i + 1}`,
-              title: mix.title || `Daily Mix ${i + 1}`,
+              id: mix.id || `daily-mix-${mixNum}`,
+              title: mixTitle,
+              mixIndex: mixNum,
               type: 'Daily Mix',
               isDailyMix: true,
               artist: (mix.artists && mix.artists.length > 0) ? mix.artists.join(', ') : 'Daily Mix',

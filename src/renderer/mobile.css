@@ -32,7 +32,9 @@
   #mobile-cellular-modal,
   #tvk-presets-backdrop,
   .m-set-row-sub,
-  .m-set-row-chev {
+  .m-set-row-chev,
+  .mobile-solar-play-ico,
+  .mobile-solar-pause-ico {
     display: none !important;
   }
 
@@ -1310,7 +1312,7 @@
   .np-queue-body {
     flex: 1 1 auto !important;
     overflow-y: auto !important;
-    padding: 12px 14px !important;
+    padding: 12px 14px calc(116px + env(safe-area-inset-bottom, 0px)) 14px !important;
     box-sizing: border-box !important;
   }
 
@@ -5117,7 +5119,7 @@
     margin: 0 !important;
     border-radius: 0 !important;
     background: transparent !important;
-    padding: 0 10px calc(164px + env(safe-area-inset-bottom, 0px)) 10px !important;
+    padding: 0 10px calc(196px + env(safe-area-inset-bottom, 0px)) 10px !important;
     scrollbar-width: none !important;
     -ms-overflow-style: none !important;
     -webkit-overflow-scrolling: touch !important;
@@ -5131,7 +5133,7 @@
   html body.no-track #main-content,
   html body:not(.has-track) .main-content,
   html body:not(.has-track) #main-content {
-    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   html body .main-content::-webkit-scrollbar,
@@ -5155,7 +5157,7 @@
   }
 
   html body .sp-home {
-    padding: 8px 4px 16px 4px !important;
+    padding: 8px 4px calc(44px + env(safe-area-inset-bottom, 0px)) 4px !important;
     gap: 18px !important;
   }
 
@@ -5785,7 +5787,7 @@
   html body #view-settings:not(.mobile-settings-subpage) .settings-nav {
     display: flex !important;
     flex-direction: column !important;
-    padding: 2px 0 calc(164px + env(safe-area-inset-bottom, 0px)) 0 !important;
+    padding: 2px 0 calc(196px + env(safe-area-inset-bottom, 0px)) 0 !important;
     gap: 0 !important;
     background: transparent !important;
     background-color: transparent !important;
@@ -5793,7 +5795,7 @@
 
   html body.no-track #view-settings:not(.mobile-settings-subpage) .settings-nav,
   html body:not(.has-track) #view-settings:not(.mobile-settings-subpage) .settings-nav {
-    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   html body #view-settings .mobile-settings-nav-header {
@@ -5850,7 +5852,7 @@
 
   html body #view-settings.mobile-settings-subpage .settings-pane {
     display: block !important;
-    padding: 0 0 calc(164px + env(safe-area-inset-bottom, 0px)) 0 !important;
+    padding: 0 0 calc(196px + env(safe-area-inset-bottom, 0px)) 0 !important;
     background: transparent !important;
     background-color: transparent !important;
     animation: mobileSettingsSlideInRight 220ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
@@ -5858,7 +5860,7 @@
 
   html body.no-track #view-settings.mobile-settings-subpage .settings-pane,
   html body:not(.has-track) #view-settings.mobile-settings-subpage .settings-pane {
-    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   html body #view-settings.mobile-settings-subpage.m-subpage-closing .settings-pane {
@@ -6059,13 +6061,13 @@
 
   html body #view-settings.mobile-settings-searching .settings-pane {
     display: block !important;
-    padding: 4px 0 calc(164px + env(safe-area-inset-bottom, 0px)) 0 !important;
+    padding: 4px 0 calc(196px + env(safe-area-inset-bottom, 0px)) 0 !important;
     animation: none !important;
   }
 
   html body.no-track #view-settings.mobile-settings-searching .settings-pane,
   html body:not(.has-track) #view-settings.mobile-settings-searching .settings-pane {
-    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   html body #view-settings.mobile-settings-searching .mobile-settings-subpage-header {
@@ -9811,6 +9813,100 @@
     overflow: hidden !important;
     text-overflow: ellipsis !important;
     min-width: 0 !important;
+  }
+
+  html body svg.solar[class*="-linear"] {
+    fill: none !important;
+  }
+
+  html body svg.solar[class*="-linear"] path {
+    fill: none !important;
+    stroke: currentColor !important;
+  }
+
+  html body svg.solar[class*="-bold"] path {
+    fill: currentColor !important;
+    stroke: none !important;
+  }
+
+  html body #btn-play-pause .play-pause-morph,
+  html body #btn-tvk-play .play-pause-morph,
+  html body #btn-play-pause #pause-icon,
+  html body #btn-tvk-play #tvk-pause-icon {
+    display: none !important;
+  }
+
+  html body #btn-play-pause .mobile-solar-play-ico,
+  html body #btn-tvk-play .mobile-solar-play-ico {
+    display: block !important;
+  }
+
+  html body #btn-play-pause .mobile-solar-pause-ico,
+  html body #btn-tvk-play .mobile-solar-pause-ico {
+    display: none !important;
+  }
+
+  html body #btn-play-pause.playing:not(.is-loading) .mobile-solar-play-ico,
+  html body #btn-tvk-play.playing:not(.is-loading) .mobile-solar-play-ico {
+    display: none !important;
+  }
+
+  html body #btn-play-pause.playing:not(.is-loading) .mobile-solar-pause-ico,
+  html body #btn-tvk-play.playing:not(.is-loading) .mobile-solar-pause-ico {
+    display: block !important;
+  }
+
+  html body #btn-play-pause.is-loading .mobile-solar-play-ico,
+  html body #btn-play-pause.is-loading .mobile-solar-pause-ico,
+  html body #btn-tvk-play.is-loading .mobile-solar-play-ico,
+  html body #btn-tvk-play.is-loading .mobile-solar-pause-ico {
+    display: none !important;
+  }
+
+  @keyframes hdRegenSpin {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  html body #btn-regen-community.hd-regen-btn {
+    margin-left: auto !important;
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+    padding: 0 !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 50% !important;
+    flex-shrink: 0 !important;
+  }
+
+  html body #btn-regen-community.hd-regen-btn.is-spinning svg {
+    animation: hdRegenSpin 700ms linear infinite !important;
+  }
+
+  html body #favorites-main-content,
+  html body #playlist-main-content,
+  html body #local-main-content,
+  html body #search-results-container,
+  html body #view-album .album-tracks-col,
+  html body #view-artist .artist-page-content,
+  html body #view-artist-category .artist-category-body,
+  html body #sp-category-view,
+  html body #view-history,
+  html body #view-queue,
+  html body #view-albums {
+    padding-bottom: calc(44px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   html body #mobile-swipe-add-backdrop {

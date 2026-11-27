@@ -2471,6 +2471,7 @@
           enhanceMobileSettingsNav();
           syncMobileAccountSubtitle();
           syncMobileSwipeDropdownUI();
+          syncMobileShuffleHomeUI();
         }
       }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
     }
@@ -2652,11 +2653,11 @@
         </button>
 
         <button type="button" class="mobile-nav-btn" id="btn-mobile-nav-queue" data-tab="queue" title="Queue" aria-label="Queue">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M15.75 6C15.75 6.41421 15.4142 6.75 15 6.75H3C2.58579 6.75 2.25 6.41421 2.25 6C2.25 5.58579 2.58579 5.25 3 5.25H15C15.4142 5.25 15.75 5.58579 15.75 6Z" clip-rule="evenodd"/><path fill="currentColor" fill-rule="evenodd" d="M13.75 10C13.75 10.4142 13.4142 10.75 13 10.75H3C2.58579 10.75 2.25 10.4142 2.25 10C2.25 9.58579 2.58579 9.25 3 9.25H13C13.4142 9.25 13.75 9.58579 13.75 10Z" clip-rule="evenodd"/><path fill="currentColor" fill-rule="evenodd" d="M9.75 14C9.75 14.4142 9.41421 14.75 9 14.75H3C2.58579 14.75 2.25 14.4142 2.25 14C2.25 13.5858 2.58579 13.25 3 13.25H9C9.41421 13.25 9.75 13.5858 9.75 14Z" clip-rule="evenodd"/><path fill="currentColor" fill-rule="evenodd" d="M8.75 18C8.75 18.4142 8.41421 18.75 8 18.75H3C2.58579 18.75 2.25 18.4142 2.25 18C2.25 17.5858 2.58579 17.25 3 17.25H8C8.41421 17.25 8.75 17.5858 8.75 18Z" clip-rule="evenodd"/><path fill="currentColor" d="M17 7.25C17.4142 7.25 17.75 7.58579 17.75 8C17.75 9.79493 19.2051 11.25 21 11.25C21.4142 11.25 21.75 11.5858 21.75 12C21.75 12.4142 21.4142 12.75 21 12.75C19.7428 12.75 18.5997 12.2616 17.75 11.4641V16.5C17.75 18.2949 16.2949 19.75 14.5 19.75C12.7051 19.75 11.25 18.2949 11.25 16.5C11.25 14.7051 12.7051 13.25 14.5 13.25C15.1443 13.25 15.7449 13.4375 16.25 13.7609V8C16.25 7.58579 16.5858 7.25 17 7.25Z"/></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="1.5" class="solar solar-playlist-minimalistic-linear"><path d="M20 6L3 6" stroke-linecap="round" stroke-currentColor"/><path d="M10 16H3" stroke-linecap="round" stroke="currentColor"/><path d="M10 11H3" stroke-linecap="round" stroke="currentColor"/><path d="M14.25 13.5C14.25 11.604 14.25 10.656 14.6633 10.1174C14.9862 9.69661 15.4631 9.4213 15.9889 9.35206C16.662 9.26345 17.483 9.73744 19.125 10.6854C20.767 11.6334 21.588 12.1074 21.8478 12.7347C22.0507 13.2247 22.0507 13.7753 21.8478 14.2654C21.588 14.8926 20.767 15.3666 19.125 16.3146C17.483 17.2626 16.662 17.7366 15.9889 17.648C15.4631 17.5787 14.9862 17.3034 14.6633 16.8826C14.25 16.344 14.25 15.396 14.25 13.5Z" stroke-linecap="round" stroke="currentColor"/></svg>
         </button>
 
         <button type="button" class="mobile-nav-btn" id="btn-mobile-nav-presets" data-tab="presets" title="Presets" aria-label="Presets">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="1.5" class="solar solar-music-note-4-bold"><path d="M19.8497 4.70046C19.4524 3.57572 18.353 2.87888 17.1944 3.01749C16.9333 3.04872 16.6802 3.14246 16.4231 3.25741C16.1681 3.37141 15.8568 3.531 15.4744 3.7271L12.999 4.9964C12.7146 5.14208 12.4921 5.25604 12.3014 5.40553C11.8107 5.79032 11.4753 6.34693 11.3591 6.96915C11.314 7.21087 11.3141 7.46594 11.3143 7.79201L11.3143 7.8696C11.3143 7.97429 11.3143 8.07432 11.3145 8.16983L11.3143 14.2981C10.5374 13.5504 9.49228 13.0924 8.34284 13.0924C5.94435 13.0924 4 15.0865 4 17.5462C4 20.006 5.94435 22 8.34284 22C10.7413 22 12.6857 20.006 12.6857 17.5462V11.1832C13.1164 11.4088 13.6124 11.5083 14.1199 11.4476C14.381 11.4164 14.6341 11.3227 14.8912 11.2077C15.1462 11.0937 15.4574 10.9341 15.8399 10.738L18.3152 9.46872C18.5997 9.32303 18.8222 9.20907 19.0128 9.05959C19.5036 8.67479 19.839 8.11819 19.9551 7.49597C20.0002 7.25425 20.0001 6.99919 20 6.67313L20 6.5955C20 6.15702 20 5.80015 19.9854 5.51527C19.9706 5.228 19.9392 4.95394 19.8497 4.70046Z" fill="currentColor"/></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="1.5" class="solar solar-tuning-2-bold"><path d="M9.25 14C10.9069 14 12.25 15.3431 12.25 17C12.25 18.6569 10.9069 20 9.25 20C7.59315 20 6.25 18.6569 6.25 17C6.25 15.3431 7.59315 14 9.25 14Z" fill="currentColor"/><path d="M14.25 4C12.5931 4 11.25 5.34315 11.25 7C11.25 8.65685 12.5931 10 14.25 10C15.9069 10 17.25 8.65685 17.25 7C17.25 5.34315 15.9069 4 14.25 4Z" fill="currentColor"/><path d="M8.75 6.20852C9.16421 6.20852 9.5 6.54431 9.5 6.95852C9.5 7.37273 9.16421 7.70852 8.75 7.70852L1.75 7.70852C1.33579 7.70852 1 7.37273 1 6.95852C1 6.54431 1.33579 6.20852 1.75 6.20852H8.75Z" fill="currentColor"/><path d="M14.75 16.2085C14.3358 16.2085 14 16.5443 14 16.9585C14 17.3727 14.3358 17.7085 14.75 17.7085H21.75C22.1642 17.7085 22.5 17.3727 22.5 16.9585C22.5 16.5443 22.1642 16.2085 21.75 16.2085H14.75Z" fill="currentColor"/><path d="M1 16.9585C1 16.5443 1.33579 16.2085 1.75 16.2085H3.75C4.16421 16.2085 4.5 16.5443 4.5 16.9585C4.5 17.3727 4.16421 17.7085 3.75 17.7085H1.75C1.33579 17.7085 1 17.3727 1 16.9585Z" fill="currentColor"/><path d="M21.75 6.20852C22.1642 6.20852 22.5 6.54431 22.5 6.95852C22.5 7.37273 22.1642 7.70852 21.75 7.70852L19.75 7.70852C19.3358 7.70852 19 7.37273 19 6.95852C19 6.54431 19.3358 6.20852 19.75 6.20852H21.75Z" fill="currentColor"/></svg>
         </button>
 
         <button type="button" class="mobile-nav-btn" id="btn-mobile-nav-more" data-tab="more" title="More options" aria-label="More options">
@@ -3058,7 +3059,7 @@
     playlist: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22ZM12.75 9C12.75 8.58579 12.4142 8.25 12 8.25C11.5858 8.25 11.25 8.58579 11.25 9V11.25H9C8.58579 11.25 8.25 11.5858 8.25 12C8.25 12.4142 8.58579 12.75 9 12.75H11.25V15C11.25 15.4142 11.5858 15.75 12 15.75C12.4142 15.75 12.75 15.4142 12.75 15V12.75H15C15.4142 12.75 15.75 12.4142 15.75 12C15.75 11.5858 15.4142 11.25 15 11.25H12.75V9Z"/></svg>',
     'play-next': '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M5.12 4.38C4.3 3.9 3.25 4.49 3.25 5.44V18.56C3.25 19.51 4.3 20.1 5.12 19.62L16.37 13.06C17.18 12.59 17.18 11.41 16.37 10.94L5.12 4.38Z"/><path d="M19.75 5C19.75 4.45 19.3 4 18.75 4C18.2 4 17.75 4.45 17.75 5V19C17.75 19.55 18.2 20 18.75 20C19.3 20 19.75 19.55 19.75 19V5Z"/></svg>',
     share: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M13.5 4.07C13.5 3.16 14.59 2.69 15.25 3.31L21.66 9.31C22.11 9.73 22.11 10.45 21.66 10.87L15.25 16.87C14.59 17.49 13.5 17.02 13.5 16.11V13.4C8.92 13.4 5.71 14.79 3.63 18.14C3.31 18.66 2.5 18.42 2.52 17.81C2.73 11.61 6.72 7.12 13.5 6.82V4.07Z"/></svg>',
-    queue: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M15.75 6C15.75 6.41421 15.4142 6.75 15 6.75H3C2.58579 6.75 2.25 6.41421 2.25 6C2.25 5.58579 2.58579 5.25 3 5.25H15C15.4142 5.25 15.75 5.58579 15.75 6Z"/><path fill-rule="evenodd" clip-rule="evenodd" d="M13.75 10C13.75 10.4142 13.4142 10.75 13 10.75H3C2.58579 10.75 2.25 10.4142 2.25 10C2.25 9.58579 2.58579 9.25 3 9.25H13C13.4142 9.25 13.75 9.58579 13.75 10Z"/><path fill-rule="evenodd" clip-rule="evenodd" d="M9.75 14C9.75 14.4142 9.41421 14.75 9 14.75H3C2.58579 14.75 2.25 14.4142 2.25 14C2.25 13.5858 2.58579 13.25 3 13.25H9C9.41421 13.25 9.75 13.5858 9.75 14Z"/><path fill-rule="evenodd" clip-rule="evenodd" d="M8.75 18C8.75 18.4142 8.41421 18.75 8 18.75H3C2.58579 18.75 2.25 18.4142 2.25 18C2.25 17.5858 2.58579 17.25 3 17.25H8C8.41421 17.25 8.75 17.5858 8.75 18Z"/><path d="M17 7.25C17.4142 7.25 17.75 7.58579 17.75 8C17.75 9.79493 19.2051 11.25 21 11.25C21.4142 11.25 21.75 11.5858 21.75 12C21.75 12.4142 21.4142 12.75 21 12.75C19.7428 12.75 18.5997 12.2616 17.75 11.4641V16.5C17.75 18.2949 16.2949 19.75 14.5 19.75C12.7051 19.75 11.25 18.2949 11.25 16.5C11.25 14.7051 12.7051 13.25 14.5 13.25C15.1443 13.25 15.7449 13.4375 16.25 13.7609V8C16.25 7.58579 16.5858 7.25 17 7.25Z"/></svg>',
+    queue: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.5" class="solar solar-playlist-minimalistic-linear"><path d="M20 6L3 6" stroke-linecap="round" stroke-currentColor"/><path d="M10 16H3" stroke-linecap="round" stroke-currentColor"/><path d="M10 11H3" stroke-linecap="round" stroke-currentColor"/><path d="M14.25 13.5C14.25 11.604 14.25 10.656 14.6633 10.1174C14.9862 9.69661 15.4631 9.4213 15.9889 9.35206C16.662 9.26345 17.483 9.73744 19.125 10.6854C20.767 11.6334 21.588 12.1074 21.8478 12.7347C22.0507 13.2247 22.0507 13.7753 21.8478 14.2654C21.588 14.8926 20.767 15.3666 19.125 16.3146C17.483 17.2626 16.662 17.7366 15.9889 17.648C15.4631 17.5787 14.9862 17.3034 14.6633 16.8826C14.25 16.344 14.25 15.396 14.25 13.5Z" stroke-linecap="round" stroke-currentColor"/></svg>',
     'add-sidebar-lib': '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M5 6.2C5 4.43 6.43 3 8.2 3H15.8C17.57 3 19 4.43 19 6.2V19.65C19 20.89 17.57 21.58 16.59 20.82L12.61 17.72C12.25 17.44 11.75 17.44 11.39 17.72L7.41 20.82C6.43 21.58 5 20.89 5 19.65V6.2Z"/></svg>',
     'pin-sidebar': '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19.1835 7.80516L16.2188 4.83755C14.1921 2.8089 13.1788 1.79457 12.0904 2.03468C11.0021 2.2748 10.5086 3.62155 9.5217 6.31506L8.85373 8.1381C8.59063 8.85617 8.45908 9.2152 8.22239 9.49292C8.11619 9.61754 7.99536 9.72887 7.86251 9.82451C7.56644 10.0377 7.19811 10.1392 6.46145 10.3423C4.80107 10.8 3.97088 11.0289 3.65804 11.5721C3.5228 11.8069 3.45242 12.0735 3.45413 12.3446C3.45809 12.9715 4.06698 13.581 5.28476 14.8L6.69935 16.2163L2.22345 20.6964C1.92552 20.9946 1.92552 21.4782 2.22345 21.7764C2.52138 22.0746 3.00443 22.0746 3.30236 21.7764L7.77841 17.2961L9.24441 18.7635C10.4699 19.9902 11.0827 20.6036 11.7134 20.6045C11.9792 20.6049 12.2404 20.5358 12.4713 20.4041C13.0192 20.0914 13.2493 19.2551 13.7095 17.5825C13.9119 16.8472 14.013 16.4795 14.2254 16.1835C14.3184 16.054 14.4262 15.9358 14.5468 15.8314C14.8221 15.593 15.1788 15.459 15.8922 15.191L17.7362 14.4981C20.4 13.4973 21.7319 12.9969 21.9667 11.9115C22.2014 10.826 21.1954 9.81905 19.1835 7.80516Z"/></svg>',
     pin: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19.1835 7.80516L16.2188 4.83755C14.1921 2.8089 13.1788 1.79457 12.0904 2.03468C11.0021 2.2748 10.5086 3.62155 9.5217 6.31506L8.85373 8.1381C8.59063 8.85617 8.45908 9.2152 8.22239 9.49292C8.11619 9.61754 7.99536 9.72887 7.86251 9.82451C7.56644 10.0377 7.19811 10.1392 6.46145 10.3423C4.80107 10.8 3.97088 11.0289 3.65804 11.5721C3.5228 11.8069 3.45242 12.0735 3.45413 12.3446C3.45809 12.9715 4.06698 13.581 5.28476 14.8L6.69935 16.2163L2.22345 20.6964C1.92552 20.9946 1.92552 21.4782 2.22345 21.7764C2.52138 22.0746 3.00443 22.0746 3.30236 21.7764L7.77841 17.2961L9.24441 18.7635C10.4699 19.9902 11.0827 20.6036 11.7134 20.6045C11.9792 20.6049 12.2404 20.5358 12.4713 20.4041C13.0192 20.0914 13.2493 19.2551 13.7095 17.5825C13.9119 16.8472 14.013 16.4795 14.2254 16.1835C14.3184 16.054 14.4262 15.9358 14.5468 15.8314C14.8221 15.593 15.1788 15.459 15.8922 15.191L17.7362 14.4981C20.4 13.4973 21.7319 12.9969 21.9667 11.9115C22.2014 10.826 21.1954 9.81905 19.1835 7.80516Z"/></svg>',
@@ -5445,6 +5446,106 @@
     document.addEventListener('touchcancel', () => finishSwipe(true), { passive: true });
   }
 
+  const MOBILE_SOLAR_ICONS = {
+    queue: (sz) => `<svg xmlns="http://www.w3.org/2000/svg" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke-width="1.5" class="solar solar-playlist-minimalistic-linear"><path d="M20 6L3 6" stroke-linecap="round" stroke="currentColor"/><path d="M10 16H3" stroke-linecap="round" stroke="currentColor"/><path d="M10 11H3" stroke-linecap="round" stroke="currentColor"/><path d="M14.25 13.5C14.25 11.604 14.25 10.656 14.6633 10.1174C14.9862 9.69661 15.4631 9.4213 15.9889 9.35206C16.662 9.26345 17.483 9.73744 19.125 10.6854C20.767 11.6334 21.588 12.1074 21.8478 12.7347C22.0507 13.2247 22.0507 13.7753 21.8478 14.2654C21.588 14.8926 20.767 15.3666 19.125 16.3146C17.483 17.2626 16.662 17.7366 15.9889 17.648C15.4631 17.5787 14.9862 17.3034 14.6633 16.8826C14.25 16.344 14.25 15.396 14.25 13.5Z" stroke-linecap="round" stroke="currentColor"/></svg>`,
+    play: (sz, extraClass = '') => `<svg xmlns="http://www.w3.org/2000/svg" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke-width="1.5" class="solar solar-play-bold${extraClass ? ' ' + extraClass : ''}"><path d="M20.4086 9.35258C22.5305 10.5065 22.5305 13.4935 20.4086 14.6474L7.59662 21.6145C5.53435 22.736 3 21.2763 3 18.9671L3 5.0329C3 2.72368 5.53435 1.26402 7.59661 2.38548L20.4086 9.35258Z" fill="currentColor"/></svg>`,
+    pause: (sz, extraClass = '') => `<svg xmlns="http://www.w3.org/2000/svg" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke-width="1.5" class="solar solar-pause-bold${extraClass ? ' ' + extraClass : ''}"><path d="M2 6C2 4.11438 2 3.17157 2.58579 2.58579C3.17157 2 4.11438 2 6 2C7.88562 2 8.82843 2 9.41421 2.58579C10 3.17157 10 4.11438 10 6V18C10 19.8856 10 20.8284 9.41421 21.4142C8.82843 22 7.88562 22 6 22C4.11438 22 3.17157 22 2.58579 21.4142C2 20.8284 2 19.8856 2 18V6Z" fill="currentColor"/><path d="M14 6C14 4.11438 14 3.17157 14.5858 2.58579C15.1716 2 16.1144 2 18 2C19.8856 2 20.8284 2 21.4142 2.58579C22 3.17157 22 4.11438 22 6V18C22 19.8856 22 20.8284 21.4142 21.4142C20.8284 22 19.8856 22 18 22C16.1144 22 15.1716 22 14.5858 21.4142C14 20.8284 14 19.8856 14 18V6Z" fill="currentColor"/></svg>`,
+    presets: (sz) => `<svg xmlns="http://www.w3.org/2000/svg" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke-width="1.5" class="solar solar-tuning-2-bold"><path d="M9.25 14C10.9069 14 12.25 15.3431 12.25 17C12.25 18.6569 10.9069 20 9.25 20C7.59315 20 6.25 18.6569 6.25 17C6.25 15.3431 7.59315 14 9.25 14Z" fill="currentColor"/><path d="M14.25 4C12.5931 4 11.25 5.34315 11.25 7C11.25 8.65685 12.5931 10 14.25 10C15.9069 10 17.25 8.65685 17.25 7C17.25 5.34315 15.9069 4 14.25 4Z" fill="currentColor"/><path d="M8.75 6.20852C9.16421 6.20852 9.5 6.54431 9.5 6.95852C9.5 7.37273 9.16421 7.70852 8.75 7.70852L1.75 7.70852C1.33579 7.70852 1 7.37273 1 6.95852C1 6.54431 1.33579 6.20852 1.75 6.20852H8.75Z" fill="currentColor"/><path d="M14.75 16.2085C14.3358 16.2085 14 16.5443 14 16.9585C14 17.3727 14.3358 17.7085 14.75 17.7085H21.75C22.1642 17.7085 22.5 17.3727 22.5 16.9585C22.5 16.5443 22.1642 16.2085 21.75 16.2085H14.75Z" fill="currentColor"/><path d="M1 16.9585C1 16.5443 1.33579 16.2085 1.75 16.2085H3.75C4.16421 16.2085 4.5 16.5443 4.5 16.9585C4.5 17.3727 4.16421 17.7085 3.75 17.7085H1.75C1.33579 17.7085 1 17.3727 1 16.9585Z" fill="currentColor"/><path d="M21.75 6.20852C22.1642 6.20852 22.5 6.54431 22.5 6.95852C22.5 7.37273 22.1642 7.70852 21.75 7.70852L19.75 7.70852C19.3358 7.70852 19 7.37273 19 6.95852C19 6.54431 19.3358 6.20852 19.75 6.20852H21.75Z" fill="currentColor"/></svg>`,
+    repeat: (sz) => `<svg xmlns="http://www.w3.org/2000/svg" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke-width="1.5" class="solar solar-repeat-bold"><path d="M8.46967 2.46967C8.76256 2.17678 9.23744 2.17678 9.53033 2.46967L11.5303 4.46967C11.7448 4.68417 11.809 5.00676 11.6929 5.28701C11.5768 5.56727 11.3033 5.75 11 5.75H9C5.54822 5.75 2.75 8.54822 2.75 12C2.75 15.4517 5.54846 18.25 9.00028 18.25H9.5C9.91421 18.25 10.25 18.5858 10.25 19C10.25 19.4142 9.91421 19.75 9.5 19.75H9.00028C4.72011 19.75 1.25 16.2802 1.25 12C1.25 7.71979 4.71979 4.25 9 4.25H9.18934L8.46967 3.53033C8.17678 3.23744 8.17678 2.76256 8.46967 2.46967ZM13.75 5C13.75 4.58579 14.0858 4.25 14.5 4.25H15C19.2802 4.25 22.75 7.71979 22.75 12C22.75 16.2802 19.2802 19.75 15 19.75H14.8107L15.5303 20.4697C15.8232 20.7626 15.8232 21.2374 15.5303 21.5303C15.2374 21.8232 14.7626 21.8232 14.4697 21.5303L12.4697 19.5303C12.2552 19.3158 12.191 18.9932 12.3071 18.713C12.4232 18.4327 12.6967 18.25 13 18.25H15C18.4518 18.25 21.25 15.4518 21.25 12C21.25 8.54822 18.4518 5.75 15 5.75H14.5C14.0858 5.75 13.75 5.41421 13.75 5Z" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor"/></svg>`,
+    shuffle: (sz) => `<svg xmlns="http://www.w3.org/2000/svg" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke-width="1.5" class="solar solar-shuffle-linear"><path d="M2 17H5.60286C7.26213 17 8.09177 17 8.77953 16.6106C9.46728 16.2212 9.89413 15.5098 10.7478 14.087L13.2522 9.91303C14.1059 8.49021 14.5327 7.7788 15.2205 7.3894C15.9082 7 16.7379 7 18.3971 7H22M20 5L22 7L20 9" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M2 7H6.66762C7.28299 7 7.59068 7 7.8746 7.05526C8.51417 7.17975 9.09582 7.50908 9.53163 7.99346C9.72509 8.20848 9.88339 8.47232 10.2 9M22 17H17.3324C16.717 17 16.4093 17 16.1254 16.9447C15.4858 16.8202 14.9042 16.4909 14.4684 16.0065C14.2749 15.7915 14.1166 15.5277 13.8 15M20 19L22 17L20 15" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></svg>`
+  };
+
+  function initMobileSolarIcons() {
+    const injectPlayPausePair = (btnId, sz) => {
+      const btn = document.getElementById(btnId);
+      if (!btn) return;
+      if (!btn.querySelector('.mobile-solar-play-ico')) {
+        btn.insertAdjacentHTML('beforeend', MOBILE_SOLAR_ICONS.play(sz, 'mobile-solar-play-ico'));
+      }
+      if (!btn.querySelector('.mobile-solar-pause-ico')) {
+        btn.insertAdjacentHTML('beforeend', MOBILE_SOLAR_ICONS.pause(sz, 'mobile-solar-pause-ico'));
+      }
+    };
+    injectPlayPausePair('btn-play-pause', 20);
+    injectPlayPausePair('btn-tvk-play', 34);
+
+    if (!isMobile()) return;
+
+    const replaceBtnIcon = (id, html) => {
+      const node = document.getElementById(id);
+      if (!node) return;
+      const label = node.querySelector('span');
+      if (label) {
+        const existingSvg = node.querySelector('svg');
+        if (existingSvg) existingSvg.outerHTML = html;
+        else node.insertAdjacentHTML('afterbegin', html);
+      } else {
+        node.innerHTML = html;
+      }
+    };
+
+    replaceBtnIcon('btn-toggle-queue-panel', MOBILE_SOLAR_ICONS.queue(19));
+    replaceBtnIcon('btn-shuffle', MOBILE_SOLAR_ICONS.shuffle(19));
+    replaceBtnIcon('btn-repeat', MOBILE_SOLAR_ICONS.repeat(19));
+    replaceBtnIcon('btn-tvk-shuffle', MOBILE_SOLAR_ICONS.shuffle(20));
+    replaceBtnIcon('btn-tvk-repeat', MOBILE_SOLAR_ICONS.repeat(20));
+    replaceBtnIcon('btn-tvk-presets', MOBILE_SOLAR_ICONS.presets(22));
+    replaceBtnIcon('btn-mobile-nav-queue', MOBILE_SOLAR_ICONS.queue(24));
+    replaceBtnIcon('btn-mobile-nav-presets', MOBILE_SOLAR_ICONS.presets(24));
+    replaceBtnIcon('btn-play-favorites', MOBILE_SOLAR_ICONS.play(22));
+    replaceBtnIcon('btn-shuffle-favorites', MOBILE_SOLAR_ICONS.shuffle(20));
+    replaceBtnIcon('btn-play-local', MOBILE_SOLAR_ICONS.play(22));
+    replaceBtnIcon('btn-shuffle-local', MOBILE_SOLAR_ICONS.shuffle(20));
+    replaceBtnIcon('btn-play-playlist', MOBILE_SOLAR_ICONS.play(24));
+    replaceBtnIcon('btn-play-playlist-shuffle', MOBILE_SOLAR_ICONS.shuffle(20));
+    replaceBtnIcon('btn-play-album', MOBILE_SOLAR_ICONS.play(24));
+    replaceBtnIcon('btn-shuffle-album', MOBILE_SOLAR_ICONS.shuffle(20));
+    replaceBtnIcon('btn-play-artist', MOBILE_SOLAR_ICONS.play(24));
+    replaceBtnIcon('btn-shuffle-artist', MOBILE_SOLAR_ICONS.shuffle(20));
+    replaceBtnIcon('btn-play-my-wave', MOBILE_SOLAR_ICONS.play(16));
+
+    const drawerTitleSvg = document.querySelector('#rail-drawer .rail-drawer-header .rail-drawer-title svg');
+    if (drawerTitleSvg) {
+      drawerTitleSvg.outerHTML = MOBILE_SOLAR_ICONS.presets(18);
+    }
+  }
+
+  function syncMobileShuffleHomeUI() {
+    const btn = document.getElementById('btn-shuffle-home-sections');
+    if (!btn) return;
+    const enabled = localStorage.getItem('riff_shuffle_home_sections') === '1';
+    btn.classList.toggle('active', enabled);
+    const ru = isRussianLocale();
+    const titleEl = document.getElementById('shuffle-home-sections-title');
+    const hintEl = document.getElementById('shuffle-home-sections-hint');
+    if (titleEl) titleEl.textContent = ru ? 'Перемешивать секции главной' : 'Shuffle Home sections';
+    if (hintEl) {
+      hintEl.textContent = ru
+        ? 'Случайный порядок секций ниже верхнего блока при каждой загрузке'
+        : 'Randomize Home sections below the top pinned block on each load';
+    }
+  }
+
+  function initMobileShuffleHomeSetting() {
+    const btn = document.getElementById('btn-shuffle-home-sections');
+    if (!btn) return;
+    syncMobileShuffleHomeUI();
+    if (btn._shuffleHomeBound) return;
+    btn._shuffleHomeBound = true;
+    btn.addEventListener('click', () => {
+      const next = localStorage.getItem('riff_shuffle_home_sections') !== '1';
+      try {
+        localStorage.setItem('riff_shuffle_home_sections', next ? '1' : '0');
+      } catch (_) {}
+      btn.classList.toggle('active', next);
+      if (next) {
+        if (typeof window.shuffleHomeSections === 'function') window.shuffleHomeSections(true);
+      } else if (typeof window.applyHomeSectionsOrder === 'function') {
+        window.applyHomeSectionsOrder();
+      }
+    });
+  }
+
   function initMobileUI() {
     removeLegacyRuntimeStyles();
     preventDesktopMiniPlayer();
@@ -5462,12 +5563,14 @@
     initMobileLibraryView();
     initMobileSettings();
     initMobileSwipeActionSetting();
+    initMobileShuffleHomeSetting();
     initMobileTrackSwipeRight();
     initMiniPlaybar();
     initMobileScrollCollapsibleBars();
     initInlineTrackEqualizer();
     initMobileSyncModeButton();
     initTvKaraokeMobile();
+    initMobileSolarIcons();
     hookViewSwitching();
     observePresetsDrawer();
     observeQueuePanel();

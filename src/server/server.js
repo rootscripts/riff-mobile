@@ -5602,7 +5602,7 @@ async function fetchCommunityPlaylistsFromHome(region = 'us') {
   return collected;
 }
 
-function buildCommunityTasteQueries(artists, vibes, region) {
+function buildCommunityTasteQueries(artists, vibes, region, page = 0) {
   const queries = [];
   const seen = new Set();
   const addQ = (q) => {
@@ -5613,25 +5613,47 @@ function buildCommunityTasteQueries(artists, vibes, region) {
     queries.push(clean);
   };
 
-  if (artists.length > 0) {
-    addQ(`${artists[0]} playlist`);
-    if (artists[1]) addQ(`${artists[1]} mix`);
-    if (artists[2]) addQ(`${artists[2]} playlist`);
-    if (vibes[0]) addQ(`${vibes[0]} playlist`);
-    else if (artists[3]) addQ(`${artists[3]} playlist`);
-    if (artists[1]) addQ(`${artists[0]} ${artists[1]} playlist`);
-    else if (vibes[1]) addQ(`${vibes[1]} playlist`);
-    if (queries.length < 4 && artists[4]) addQ(`${artists[4]} playlist`);
-  } else if (vibes.length > 0) {
-    for (const v of vibes.slice(0, 4)) addQ(`${v} playlist`);
+  const p = Math.max(0, Number(page) || 0);
+  if (p === 0) {
+    if (artists.length > 0) {
+      addQ(`${artists[0]} playlist`);
+      if (artists[1]) addQ(`${artists[1]} mix`);
+      if (artists[2]) addQ(`${artists[2]} playlist`);
+      if (vibes[0]) addQ(`${vibes[0]} playlist`);
+      else if (artists[3]) addQ(`${artists[3]} playlist`);
+      if (artists[1]) addQ(`${artists[0]} ${artists[1]} playlist`);
+      else if (vibes[1]) addQ(`${vibes[1]} playlist`);
+      if (queries.length < 4 && artists[4]) addQ(`${artists[4]} playlist`);
+    } else if (vibes.length > 0) {
+      for (const v of vibes.slice(0, 4)) addQ(`${v} playlist`);
+    }
+  } else {
+    const suffixes = ['vibes playlist', 'essentials', 'aesthetic playlist', 'underground mix', 'best tracks playlist', 'late night playlist'];
+    const s1 = suffixes[(p - 1) % suffixes.length];
+    const s2 = suffixes[(p + 1) % suffixes.length];
+    const s3 = suffixes[(p + 3) % suffixes.length];
+    if (artists.length > 0) {
+      const a0 = artists[p % artists.length];
+      const a1 = artists[(p + 1) % artists.length];
+      const a2 = artists[(p + 2) % artists.length];
+      addQ(`${a0} ${s1}`);
+      if (a1 && a1 !== a0) addQ(`${a1} ${s2}`);
+      if (a2 && a2 !== a0) addQ(`${a2} ${s3}`);
+      if (vibes.length > 0) addQ(`${vibes[p % vibes.length]} ${s1}`);
+      if (a1 && a1 !== a0) addQ(`${a0} ${a1} mix`);
+    } else if (vibes.length > 0) {
+      vibes.forEach((v, idx) => addQ(`${v} ${suffixes[(p + idx) % suffixes.length]}`));
+    }
   }
 
   if (queries.length === 0) {
     const isCis = region === 'ru' || region === 'ua' || region === 'kz';
     const defaults = isCis
-      ? ['русский андеграунд рэп плейлист', 'пост панк плейлист', 'phonk playlist', 'инди рок плейлист']
-      : ['underground hip hop playlist', 'indie rock playlist', 'phonk playlist', 'alt r&b playlist'];
-    for (const d of defaults) addQ(d);
+      ? ['русский андеграунд рэп плейлист', 'пост панк плейлист', 'phonk playlist', 'инди рок плейлист', 'альт рок плейлист', 'электроника плейлист', 'русский инди микс', 'хип хоп андеграунд микс']
+      : ['underground hip hop playlist', 'indie rock playlist', 'phonk playlist', 'alt r&b playlist', 'shoegaze playlist', 'synthwave mix', 'post punk playlist', 'electronic underground playlist'];
+    for (let i = 0; i < 4; i++) {
+      addQ(defaults[(p * 2 + i) % defaults.length]);
+    }
   }
   return queries.slice(0, 5);
 }
@@ -5714,6 +5736,8 @@ async function handleCommunityPlaylists(req, res) {
   const parsedUrl = url.parse(req.url, true);
   const q = parsedUrl.query || {};
   const forceRefresh = q.refresh === '1' || q.refresh === 'true';
+  const page = Math.max(0, parseInt(q.page || '0', 10) || 0);
+  const seed = Math.max(0, parseInt(q.seed || '0', 10) || 0);
   const region = String(q.region || 'us').toLowerCase().replace(/[^a-z]/g, '') || 'us';
   const cleanTopic = (s) => (typeof stripYoutubeTopic === 'function' ? stripYoutubeTopic(s) : String(s || '').replace(/\s*-\s*Topic$/i, '').trim());
   const artists = String(q.artists || '')
@@ -5727,15 +5751,17 @@ async function handleCommunityPlaylists(req, res) {
     .filter(s => s && s.length >= 2)
     .slice(0, 4);
 
-  const tasteSeedStr = JSON.stringify({
+  const tasteSeedObj = {
     v: 3,
     region,
     artists: artists.map(a => a.toLowerCase()),
     vibes: vibes.map(v => v.toLowerCase())
-  });
-  const tasteHash = crypto.createHash('sha1').update(tasteSeedStr).digest('hex').slice(0, 12);
+  };
+  if (page > 0) tasteSeedObj.page = page;
+  if (seed > 0) tasteSeedObj.seed = seed;
+  const tasteHash = crypto.createHash('sha1').update(JSON.stringify(tasteSeedObj)).digest('hex').slice(0, 12);
 
-  if (!forceRefresh) {
+  if (!forceRefresh && page === 0 && seed === 0) {
     const mem = communityPlaylistsCache.get(tasteHash);
     if (mem && Array.isArray(mem.playlists) && mem.playlists.length > 0 && (Date.now() - mem.ts < COMMUNITY_CACHE_TTL_MS)) {
       res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -5752,12 +5778,13 @@ async function handleCommunityPlaylists(req, res) {
 
   let playlists = [];
   try {
-    const queries = buildCommunityTasteQueries(artists, vibes, region);
+    const effectivePage = page > 0 ? page + seed : (forceRefresh && seed > 0 ? seed : 0);
+    const queries = buildCommunityTasteQueries(artists, vibes, region, effectivePage);
     const hasPersonalTaste = artists.length > 0 || vibes.length > 0;
     const rawFromSearch = await fetchCommunityPlaylistsByQueries(queries).catch(() => []);
     let combinedRaw = [...(rawFromSearch || [])];
     const filteredFirst = filterAndRankCommunityPlaylists(combinedRaw, artists, vibes);
-    if (!hasPersonalTaste || filteredFirst.length < 10) {
+    if (page === 0 && (!hasPersonalTaste || filteredFirst.length < 10)) {
       const homeList = await fetchCommunityPlaylistsFromHome(region).catch(() => []);
       if (Array.isArray(homeList) && homeList.length > 0) {
         combinedRaw = hasPersonalTaste ? [...combinedRaw, ...homeList] : [...homeList, ...combinedRaw];
@@ -5769,11 +5796,18 @@ async function handleCommunityPlaylists(req, res) {
   } catch (_) {}
 
   playlists = (playlists || []).slice(0, 20);
-  if (playlists.length > 0) {
-    const entry = { ts: Date.now(), tasteHash, playlists };
-    communityPlaylistsCache.set(tasteHash, entry);
+  if (playlists.length > 0 && page === 0) {
+    const baseSeedStr = JSON.stringify({
+      v: 3,
+      region,
+      artists: artists.map(a => a.toLowerCase()),
+      vibes: vibes.map(v => v.toLowerCase())
+    });
+    const baseHash = crypto.createHash('sha1').update(baseSeedStr).digest('hex').slice(0, 12);
+    const entry = { ts: Date.now(), tasteHash: baseHash, playlists };
+    communityPlaylistsCache.set(baseHash, entry);
     boundMap(communityPlaylistsCache, 16);
-    writeCommunityCacheDisk(tasteHash, entry);
+    writeCommunityCacheDisk(baseHash, entry);
   }
   res.writeHead(200, { 'Content-Type': 'application/json' });
   return res.end(JSON.stringify({ success: true, tasteHash, playlists }));
