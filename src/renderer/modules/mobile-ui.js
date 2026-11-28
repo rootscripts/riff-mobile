@@ -474,9 +474,24 @@
   const libSortModes = ['Recents', 'Alphabetical', 'Recently Added'];
   let isLibDragging = false;
   let libDragCard = null;
+  let libDragCandidate = null;
+  let libDragInputType = '';
   let libLongPressTimer = null;
   let libDragStartX = 0;
   let libDragStartY = 0;
+  let libDragLastX = 0;
+  let libDragLastY = 0;
+  let libDragStartScrollTop = 0;
+  let libDragInitSlotLeft = 0;
+  let libDragInitSlotTop = 0;
+  let libDragCurSlotLeft = 0;
+  let libDragCurSlotTop = 0;
+  let libDragScrollTopEdge = 0;
+  let libDragScrollBottomEdge = 0;
+  let libDragRaf = 0;
+  let libDragLastSwapAt = 0;
+  let libSuppressClickUntil = 0;
+  let libGlobalListenersBound = false;
 
   function initMobileLibraryView() {
     const mainContent = document.getElementById('main-content');
@@ -655,88 +670,345 @@
     }
   }
 
+  function persistStorageValue(key, rawValue) {
+    try {
+      localStorage.setItem(key, rawValue);
+    } catch (_) {}
+    if (window.__RIFF_STORAGE_MAP__ && typeof window.__RIFF_STORAGE_MAP__ === 'object') {
+      window.__RIFF_STORAGE_MAP__[key] = rawValue;
+    }
+  }
+
   function saveCurrentLibraryOrder() {
     const listEl = document.getElementById('mobile-lib-list');
     if (!listEl) return;
-    const customCards = listEl.querySelectorAll('.mobile-lib-card:not(#card-liked-songs):not(#card-local-files)');
-    const order = Array.from(customCards).map(c => c.dataset.cardId).filter(Boolean);
+    const customNodes = listEl.querySelectorAll(':scope > [data-lib-draggable="1"]');
+    const order = Array.from(customNodes).map(c => c.dataset.cardId).filter(Boolean);
+    const orderJson = JSON.stringify(order);
+    persistStorageValue('riff_mobile_library_order', orderJson);
+
+    if (currentLibSort !== 'Recents') {
+      currentLibSort = 'Recents';
+      const label = document.getElementById('mobile-lib-sort-label');
+      if (label) label.textContent = 'Recents';
+      const menu = document.getElementById('mobile-lib-sort-menu');
+      if (menu) {
+        menu.querySelectorAll('.m3-dropdown-option').forEach(o => {
+          o.classList.toggle('selected', o.dataset.value === 'Recents');
+        });
+      }
+    }
+
+    const orderedFolderIds = order
+      .filter(id => id.startsWith('folder_'))
+      .map(id => id.slice(7));
+    if (orderedFolderIds.length > 0 && typeof window.getPlaylistFolders === 'function') {
+      const folders = window.getPlaylistFolders();
+      if (Array.isArray(folders) && folders.length > 1) {
+        const fMap = new Map(folders.map(f => [String(f.id), f]));
+        const reorderedFolders = [];
+        orderedFolderIds.forEach(fid => {
+          const found = fMap.get(String(fid));
+          if (found) {
+            reorderedFolders.push(found);
+            fMap.delete(String(fid));
+          }
+        });
+        fMap.forEach(f => reorderedFolders.push(f));
+        if (window.state) window.state.playlistFolders = reorderedFolders;
+        persistStorageValue('riff_playlist_folders', JSON.stringify(reorderedFolders));
+      }
+    }
+
+    const orderedPlIds = order
+      .filter(id => id.startsWith('playlist_'))
+      .map(id => id.slice(9));
+    if (orderedPlIds.length > 0 && window.state && Array.isArray(window.state.playlists) && window.state.playlists.length > 1) {
+      const plMap = new Map(window.state.playlists.map(p => [String(p.id), p]));
+      const reorderedPls = [];
+      orderedPlIds.forEach(pid => {
+        const found = plMap.get(String(pid));
+        if (found) {
+          reorderedPls.push(found);
+          plMap.delete(String(pid));
+        }
+      });
+      plMap.forEach(p => reorderedPls.push(p));
+      window.state.playlists = reorderedPls;
+      persistStorageValue('devsize_playlists', JSON.stringify(reorderedPls));
+    }
+
     try {
-      localStorage.setItem('riff_mobile_library_order', JSON.stringify(order));
+      if (typeof window.flushStorage === 'function') window.flushStorage();
+      else if (typeof window.saveStorageNow === 'function') window.saveStorageNow();
     } catch (_) {}
   }
 
-  function attachCardDragEvents(card, id) {
-    if (id === 'pinned_liked_songs' || id === 'pinned_local_files') return;
+  function applyLibDragTransform() {
+    if (!libDragCard) return;
+    const mc = document.getElementById('main-content');
+    const scrollDeltaY = mc ? (mc.scrollTop - libDragStartScrollTop) : 0;
+    const slotDeltaX = libDragCurSlotLeft - libDragInitSlotLeft;
+    const slotDeltaY = libDragCurSlotTop - libDragInitSlotTop;
+    const tx = (libDragLastX - libDragStartX) - slotDeltaX;
+    const ty = (libDragLastY - libDragStartY) + scrollDeltaY - slotDeltaY;
+    libDragCard.style.setProperty('transform', `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(1.04)`, 'important');
+  }
 
-    card.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0) return;
-      libDragStartX = e.clientX;
-      libDragStartY = e.clientY;
-      isLibDragging = false;
-      clearTimeout(libLongPressTimer);
+  function stepLibDragFrame() {
+    libDragRaf = 0;
+    if (!isLibDragging || !libDragCard) return;
 
-      libLongPressTimer = setTimeout(() => {
-        isLibDragging = true;
-        libDragCard = card;
-        card.classList.add('is-dragging');
-        if (navigator.vibrate) navigator.vibrate(40);
-        try {
-          if (card.setPointerCapture) card.setPointerCapture(e.pointerId);
-        } catch (_) {}
-      }, 350);
-    });
-
-    card.addEventListener('pointermove', (e) => {
-      if (!libLongPressTimer && !isLibDragging) return;
-      const dx = e.clientX - libDragStartX;
-      const dy = e.clientY - libDragStartY;
-      if (!isLibDragging) {
-        if (Math.hypot(dx, dy) > 8) {
-          clearTimeout(libLongPressTimer);
-          libLongPressTimer = null;
-        }
-        return;
+    const mc = document.getElementById('main-content');
+    let autoSpeed = 0;
+    if (mc) {
+      if (libDragLastY < libDragScrollTopEdge) {
+        const r = Math.min(1, (libDragScrollTopEdge - libDragLastY) / 72);
+        autoSpeed = -Math.max(2, Math.round(r * r * 14));
+      } else if (libDragLastY > libDragScrollBottomEdge) {
+        const r = Math.min(1, (libDragLastY - libDragScrollBottomEdge) / 72);
+        autoSpeed = Math.max(2, Math.round(r * r * 14));
       }
+      if (autoSpeed !== 0) {
+        const prev = mc.scrollTop;
+        mc.scrollTop = prev + autoSpeed;
+        if (mc.scrollTop === prev) autoSpeed = 0;
+      }
+    }
 
-      if (e.cancelable) e.preventDefault();
-      const targetEl = document.elementFromPoint(e.clientX, e.clientY);
-      const targetCard = targetEl ? targetEl.closest('.mobile-lib-card:not(#card-liked-songs):not(#card-local-files)') : null;
+    applyLibDragTransform();
+
+    const now = Date.now();
+    if (now - libDragLastSwapAt >= 65) {
+      const targetEl = document.elementFromPoint(libDragLastX, libDragLastY);
+      const targetCard = targetEl ? targetEl.closest('#mobile-lib-list > [data-lib-draggable="1"]') : null;
       if (targetCard && targetCard !== libDragCard && targetCard.parentNode === libDragCard.parentNode) {
         const parent = libDragCard.parentNode;
         const children = Array.from(parent.children);
         const dragIdx = children.indexOf(libDragCard);
         const targetIdx = children.indexOf(targetCard);
-        if (dragIdx < targetIdx) {
-          parent.insertBefore(libDragCard, targetCard.nextSibling);
-        } else {
-          parent.insertBefore(libDragCard, targetCard);
+        if (dragIdx !== -1 && targetIdx !== -1 && dragIdx !== targetIdx) {
+          if (dragIdx < targetIdx) {
+            parent.insertBefore(libDragCard, targetCard.nextSibling);
+          } else {
+            parent.insertBefore(libDragCard, targetCard);
+          }
+          libDragCurSlotLeft = libDragCard.offsetLeft;
+          libDragCurSlotTop = libDragCard.offsetTop;
+          libDragLastSwapAt = now;
+          applyLibDragTransform();
         }
       }
-    });
+    }
 
-    const endDrag = (e) => {
+    if (autoSpeed !== 0 && isLibDragging) {
+      libDragRaf = requestAnimationFrame(stepLibDragFrame);
+    }
+  }
+
+  function scheduleLibDragFrame() {
+    if (!libDragRaf && isLibDragging) {
+      libDragRaf = requestAnimationFrame(stepLibDragFrame);
+    }
+  }
+
+  function activateLibDrag(card) {
+    if (!card || !card.isConnected) return;
+    const mc = document.getElementById('main-content');
+    isLibDragging = true;
+    window._mobileLibDragging = true;
+    libDragCard = card;
+    libDragStartScrollTop = mc ? mc.scrollTop : 0;
+    libDragInitSlotLeft = card.offsetLeft;
+    libDragInitSlotTop = card.offsetTop;
+    libDragCurSlotLeft = libDragInitSlotLeft;
+    libDragCurSlotTop = libDragInitSlotTop;
+    libDragLastSwapAt = 0;
+
+    if (mc) {
+      const rect = mc.getBoundingClientRect();
+      libDragScrollTopEdge = rect.top + 72;
+      libDragScrollBottomEdge = Math.min(rect.bottom, window.innerHeight - 130) - 64;
+      mc.classList.add('mobile-lib-dragging');
+    } else {
+      libDragScrollTopEdge = 100;
+      libDragScrollBottomEdge = window.innerHeight - 160;
+    }
+
+    document.body.classList.add('mobile-lib-dragging');
+    card.classList.add('is-dragging');
+    card.style.setProperty('transform', 'translate3d(0px, 0px, 0) scale(1.04)', 'important');
+    try {
+      if (navigator.vibrate) navigator.vibrate(25);
+    } catch (_) {}
+    scheduleLibDragFrame();
+  }
+
+  function finishLibDrag(shouldCommit) {
+    if (libLongPressTimer) {
       clearTimeout(libLongPressTimer);
       libLongPressTimer = null;
-      if (isLibDragging) {
-        try {
-          if (card.releasePointerCapture && e.pointerId) card.releasePointerCapture(e.pointerId);
-        } catch (_) {}
-        setTimeout(() => { isLibDragging = false; }, 60);
-        if (libDragCard) {
-          libDragCard.classList.remove('is-dragging');
-          libDragCard = null;
-          saveCurrentLibraryOrder();
+    }
+    if (libDragRaf) {
+      cancelAnimationFrame(libDragRaf);
+      libDragRaf = 0;
+    }
+    libDragCandidate = null;
+    const wasDragging = isLibDragging;
+    const cardRef = libDragCard;
+    isLibDragging = false;
+    window._mobileLibDragging = false;
+    libDragCard = null;
+    libDragInputType = '';
+
+    const mc = document.getElementById('main-content');
+    if (mc) mc.classList.remove('mobile-lib-dragging');
+    document.body.classList.remove('mobile-lib-dragging');
+
+    if (wasDragging) {
+      libSuppressClickUntil = Date.now() + 280;
+      window._mobileLibSuppressClickUntil = libSuppressClickUntil;
+      if (cardRef) {
+        cardRef.classList.remove('is-dragging');
+        cardRef.style.removeProperty('transform');
+      }
+      if (shouldCommit) {
+        saveCurrentLibraryOrder();
+      }
+    }
+  }
+
+  function ensureLibDragGlobalListeners() {
+    if (libGlobalListenersBound) return;
+    libGlobalListenersBound = true;
+
+    window.addEventListener('click', (e) => {
+      if (isLibDragging || Date.now() < libSuppressClickUntil) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+      }
+    }, true);
+
+    window.addEventListener('touchmove', (e) => {
+      if (!libLongPressTimer && !isLibDragging) return;
+      if (!e.touches || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      if (!isLibDragging) {
+        if (Math.hypot(t.clientX - libDragStartX, t.clientY - libDragStartY) > 8) {
+          clearTimeout(libLongPressTimer);
+          libLongPressTimer = null;
+          libDragCandidate = null;
+          libDragInputType = '';
         }
+        return;
+      }
+      if (libDragInputType !== 'touch') return;
+      if (e.cancelable) e.preventDefault();
+      libDragLastX = t.clientX;
+      libDragLastY = t.clientY;
+      scheduleLibDragFrame();
+    }, { passive: false });
+
+    const onGlobalTouchEnd = () => {
+      if (libDragInputType === 'touch' || isLibDragging || libLongPressTimer) {
+        finishLibDrag(true);
       }
     };
+    window.addEventListener('touchend', onGlobalTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', () => {
+      if (libDragInputType === 'touch' || isLibDragging || libLongPressTimer) {
+        finishLibDrag(true);
+      }
+    }, { passive: true });
 
-    card.addEventListener('pointerup', endDrag);
-    card.addEventListener('pointercancel', endDrag);
-    card.addEventListener('touchmove', (e) => {
-      if (isLibDragging && e.cancelable) e.preventDefault();
-    }, { passive: false });
+    window.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') return;
+      if (!libLongPressTimer && !isLibDragging) return;
+      if (!isLibDragging) {
+        if (Math.hypot(e.clientX - libDragStartX, e.clientY - libDragStartY) > 8) {
+          clearTimeout(libLongPressTimer);
+          libLongPressTimer = null;
+          libDragCandidate = null;
+          libDragInputType = '';
+        }
+        return;
+      }
+      if (libDragInputType !== 'mouse') return;
+      if (e.cancelable) e.preventDefault();
+      libDragLastX = e.clientX;
+      libDragLastY = e.clientY;
+      scheduleLibDragFrame();
+    });
+
+    const onGlobalMouseUp = (e) => {
+      if (e.pointerType === 'touch') return;
+      if (libDragInputType === 'mouse' || (libLongPressTimer && libDragInputType !== 'touch')) {
+        finishLibDrag(true);
+      }
+    };
+    window.addEventListener('pointerup', onGlobalMouseUp, { passive: true });
+    window.addEventListener('pointercancel', onGlobalMouseUp, { passive: true });
+  }
+
+  function attachCardDragEvents(card, id) {
+    if (id === 'pinned_liked_songs' || id === 'pinned_local_files') return;
+    ensureLibDragGlobalListeners();
+    card.dataset.libDraggable = '1';
+
+    const canStartCardDrag = (target) => {
+      if (!target || !target.closest) return true;
+      if (target.closest('.mobile-lib-card-more, .pl-folder-more-btn, button, input, a')) return false;
+      const searchInput = document.getElementById('mobile-lib-search-input');
+      if (searchInput && searchInput.value && searchInput.value.trim()) return false;
+      return true;
+    };
+
+    card.addEventListener('touchstart', (e) => {
+      if (!e.touches || e.touches.length !== 1) return;
+      if (!canStartCardDrag(e.target)) return;
+      const t = e.touches[0];
+      libDragStartX = t.clientX;
+      libDragStartY = t.clientY;
+      libDragLastX = t.clientX;
+      libDragLastY = t.clientY;
+      libDragCandidate = card;
+      libDragInputType = 'touch';
+      isLibDragging = false;
+      clearTimeout(libLongPressTimer);
+
+      libLongPressTimer = setTimeout(() => {
+        libLongPressTimer = null;
+        if (libDragCandidate === card && libDragInputType === 'touch') {
+          activateLibDrag(card);
+        }
+      }, 320);
+    }, { passive: true });
+
+    card.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch' || e.button !== 0) return;
+      if (!canStartCardDrag(e.target)) return;
+      libDragStartX = e.clientX;
+      libDragStartY = e.clientY;
+      libDragLastX = e.clientX;
+      libDragLastY = e.clientY;
+      libDragCandidate = card;
+      libDragInputType = 'mouse';
+      isLibDragging = false;
+      clearTimeout(libLongPressTimer);
+
+      libLongPressTimer = setTimeout(() => {
+        libLongPressTimer = null;
+        if (libDragCandidate === card && libDragInputType === 'mouse') {
+          activateLibDrag(card);
+        }
+      }, 320);
+    });
+
     card.addEventListener('contextmenu', (e) => {
-      if (isLibDragging || libLongPressTimer) e.preventDefault();
+      if (isLibDragging || libLongPressTimer || Date.now() < libSuppressClickUntil) {
+        e.preventDefault();
+      }
     });
   }
 
@@ -855,7 +1127,7 @@
       card.append(artBox, metaRow);
 
       card.addEventListener('click', () => {
-        if (isLibDragging) return;
+        if (isLibDragging || Date.now() < libSuppressClickUntil) return;
         if (typeof window.openPlaylistDetail === 'function') {
           window.openPlaylistDetail(pl.id);
         } else if (typeof window.switchView === 'function') {
@@ -865,6 +1137,10 @@
       });
 
       card.addEventListener('contextmenu', (e) => {
+        if (isLibDragging || libLongPressTimer || Date.now() < libSuppressClickUntil) {
+          e.preventDefault();
+          return;
+        }
         if (typeof window.installPlaylistFolderContextMenuHook === 'function') {
           window.installPlaylistFolderContextMenuHook();
         }
@@ -877,23 +1153,11 @@
       return card;
     };
 
-    const folders = typeof window.getPlaylistFolders === 'function' ? window.getPlaylistFolders() : [];
-    const plById = new Map(playlists.map(p => [String(p.id), p]));
-    const folderedIds = new Set();
-
-    folders.forEach(folder => {
-      const folderPlaylists = (folder.playlistIds || []).map(id => plById.get(String(id))).filter(Boolean);
-      folderPlaylists.forEach(pl => folderedIds.add(String(pl.id)));
-
-      if (query) {
-        const folderMatches = String(folder.name || '').toLowerCase().includes(query);
-        const matchingPls = folderPlaylists.filter(pl => String(pl.name || '').toLowerCase().includes(query));
-        if (!folderMatches && matchingPls.length === 0) return;
-      }
-
+    const buildMobileFolderCard = (folder, folderPlaylists) => {
       const group = document.createElement('div');
       group.className = 'pl-folder-group mobile-lib-folder' + (folder.collapsed && !query ? ' is-collapsed' : '');
       group.dataset.folderId = folder.id;
+      group.dataset.cardId = `folder_${folder.id}`;
 
       const header = document.createElement('div');
       header.className = 'pl-folder-header';
@@ -931,6 +1195,7 @@
 
       header.append(iconBox, info, moreBtn, chev);
       header.addEventListener('click', () => {
+        if (isLibDragging || Date.now() < libSuppressClickUntil) return;
         if (typeof window.togglePlaylistFolderCollapsed === 'function') {
           window.togglePlaylistFolderCollapsed(folder.id);
         } else {
@@ -963,7 +1228,34 @@
 
       collapseWrap.appendChild(children);
       group.append(header, collapseWrap);
-      listEl.appendChild(group);
+      attachCardDragEvents(group, `folder_${folder.id}`);
+      return group;
+    };
+
+    const folders = typeof window.getPlaylistFolders === 'function' ? window.getPlaylistFolders() : [];
+    const plById = new Map(playlists.map(p => [String(p.id), p]));
+    const folderedIds = new Set();
+
+    folders.forEach(folder => {
+      const folderPlaylists = (folder.playlistIds || []).map(id => plById.get(String(id))).filter(Boolean);
+      folderPlaylists.forEach(pl => folderedIds.add(String(pl.id)));
+
+      if (query) {
+        const folderMatches = String(folder.name || '').toLowerCase().includes(query);
+        const matchingPls = folderPlaylists.filter(pl => String(pl.name || '').toLowerCase().includes(query));
+        if (!folderMatches && matchingPls.length === 0) return;
+      }
+
+      customItems.push({
+        id: `folder_${folder.id}`,
+        type: 'folder',
+        title: folder.name || 'New Folder',
+        sub: `${folderPlaylists.length} ${folderPlaylists.length === 1 ? 'playlist' : 'playlists'}`,
+        isPinned: true,
+        raw: folder,
+        folderPlaylists: folderPlaylists,
+        time: folder.createdAt || folder.updatedAt || 0
+      });
     });
 
     playlists.forEach(pl => {
@@ -1059,6 +1351,10 @@
     }
 
     customItems.forEach(item => {
+      if (item.type === 'folder') {
+        listEl.appendChild(buildMobileFolderCard(item.raw, item.folderPlaylists || []));
+        return;
+      }
       if (item.type === 'playlist') {
         listEl.appendChild(buildMobilePlaylistCard(item.raw, true));
         return;
@@ -1105,7 +1401,7 @@
       card.append(artBox, metaBox);
 
       card.addEventListener('click', () => {
-        if (isLibDragging) return;
+        if (isLibDragging || Date.now() < libSuppressClickUntil) return;
         if (item.type === 'track') {
           if (typeof window.playTrack === 'function') {
             window.playTrack(item.raw, [item.raw], 0, 'mobile-library');
@@ -4471,54 +4767,105 @@
   }
 
   function initMobileScrollCollapsibleBars() {
-    const THRESHOLD = 28;
+    const THRESHOLD = 36;
     const TOP_EXPAND_Y = 20;
-    const MIN_COLLAPSE_Y = 48;
-    const LOCK_MS = 180;
-    const TARGET_SELECTOR = '.main-content, #main-content, #sp-home, #view-discover, #view-library, #view-artist, #view-playlist-detail, #view-playlist, #view-favorites, #view-album, #view-search, #view-local';
+    const MIN_COLLAPSE_Y = 56;
+    const LOCK_MS = 320;
+    const ANIM_MS = 260;
+    const ELIGIBLE_IDS = new Set([
+      'main-content', 'sp-home', 'view-discover', 'view-library', 'view-artist',
+      'view-playlist-detail', 'view-playlist', 'view-favorites', 'view-album',
+      'view-search', 'view-local'
+    ]);
 
     let scrollState = new WeakMap();
     let rafId = 0;
+    let animRaf1 = 0;
+    let animRaf2 = 0;
+    let animEndTimer = 0;
     let pendingTarget = null;
     let collapsed = false;
     let lockUntil = 0;
 
-    const hasVisiblePlaybar = () => (
-      document.body.classList.contains('has-track') &&
-      !document.body.classList.contains('no-track')
-    );
+    let cachedTvk = null;
+    let cachedQueue = null;
+    let cachedRail = null;
+    let cachedMoreMenu = null;
+
+    const hasVisiblePlaybar = () => {
+      const cls = document.body.classList;
+      return cls.contains('has-track') && !cls.contains('no-track');
+    };
 
     const isBlockedByOverlay = () => {
-      if (document.body.classList.contains('keyboard-open') || document.body.classList.contains('mobile-search-active')) {
+      const cls = document.body.classList;
+      if (cls.contains('keyboard-open') || cls.contains('mobile-search-active') || cls.contains('mobile-lib-dragging')) {
         return true;
       }
-      const tvk = document.getElementById('tv-karaoke');
-      if (tvk && !tvk.classList.contains('hidden')) return true;
-      const queue = document.getElementById('np-queue-panel') || document.getElementById('queue-panel');
-      if (queue && queue.classList.contains('open')) return true;
-      const rail = document.getElementById('rail-drawer');
-      if (rail && rail.classList.contains('open') && !rail.classList.contains('hidden')) return true;
-      const moreMenu = document.getElementById('mobile-more-menu');
-      if (moreMenu && !moreMenu.classList.contains('hidden')) return true;
-      const sheet = document.getElementById('mobile-track-sheet-backdrop');
-      if (sheet && sheet.classList.contains('open')) return true;
-      const addSheet = document.getElementById('mobile-swipe-add-backdrop');
-      if (addSheet && addSheet.classList.contains('open')) return true;
+      if (!cachedTvk || !cachedTvk.isConnected) cachedTvk = document.getElementById('tv-karaoke');
+      if (cachedTvk && !cachedTvk.classList.contains('hidden')) return true;
+      if (!cachedQueue || !cachedQueue.isConnected) cachedQueue = document.getElementById('np-queue-panel') || document.getElementById('queue-panel');
+      if (cachedQueue && cachedQueue.classList.contains('open')) return true;
+      if (!cachedRail || !cachedRail.isConnected) cachedRail = document.getElementById('rail-drawer');
+      if (cachedRail && cachedRail.classList.contains('open') && !cachedRail.classList.contains('hidden')) return true;
+      if (!cachedMoreMenu || !cachedMoreMenu.isConnected) cachedMoreMenu = document.getElementById('mobile-more-menu');
+      if (cachedMoreMenu && !cachedMoreMenu.classList.contains('hidden')) return true;
+      if (isMobileTrackSheetOpen() || isMobileSwipeAddSheetOpen()) return true;
       return false;
     };
 
-    const setCollapsed = (next) => {
+    const clearBarAnimTimers = () => {
+      if (animRaf1) {
+        cancelAnimationFrame(animRaf1);
+        animRaf1 = 0;
+      }
+      if (animRaf2) {
+        cancelAnimationFrame(animRaf2);
+        animRaf2 = 0;
+      }
+      if (animEndTimer) {
+        clearTimeout(animEndTimer);
+        animEndTimer = 0;
+      }
+    };
+
+    const setCollapsed = (next, instant = false) => {
       const targetState = Boolean(next && isMobile() && hasVisiblePlaybar());
+      const cls = document.body.classList;
       if (targetState === collapsed) {
-        if (!targetState && document.body.classList.contains('mobile-bars-collapsed')) {
-          document.body.classList.remove('mobile-bars-collapsed');
+        if (!targetState && cls.contains('mobile-bars-collapsed')) {
+          cls.remove('mobile-bars-collapsed', 'mobile-bars-pre-collapse', 'mobile-bars-pre-expand', 'mobile-bars-animating');
         }
         return;
       }
       collapsed = targetState;
-      const nav = document.getElementById('mobile-bottom-nav');
-      if (nav) clearBottomNavItemBg(nav);
-      document.body.classList.toggle('mobile-bars-collapsed', collapsed);
+      clearBarAnimTimers();
+
+      if (instant || cls.contains('no-nav-transition') || cls.contains('perf')) {
+        cls.remove('mobile-bars-pre-collapse', 'mobile-bars-pre-expand', 'mobile-bars-animating');
+        cls.toggle('mobile-bars-collapsed', collapsed);
+        return;
+      }
+
+      if (collapsed) {
+        cls.remove('mobile-bars-pre-expand');
+        cls.add('mobile-bars-collapsed', 'mobile-bars-pre-collapse', 'mobile-bars-animating');
+      } else {
+        cls.remove('mobile-bars-collapsed', 'mobile-bars-pre-collapse');
+        cls.add('mobile-bars-pre-expand', 'mobile-bars-animating');
+      }
+
+      animRaf1 = requestAnimationFrame(() => {
+        animRaf1 = 0;
+        animRaf2 = requestAnimationFrame(() => {
+          animRaf2 = 0;
+          document.body.classList.remove('mobile-bars-pre-collapse', 'mobile-bars-pre-expand');
+          animEndTimer = setTimeout(() => {
+            animEndTimer = 0;
+            document.body.classList.remove('mobile-bars-animating');
+          }, ANIM_MS);
+        });
+      });
     };
 
     const resetMobileBarsExpanded = () => {
@@ -4529,29 +4876,24 @@
       pendingTarget = null;
       scrollState = new WeakMap();
       lockUntil = Date.now() + 260;
-      setCollapsed(false);
+      setCollapsed(false, true);
     };
     window.resetMobileBarsExpanded = resetMobileBarsExpanded;
 
     const isEligibleTarget = (node) => {
       if (!node) return false;
       if (node === document || node === document.documentElement || node === document.body) return true;
-      if (node.nodeType !== 1 || typeof node.matches !== 'function') return false;
-      return node.matches(TARGET_SELECTOR);
+      if (node.nodeType !== 1) return false;
+      if (node.id && ELIGIBLE_IDS.has(node.id)) return true;
+      return Boolean(node.classList && node.classList.contains('main-content'));
     };
 
-    const getScrollMetrics = (node) => {
+    const getScrollTopFast = (node) => {
       if (node === document || node === document.documentElement || node === document.body) {
         const docEl = document.scrollingElement || document.documentElement;
-        return {
-          top: Math.max(0, docEl ? docEl.scrollTop : (window.scrollY || 0)),
-          max: docEl ? Math.max(0, docEl.scrollHeight - docEl.clientHeight) : 0
-        };
+        return Math.max(0, docEl ? docEl.scrollTop : (window.scrollY || 0));
       }
-      return {
-        top: Math.max(0, node.scrollTop || 0),
-        max: Math.max(0, (node.scrollHeight || 0) - (node.clientHeight || 0))
-      };
+      return Math.max(0, node.scrollTop || 0);
     };
 
     const processScroll = () => {
@@ -4559,19 +4901,17 @@
       const target = pendingTarget;
       pendingTarget = null;
       if (!target || !isMobile()) {
-        if (collapsed) setCollapsed(false);
+        if (collapsed) setCollapsed(false, true);
         return;
       }
       if (!hasVisiblePlaybar()) {
-        if (collapsed) setCollapsed(false);
+        if (collapsed) setCollapsed(false, true);
         return;
       }
       if (isBlockedByOverlay()) return;
 
-      const metrics = getScrollMetrics(target);
-      const y = metrics.top;
-      if (metrics.max > 0 && y > metrics.max) return;
-
+      const y = getScrollTopFast(target);
+      const now = Date.now();
       const key = (target === document || target === document.body) ? document.documentElement : target;
       let st = scrollState.get(key);
       if (!st) {
@@ -4586,13 +4926,13 @@
         st.dir = 0;
         if (collapsed) {
           setCollapsed(false);
-          lockUntil = Date.now() + LOCK_MS;
+          lockUntil = now + LOCK_MS;
         }
         return;
       }
 
       const dy = y - st.lastY;
-      if (Math.abs(dy) < 1) return;
+      if (Math.abs(dy) < 2) return;
 
       const dir = dy > 0 ? 1 : -1;
       if (dir !== st.dir) {
@@ -4601,7 +4941,7 @@
       }
       st.lastY = y;
 
-      if (Date.now() < lockUntil) {
+      if (now < lockUntil) {
         st.anchorY = y;
         return;
       }
@@ -4610,16 +4950,16 @@
       if (accum >= THRESHOLD && !collapsed && y >= MIN_COLLAPSE_Y) {
         setCollapsed(true);
         st.anchorY = y;
-        lockUntil = Date.now() + LOCK_MS;
+        lockUntil = now + LOCK_MS;
       } else if (accum <= -THRESHOLD && collapsed) {
         setCollapsed(false);
         st.anchorY = y;
-        lockUntil = Date.now() + LOCK_MS;
+        lockUntil = now + LOCK_MS;
       }
     };
 
     document.addEventListener('scroll', (e) => {
-      if (!isMobile()) return;
+      if (!isMobile() || isLibDragging) return;
       const target = e.target;
       if (!isEligibleTarget(target)) return;
       pendingTarget = target;

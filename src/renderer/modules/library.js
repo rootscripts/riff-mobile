@@ -2816,6 +2816,11 @@ window.HomeCache = HomeCache;
         if (!e.target || !e.target.closest) return;
         const header = e.target.closest('#view-library .pl-folder-group.mobile-lib-folder > .pl-folder-header');
         if (header) {
+          if (window._mobileLibDragging || Date.now() < (window._mobileLibSuppressClickUntil || 0)) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            return;
+          }
           if (e.target.closest('.pl-folder-more-btn, button, input')) return;
           const group = header.closest('.pl-folder-group[data-folder-id]');
           if (!group || !group.dataset.folderId) return;
@@ -3359,9 +3364,11 @@ window.HomeCache = HomeCache;
     let startX = 0;
     let startY = 0;
     let activePointerId = null;
+    let isTouchDrag = false;
     let isDragging = false;
     let pressTimer = null;
-    let autoScrollTimer = null;
+    let autoScrollRaf = 0;
+    let dragMoveRaf = 0;
     let suppressClick = false;
     let startIndex = -1;
     let targetIndex = -1;
@@ -3371,6 +3378,8 @@ window.HomeCache = HomeCache;
     let draggedDy = 0;
     let startScrollTop = 0;
     let lastClientY = 0;
+    let scTopEdge = 0;
+    let scBottomEdge = 0;
 
     const scrollParent = container.closest('.main-content, .rail-drawer') || container;
 
@@ -3382,65 +3391,34 @@ window.HomeCache = HomeCache;
       }
     }, true);
 
-    const startDrag = () => {
-      if (!draggedItem || isDragging) return;
-      isDragging = true;
-      suppressClick = true;
-      container._isDraggingReorder = true;
-      try {
-        if (activePointerId !== null && draggedItem.setPointerCapture) {
-          draggedItem.setPointerCapture(activePointerId);
-        }
-      } catch (e) {}
-
-      container.style.userSelect = 'none';
-      draggedItem.classList.add('is-dragging');
-
-      items = Array.from(container.querySelectorAll(itemSelector)).filter(el => !canDragItem || canDragItem(el));
-      startIndex = items.indexOf(draggedItem);
-      targetIndex = startIndex;
-      draggedHeight = draggedItem.offsetHeight;
-      draggedDy = 0;
-      startScrollTop = scrollParent.scrollTop;
-
-      itemMetrics = items.map((el, i) => {
-        const top = el.getBoundingClientRect().top;
-        return { el, index: i, top, startTop: top, height: el.offsetHeight };
-      });
+    const stopAutoScroll = () => {
+      if (autoScrollRaf) {
+        cancelAnimationFrame(autoScrollRaf);
+        autoScrollRaf = 0;
+      }
+      if (dragMoveRaf) {
+        cancelAnimationFrame(dragMoveRaf);
+        dragMoveRaf = 0;
+      }
     };
 
-    const onPointerDown = (e) => {
-      if (e.button !== 0) return;
-      if (isFilterActive && isFilterActive()) return;
-
-      const item = e.target.closest(itemSelector);
-      if (!item || item.parentElement !== container) return;
-      if (canDragItem && !canDragItem(item)) return;
-
-      if (e.target.closest('button, input, select, textarea, .btn-icon-pill, .track-fav, .track-download-btn, .btn-rename-p, .btn-delete-p')) return;
-
-      draggedItem = item;
-      startX = e.clientX;
-      startY = e.clientY;
-      lastClientY = e.clientY;
-      activePointerId = e.pointerId;
-      isDragging = false;
-
-      pressTimer = setTimeout(() => {
-        startDrag();
-      }, 250);
-
-      window.addEventListener('pointermove', onPointerMove);
-      window.addEventListener('pointerup', onPointerUp);
-      window.addEventListener('pointercancel', onPointerUp);
+    const detachDragListeners = () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerCancel);
+      window.removeEventListener('touchmove', onWindowTouchMove, { passive: false });
+      window.removeEventListener('touchend', onWindowTouchEnd);
+      window.removeEventListener('touchcancel', onWindowTouchEnd);
     };
 
     const updateTarget = () => {
       if (!draggedItem || itemMetrics.length <= 1) return;
-      itemMetrics.forEach(metric => {
-        metric.top = metric.startTop - (scrollParent.scrollTop - startScrollTop);
-      });
-      const currentCenter = draggedItem.getBoundingClientRect().top + draggedHeight / 2;
+      const scrollOffset = scrollParent ? (scrollParent.scrollTop - startScrollTop) : 0;
+      for (let i = 0; i < itemMetrics.length; i++) {
+        itemMetrics[i].top = itemMetrics[i].startTop - scrollOffset;
+      }
+      const draggedStartMetric = itemMetrics[startIndex];
+      const currentCenter = (draggedStartMetric ? draggedStartMetric.top : 0) + draggedDy + draggedHeight / 2;
       let newTarget = 0;
       for (let i = 0; i < itemMetrics.length; i++) {
         const metric = itemMetrics[i];
@@ -3468,13 +3446,160 @@ window.HomeCache = HomeCache;
       });
     };
 
+    const applyDragPosition = () => {
+      if (!draggedItem || !isDragging) return;
+      const scrollDelta = scrollParent ? (scrollParent.scrollTop - startScrollTop) : 0;
+      const currentDy = (lastClientY - startY) + scrollDelta;
+      draggedDy = currentDy;
+      draggedItem.style.setProperty('transform', `translate3d(0, ${currentDy.toFixed(1)}px, 0) scale(1.02)`, 'important');
+      updateTarget();
+    };
+
+    const stepAutoScroll = () => {
+      autoScrollRaf = 0;
+      if (!isDragging || !draggedItem || !scrollParent) return;
+      let speed = 0;
+      if (lastClientY < scTopEdge) {
+        const r = Math.min(1, (scTopEdge - lastClientY) / 64);
+        speed = -Math.max(2, Math.round(r * r * 12));
+      } else if (lastClientY > scBottomEdge) {
+        const r = Math.min(1, (lastClientY - scBottomEdge) / 64);
+        speed = Math.max(2, Math.round(r * r * 12));
+      }
+      if (speed !== 0) {
+        const prev = scrollParent.scrollTop;
+        scrollParent.scrollTop = prev + speed;
+        if (scrollParent.scrollTop !== prev) {
+          applyDragPosition();
+          autoScrollRaf = requestAnimationFrame(stepAutoScroll);
+        }
+      }
+    };
+
+    const scheduleDragFrame = () => {
+      if (!dragMoveRaf && isDragging) {
+        dragMoveRaf = requestAnimationFrame(() => {
+          dragMoveRaf = 0;
+          if (!isDragging || !draggedItem) return;
+          applyDragPosition();
+          if (!autoScrollRaf && scrollParent && (lastClientY < scTopEdge || lastClientY > scBottomEdge)) {
+            autoScrollRaf = requestAnimationFrame(stepAutoScroll);
+          }
+        });
+      }
+    };
+
+    const startDrag = () => {
+      if (!draggedItem || isDragging) return;
+      isDragging = true;
+      suppressClick = true;
+      container._isDraggingReorder = true;
+      try {
+        if (!isTouchDrag && activePointerId !== null && draggedItem.setPointerCapture) {
+          draggedItem.setPointerCapture(activePointerId);
+        }
+      } catch (e) {}
+
+      container.style.userSelect = 'none';
+      draggedItem.style.touchAction = 'none';
+      if (scrollParent) {
+        scrollParent.style.touchAction = 'none';
+        const scRect = scrollParent.getBoundingClientRect();
+        scTopEdge = scRect.top + 64;
+        scBottomEdge = scRect.bottom - 64;
+      }
+      draggedItem.classList.add('is-dragging');
+      if (isTouchDrag) {
+        try {
+          if (navigator.vibrate) navigator.vibrate(25);
+        } catch (_) {}
+      }
+
+      items = Array.from(container.querySelectorAll(itemSelector)).filter(el => !canDragItem || canDragItem(el));
+      startIndex = items.indexOf(draggedItem);
+      targetIndex = startIndex;
+      draggedHeight = draggedItem.offsetHeight;
+      draggedDy = 0;
+      startScrollTop = scrollParent ? scrollParent.scrollTop : 0;
+
+      itemMetrics = items.map((el, i) => {
+        const top = el.getBoundingClientRect().top;
+        return { el, index: i, top, startTop: top, height: el.offsetHeight };
+      });
+      scheduleDragFrame();
+    };
+
+    const onWindowTouchMove = (e) => {
+      if (!draggedItem || !isTouchDrag) return;
+      if (!e.touches || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      if (!isDragging) {
+        if (Math.hypot(t.clientX - startX, t.clientY - startY) > 8) {
+          clearTimeout(pressTimer);
+          pressTimer = null;
+          draggedItem = null;
+          activePointerId = null;
+          isTouchDrag = false;
+          detachDragListeners();
+        }
+        return;
+      }
+      if (e.cancelable) e.preventDefault();
+      lastClientY = t.clientY;
+      scheduleDragFrame();
+    };
+
+    const onWindowTouchEnd = () => {
+      if (!isTouchDrag) return;
+      finishDrag();
+    };
+
+    const onPointerDown = (e) => {
+      if (e.button !== 0) return;
+      if (isFilterActive && isFilterActive()) return;
+
+      const item = e.target.closest(itemSelector);
+      if (!item || item.parentElement !== container) return;
+      if (canDragItem && !canDragItem(item)) return;
+
+      if (e.target.closest('button, input, select, textarea, .btn-icon-pill, .track-fav, .track-download-btn, .btn-rename-p, .btn-delete-p')) return;
+
+      const isHandle = Boolean(e.target.closest('.drag-handle'));
+      draggedItem = item;
+      startX = e.clientX;
+      startY = e.clientY;
+      lastClientY = e.clientY;
+      activePointerId = e.pointerId;
+      isTouchDrag = e.pointerType === 'touch';
+      isDragging = false;
+
+      if (isHandle) {
+        startDrag();
+      } else {
+        pressTimer = setTimeout(() => {
+          pressTimer = null;
+          startDrag();
+        }, isTouchDrag ? 300 : 250);
+      }
+
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup', onPointerUp);
+      window.addEventListener('pointercancel', onPointerCancel);
+      if (isTouchDrag) {
+        window.addEventListener('touchmove', onWindowTouchMove, { passive: false });
+        window.addEventListener('touchend', onWindowTouchEnd, { passive: true });
+        window.addEventListener('touchcancel', onWindowTouchEnd, { passive: true });
+      }
+    };
+
     const onPointerMove = (e) => {
-      if (!draggedItem) return;
+      if (!draggedItem || isTouchDrag) return;
 
       if (!isDragging) {
         const dist = Math.hypot(e.clientX - startX, e.clientY - startY);
         if (dist > 7) {
           clearTimeout(pressTimer);
+          pressTimer = null;
           startDrag();
         } else {
           return;
@@ -3482,57 +3607,37 @@ window.HomeCache = HomeCache;
       }
 
       lastClientY = e.clientY;
-      const scrollDelta = scrollParent ? (scrollParent.scrollTop - startScrollTop) : 0;
-      const currentDy = (e.clientY - startY) + scrollDelta;
-      draggedDy = currentDy;
-
-      if (scrollParent) {
-        const scRect = scrollParent.getBoundingClientRect();
-        clearInterval(autoScrollTimer);
-        if (e.clientY < scRect.top + 40) {
-          autoScrollTimer = setInterval(() => {
-            const prev = scrollParent.scrollTop;
-            scrollParent.scrollTop -= 8;
-            if (scrollParent.scrollTop !== prev) {
-              const sDelta = scrollParent.scrollTop - startScrollTop;
-              const curDy = (lastClientY - startY) + sDelta;
-              draggedDy = curDy;
-              draggedItem.style.setProperty('transform', `translate3d(0, ${curDy}px, 0) scale(1.02)`, 'important');
-              updateTarget();
-            }
-          }, 16);
-        } else if (e.clientY > scRect.bottom - 40) {
-          autoScrollTimer = setInterval(() => {
-            const prev = scrollParent.scrollTop;
-            scrollParent.scrollTop += 8;
-            if (scrollParent.scrollTop !== prev) {
-              const sDelta = scrollParent.scrollTop - startScrollTop;
-              const curDy = (lastClientY - startY) + sDelta;
-              draggedDy = curDy;
-              draggedItem.style.setProperty('transform', `translate3d(0, ${curDy}px, 0) scale(1.02)`, 'important');
-              updateTarget();
-            }
-          }, 16);
-        }
-      }
-
-      draggedItem.style.setProperty('transform', `translate3d(0, ${currentDy}px, 0) scale(1.02)`, 'important');
-      updateTarget();
+      scheduleDragFrame();
     };
 
     const onPointerUp = () => {
+      if (isTouchDrag) return;
+      finishDrag();
+    };
+
+    const onPointerCancel = () => {
+      if (isTouchDrag && isDragging) return;
+      finishDrag();
+    };
+
+    const finishDrag = () => {
       clearTimeout(pressTimer);
-      clearInterval(autoScrollTimer);
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerup', onPointerUp);
-      window.removeEventListener('pointercancel', onPointerUp);
+      pressTimer = null;
+      stopAutoScroll();
+      detachDragListeners();
 
       if (!draggedItem) return;
 
       const item = draggedItem;
       const currentActiveId = activePointerId;
+      const wasDragging = isDragging;
       draggedItem = null;
       activePointerId = null;
+      isDragging = false;
+      isTouchDrag = false;
+
+      if (scrollParent) scrollParent.style.removeProperty('touch-action');
+      item.style.removeProperty('touch-action');
 
       try {
         if (currentActiveId !== null && item.hasPointerCapture && item.hasPointerCapture(currentActiveId)) {
@@ -3540,7 +3645,7 @@ window.HomeCache = HomeCache;
         }
       } catch (e) {}
 
-      if (isDragging) {
+      if (wasDragging) {
         let targetSlotDy = 0;
         if (targetIndex >= 0 && targetIndex < itemMetrics.length && targetIndex !== startIndex) {
           const currentTop = item.getBoundingClientRect().top - draggedDy;
@@ -3584,7 +3689,7 @@ window.HomeCache = HomeCache;
           }
 
           container._isDraggingReorder = false;
-          setTimeout(() => { suppressClick = false; }, 80);
+          setTimeout(() => { suppressClick = false; }, 120);
         }, 160);
       } else {
         suppressClick = false;

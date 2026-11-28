@@ -264,11 +264,11 @@
   html body #playbar.hidden,
   html body footer#playbar.hidden {
     display: flex !important;
-    transform: translateY(calc(100% + 56px + env(safe-area-inset-bottom, 0px) + 24px)) scale(0.96) !important;
+    transform: translate3d(0, calc(100% + 56px + env(safe-area-inset-bottom, 0px) + 24px), 0) scale(0.96) !important;
     opacity: 0 !important;
     pointer-events: none !important;
     visibility: hidden !important;
-    transition: transform 280ms cubic-bezier(0.2, 0, 0, 1), opacity 240ms ease, visibility 0s linear 280ms !important;
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease, visibility 0s linear 240ms !important;
   }
 
   /* Hide desktop right panel on mobile */
@@ -697,6 +697,8 @@
     max-height: 56px !important;
     z-index: 9000 !important;
     background: var(--md-sys-color-surface-container-high-solid, #1e1e1e) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
     border: none !important;
     outline: none !important;
     border-radius: 999px !important;
@@ -709,6 +711,7 @@
     padding: 0 8px !important;
     box-sizing: border-box !important;
     overflow: hidden !important;
+    contain: layout style !important;
   }
 
   html body #mobile-bottom-nav .mobile-nav-btn,
@@ -2134,11 +2137,44 @@
     background-color: transparent !important;
   }
 
-  .mobile-lib-card.is-dragging {
-    opacity: 0.85 !important;
-    transform: scale(1.05) !important;
-    z-index: 100 !important;
+  body.mobile-lib-dragging,
+  body.mobile-lib-dragging .main-content,
+  .main-content.mobile-lib-dragging {
+    touch-action: none !important;
+    overscroll-behavior: none !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+  }
+
+  .mobile-lib-card.is-dragging,
+  .pl-folder-group.mobile-lib-folder.is-dragging {
+    opacity: 0.9 !important;
+    z-index: 200 !important;
+    pointer-events: none !important;
+    touch-action: none !important;
+    will-change: transform !important;
+    transition: none !important;
     box-shadow: none !important;
+    outline: none !important;
+    border: none !important;
+  }
+
+  .drag-handle,
+  .customizer-drag-row .drag-handle,
+  .track-row.is-dragging,
+  .playlist-item.is-dragging,
+  .preset-chip.is-dragging,
+  .sb-lib-row.is-dragging {
+    touch-action: none !important;
+    box-shadow: none !important;
+  }
+
+  .track-row.is-dragging,
+  .playlist-item.is-dragging,
+  .preset-chip.is-dragging,
+  .sb-lib-row.is-dragging {
+    will-change: transform !important;
+    z-index: 200 !important;
   }
 
   .mobile-lib-header-actions {
@@ -5408,13 +5444,16 @@
     gap: 6px !important;
     overflow: hidden !important;
     background: var(--md-sys-color-surface-container-solid, #181818) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    contain: layout style !important;
     box-sizing: border-box !important;
     z-index: 8990 !important;
-    transform: translateY(0) scale(1) !important;
+    transform: translate3d(0, 0, 0) scale(1) !important;
     opacity: 1 !important;
     pointer-events: auto !important;
     visibility: visible !important;
-    transition: transform 280ms cubic-bezier(0.2, 0, 0, 1), opacity 240ms ease, visibility 0s linear 0s !important;
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease, visibility 0s linear 0s !important;
   }
 
   html body.has-track footer#playbar.playbar,
@@ -5423,11 +5462,11 @@
   html body:not(.no-track) #playbar,
   body.has-track footer#playbar.playbar,
   body.has-track #playbar {
-    transform: translateY(0) scale(1) !important;
+    transform: translate3d(0, 0, 0) scale(1) !important;
     opacity: 1 !important;
     pointer-events: auto !important;
     visibility: visible !important;
-    transition: transform 280ms cubic-bezier(0.2, 0, 0, 1), opacity 240ms ease, visibility 0s linear 0s !important;
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease, visibility 0s linear 0s !important;
   }
 
   html body.no-track footer#playbar.playbar,
@@ -5445,11 +5484,11 @@
   html body footer#playbar.playbar.hidden,
   html body #playbar.hidden {
     display: flex !important;
-    transform: translateY(calc(100% + 56px + env(safe-area-inset-bottom, 0px) + 24px)) scale(0.96) !important;
+    transform: translate3d(0, calc(100% + 56px + env(safe-area-inset-bottom, 0px) + 24px), 0) scale(0.96) !important;
     opacity: 0 !important;
     pointer-events: none !important;
     visibility: hidden !important;
-    transition: transform 280ms cubic-bezier(0.2, 0, 0, 1), opacity 240ms ease, visibility 0s linear 280ms !important;
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease, visibility 0s linear 240ms !important;
   }
 
   html body footer#playbar.playbar button::after {
@@ -5483,20 +5522,8 @@
   }
 
   html body footer#playbar.playbar::before {
-    content: "" !important;
-    display: block !important;
-    position: absolute !important;
-    inset: 0 !important;
-    width: 100% !important;
-    height: 100% !important;
-    background: color-mix(in srgb, color-mix(in srgb, var(--md-sys-color-primary) 52%, #000000 48%) 42%, transparent) !important;
-    transform: scaleX(var(--playbar-progress-scale, 0)) !important;
-    transform-origin: left center !important;
-    will-change: transform !important;
-    pointer-events: none !important;
-    user-select: none !important;
-    z-index: 0 !important;
-    border-radius: 0 !important;
+    content: none !important;
+    display: none !important;
   }
 
   html body:is(.theme-light, .light, [data-theme="light"]) footer#playbar.playbar > .mobile-playbar-progress-fill,
@@ -9372,23 +9399,73 @@
   }
 
   html body #mobile-bottom-nav {
-    transition: background-color 420ms cubic-bezier(0.22, 1, 0.36, 1), left 440ms cubic-bezier(0.22, 1, 0.36, 1), right 440ms cubic-bezier(0.22, 1, 0.36, 1), padding 440ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+    contain: layout style !important;
+    transform: translate3d(0, 0, 0) scale(1) !important;
+    opacity: 1 !important;
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms cubic-bezier(0.22, 1, 0.36, 1) !important;
   }
 
   html body #mobile-bottom-nav .mobile-nav-btn {
-    transition: flex-grow 440ms cubic-bezier(0.22, 1, 0.36, 1), flex-basis 440ms cubic-bezier(0.22, 1, 0.36, 1), width 440ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms cubic-bezier(0.22, 1, 0.36, 1), background-color 420ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 440ms cubic-bezier(0.22, 1, 0.36, 1), color 200ms ease !important;
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms cubic-bezier(0.22, 1, 0.36, 1) !important;
   }
 
   html body.has-track:not(.no-track) footer#playbar.playbar,
   html body.has-track:not(.no-track) #playbar {
-    transition: transform 440ms cubic-bezier(0.22, 1, 0.36, 1), opacity 340ms cubic-bezier(0.22, 1, 0.36, 1), left 440ms cubic-bezier(0.22, 1, 0.36, 1), right 440ms cubic-bezier(0.22, 1, 0.36, 1), width 440ms cubic-bezier(0.22, 1, 0.36, 1), bottom 440ms cubic-bezier(0.22, 1, 0.36, 1), height 440ms cubic-bezier(0.22, 1, 0.36, 1), min-height 440ms cubic-bezier(0.22, 1, 0.36, 1), max-height 440ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 440ms cubic-bezier(0.22, 1, 0.36, 1), padding 440ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s !important;
+    contain: layout style !important;
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s !important;
   }
 
   html body.has-track:not(.no-track) footer#playbar.playbar .artwork-wrapper,
   html body.has-track:not(.no-track) footer#playbar.playbar .m3c-wrap,
   html body.has-track:not(.no-track) footer#playbar.playbar .track-artwork,
   html body.has-track:not(.no-track) footer#playbar.playbar .artwork-fallback {
-    transition: width 440ms cubic-bezier(0.22, 1, 0.36, 1), height 440ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 440ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+    transition: none !important;
+  }
+
+  html body.mobile-bars-animating #mobile-bottom-nav,
+  html body.mobile-bars-animating #mobile-bottom-nav #btn-mobile-nav-home,
+  html body.mobile-bars-animating #mobile-bottom-nav #btn-mobile-nav-presets,
+  html body.mobile-bars-animating footer#playbar.playbar,
+  html body.mobile-bars-animating #playbar {
+    will-change: transform, opacity !important;
+  }
+
+  html body.mobile-bars-pre-collapse #mobile-bottom-nav,
+  html body.mobile-bars-pre-collapse #mobile-bottom-nav .mobile-nav-btn,
+  html body.mobile-bars-pre-collapse footer#playbar.playbar,
+  html body.mobile-bars-pre-collapse #playbar,
+  html body.mobile-bars-pre-expand #mobile-bottom-nav,
+  html body.mobile-bars-pre-expand #mobile-bottom-nav .mobile-nav-btn,
+  html body.mobile-bars-pre-expand footer#playbar.playbar,
+  html body.mobile-bars-pre-expand #playbar {
+    transition: none !important;
+  }
+
+  html body.mobile-bars-pre-collapse.has-track:not(.no-track) footer#playbar.playbar,
+  html body.mobile-bars-pre-collapse.has-track:not(.no-track) #playbar {
+    transform: translate3d(0, -56px, 0) scale(1.04) !important;
+    opacity: 0.78 !important;
+  }
+
+  html body.mobile-bars-pre-collapse.has-track:not(.no-track) nav#mobile-bottom-nav button#btn-mobile-nav-home.mobile-nav-btn {
+    transform: translate3d(20px, 0, 0) scale(0.84) !important;
+    opacity: 0 !important;
+  }
+
+  html body.mobile-bars-pre-collapse.has-track:not(.no-track) nav#mobile-bottom-nav button#btn-mobile-nav-presets.mobile-nav-btn {
+    transform: translate3d(-20px, 0, 0) scale(0.84) !important;
+    opacity: 0 !important;
+  }
+
+  html body.mobile-bars-pre-expand.has-track:not(.no-track) footer#playbar.playbar,
+  html body.mobile-bars-pre-expand.has-track:not(.no-track) #playbar {
+    transform: translate3d(0, 56px, 0) scale(0.95) !important;
+    opacity: 0.78 !important;
+  }
+
+  html body.mobile-bars-pre-expand.has-track:not(.no-track) #mobile-bottom-nav {
+    transform: translate3d(0, 18px, 0) scale(0.96) !important;
+    opacity: 0 !important;
   }
 
   html body.no-nav-transition #mobile-bottom-nav,
@@ -9535,8 +9612,8 @@
     padding: 0 2px !important;
     gap: 1px !important;
     overflow: hidden !important;
-    -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent 100%) !important;
-    mask-image: linear-gradient(90deg, #000 82%, transparent 100%) !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
   }
 
   html body.mobile-bars-collapsed.has-track:not(.no-track) footer#playbar.playbar .track-title-marquee,
@@ -9544,7 +9621,7 @@
   html body.mobile-bars-collapsed.has-track:not(.no-track) footer#playbar.playbar #playbar-title,
   html body.mobile-bars-collapsed.has-track:not(.no-track) footer#playbar.playbar .track-artist,
   html body.mobile-bars-collapsed.has-track:not(.no-track) footer#playbar.playbar #playbar-artist {
-    text-overflow: clip !important;
+    text-overflow: ellipsis !important;
     overflow: hidden !important;
     white-space: nowrap !important;
     -webkit-mask-image: none !important;
