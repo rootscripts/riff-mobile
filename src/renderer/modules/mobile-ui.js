@@ -1949,6 +1949,7 @@
       }
     }
     const shuffleBtn = document.getElementById('btn-tvk-shuffle');
+    if (shuffleBtn && window.state) shuffleBtn.classList.toggle('active', !!window.state.isShuffle);
     const repeatBtn = document.getElementById('btn-tvk-repeat');
     const muteBtnEl = document.getElementById('btn-tvk-mobile-vol-mute');
     const volTrackEl = document.getElementById('tvk-mobile-vol-track');

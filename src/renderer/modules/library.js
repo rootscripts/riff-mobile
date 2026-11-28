@@ -1516,6 +1516,8 @@ window.HomeCache = HomeCache;
         state.isShuffle = false;
         localStorage.setItem('riff_shuffle', '0');
         if (el.btnShuffle) el.btnShuffle.classList.remove('active');
+        const tvkShuffle = document.getElementById('btn-tvk-shuffle');
+        if (tvkShuffle) tvkShuffle.classList.remove('active');
       }
       playTrack(list[0], list, 0, 'favorites');
     });
@@ -1537,6 +1539,8 @@ window.HomeCache = HomeCache;
         state.isShuffle = true;
         localStorage.setItem('riff_shuffle', '1');
         if (el.btnShuffle) el.btnShuffle.classList.add('active');
+        const tvkShuffle = document.getElementById('btn-tvk-shuffle');
+        if (tvkShuffle) tvkShuffle.classList.add('active');
       }
       playTrack(shuffled[0], shuffled, 0, 'favorites');
     });
@@ -6180,6 +6184,8 @@ window.HomeCache = HomeCache;
         state.isShuffle = true;
         localStorage.setItem('riff_shuffle', '1');
         if (el.btnShuffle) el.btnShuffle.classList.add('active');
+        const tvkShuffle = document.getElementById('btn-tvk-shuffle');
+        if (tvkShuffle) tvkShuffle.classList.add('active');
       }
       playTrack(shuffled[0], shuffled, 0, 'playlist');
     });
@@ -6197,6 +6203,8 @@ window.HomeCache = HomeCache;
         state.isShuffle = false;
         localStorage.setItem('riff_shuffle', '0');
         if (el.btnShuffle) el.btnShuffle.classList.remove('active');
+        const tvkShuffle = document.getElementById('btn-tvk-shuffle');
+        if (tvkShuffle) tvkShuffle.classList.remove('active');
       }
       playTrack(list[0], list, 0, 'playlist');
     });
@@ -7848,7 +7856,7 @@ window.HomeCache = HomeCache;
       getSidebarLibraryTracks().map(t => t.id || t.title).join(','),
       (state.playlists || []).map(p => `${p.id}:${p.name}:${p.cover || ''}:${isPlaylistPinned(p.id)}:${p.tracks && p.tracks.length > 0 ? (p.tracks[0]?.id || '1') : '0'}`).join('|'),
       (typeof getSavedAlbums === 'function' ? getSavedAlbums() : []).map(a => a.id || a.title).join(','),
-      currentSidebarLibFilter === 'queue' ? `${state.currentTrack?.id || ''}:${state.queueIndex}:${(state.queue || []).length}:${(state.history || []).length}:${typeof autoplayEnabled === 'function' && autoplayEnabled() ? '1' : '0'}` : ''
+      currentSidebarLibFilter === 'queue' ? `${state.currentTrack?.id || ''}:${state.queueIndex}:${(state.queue || []).length}:${(state.queue || []).slice(Math.max(0, state.queueIndex + 1), Math.max(0, state.queueIndex + 1) + 12).map(t => (t && (t.id || t.title)) || '').join(',')}:${(state.history || []).length}:${typeof autoplayEnabled === 'function' && autoplayEnabled() ? '1' : '0'}` : ''
     ].join('::');
     if (!forceAnim && feed._lastSig === structureSig && feed.children.length > 0) {
       if (feed.dataset.tab !== currentSidebarLibFilter) feed.dataset.tab = currentSidebarLibFilter;
@@ -8199,8 +8207,8 @@ window.HomeCache = HomeCache;
         });
       }
     } else if (currentSidebarLibFilter === 'queue') {
-      if (typeof autoplayEnabled === 'function' && autoplayEnabled() && typeof ensureAutoplayBuffer === 'function') {
-        ensureAutoplayBuffer();
+      if (typeof maybePrepareAutoplay === 'function') {
+        maybePrepareAutoplay();
       }
       if (state.currentTrack) {
         const lblNow = document.createElement('div');
@@ -8226,6 +8234,10 @@ window.HomeCache = HomeCache;
             const head = (state.queue || []).slice(0, state.queueIndex + 1);
             const tail = (state.queue || []).slice(state.queueIndex + 1).filter(t => !t || t._isAutoplay !== true);
             state.queue = [...head, ...tail];
+            state._autoplayPool = [];
+            state._autoplayPromise = null;
+            state._autoplayKey = '';
+            if (state.isRadioQueue && !state.myWaveActive) state.isRadioQueue = false;
             if (typeof updateQueueBadge === 'function') updateQueueBadge();
             if (state.currentView === 'queue' && typeof renderQueueView === 'function') {
               renderQueueView();
@@ -8236,11 +8248,11 @@ window.HomeCache = HomeCache;
             feed._lastSig = '';
             renderSidebarLibraryFeed(false);
           } else {
-            const head = (state.queue || []).slice(0, state.queueIndex + 1);
-            state.queue = [...head];
             state._autoplayPool = [];
+            state._autoplayPromise = null;
+            state._autoplayKey = '';
             state._autoplayAnchorSeeds = null;
-            if (typeof ensureAutoplayBuffer === 'function') ensureAutoplayBuffer();
+            if (typeof maybePrepareAutoplay === 'function') maybePrepareAutoplay();
             if (typeof updateQueueBadge === 'function') updateQueueBadge();
             if (state.currentView === 'queue' && typeof renderQueueView === 'function') {
               renderQueueView();

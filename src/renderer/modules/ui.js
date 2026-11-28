@@ -2763,11 +2763,6 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
             row.blur();
             return;
           }
-          if (typeof autoplayEnabled === 'function' && autoplayEnabled() && context === 'history') {
-            playTrack(track, [track], 0, context);
-            row.blur();
-            return;
-          }
           if (context === 'search') {
             state.isRadioQueue = false;
             state.queue = [...tracks];
@@ -2796,7 +2791,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
           } else if (context === 'queue') {
             state.queueIndex = idx;
             if (typeof recordPlayedIndex === 'function') recordPlayedIndex(idx);
-            playTrack(state.queue[idx]);
+            playTrack(state.queue[idx], state.queue, idx, 'queue');
             row.blur();
             return;
           }
@@ -3790,6 +3785,8 @@ function updateNavIndicator(animate) {
         state.isShuffle = false;
         localStorage.setItem('riff_shuffle', '0');
         if (el.btnShuffle) el.btnShuffle.classList.remove('active');
+        const tvkShuffle = document.getElementById('btn-tvk-shuffle');
+        if (tvkShuffle) tvkShuffle.classList.remove('active');
       }
       playTrack(tracks[0], tracks, 0, 'local');
     });
@@ -3811,6 +3808,8 @@ function updateNavIndicator(animate) {
         state.isShuffle = true;
         localStorage.setItem('riff_shuffle', '1');
         if (el.btnShuffle) el.btnShuffle.classList.add('active');
+        const tvkShuffle = document.getElementById('btn-tvk-shuffle');
+        if (tvkShuffle) tvkShuffle.classList.add('active');
       }
       playTrack(shuffled[0], shuffled, 0, 'local');
     });
@@ -4327,11 +4326,15 @@ function bindCoverHoldZoom(wrapEl) {
   if (el.btnPrev) setupSeekOrSkipButton(el.btnPrev, playPrev, -5);
 
   if (el.btnShuffle) {
-    el.btnShuffle.classList.toggle('active', state.isShuffle);
+    el.btnShuffle.classList.toggle('active', !!state.isShuffle);
+    const tvkShuffleInit = document.getElementById('btn-tvk-shuffle');
+    if (tvkShuffleInit) tvkShuffleInit.classList.toggle('active', !!state.isShuffle);
     el.btnShuffle.addEventListener('click', () => {
       state.isShuffle = !state.isShuffle;
       localStorage.setItem('riff_shuffle', state.isShuffle ? '1' : '0');
       el.btnShuffle.classList.toggle('active', state.isShuffle);
+      const tvkShuffleBtn = document.getElementById('btn-tvk-shuffle');
+      if (tvkShuffleBtn) tvkShuffleBtn.classList.toggle('active', state.isShuffle);
     });
   }
 
@@ -4446,8 +4449,14 @@ function bindCoverHoldZoom(wrapEl) {
       state.queue = [];
       state.queueIndex = -1;
       state.queueHistory = [];
+      state._shufflePlayedIndices = new Set();
+      state._shufflePlayedIds = new Set();
+      state._autoplayPool = [];
+      state._autoplayPromise = null;
+      state._autoplayKey = '';
       updateQueueBadge();
       renderQueueView();
+      if (typeof window.refreshQueuePanel === 'function') window.refreshQueuePanel();
     });
   }
 

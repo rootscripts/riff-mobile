@@ -184,9 +184,10 @@ attachRiffStorageDaemon();
     localTracks: [],
     history: [],
     queue: [],
-    queueIndex: 0,
+    queueIndex: -1,
     currentTrack: null,
-    isPlaying: false
+    isPlaying: false,
+    isShuffle: false
   };
   state.serverPort = state.serverPort || 38472;
   state.loadToken = Number.isFinite(state.loadToken) ? state.loadToken : 0;
