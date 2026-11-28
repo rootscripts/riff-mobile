@@ -12802,10 +12802,8 @@ function bindCoverHoldZoom(wrapEl) {
     var HD_PLAY_ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="1.5" class="solar solar-play-bold"><path d="M20.4086 9.35258C22.5305 10.5065 22.5305 13.4935 20.4086 14.6474L7.59662 21.6145C5.53435 22.736 3 21.2763 3 18.9671L3 5.0329C3 2.72368 5.53435 1.26402 7.59661 2.38548L20.4086 9.35258Z" fill="currentColor"/></svg>';
     var HD_PAUSE_ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="1.5" class="solar solar-pause-bold"><path d="M2 6C2 4.11438 2 3.17157 2.58579 2.58579C3.17157 2 4.11438 2 6 2C7.88562 2 8.82843 2 9.41421 2.58579C10 3.17157 10 4.11438 10 6V18C10 19.8856 10 20.8284 9.41421 21.4142C8.82843 22 7.88562 22 6 22C4.11438 22 3.17157 22 2.58579 21.4142C2 20.8284 2 19.8856 2 18V6Z" fill="currentColor"/><path d="M14 6C14 4.11438 14 3.17157 14.5858 2.58579C15.1716 2 16.1144 2 18 2C19.8856 2 20.8284 2 21.4142 2.58579C22 3.17157 22 4.11438 22 6V18C22 19.8856 22 20.8284 21.4142 21.4142C20.8284 22 19.8856 22 18 22C16.1144 22 15.1716 22 14.5858 21.4142C14 20.8284 14 19.8856 14 18V6Z" fill="currentColor"/></svg>';
     var HD_ADD_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12.75 6C12.75 5.58579 12.4142 5.25 12 5.25C11.5858 5.25 11.25 5.58579 11.25 6V11.25H6C5.58579 11.25 5.25 11.5858 5.25 12C5.25 12.4142 5.58579 12.75 6 12.75H11.25V18C11.25 18.4142 11.5858 18.75 12 18.75C12.4142 18.75 12.75 18.4142 12.75 18V12.75H18C18.4142 12.75 18.75 12.4142 18.75 12C18.75 11.5858 18.4142 11.25 18 11.25H12.75V6Z"/></svg>';
-    var commRefreshNonce = 0;
     var commResetBusy = false;
     var hdLazyState = {
-      community: { loading: false, page: 0, emptyStreak: 0, exhausted: false, items: [], seenIds: new Set(), seenTitles: new Set() },
       similar: { loading: false, page: 0, emptyStreak: 0, exhausted: false, seedArtist: '', items: [], seenNames: new Set(), expandedSeeds: new Set() },
       somethingNew: { loading: false, page: 0, emptyStreak: 0, exhausted: false, items: [], seenIds: new Set(), seenKeys: new Set() }
     };
@@ -13283,20 +13281,6 @@ function bindCoverHoldZoom(wrapEl) {
         return;
       }
       row._lastHomeSig = sig;
-      const st = hdLazyState.community;
-      st.loading = false;
-      st.page = 0;
-      st.emptyStreak = 0;
-      st.exhausted = false;
-      st.items = list.slice();
-      st.seenIds = new Set();
-      st.seenTitles = new Set();
-      list.forEach(p => {
-        const pid = p.playlistId || p.browseId;
-        if (pid) st.seenIds.add(String(pid));
-        const tk = hdNormText(p.title || '');
-        if (tk) st.seenTitles.add(tk);
-      });
       row.innerHTML = '';
       const frag = document.createDocumentFragment();
       list.forEach((pl, idx) => {
@@ -13410,35 +13394,27 @@ function bindCoverHoldZoom(wrapEl) {
       requestAnimationFrame(() => updateDiscoveryRowArrows('sp-something-new', 'btn-snew-prev', 'btn-snew-next'));
     };
 
-    var fetchCommunityMadeList = async (taste, force, page = 0, seed = 0) => {
+    var fetchCommunityMadeList = async (taste, force) => {
       const port = state.serverPort || 38472;
       const qs = new URLSearchParams();
       if (taste.artists.length > 0) qs.set('artists', taste.artists.join(','));
       if (taste.vibes.length > 0) qs.set('vibes', taste.vibes.join(','));
       if (taste.region) qs.set('region', taste.region);
       if (force) qs.set('refresh', '1');
-      if (page > 0) qs.set('page', String(page));
-      if (seed > 0) qs.set('seed', String(seed));
-      const poolTerms = [...(taste.vibes || []), ...(taste.artists || [])].filter(Boolean);
-      const seedQ = poolTerms.length > 0 ? poolTerms[(page + seed) % poolTerms.length] : 'curated playlist';
-      const suffixes = ['playlist', 'mix', 'vibes playlist', 'essentials', 'best songs'];
-      const suffix = suffixes[(page + seed) % suffixes.length];
+      const seedQ = taste.vibes[0] || taste.artists[0] || 'curated playlist';
       const [commRes, fallbackRes] = await Promise.allSettled([
         hdFetchJson(`http://127.0.0.1:${port}/api/community-playlists?${qs.toString()}`, {}, HD_REQ_TIMEOUT_MS),
-        hdFetchJson(`http://127.0.0.1:${port}/api/search?q=${encodeURIComponent(seedQ + ' ' + suffix)}&platform=ytmusic&limit=12&offset=${page * 12}`, {}, HD_REQ_TIMEOUT_MS)
+        hdFetchJson(`http://127.0.0.1:${port}/api/search?q=${encodeURIComponent(seedQ + ' playlist')}&platform=ytmusic&limit=12`, {}, HD_REQ_TIMEOUT_MS)
       ]);
       let playlists = [];
       if (commRes.status === 'fulfilled' && commRes.value && commRes.value.success && Array.isArray(commRes.value.playlists) && commRes.value.playlists.length > 0) {
         playlists = commRes.value.playlists;
-      }
-      if (fallbackRes.status === 'fulfilled' && fallbackRes.value && fallbackRes.value.success && Array.isArray(fallbackRes.value.playlists)) {
-        if (playlists.length === 0 || page > 0) {
-          playlists = playlists.concat(fallbackRes.value.playlists);
-        }
+      } else if (fallbackRes.status === 'fulfilled' && fallbackRes.value && fallbackRes.value.success && Array.isArray(fallbackRes.value.playlists)) {
+        playlists = fallbackRes.value.playlists;
       }
       return playlists
         .filter(p => p && p.title && (p.browseId || p.playlistId))
-        .slice(0, 20)
+        .slice(0, 16)
         .map(p => ({
           title: p.title || '',
           browseId: p.browseId || '',
@@ -13450,46 +13426,6 @@ function bindCoverHoldZoom(wrapEl) {
           viewCount: p.viewCount || 0,
           trackCount: p.trackCount || 0
         }));
-    };
-
-    var loadMoreCommunityMade = async () => {
-      const st = hdLazyState.community;
-      const row = document.getElementById('sp-community');
-      if (!row || st.loading || st.exhausted || st.items.length === 0) return;
-      st.loading = true;
-      st.page += 1;
-      try {
-        const taste = getCommunityTastePayload();
-        const batch = await fetchCommunityMadeList(taste, false, st.page, commRefreshNonce);
-        const frag = document.createDocumentFragment();
-        let added = 0;
-        for (const pl of (Array.isArray(batch) ? batch : [])) {
-          if (!pl || !pl.title) continue;
-          const pid = String(pl.playlistId || pl.browseId || '');
-          const tk = hdNormText(pl.title || '');
-          if (!pid || st.seenIds.has(pid) || (tk && st.seenTitles.has(tk))) continue;
-          st.seenIds.add(pid);
-          if (tk) st.seenTitles.add(tk);
-          const idx = st.items.length;
-          st.items.push(pl);
-          frag.appendChild(buildCommunityCardElement(pl, idx));
-          added++;
-        }
-        if (added > 0) {
-          st.emptyStreak = 0;
-          row.appendChild(frag);
-          row._lastHomeSig = st.items.map(p => p.playlistId || p.browseId).join(',');
-        } else {
-          st.emptyStreak += 1;
-          if (st.emptyStreak >= 2 || st.page >= 6) st.exhausted = true;
-        }
-      } catch (_) {
-        st.emptyStreak += 1;
-        if (st.emptyStreak >= 2) st.exhausted = true;
-      } finally {
-        st.loading = false;
-        requestAnimationFrame(() => updateDiscoveryRowArrows('sp-community', 'btn-comm-prev', 'btn-comm-next'));
-      }
     };
 
     var loadMoreSimilarArtists = async () => {
@@ -13708,7 +13644,6 @@ function bindCoverHoldZoom(wrapEl) {
       const commRow = document.getElementById('sp-community');
       const regenBtn = document.getElementById('btn-regen-community');
       commResetBusy = true;
-      commRefreshNonce += 1;
       if (regenBtn) regenBtn.classList.add('is-spinning');
       try {
         const cached = readHomeDiscoveryCache() || {
@@ -13722,13 +13657,8 @@ function bindCoverHoldZoom(wrapEl) {
         cached.communityMade = [];
         writeHomeDiscoveryCache(cached);
         if (commRow) commRow._lastHomeSig = '';
-        hdLazyState.community.page = 0;
-        hdLazyState.community.emptyStreak = 0;
-        hdLazyState.community.exhausted = false;
-        hdLazyState.community.seenIds.clear();
-        hdLazyState.community.seenTitles.clear();
         const taste = getCommunityTastePayload();
-        const fresh = await fetchCommunityMadeList(taste, true, 0, commRefreshNonce);
+        const fresh = await fetchCommunityMadeList(taste, true);
         if (Array.isArray(fresh) && fresh.length > 0) {
           renderCommunityCards(commRow, fresh);
           if (commRow) commRow.scrollLeft = 0;
@@ -14072,7 +14002,7 @@ function bindCoverHoldZoom(wrapEl) {
           spHome.insertBefore(simSec, newSec.nextSibling);
         }
       }
-      bindDiscoveryRowControls('sp-community', 'btn-comm-prev', 'btn-comm-next', loadMoreCommunityMade);
+      bindDiscoveryRowControls('sp-community', 'btn-comm-prev', 'btn-comm-next');
       bindDiscoveryRowControls('sp-something-new', 'btn-snew-prev', 'btn-snew-next', loadMoreSomethingNew);
       bindDiscoveryRowControls('sp-similar-artists', 'btn-simart-prev', 'btn-simart-next', loadMoreSimilarArtists);
       const regenCommBtn = document.getElementById('btn-regen-community');
