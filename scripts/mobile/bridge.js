@@ -472,6 +472,19 @@ window.electronAPI = api;
 if (server && typeof server.getServerToken === 'function') {
   api.serverToken = server.getServerToken();
 }
+if (typeof window.__attachRiffStorageDaemon === 'function') {
+  try { window.__attachRiffStorageDaemon(); } catch (_) {}
+}
+try {
+  const { App } = require('@capacitor/app');
+  if (App && typeof App.addListener === 'function') {
+    App.addListener('appStateChange', (state) => {
+      if (!state.isActive && typeof window.flushSync === 'function') {
+        window.flushSync();
+      }
+    });
+  }
+} catch (_) {}
 attachMediaControls(api);
 require('./background-audio')();
 document.documentElement.classList.add('is-mobile');

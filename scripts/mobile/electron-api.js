@@ -23,6 +23,7 @@ const noop = () => {};
 const asyncNoop = async () => {};
 const MOB_THEMES_KEY = 'riff_mobile_themes';
 const MOB_PLUGINS_KEY = 'riff_mobile_plugins';
+const STORAGE_VPATH = '/riff_storage.json';
 
 function readStoredList(key) {
   try {
@@ -462,6 +463,29 @@ module.exports = function createElectronAPI({ ready, port, fs, fileUrlFor }) {
         if (e && /cancel/i.test(String(e.message || e))) return 'cancelled';
         try { await navigator.clipboard.writeText(text); return 'copied'; } catch (_) { return 'failed'; }
       }
+    },
+
+    storageInitSync() {
+      try {
+        if (fs && typeof fs.readFileSync === 'function' && fs.existsSync(STORAGE_VPATH)) {
+          const raw = fs.readFileSync(STORAGE_VPATH, 'utf8');
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') return parsed;
+        }
+      } catch (_) {}
+      return {};
+    },
+
+    storageSaveSync(data) {
+      try {
+        if (fs && typeof fs.writeFileSync === 'function') {
+          fs.writeFileSync(STORAGE_VPATH, JSON.stringify(data || {}), 'utf8');
+        }
+      } catch (_) {}
+    },
+
+    storageSaveBatch(data) {
+      api.storageSaveSync(data);
     },
   };
 

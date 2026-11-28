@@ -74,7 +74,11 @@
       "!capacitor.config.json",
       "!src/renderer/assets/**",
       "!src/renderer/modules/mobile-bridge.js",
-      "!src/renderer/modules/mobile-bridge.js.map"
+      "!src/renderer/modules/mobile-bridge.js.map",
+      "!**/storage.json",
+      "!**/riff_storage.json",
+      "!src/renderer/storage.json",
+      "!src/renderer/riff_storage.json"
     ],
     "win": {
       "target": [

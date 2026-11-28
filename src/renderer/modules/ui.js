@@ -11240,10 +11240,12 @@ function bindCoverHoldZoom(wrapEl) {
           const defs = {};
           for (let i = 0; i < localStorage.length; i++) {
             const k = localStorage.key(i);
-            if (!k) continue;
-            if (EXCLUDED_PERSONAL_KEYS.has(k)) continue;
-            if (k.startsWith('riff_i18n_') || k.startsWith('riff_audio_analysis_')) continue;
-            defs[k] = localStorage.getItem(k);
+            if (!k || k === 'undefined' || k === 'null') continue;
+            if (typeof isExcludedPersonalKey === 'function' ? isExcludedPersonalKey(k) : (typeof EXCLUDED_PERSONAL_KEYS !== 'undefined' && EXCLUDED_PERSONAL_KEYS.has(k))) continue;
+            if (k.startsWith('riff_i18n_') || k.startsWith('riff_audio_analysis_') || k.startsWith('riff_cache_') || k.startsWith('riff_artist_profile_cache_') || k.startsWith('riff_trending_') || k.startsWith('riff_wave_')) continue;
+            const val = localStorage.getItem(k);
+            if (typeof val === 'string' && (val.includes('/home/') || val.includes('/Users/') || val.includes('C:\\Users\\') || val.includes('D:\\Users\\'))) continue;
+            defs[k] = val;
           }
 
           const port = (window.state && window.state.serverPort) || (typeof state !== 'undefined' && state.serverPort) || 38472;

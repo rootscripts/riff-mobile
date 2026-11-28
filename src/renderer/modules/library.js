@@ -6338,7 +6338,11 @@ window.HomeCache = HomeCache;
 
   function getWaveSkips() {
     try {
-      const raw = localStorage.getItem(WAVE_SKIPS_KEY);
+      const targetKey = (typeof WAVE_SKIPS_KEY === 'string' && WAVE_SKIPS_KEY) ? WAVE_SKIPS_KEY : 'riff_wave_skips';
+      let raw = localStorage.getItem(targetKey);
+      if (!raw) {
+        raw = localStorage.getItem('riff_wave_skips') || localStorage.getItem('undefined');
+      }
       return Array.isArray(JSON.parse(raw)) ? JSON.parse(raw) : [];
     } catch (e) {
       return [];
@@ -6356,7 +6360,11 @@ window.HomeCache = HomeCache;
       skips.splice(0, skips.length - 200);
     }
     try {
-      localStorage.setItem(WAVE_SKIPS_KEY, JSON.stringify(skips));
+      const targetKey = (typeof WAVE_SKIPS_KEY === 'string' && WAVE_SKIPS_KEY) ? WAVE_SKIPS_KEY : 'riff_wave_skips';
+      localStorage.setItem(targetKey, JSON.stringify(skips));
+      if (localStorage.getItem('undefined')) {
+        localStorage.removeItem('undefined');
+      }
     } catch (e) {}
   }
 
@@ -8350,4 +8358,6 @@ if (typeof stampAddedAt === 'function') window.stampAddedAt = stampAddedAt;
 if (typeof isSameTrack === 'function') window.isSameTrack = isSameTrack;
 if (typeof isTrackInPlaylist === 'function') window.isTrackInPlaylist = isTrackInPlaylist;
 if (typeof updatePlaylistTracksUpper === 'function') window.updatePlaylistTracksUpper = updatePlaylistTracksUpper;
+if (typeof getWaveSkips === 'function') window.getWaveSkips = getWaveSkips;
+if (typeof recordWaveSkip === 'function') window.recordWaveSkip = recordWaveSkip;
 

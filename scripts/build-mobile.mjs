@@ -1,5 +1,5 @@
 import { build } from 'esbuild';
-import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, rmSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -76,3 +76,37 @@ await build({
   plugins: [swapServerLocals],
   logLevel: 'warning',
 });
+
+const strayStorage = [
+  join(root, 'src', 'renderer', 'storage.json'),
+  join(root, 'src', 'renderer', 'riff_storage.json'),
+  join(root, 'storage.json'),
+  join(root, 'riff_storage.json')
+];
+for (const p of strayStorage) {
+  if (existsSync(p)) {
+    rmSync(p, { force: true });
+  }
+}
+
+const defaultsPath = join(root, 'src', 'renderer', 'defaults.json');
+if (existsSync(defaultsPath)) {
+  const defaults = JSON.parse(readFileSync(defaultsPath, 'utf8'));
+  const forbidden = [
+    'riff_playlist_folders', 'riff_blocked_artists', 'riff_custom_css',
+    'riff_custom_css_backup', 'riff_removed_local_paths', 'riff_sidebar_custom_order',
+    'riff_rejected_lyrics', 'riff_lyrics_offsets', 'riff_mobile_themes',
+    'riff_solar_hud_pos', 'riff_defaults_hash', 'riff_artist_profile_cache_v1',
+    'undefined', 'null'
+  ];
+  for (const k of forbidden) {
+    if (Object.prototype.hasOwnProperty.call(defaults, k)) {
+      throw new Error(`Build aborted: defaults.json contains leaked/personal key "${k}"`);
+    }
+  }
+  for (const [k, v] of Object.entries(defaults)) {
+    if (typeof v === 'string' && (v.includes('/home/') || v.includes('/Users/') || v.includes('C:\\Users\\') || v.includes('D:\\Users\\'))) {
+      throw new Error(`Build aborted: defaults.json key "${k}" contains local filesystem path`);
+    }
+  }
+}
