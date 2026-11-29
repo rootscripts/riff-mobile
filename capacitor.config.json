@@ -2,6 +2,10 @@
   "appId": "io.github.rootscripts.riff",
   "appName": "Riff",
   "webDir": "src/renderer",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
   "plugins": {
     "CapacitorHttp": {
       "enabled": true

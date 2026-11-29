@@ -2166,6 +2166,36 @@
                       </button>
                     </div>
                   </div>
+                  <div class="setting-item lan-account-card" id="setting-account-lan-sync">
+                    <div class="setting-item-top lan-acc-head">
+                      <div class="lan-acc-title-wrap">
+                        <span class="lan-sync-ico-wrap" id="lan-acc-icon" aria-hidden="true">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="1.5" class="solar solar-monitor-smartphone-bold"><path d="M14 2H10C6.22876 2 4.34315 2 3.17157 3.17157C2 4.34315 2 6.22876 2 10V11C2 11.5516 2 12.0494 2.00652 12.5H12.6017C12.7054 11.8207 12.9376 11.1127 13.5251 10.5251C14.1432 9.90708 14.8946 9.68219 15.6056 9.5866C16.2512 9.4998 17.0449 9.49989 17.9105 9.49999H18.0895C18.9551 9.49989 19.7488 9.4998 20.3944 9.5866C20.9315 9.65881 21.4917 9.80481 22 10.1383V10C22 6.22876 22 4.34315 20.8284 3.17157C19.6569 2 17.7712 2 14 2Z" fill="currentColor"/><path d="M2.87868 16.1213C3.75736 17 5.17157 17 8 17H11.25V21H8C7.58579 21 7.25 21.3358 7.25 21.75C7.25 22.1642 7.58579 22.5 8 22.5H13.5505L13.5251 22.4749C12.9071 21.8568 12.6822 21.1054 12.5866 20.3944C12.4998 19.7488 12.4999 18.9551 12.5 18.0895V14.9105C12.4999 14.4116 12.4999 13.9365 12.5165 13.5H2.03835C2.10893 14.7579 2.30938 15.552 2.87868 16.1213Z" fill="currentColor"/><path d="M22 15V18C22 19.8856 22 20.8284 21.4142 21.4142C20.8284 22 19.8856 22 18 22C16.1144 22 15.1716 22 14.5858 21.4142C14 20.8284 14 19.8856 14 18V15C14 13.1144 14 12.1716 14.5858 11.5858C15.1716 11 16.1144 11 18 11C19.8856 11 20.8284 11 21.4142 11.5858C22 12.1716 22 13.1144 22 15ZM16.25 20C16.25 19.5858 16.5858 19.25 17 19.25H19C19.4142 19.25 19.75 19.5858 19.75 20C19.75 20.4142 19.4142 20.75 19 20.75H17C16.5858 20.75 16.25 20.4142 16.25 20Z" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor"/></svg>
+                        </span>
+                        <div class="lan-acc-meta">
+                          <span class="setting-name" data-i18n>Wi-Fi Sync (LAN)</span>
+                          <span class="setting-hint" id="lan-acc-subtitle" data-i18n>Merge favorites and playlists with Desktop Riff on your Wi-Fi</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="lan-acc-controls">
+                      <input type="text" id="lan-acc-ip-input" class="lan-sync-input" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="10.24.242.233" aria-label="Desktop IP address" />
+                      <button type="button" class="lan-sync-btn lan-sync-btn-primary" id="btn-lan-acc-merge">
+                        <span class="lan-btn-spinner-wrap" aria-hidden="true">
+                          <svg class="riff-g-spinner" viewBox="0 0 24 24" width="16" height="16" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="38 22"></circle></svg>
+                        </span>
+                        <span class="lan-btn-label" data-i18n>Sync &amp; Merge</span>
+                      </button>
+                    </div>
+                    <div class="lan-sync-error-row" id="lan-acc-error" aria-live="polite">
+                      <svg class="lan-sync-error-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22ZM12 7.25C12.4142 7.25 12.75 7.58579 12.75 8V12.5C12.75 12.9142 12.4142 13.25 12 13.25C11.5858 13.25 11.25 12.9142 11.25 12.5V8C11.25 7.58579 11.5858 7.25 12 7.25ZM12 17C12.5523 17 13 16.5523 13 16C13 15.4477 12.5523 15 12 15C11.4477 15 11 15.4477 11 16C11 16.5523 11.4477 17 12 17Z"/></svg>
+                      <span class="lan-sync-error-text"></span>
+                    </div>
+                    <div class="lan-sync-success-row" id="lan-acc-success" aria-live="polite">
+                      <svg class="lan-sync-success-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22ZM16.0303 9.53033C16.3232 9.23744 16.3232 8.76256 16.0303 8.46967C15.7374 8.17678 15.2626 8.17678 14.9697 8.46967L10.75 12.6893L9.03033 10.9697C8.73744 10.6768 8.26256 10.6768 7.96967 10.9697C7.67678 11.2626 7.67678 11.7374 7.96967 12.0303L10.2197 14.2803C10.5126 14.5732 10.9874 14.5732 11.2803 14.2803L16.0303 9.53033Z"/></svg>
+                      <span class="lan-sync-success-text"></span>
+                    </div>
+                  </div>
                   <div class="setting-item">
                     <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                       <div style="display: flex; flex-direction: column; gap: 2px;">
@@ -5263,6 +5293,12 @@
             </div>
           </div>
         </div>
+        <div class="tvk-mobile-bottom-actions" id="tvk-mobile-bottom-actions">
+          <button type="button" class="tvk-lan-sync-btn" id="btn-tvk-lan-sync" title="Wi-Fi Sync" aria-label="Wi-Fi Sync">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="1.5" class="solar solar-monitor-smartphone-bold"><path d="M14 2H10C6.22876 2 4.34315 2 3.17157 3.17157C2 4.34315 2 6.22876 2 10V11C2 11.5516 2 12.0494 2.00652 12.5H12.6017C12.7054 11.8207 12.9376 11.1127 13.5251 10.5251C14.1432 9.90708 14.8946 9.68219 15.6056 9.5866C16.2512 9.4998 17.0449 9.49989 17.9105 9.49999H18.0895C18.9551 9.49989 19.7488 9.4998 20.3944 9.5866C20.9315 9.65881 21.4917 9.80481 22 10.1383V10C22 6.22876 22 4.34315 20.8284 3.17157C19.6569 2 17.7712 2 14 2Z" fill="currentColor"/><path d="M2.87868 16.1213C3.75736 17 5.17157 17 8 17H11.25V21H8C7.58579 21 7.25 21.3358 7.25 21.75C7.25 22.1642 7.58579 22.5 8 22.5H13.5505L13.5251 22.4749C12.9071 21.8568 12.6822 21.1054 12.5866 20.3944C12.4998 19.7488 12.4999 18.9551 12.5 18.0895V14.9105C12.4999 14.4116 12.4999 13.9365 12.5165 13.5H2.03835C2.10893 14.7579 2.30938 15.552 2.87868 16.1213Z" fill="currentColor"/><path d="M22 15V18C22 19.8856 22 20.8284 21.4142 21.4142C20.8284 22 19.8856 22 18 22C16.1144 22 15.1716 22 14.5858 21.4142C14 20.8284 14 19.8856 14 18V15C14 13.1144 14 12.1716 14.5858 11.5858C15.1716 11 16.1144 11 18 11C19.8856 11 20.8284 11 21.4142 11.5858C22 12.1716 22 13.1144 22 15ZM16.25 20C16.25 19.5858 16.5858 19.25 17 19.25H19C19.4142 19.25 19.75 19.5858 19.75 20C19.75 20.4142 19.4142 20.75 19 20.75H17C16.5858 20.75 16.25 20.4142 16.25 20Z" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor"/></svg>
+            <span class="tvk-lan-sync-label" id="tvk-lan-sync-label"></span>
+          </button>
+        </div>
       </div>
       <div class="tv-karaoke-content" id="tv-karaoke-content"></div>
     </div>
@@ -5386,5 +5422,6 @@
   <script src="modules/ui.js"></script>
   <script src="modules/mobile-ui.js"></script>
   <script src="app.js"></script>
+  <script src="modules/lan-sync.js"></script>
 </body>
 </html>
