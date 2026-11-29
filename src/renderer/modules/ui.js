@@ -1525,7 +1525,9 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
           <img class="search-top-result-cover" src="${escapeHtml(topThumb)}" alt="${escapeHtml(topTrack.title || '')}" onerror="this.style.display='none'" />
           <span class="search-top-result-title" title="${escapeHtml(topTrack.title || '')}">${escapeHtml(topTrack.title || 'untitled')}</span>
           <div class="search-top-result-meta">
-            <span>Song \u2022 ${escapeHtml(topTrack.artist || 'Unknown Artist')}</span>
+            <span class="search-top-result-type">${escapeHtml(typeof t === 'function' ? t('Song') : 'Song')}</span>
+            <span class="search-top-result-sep" aria-hidden="true">\u2022</span>
+            <span class="search-top-result-artist">${escapeHtml((topTrack.artist || 'Unknown Artist').trim())}</span>
           </div>
           <button type="button" class="search-top-result-play-btn" aria-label="Play">
             <svg viewBox="0 0 24 24" width="24" height="24" fill="#000000"><path d="M8 5.25C7 4.22 8.13 3.59 9.01 4.14L18.8 10.89C19.6 11.39 19.6 12.61 18.8 13.11L9.01 19.86C8.13 20.41 7 19.78 7 18.75V5.25Z" fill="#000000"/></svg>
@@ -1686,6 +1688,11 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
                   const fragment = document.createDocumentFragment();
                   moreTracks.forEach((t, i) => {
                     const row = createTrackRow(t, startIdx + i, currentCanonicalId, 'search', state.searchResults, el.searchTracksList);
+                    row.classList.add('no-enter-anim');
+                    row.style.setProperty('animation', 'none', 'important');
+                    row.style.setProperty('opacity', '1', 'important');
+                    row.style.setProperty('transform', 'none', 'important');
+                    row.style.setProperty('translate', 'none', 'important');
                     fragment.appendChild(row);
                   });
                   el.searchTracksList.appendChild(fragment);
@@ -2567,6 +2574,104 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
   }
 
 
+  var trackCoverObserver = null;
+  var globalCoverSettleTimer = 0;
+  var coverSettleBoundTargets = typeof WeakSet !== 'undefined' ? new WeakSet() : null;
+
+  function loadTrackCoverImg(img, track) {
+    if (!img) return;
+    const pending = img.getAttribute('data-src') || '';
+    if (pending) {
+      img.removeAttribute('data-src');
+      const existingSrc = img.getAttribute('src') || '';
+      if (!existingSrc || existingSrc === 'null' || existingSrc === 'undefined') {
+        img.classList.remove('img-broken');
+        img.style.display = '';
+        img.src = pending;
+      }
+      if (trackCoverObserver) {
+        try { trackCoverObserver.unobserve(img); } catch (_) {}
+      }
+      return;
+    }
+    const curSrc = img.getAttribute('src') || '';
+    const isUnloaded = !curSrc || curSrc === 'null' || curSrc === 'undefined' || img.classList.contains('img-broken') || (img.complete && img.naturalWidth === 0);
+    if (isUnloaded && !img.dataset.settleRetried) {
+      const row = img.closest('.track-row');
+      const tr = track || (row && row._trackData) || null;
+      const fallbackUrl = tr ? (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(tr) : (tr.thumbnail || tr.cover || '')) : '';
+      if (fallbackUrl) {
+        img.dataset.settleRetried = '1';
+        img.classList.remove('img-broken');
+        img.style.display = '';
+        img.src = fallbackUrl;
+      }
+    }
+  }
+
+  function ensureTrackCoverObserver() {
+    if (trackCoverObserver || typeof IntersectionObserver === 'undefined') return trackCoverObserver;
+    trackCoverObserver = new IntersectionObserver((entries) => {
+      for (let i = 0; i < entries.length; i++) {
+        const entry = entries[i];
+        if (!entry.isIntersecting) continue;
+        loadTrackCoverImg(entry.target);
+      }
+    }, { root: null, rootMargin: '600px 0px', threshold: 0 });
+    return trackCoverObserver;
+  }
+
+  function unobserveContainerCovers(container) {
+    if (!trackCoverObserver || !container) return;
+    const imgs = container.querySelectorAll('img.track-row-thumb[data-src]');
+    for (let i = 0; i < imgs.length; i++) {
+      try { trackCoverObserver.unobserve(imgs[i]); } catch (_) {}
+    }
+  }
+
+  function flushVisibleTrackCovers(rootEl) {
+    const scope = rootEl && rootEl.isConnected ? rootEl : (document.querySelector('.content-view.active') || document);
+    const rows = scope.querySelectorAll('.track-row');
+    if (!rows.length) return;
+    const vpH = window.innerHeight || 800;
+    const margin = 120;
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const rect = row.getBoundingClientRect();
+      if (rect.bottom < -margin || rect.top > vpH + margin) continue;
+      const img = row.querySelector('img.track-row-thumb');
+      if (!img) continue;
+      const hasPending = img.hasAttribute('data-src');
+      const curSrc = img.getAttribute('src') || '';
+      if (hasPending || !curSrc || img.classList.contains('img-broken') || (img.complete && img.naturalWidth === 0)) {
+        loadTrackCoverImg(img, row._trackData);
+      }
+    }
+  }
+
+  function scheduleVisibleTrackCoversFlush(targetContainer) {
+    if (globalCoverSettleTimer) clearTimeout(globalCoverSettleTimer);
+    globalCoverSettleTimer = setTimeout(() => {
+      globalCoverSettleTimer = 0;
+      flushVisibleTrackCovers(targetContainer);
+    }, 120);
+  }
+
+  function bindCoverScrollSettle(scrollEl) {
+    if (!scrollEl || (coverSettleBoundTargets && coverSettleBoundTargets.has(scrollEl))) return;
+    if (coverSettleBoundTargets) coverSettleBoundTargets.add(scrollEl);
+    scrollEl.addEventListener('scroll', () => {
+      scheduleVisibleTrackCoversFlush(null);
+    }, { passive: true });
+    scrollEl.addEventListener('scrollend', () => {
+      if (globalCoverSettleTimer) {
+        clearTimeout(globalCoverSettleTimer);
+        globalCoverSettleTimer = 0;
+      }
+      flushVisibleTrackCovers(null);
+    }, { passive: true });
+  }
+
   function createTrackRow(track, idx, currentCanonicalId, context, tracks, container) {
       if (track && track.artist) track.artist = stripYoutubeTopic(track.artist);
       applyTrackRenames(track);
@@ -2663,7 +2768,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       ${!isAlbum ? `
       <div class="track-row-thumb-wrap">
         <svg class="track-row-fallback-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
-        ${rowThumb ? `<img class="track-row-thumb" src="${escapeHtml(rowThumb)}" alt="" decoding="async" onerror="if(this.dataset.triedHq!=='1'&&'${track.id||''}'){this.dataset.triedHq='1';this.src='https://i.ytimg.com/vi/${track.id}/hqdefault.jpg';}else{this.style.display='none';}">` : ''}
+        ${rowThumb ? `<img class="track-row-thumb" data-src="${escapeHtml(rowThumb)}" alt="" decoding="async" referrerpolicy="no-referrer" onerror="if(this.dataset.triedHq!=='1'&&'${track.id||''}'){this.dataset.triedHq='1';this.src='https://i.ytimg.com/vi/${track.id}/hqdefault.jpg';}else{this.style.display='none';}">` : ''}
       </div>` : ''}
       <div class="track-row-info">
       <div class="track-row-title-row">
@@ -2694,6 +2799,16 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       </div>
       <span class="track-row-duration">${formatDuration(track.duration)}</span>
       `;
+
+        const thumbImg = row.querySelector('img.track-row-thumb');
+        if (thumbImg) {
+          const obs = ensureTrackCoverObserver();
+          if (obs) {
+            obs.observe(thumbImg);
+          } else {
+            loadTrackCoverImg(thumbImg, track);
+          }
+        }
 
         const artistEl = row.querySelector('.track-row-artist');
         if (artistEl) renderClickableArtists(artistEl, track.artist, track);
@@ -2898,7 +3013,20 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       scrollParent.removeEventListener('scroll', container._vScrollHandler);
       container._vScrollHandler = null;
     }
+    if (container._vScrollEndHandler && scrollParent) {
+      scrollParent.removeEventListener('scrollend', container._vScrollEndHandler);
+      container._vScrollEndHandler = null;
+    }
+    if (container._vSettleTimer) {
+      clearTimeout(container._vSettleTimer);
+      container._vSettleTimer = 0;
+    }
 
+    if (scrollParent) bindCoverScrollSettle(scrollParent);
+    const parentView = container.closest('.content-view');
+    if (parentView && parentView !== scrollParent) bindCoverScrollSettle(parentView);
+
+    unobserveContainerCovers(container);
     container.innerHTML = '';
     container.style.paddingTop = '0px';
     container.style.paddingBottom = '0px';
@@ -2926,6 +3054,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       container.appendChild(fragment);
       highlightPlayingRow();
       if (typeof refreshOverflowFades === 'function') refreshOverflowFades(container);
+      requestAnimationFrame(() => flushVisibleTrackCovers(container));
       return;
     }
 
@@ -2966,12 +3095,16 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         const row = createTrackRow(list[idx], idx, currentCanonicalId, context, list, container);
         if (isScrollUpdate) {
           row.classList.add('no-enter-anim');
-          row.style.animation = 'none';
+          row.style.setProperty('animation', 'none', 'important');
+          row.style.setProperty('opacity', '1', 'important');
+          row.style.setProperty('transform', 'none', 'important');
+          row.style.setProperty('translate', 'none', 'important');
         } else {
           row.style.setProperty('--row-idx', String(Math.min(idx - snappedStart, 16)));
         }
         frag.appendChild(row);
       }
+      unobserveContainerCovers(container);
       container.innerHTML = '';
       container.appendChild(frag);
 
@@ -2987,21 +3120,45 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     };
 
     renderVirtualSlice(false);
+    requestAnimationFrame(() => flushVisibleTrackCovers(container));
 
     let scrollRaf = 0;
+    const runSettlePass = () => {
+      if (!container.isConnected) return;
+      renderVirtualSlice(true);
+      flushVisibleTrackCovers(container);
+    };
     const onScroll = () => {
+      if (container._vSettleTimer) clearTimeout(container._vSettleTimer);
+      container._vSettleTimer = setTimeout(() => {
+        container._vSettleTimer = 0;
+        runSettlePass();
+      }, 120);
       if (scrollRaf) return;
       scrollRaf = requestAnimationFrame(() => {
         scrollRaf = 0;
         if (!container.isConnected) {
           scrollParent.removeEventListener('scroll', onScroll);
+          if (container._vScrollEndHandler) {
+            scrollParent.removeEventListener('scrollend', container._vScrollEndHandler);
+            container._vScrollEndHandler = null;
+          }
           return;
         }
         renderVirtualSlice(true);
       });
     };
+    const onScrollEnd = () => {
+      if (container._vSettleTimer) {
+        clearTimeout(container._vSettleTimer);
+        container._vSettleTimer = 0;
+      }
+      runSettlePass();
+    };
     container._vScrollHandler = onScroll;
+    container._vScrollEndHandler = onScrollEnd;
     scrollParent.addEventListener('scroll', onScroll, { passive: true });
+    scrollParent.addEventListener('scrollend', onScrollEnd, { passive: true });
   }
 
   function highlightPlayingRow() {

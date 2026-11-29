@@ -16838,9 +16838,16 @@ body:not(.perf) #sidebar-library-feed .sb-lib-row:not(.no-sb-anim) {
   animation: riffCascadeSlideIn 250ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
   animation-delay: calc(min(var(--i, 0), 18) * 20ms) !important;
 }
-body:not(.perf) :is(#favorites-tracks-list, #playlist-tracks-list, #artist-popular-tracks-list, #artist-all-tracks-list) .track-row:not(.track-row-removing):not(.track-row-adding) {
+body:not(.perf) :is(#favorites-tracks-list, #playlist-tracks-list, #artist-popular-tracks-list, #artist-all-tracks-list) .track-row:not(.track-row-removing):not(.track-row-adding):not(.no-enter-anim) {
   animation: riffCascadeSlideIn 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards !important;
   animation-delay: calc(min(var(--row-idx, 0), 18) * 20ms) !important;
+}
+.track-row.no-enter-anim {
+  animation: none !important;
+  animation-delay: 0ms !important;
+  opacity: 1 !important;
+  transform: none !important;
+  translate: none !important;
 }
 @keyframes riffTrackRowSlideIn {
   0% {
@@ -18602,10 +18609,26 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       .search-top-result-meta {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 6px;
+        min-width: 0;
+        max-width: 100%;
         font-size: 13px;
         font-weight: 500;
         color: var(--md-sys-color-on-surface-variant);
+      }
+      .search-top-result-type,
+      .search-top-result-sep {
+        flex-shrink: 0;
+        white-space: nowrap;
+      }
+      .search-top-result-sep {
+        opacity: 0.7;
+      }
+      .search-top-result-artist {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
       .search-top-result-play-btn {
         position: absolute;

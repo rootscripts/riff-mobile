@@ -4145,6 +4145,32 @@
     line-height: 1.25 !important;
   }
 
+  .search-top-result-meta {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    font-size: calc(13px * var(--font-scale, 1)) !important;
+  }
+
+  .search-top-result-type,
+  .search-top-result-sep {
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+  }
+
+  .search-top-result-sep {
+    opacity: 0.7 !important;
+  }
+
+  .search-top-result-artist {
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
   #search-tracks-list .track-row .track-row-title {
     font-size: calc(14px * var(--font-scale, 1)) !important;
   }
@@ -7489,54 +7515,19 @@
   }
 
   html body .tv-karaoke.tv-nolyrics:not(.hidden) .rp-credits-card,
+  html body .tv-karaoke.tv-nolyrics:not(.hidden) #rp-credits-card,
   html body .tv-karaoke .rp-credits-card,
-  html body .rp-credits-card {
-    order: 5 !important;
-    flex: 0 0 auto !important;
-    display: flex !important;
-    flex-direction: column !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    max-height: 640px !important;
-    background: rgba(0, 0, 0, 0.5) !important;
-    background-color: rgba(0, 0, 0, 0.5) !important;
-    border: none !important;
-    outline: none !important;
-    box-shadow: none !important;
-    border-radius: 16px !important;
-    padding: 20px 18px !important;
-    margin: 12px 0 calc(28px + env(safe-area-inset-bottom, 0px)) 0 !important;
-    box-sizing: border-box !important;
-    pointer-events: auto !important;
-    color: #ffffff !important;
-    opacity: 1 !important;
-    visibility: visible !important;
-    transform: translate3d(0, 0, 0) !important;
-    overflow: hidden !important;
-    font-size: 16px !important;
-    transition: max-height 320ms cubic-bezier(0.22, 1, 0.36, 1),
-                opacity 240ms cubic-bezier(0.2, 0, 0, 1) 60ms,
-                transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
-                margin 320ms cubic-bezier(0.22, 1, 0.36, 1),
-                padding 320ms cubic-bezier(0.22, 1, 0.36, 1),
-                visibility 0s linear 0s !important;
-  }
-
-  html body .tv-karaoke.tvk-lyrics-open:not(.tv-nolyrics) .rp-credits-card {
-    max-height: 0px !important;
-    opacity: 0 !important;
-    transform: translate3d(0, 14px, 0) !important;
-    margin: 0 !important;
-    padding-top: 0 !important;
-    padding-bottom: 0 !important;
-    pointer-events: none !important;
+  html body .tv-karaoke #rp-credits-card,
+  html body .rp-credits-card,
+  html body #rp-credits-card {
+    display: none !important;
     visibility: hidden !important;
-    transition: max-height 280ms cubic-bezier(0.22, 1, 0.36, 1),
-                opacity 180ms cubic-bezier(0.2, 0, 0, 1),
-                transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
-                margin 280ms cubic-bezier(0.22, 1, 0.36, 1),
-                padding 280ms cubic-bezier(0.22, 1, 0.36, 1),
-                visibility 0s linear 280ms !important;
+    height: 0 !important;
+    max-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    pointer-events: none !important;
   }
 
   html body .tv-karaoke .rp-credits-card:empty,
@@ -8105,6 +8096,15 @@
   html body .track-row > * {
     position: relative !important;
     z-index: 1 !important;
+  }
+
+  html body .track-row.no-enter-anim,
+  html body .tracks-list .track-row.no-enter-anim {
+    animation: none !important;
+    animation-delay: 0ms !important;
+    opacity: 1 !important;
+    transform: none !important;
+    translate: none !important;
   }
 
   @keyframes mobileLiveEq1 {

@@ -1767,17 +1767,9 @@
       tvKaraoke.classList.remove('tv-cover-mode');
       tvKaraoke.classList.toggle('tvk-lyrics-open', Boolean(nextOpen));
       updateLyricsToggleUI();
-      if (!nextOpen) {
-        const rpCreditsCard = document.getElementById('rp-credits-card');
-        if (rpCreditsCard && rpCreditsCard.parentElement !== tvLayout) {
-          tvLayout.appendChild(rpCreditsCard);
-        }
-        if (window.state && window.state.currentTrack && typeof window.updateRightPanelCredits === 'function') {
-          window.updateRightPanelCredits(window.state.currentTrack);
-        }
-        if (rpCreditsCard && rpCreditsCard.children.length > 0) {
-          rpCreditsCard.classList.remove('hidden');
-        }
+      const rpCreditsCard = document.getElementById('rp-credits-card');
+      if (rpCreditsCard) {
+        rpCreditsCard.classList.add('hidden');
       }
       if (typeof window.refreshTvkLyricsLayout === 'function') {
         window.refreshTvkLyricsLayout();

@@ -6,6 +6,13 @@
     const panel = el.rightPanel || document.getElementById('right-panel');
     if (!card || !panel) return;
 
+    if (typeof window.isMobile === 'function' && window.isMobile()) {
+      card.classList.add('hidden');
+      card.innerHTML = '';
+      panel.classList.remove('has-credits');
+      return;
+    }
+
     if (!track) {
       if (card) { card.classList.add('hidden'); card.innerHTML = ''; }
       panel?.classList.remove('has-credits');

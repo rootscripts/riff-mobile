@@ -3608,16 +3608,13 @@ window.updateLyricsBadge = updateLyricsBadge;
       refreshTvkLyricsLayout();
     }
     const rpCreditsCard = document.getElementById('rp-credits-card');
-    const tvLayout = tv.querySelector('.tv-karaoke-layout');
-    if (isMob && state.isTvKaraokeOpen) {
-      if (state.currentTrack && typeof updateRightPanelCredits === 'function') {
-        updateRightPanelCredits(state.currentTrack);
-      }
-      if (rpCreditsCard && tvLayout && rpCreditsCard.parentElement !== tvLayout) {
-        tvLayout.appendChild(rpCreditsCard);
-      }
-      if (rpCreditsCard && rpCreditsCard.children.length > 0) {
-        rpCreditsCard.classList.remove('hidden');
+    if (isMob) {
+      const rightPanel = el.rightPanel || document.getElementById('right-panel');
+      if (rpCreditsCard) {
+        rpCreditsCard.classList.add('hidden');
+        if (rightPanel && tv.contains(rpCreditsCard)) {
+          rightPanel.appendChild(rpCreditsCard);
+        }
       }
     } else if (noLyrics) {
       if (state.currentTrack && typeof updateRightPanelCredits === 'function') {
