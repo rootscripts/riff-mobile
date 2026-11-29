@@ -2577,35 +2577,45 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
   var trackCoverObserver = null;
   var globalCoverSettleTimer = 0;
   var coverSettleBoundTargets = typeof WeakSet !== 'undefined' ? new WeakSet() : null;
+  var loadedCoverUrls = new Set();
 
-  function loadTrackCoverImg(img, track) {
+  function rememberLoadedCoverUrl(url) {
+    if (!url) return;
+    if (loadedCoverUrls.size >= 2000 && !loadedCoverUrls.has(url)) {
+      const oldest = loadedCoverUrls.values().next().value;
+      if (oldest !== undefined) loadedCoverUrls.delete(oldest);
+    }
+    loadedCoverUrls.add(url);
+  }
+
+  function loadTrackCoverImg(img) {
     if (!img) return;
-    const pending = img.getAttribute('data-src') || '';
-    if (pending) {
-      img.removeAttribute('data-src');
-      const existingSrc = img.getAttribute('src') || '';
-      if (!existingSrc || existingSrc === 'null' || existingSrc === 'undefined') {
-        img.classList.remove('img-broken');
-        img.style.display = '';
-        img.src = pending;
-      }
+    const targetUrl = img.getAttribute('data-src') || '';
+    if (!targetUrl) {
       if (trackCoverObserver) {
         try { trackCoverObserver.unobserve(img); } catch (_) {}
       }
       return;
     }
-    const curSrc = img.getAttribute('src') || '';
-    const isUnloaded = !curSrc || curSrc === 'null' || curSrc === 'undefined' || img.classList.contains('img-broken') || (img.complete && img.naturalWidth === 0);
-    if (isUnloaded && !img.dataset.settleRetried) {
-      const row = img.closest('.track-row');
-      const tr = track || (row && row._trackData) || null;
-      const fallbackUrl = tr ? (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(tr) : (tr.thumbnail || tr.cover || '')) : '';
-      if (fallbackUrl) {
-        img.dataset.settleRetried = '1';
-        img.classList.remove('img-broken');
-        img.style.display = '';
-        img.src = fallbackUrl;
+    const existingAttr = img.getAttribute('src') || '';
+    if ((img.src === targetUrl || existingAttr === targetUrl) && (img.complete || img.dataset.loaded === '1')) {
+      img.removeAttribute('data-src');
+      img.dataset.loaded = '1';
+      if (trackCoverObserver) {
+        try { trackCoverObserver.unobserve(img); } catch (_) {}
       }
+      return;
+    }
+    img.removeAttribute('data-src');
+    img.dataset.loaded = '1';
+    if (trackCoverObserver) {
+      try { trackCoverObserver.unobserve(img); } catch (_) {}
+    }
+    if (!existingAttr || existingAttr === 'null' || existingAttr === 'undefined') {
+      img.classList.remove('img-broken');
+      img.style.display = '';
+      img.addEventListener('load', () => rememberLoadedCoverUrl(targetUrl), { once: true });
+      img.src = targetUrl;
     }
   }
 
@@ -2617,7 +2627,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         if (!entry.isIntersecting) continue;
         loadTrackCoverImg(entry.target);
       }
-    }, { root: null, rootMargin: '600px 0px', threshold: 0 });
+    }, { root: null, rootMargin: '150px 0px', threshold: 0 });
     return trackCoverObserver;
   }
 
@@ -2631,21 +2641,21 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
 
   function flushVisibleTrackCovers(rootEl) {
     const scope = rootEl && rootEl.isConnected ? rootEl : (document.querySelector('.content-view.active') || document);
-    const rows = scope.querySelectorAll('.track-row');
-    if (!rows.length) return;
-    const vpH = window.innerHeight || 800;
-    const margin = 120;
-    for (let i = 0; i < rows.length; i++) {
-      const row = rows[i];
-      const rect = row.getBoundingClientRect();
-      if (rect.bottom < -margin || rect.top > vpH + margin) continue;
-      const img = row.querySelector('img.track-row-thumb');
-      if (!img) continue;
-      const hasPending = img.hasAttribute('data-src');
-      const curSrc = img.getAttribute('src') || '';
-      if (hasPending || !curSrc || img.classList.contains('img-broken') || (img.complete && img.naturalWidth === 0)) {
-        loadTrackCoverImg(img, row._trackData);
+    const imgs = scope.querySelectorAll('img.track-row-thumb[data-src]');
+    if (!imgs.length) return;
+    const viewportH = window.innerHeight || 800;
+    for (let i = 0; i < imgs.length; i++) {
+      const img = imgs[i];
+      if (img.dataset.loaded === '1') {
+        img.removeAttribute('data-src');
+        if (trackCoverObserver) {
+          try { trackCoverObserver.unobserve(img); } catch (_) {}
+        }
+        continue;
       }
+      const rect = img.getBoundingClientRect();
+      if (rect.bottom < -50 || rect.top > viewportH + 50) continue;
+      loadTrackCoverImg(img);
     }
   }
 
@@ -2768,7 +2778,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       ${!isAlbum ? `
       <div class="track-row-thumb-wrap">
         <svg class="track-row-fallback-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
-        ${rowThumb ? `<img class="track-row-thumb" data-src="${escapeHtml(rowThumb)}" alt="" decoding="async" referrerpolicy="no-referrer" onerror="if(this.dataset.triedHq!=='1'&&'${track.id||''}'){this.dataset.triedHq='1';this.src='https://i.ytimg.com/vi/${track.id}/hqdefault.jpg';}else{this.style.display='none';}">` : ''}
+        ${rowThumb ? `<img class="track-row-thumb" ${loadedCoverUrls.has(rowThumb) ? `src="${escapeHtml(rowThumb)}" data-loaded="1"` : `data-src="${escapeHtml(rowThumb)}"`} alt="" decoding="async" referrerpolicy="no-referrer" onerror="if(this.dataset.triedHq!=='1'&&'${track.id||''}'){this.dataset.triedHq='1';this.src='https://i.ytimg.com/vi/${track.id}/hqdefault.jpg';}else{this.style.display='none';}">` : ''}
       </div>` : ''}
       <div class="track-row-info">
       <div class="track-row-title-row">
@@ -2801,12 +2811,12 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       `;
 
         const thumbImg = row.querySelector('img.track-row-thumb');
-        if (thumbImg) {
+        if (thumbImg && thumbImg.hasAttribute('data-src')) {
           const obs = ensureTrackCoverObserver();
           if (obs) {
             obs.observe(thumbImg);
           } else {
-            loadTrackCoverImg(thumbImg, track);
+            loadTrackCoverImg(thumbImg);
           }
         }
 
