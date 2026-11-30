@@ -438,29 +438,46 @@ new MutationObserver((muts) => {
   }
 }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['src'] });
 
-if (Capacitor.getPlatform() === 'android') {
+if (Capacitor.getPlatform() === 'android' && !window.__riffAndroidBackBound) {
+  window.__riffAndroidBackBound = true;
   try {
     const { App } = require('@capacitor/app');
     const visible = (el) => el && !el.classList.contains('hidden') && typeof getComputedStyle === 'function' && getComputedStyle(el).display !== 'none';
     if (App && typeof App.addListener === 'function') {
       const p = App.addListener('backButton', () => {
-        const cellularModal = document.getElementById('mobile-cellular-modal');
-        if (visible(cellularModal)) {
-          if (typeof window.setCellularStreamingPolicy === 'function') window.setCellularStreamingPolicy('deny');
-          if (typeof window.closeCellularWarningModal === 'function') window.closeCellularWarningModal(false);
-          else cellularModal.classList.add('hidden');
-          return;
+        if (typeof window.__riffHandleMobileBack === 'function') {
+          try {
+            if (window.__riffHandleMobileBack()) return;
+          } catch (_) {}
+        } else {
+          const cellularModal = document.getElementById('mobile-cellular-modal');
+          if (visible(cellularModal)) {
+            if (typeof window.setCellularStreamingPolicy === 'function') window.setCellularStreamingPolicy('deny');
+            if (typeof window.closeCellularWarningModal === 'function') window.closeCellularWarningModal(false);
+            else cellularModal.classList.add('hidden');
+            return;
+          }
+          const modal = [...document.querySelectorAll('.modal-backdrop, .modal-overlay, .modal')]
+            .reverse()
+            .find((m) => visible(m));
+          if (modal) {
+            const closeBtn = modal.querySelector('[id^="btn-close"], [id^="btn-cancel"], .modal-close');
+            if (closeBtn) closeBtn.click();
+            else modal.classList.add('hidden');
+            return;
+          }
         }
-        const modal = [...document.querySelectorAll('.modal-backdrop, .modal-overlay, .modal')]
-          .reverse()
-          .find((m) => visible(m));
-        if (modal) {
-          const closeBtn = modal.querySelector('[id^="btn-close"], [id^="btn-cancel"], .modal-close');
-          if (closeBtn) closeBtn.click();
-          else modal.classList.add('hidden');
-          return;
-        }
-        try { App.minimizeApp(); } catch (_) {}
+        try {
+          const audioEl = document.getElementById('native-audio');
+          const isPlaying = Boolean(audioEl && !audioEl.paused && !audioEl.ended);
+          if (isPlaying && typeof App.minimizeApp === 'function') {
+            App.minimizeApp();
+          } else if (typeof App.exitApp === 'function') {
+            App.exitApp();
+          } else if (typeof App.minimizeApp === 'function') {
+            App.minimizeApp();
+          }
+        } catch (_) {}
       });
       if (p && typeof p.catch === 'function') p.catch(() => {});
     }

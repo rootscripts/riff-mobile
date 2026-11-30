@@ -240,41 +240,9 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || !isMobile()) return;
-      if (typeof window.closeCellularWarningModal === 'function' && isCellularModalOpen()) {
+      if (handleMobileBack()) {
         e.preventDefault();
         e.stopPropagation();
-        window.closeCellularWarningModal(false);
-        return;
-      }
-      if (typeof window.isMobileSwipeAddSheetOpen === 'function' && window.isMobileSwipeAddSheetOpen()) {
-        e.preventDefault();
-        e.stopPropagation();
-        window.closeMobileSwipeAddSheet();
-        return;
-      }
-      if (typeof window.isMobileTrackSheetOpen === 'function' && window.isMobileTrackSheetOpen()) {
-        e.preventDefault();
-        e.stopPropagation();
-        window.closeMobileTrackSheet();
-        return;
-      }
-      const viewSettings = document.getElementById('view-settings');
-      if (viewSettings && viewSettings.classList.contains('active')) {
-        if (viewSettings.classList.contains('mobile-settings-subpage')) {
-          const back = document.getElementById('btn-mobile-settings-back');
-          if (back) back.click();
-        } else {
-          leaveSettingsToPreviousView();
-        }
-        return;
-      }
-      const tvKaraoke = document.getElementById('tv-karaoke');
-      if (tvKaraoke && !tvKaraoke.classList.contains('hidden')) {
-        window._mobileAllowTvClose = true;
-        const closeBtn = document.getElementById('btn-close-tv-karaoke');
-        if (closeBtn) closeBtn.click();
-        else if (typeof window.closeTvKaraoke === 'function') window.closeTvKaraoke(true);
-        setTimeout(() => { window._mobileAllowTvClose = false; }, 400);
       }
     }, true);
 
@@ -405,6 +373,7 @@
       if (histPanel) histPanel.classList.remove('open');
       if (searchInput) searchInput.blur();
     }
+    window.closeMobileSearch = closeMobileSearch;
 
     function executeMobileSearch() {
       if (searchInput) {
@@ -3131,7 +3100,396 @@
     }
   }
 
-  // --- View Switching Hook & Active Tab State ---
+  const mobileNavStack = [{ view: 'discover' }];
+  let isMobileBackNavigating = false;
+  let mobileLibFolderOpen = false;
+
+  function isBackLayerVisible(node) {
+    if (!node || !node.isConnected) return false;
+    if (node.classList.contains('hidden')) return false;
+    const st = typeof getComputedStyle === 'function' ? getComputedStyle(node) : null;
+    if (st && (st.display === 'none' || st.visibility === 'hidden')) return false;
+    return true;
+  }
+
+  function mobileNavEntryKey(entry) {
+    if (!entry || !entry.view) return '';
+    if (entry.view === 'playlist-detail') return 'playlist-detail:' + String(entry.id || '');
+    if (entry.view === 'album') return 'album:' + String((entry.album && (entry.album.id || entry.album.title)) || '');
+    if (entry.view === 'artist') return 'artist:' + String(entry.artist || '').trim().toLowerCase();
+    return String(entry.view);
+  }
+
+  function getCurrentMobileActiveView() {
+    const activeEl = document.querySelector('#main-content > .content-view.active') || document.querySelector('.content-view.active');
+    if (activeEl && activeEl.id && activeEl.id.startsWith('view-')) {
+      return activeEl.id.slice(5);
+    }
+    return (window.state && window.state.currentView) || 'discover';
+  }
+
+  function getCurrentMobileViewKey(viewName) {
+    const v = viewName || getCurrentMobileActiveView();
+    if (v === 'playlist-detail') return 'playlist-detail:' + String((window.state && window.state.currentPlaylistId) || '');
+    if (v === 'album') return 'album:' + String((window.state && window.state.currentAlbum && (window.state.currentAlbum.id || window.state.currentAlbum.title)) || '');
+    if (v === 'artist') return 'artist:' + String((window.state && window.state.currentArtist) || '').trim().toLowerCase();
+    return String(v);
+  }
+
+  function pushMobileNavHistory(entry) {
+    if (isMobileBackNavigating || !entry || !entry.view) return;
+    if (entry.view === 'settings' || entry.view === 'queue' || entry.view === 'history') return;
+    if (entry.view === 'discover') {
+      mobileNavStack.length = 0;
+      mobileNavStack.push({ view: 'discover' });
+      return;
+    }
+    const key = mobileNavEntryKey(entry);
+    if (!key) return;
+    const top = mobileNavStack[mobileNavStack.length - 1];
+    if (top && mobileNavEntryKey(top) === key) return;
+    const existingIdx = mobileNavStack.findIndex((item) => mobileNavEntryKey(item) === key);
+    if (existingIdx >= 0) {
+      mobileNavStack.splice(existingIdx + 1);
+      mobileNavStack[existingIdx] = entry;
+      return;
+    }
+    if (mobileNavStack.length === 0) {
+      mobileNavStack.push({ view: 'discover' });
+    }
+    mobileNavStack.push(entry);
+    if (mobileNavStack.length > 40) {
+      mobileNavStack.splice(1, mobileNavStack.length - 40);
+    }
+  }
+
+  function isMobileNavEntryValid(entry) {
+    if (!entry || !entry.view) return false;
+    if (entry.view === 'playlist-detail') {
+      if (!entry.id) return false;
+      if (typeof window.getPlaylistById === 'function') {
+        return Boolean(window.getPlaylistById(entry.id));
+      }
+      return true;
+    }
+    if (entry.view === 'album') return Boolean(entry.album && entry.album.id);
+    if (entry.view === 'artist') return Boolean(entry.artist);
+    return true;
+  }
+
+  function navigateToMobileHistoryEntry(entry) {
+    if (!entry || !entry.view) return false;
+    isMobileBackNavigating = true;
+    if (window.pageNavHistory) window.pageNavHistory.isNavigating = true;
+    try {
+      if (entry.view === 'playlist-detail' && entry.id && typeof window.openPlaylistDetail === 'function') {
+        window.openPlaylistDetail(entry.id);
+      } else if (entry.view === 'album' && entry.album && typeof window.openAlbum === 'function') {
+        window.openAlbum(entry.album);
+      } else if (entry.view === 'artist' && entry.artist && typeof window.openArtistProfile === 'function') {
+        window.openArtistProfile(entry.artist);
+      } else if (entry.view === 'discover') {
+        if (typeof window.goHome === 'function') window.goHome();
+        else if (typeof window.switchView === 'function') window.switchView('discover');
+      } else if (typeof window.switchView === 'function') {
+        window.switchView(entry.view);
+      } else {
+        return false;
+      }
+      return true;
+    } catch (_) {
+      return false;
+    } finally {
+      isMobileBackNavigating = false;
+      if (window.pageNavHistory) {
+        window.pageNavHistory.isNavigating = false;
+        if (typeof window.pageNavHistory.updateButtons === 'function') {
+          window.pageNavHistory.updateButtons();
+        }
+      }
+    }
+  }
+
+  function popMobileNavHistory() {
+    const curView = getCurrentMobileActiveView();
+    const curKey = getCurrentMobileViewKey(curView);
+    if (mobileNavStack.length <= 1 && curView === 'discover') {
+      return false;
+    }
+    if (mobileNavStack.length > 1 && mobileNavEntryKey(mobileNavStack[mobileNavStack.length - 1]) === curKey) {
+      mobileNavStack.pop();
+    }
+    while (mobileNavStack.length > 0) {
+      const candidate = mobileNavStack[mobileNavStack.length - 1];
+      if (mobileNavEntryKey(candidate) === curKey) {
+        if (mobileNavStack.length > 1) {
+          mobileNavStack.pop();
+          continue;
+        }
+        break;
+      }
+      if (isMobileNavEntryValid(candidate)) {
+        return navigateToMobileHistoryEntry(candidate);
+      }
+      mobileNavStack.pop();
+    }
+    if (curView !== 'discover') {
+      mobileNavStack.length = 0;
+      mobileNavStack.push({ view: 'discover' });
+      return navigateToMobileHistoryEntry({ view: 'discover' });
+    }
+    return false;
+  }
+
+  function hookMobileLibraryFolderState() {
+    if (typeof window.openMobileLibraryFolder === 'function' && !window.openMobileLibraryFolder._backHooked) {
+      const origOpen = window.openMobileLibraryFolder;
+      const wrappedOpen = function (folderId) {
+        if (folderId) mobileLibFolderOpen = true;
+        return origOpen.apply(this, arguments);
+      };
+      wrappedOpen._backHooked = true;
+      window.openMobileLibraryFolder = wrappedOpen;
+    }
+    if (typeof window.closeMobileLibraryFolder === 'function' && !window.closeMobileLibraryFolder._backHooked) {
+      const origClose = window.closeMobileLibraryFolder;
+      const wrappedClose = function () {
+        mobileLibFolderOpen = false;
+        return origClose.apply(this, arguments);
+      };
+      wrappedClose._backHooked = true;
+      window.closeMobileLibraryFolder = wrappedClose;
+    }
+  }
+
+  function handleMobileBack() {
+    if (!isMobile()) return false;
+
+    const ctxMenu = document.getElementById('riff-context-menu') || document.querySelector('.riff-ctx-menu.open');
+    if (ctxMenu && ctxMenu.classList.contains('open')) {
+      ctxMenu.classList.remove('playbar-ctx-menu');
+      ctxMenu.style.bottom = '';
+      ctxMenu.style.height = '';
+      ctxMenu.style.maxHeight = '';
+      if (typeof window.closeTrackContextMenu === 'function') window.closeTrackContextMenu();
+      else ctxMenu.classList.remove('open');
+      return true;
+    }
+
+    const moreMenu = document.getElementById('mobile-more-menu');
+    if (isBackLayerVisible(moreMenu)) {
+      moreMenu.classList.add('hidden');
+      return true;
+    }
+
+    const tvkMoreMenu = document.getElementById('tvk-more-menu');
+    if (isBackLayerVisible(tvkMoreMenu)) {
+      tvkMoreMenu.classList.add('hidden');
+      return true;
+    }
+
+    const openDropdown = document.querySelector('.m3-dropdown.open');
+    if (openDropdown) {
+      openDropdown.classList.remove('open');
+      const parentRow = openDropdown.closest('.is-dropdown-open');
+      if (parentRow) parentRow.classList.remove('is-dropdown-open');
+      return true;
+    }
+
+    if (window.state && window.state.selectedTracks && window.state.selectedTracks.size > 0 && typeof window.clearTrackSelection === 'function') {
+      window.clearTrackSelection();
+      return true;
+    }
+
+    const cellularModal = document.getElementById('mobile-cellular-modal');
+    if ((typeof isCellularModalOpen === 'function' && isCellularModalOpen()) || isBackLayerVisible(cellularModal)) {
+      if (typeof window.setCellularStreamingPolicy === 'function') window.setCellularStreamingPolicy('deny');
+      if (typeof window.closeCellularWarningModal === 'function') window.closeCellularWarningModal(false);
+      else if (cellularModal) cellularModal.classList.add('hidden');
+      return true;
+    }
+
+    if (typeof window.isMobileSwipeAddSheetOpen === 'function' && window.isMobileSwipeAddSheetOpen()) {
+      window.closeMobileSwipeAddSheet();
+      return true;
+    }
+
+    if (typeof window.isMobileTrackSheetOpen === 'function' && window.isMobileTrackSheetOpen()) {
+      window.closeMobileTrackSheet();
+      return true;
+    }
+
+    const restartBackdrop = document.getElementById('restart-drawer-backdrop');
+    if (isBackLayerVisible(restartBackdrop)) {
+      const ignoreBtn = document.getElementById('btn-restart-ignore');
+      if (ignoreBtn) ignoreBtn.click();
+      else restartBackdrop.classList.add('hidden');
+      return true;
+    }
+
+    const syncOverlay = document.getElementById('sync-mode-overlay');
+    if ((window.syncState && window.syncState.active) || isBackLayerVisible(syncOverlay)) {
+      if (typeof window.closeSyncMode === 'function') window.closeSyncMode();
+      else {
+        const cancelSync = document.getElementById('btn-cancel-sync');
+        if (cancelSync) cancelSync.click();
+        else if (syncOverlay) syncOverlay.classList.add('hidden');
+      }
+      return true;
+    }
+
+    const folderModal = document.querySelector('.pl-folder-modal-backdrop.open');
+    if (folderModal) {
+      const closeBtn = folderModal.querySelector('.pl-folder-modal-close, .pl-folder-modal-cancel, button');
+      if (closeBtn) closeBtn.click();
+      else folderModal.remove();
+      return true;
+    }
+
+    const openModals = Array.from(document.querySelectorAll('.modal-backdrop, .modal-overlay, .modal'))
+      .filter((m) => m.id !== 'tools-install-modal' && isBackLayerVisible(m) && !m.classList.contains('closing'));
+    if (openModals.length > 0) {
+      const topModal = openModals[openModals.length - 1];
+      const closeBtn = topModal.querySelector('[id^="btn-close"], [id^="btn-cancel"], #btn-confirm-chain-cancel, #btn-dup-do-not-add, .modal-close, .modal-close-btn');
+      if (closeBtn && !closeBtn.disabled && isBackLayerVisible(closeBtn)) {
+        closeBtn.click();
+        if (topModal.id === 'audio-settings-modal') topModal.style.display = 'none';
+      } else if (typeof window.closeModal === 'function') {
+        if (topModal.id === 'audio-settings-modal') topModal.style.display = 'none';
+        window.closeModal(topModal);
+      } else {
+        topModal.classList.remove('visible', 'open');
+        topModal.classList.add('hidden');
+      }
+      return true;
+    }
+
+    const railDrawer = document.getElementById('rail-drawer');
+    if (railDrawer && railDrawer.classList.contains('open') && !railDrawer.classList.contains('hidden')) {
+      if (typeof window.closeTvkPresetsMobile === 'function') {
+        window.closeTvkPresetsMobile();
+      } else {
+        const closeDrawerBtn = document.getElementById('btn-close-rail-drawer');
+        if (closeDrawerBtn) closeDrawerBtn.click();
+        else {
+          railDrawer.classList.remove('open');
+          railDrawer.classList.add('hidden');
+        }
+      }
+      return true;
+    }
+
+    const tvkPanel = document.getElementById('tvk-panel');
+    if (tvkPanel && tvkPanel.classList.contains('open')) {
+      if (typeof window.closeTvkPanelMobile === 'function') {
+        window.closeTvkPanelMobile();
+      } else {
+        tvkPanel.classList.remove('open');
+        const tvkBackdrop = document.getElementById('tvk-panel-backdrop');
+        if (tvkBackdrop) tvkBackdrop.classList.add('hidden');
+      }
+      return true;
+    }
+
+    const tvKaraoke = document.getElementById('tv-karaoke');
+    if (tvKaraoke && !tvKaraoke.classList.contains('hidden')) {
+      window._mobileAllowTvClose = true;
+      const closeBtn = document.getElementById('btn-close-tv-karaoke');
+      if (closeBtn) closeBtn.click();
+      else if (typeof window.closeTvKaraoke === 'function') window.closeTvKaraoke(true);
+      setTimeout(() => { window._mobileAllowTvClose = false; }, 400);
+      return true;
+    }
+
+    const queuePanel = document.getElementById('np-queue-panel') || document.getElementById('queue-panel');
+    if (queuePanel && queuePanel.classList.contains('open')) {
+      closeNativeQueuePanel();
+      return true;
+    }
+
+    const searchWrapper = document.querySelector('.search-box-wrapper');
+    if (document.body.classList.contains('mobile-search-active') || (searchWrapper && searchWrapper.classList.contains('mobile-search-open'))) {
+      if (typeof window.closeMobileSearch === 'function') {
+        window.closeMobileSearch();
+      } else {
+        document.body.classList.remove('mobile-search-active');
+        if (searchWrapper) searchWrapper.classList.remove('mobile-search-open');
+      }
+      return true;
+    }
+
+    const viewSettings = document.getElementById('view-settings');
+    if (viewSettings && viewSettings.classList.contains('active')) {
+      if (viewSettings.classList.contains('mobile-settings-subpage')) {
+        const back = document.getElementById('btn-mobile-settings-back');
+        if (back) back.click();
+        else viewSettings.classList.remove('mobile-settings-subpage');
+      } else if (typeof leaveSettingsToPreviousView === 'function') {
+        leaveSettingsToPreviousView();
+      } else {
+        viewSettings.classList.remove('active');
+        popMobileNavHistory();
+      }
+      return true;
+    }
+
+    const curView = getCurrentMobileActiveView();
+
+    if (curView === 'discover') {
+      const searchRes = document.getElementById('search-results-container');
+      if (isBackLayerVisible(searchRes)) {
+        const sClear = document.getElementById('search-clear-btn');
+        const sInput = document.getElementById('search-input');
+        if (sClear && !sClear.classList.contains('hidden')) {
+          sClear.click();
+        }
+        if (isBackLayerVisible(searchRes)) {
+          if (sInput) sInput.value = '';
+          if (sClear) sClear.classList.add('hidden');
+          if (typeof window.goHome === 'function') window.goHome();
+          else searchRes.classList.add('hidden');
+        }
+        return true;
+      }
+      const spCat = document.getElementById('sp-category-detail');
+      if (isBackLayerVisible(spCat)) {
+        if (typeof window.closeSpHomeCategory === 'function') window.closeSpHomeCategory();
+        else spCat.classList.add('hidden');
+        return true;
+      }
+    }
+
+    if (curView === 'artist') {
+      const artistCat = document.getElementById('artist-category-detail');
+      if (isBackLayerVisible(artistCat)) {
+        const backCat = document.getElementById('btn-back-artist-cat');
+        if (backCat) backCat.click();
+        else artistCat.classList.add('hidden');
+        return true;
+      }
+    }
+
+    if (curView === 'library') {
+      const viewLib = document.getElementById('view-library');
+      const mobileLibList = document.getElementById('mobile-lib-list');
+      const folderBackBtn = viewLib ? viewLib.querySelector('#btn-mobile-folder-back, .mobile-folder-back-btn, .pl-folder-back-btn, [data-folder-back]') : null;
+      const folderOpen = Boolean(
+        mobileLibFolderOpen ||
+        (folderBackBtn && isBackLayerVisible(folderBackBtn)) ||
+        (viewLib && Array.from(viewLib.classList).some((c) => c.includes('folder'))) ||
+        (mobileLibList && (mobileLibList.classList.contains('hidden') || mobileLibList.style.display === 'none'))
+      );
+      if (folderOpen && typeof window.closeMobileLibraryFolder === 'function') {
+        mobileLibFolderOpen = false;
+        window.closeMobileLibraryFolder();
+        return true;
+      }
+    }
+
+    return popMobileNavHistory();
+  }
+  window.__riffHandleMobileBack = handleMobileBack;
+
   function hookViewSwitching() {
     const originalSwitchView = window.switchView;
     if (typeof originalSwitchView !== 'function') return;
@@ -3165,6 +3523,7 @@
         if (window.pageNavHistory && !window.pageNavHistory.isNavigating) {
           window.pageNavHistory.push({ view: 'library' });
         }
+        pushMobileNavHistory({ view: 'library' });
         updateBottomNavActiveState('library');
         return;
       }
@@ -3198,6 +3557,21 @@
         window.resetMobileBarsExpanded();
       }
       originalSwitchView.call(this, viewName);
+      if (viewName === 'playlist-detail') {
+        if (window.state && window.state.currentPlaylistId) {
+          pushMobileNavHistory({ view: 'playlist-detail', id: window.state.currentPlaylistId });
+        }
+      } else if (viewName === 'album') {
+        if (window.state && window.state.currentAlbum) {
+          pushMobileNavHistory({ view: 'album', album: window.state.currentAlbum });
+        }
+      } else if (viewName === 'artist') {
+        if (window.state && window.state.currentArtist) {
+          pushMobileNavHistory({ view: 'artist', artist: window.state.currentArtist });
+        }
+      } else {
+        pushMobileNavHistory({ view: viewName });
+      }
       const mc = document.getElementById('main-content') || document.querySelector('.main-content');
       if (mc) mc.scrollTop = 0;
       window.scrollTo(0, 0);
@@ -5907,6 +6281,7 @@
     initTvKaraokeMobile();
     initMobileSolarIcons();
     hookViewSwitching();
+    hookMobileLibraryFolderState();
     observePresetsDrawer();
     observeQueuePanel();
     initKeyboardSafeLayout();
