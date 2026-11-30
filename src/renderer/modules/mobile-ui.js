@@ -970,6 +970,22 @@
     });
   }
 
+  function createMobileLibTypeBadge(type) {
+    const kind = (type === 'playlist' || type === 'album' || type === 'artist') ? type : 'track';
+    const badge = document.createElement('span');
+    badge.className = `mobile-lib-type-badge mobile-lib-type-badge--${kind}`;
+    badge.setAttribute('aria-hidden', 'true');
+    const icons = {
+      track: '<svg class="mobile-lib-type-badge-ico" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.75 2C13.75 1.58579 13.4142 1.25 13 1.25C12.5858 1.25 12.25 1.58579 12.25 2V14.5359C11.4003 13.7384 10.2572 13.25 9 13.25C6.37665 13.25 4.25 15.3766 4.25 18C4.25 20.6234 6.37665 22.75 9 22.75C11.6234 22.75 13.75 20.6234 13.75 18V6.243C14.9875 7.77225 16.8795 8.75 19 8.75C19.4142 8.75 19.75 8.41421 19.75 8C19.75 7.58579 19.4142 7.25 19 7.25C16.1005 7.25 13.75 4.8995 13.75 2Z" fill="currentColor"/></svg>',
+      playlist: '<svg class="mobile-lib-type-badge-ico" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="2" y="5" width="13" height="2.4" rx="1.2" fill="currentColor"/><rect x="2" y="10.2" width="13" height="2.4" rx="1.2" fill="currentColor"/><rect x="2" y="15.4" width="9" height="2.4" rx="1.2" fill="currentColor"/><path d="M19.5 9.5C19.5 8.94772 19.0523 8.5 18.5 8.5C17.9477 8.5 17.5 8.94772 17.5 9.5V15.1C17.05 14.78 16.5 14.6 15.9 14.6C14.3 14.6 13 15.9 13 17.5C13 19.1 14.3 20.4 15.9 20.4C17.5 20.4 18.8 19.1 18.8 17.5V12.4C19.6 13.1 20.6 13.5 21.7 13.5C22.2523 13.5 22.7 13.0523 22.7 12.5C22.7 11.9477 22.2523 11.5 21.7 11.5C20.48 11.5 19.5 10.6 19.5 9.5Z" fill="currentColor"/></svg>',
+      album: '<svg class="mobile-lib-type-badge-ico" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M4.92893 19.0711C8.83418 22.9763 15.1658 22.9763 19.0711 19.0711C22.9763 15.1658 22.9763 8.83418 19.0711 4.92893C15.1658 1.02369 8.83418 1.02369 4.92893 4.92893C1.02369 8.83418 1.02369 15.1658 4.92893 19.0711ZM12 9C10.3431 9 9 10.3431 9 12C9 13.6569 10.3431 15 12 15C13.6569 15 15 13.6569 15 12C15 10.3431 13.6569 9 12 9Z" fill="currentColor"/></svg>',
+      artist: '<svg class="mobile-lib-type-badge-ico" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7" r="4.5" fill="currentColor"/><path d="M12 13.5C7.58172 13.5 4 15.7386 4 18.5C4 20.1569 5.79086 21.5 8 21.5H16C18.2091 21.5 20 20.1569 20 18.5C20 15.7386 16.4183 13.5 12 13.5Z" fill="currentColor"/></svg>'
+    };
+    badge.innerHTML = icons[kind];
+    return badge;
+  }
+  window.createMobileLibTypeBadge = createMobileLibTypeBadge;
+
   function renderMobileLibraryItems() {
     const listEl = document.getElementById('mobile-lib-list');
     if (!listEl) return;
@@ -980,7 +996,6 @@
 
     const pinSvg = '<svg class="mobile-lib-card-pin" viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path fill="currentColor" d="M19.1835 7.80516L16.2188 4.83755C14.1921 2.8089 13.1788 1.79457 12.0904 2.03468C11.0021 2.2748 10.5086 3.62155 9.5217 6.31506L8.85373 8.1381C8.59063 8.85617 8.45908 9.2152 8.22239 9.49292C8.11619 9.61754 7.99536 9.72887 7.86251 9.82451C7.56644 10.0377 7.19811 10.1392 6.46145 10.3423C4.80107 10.8 3.97088 11.0289 3.65804 11.5721C3.5228 11.8069 3.45242 12.0735 3.45413 12.3446C3.45809 12.9715 4.06698 13.581 5.28476 14.8L6.69935 16.2163L2.22345 20.6964C1.92552 20.9946 1.92552 21.4782 2.22345 21.7764C2.52138 22.0746 3.00443 22.0746 3.30236 21.7764L7.77841 17.2961L9.24441 18.7635C10.4699 19.9902 11.0827 20.6036 11.7134 20.6045C11.9792 20.6049 12.2404 20.5358 12.4713 20.4041C13.0192 20.0914 13.2493 19.2551 13.7095 17.5825C13.9119 16.8472 14.013 16.4795 14.2254 16.1835C14.3184 16.054 14.4262 15.9358 14.5468 15.8314C14.8221 15.593 15.1788 15.459 15.8922 15.191L17.7362 14.4981C20.4 13.4973 21.7319 12.9969 21.9667 11.9115C22.2014 10.826 21.1954 9.81905 19.1835 7.80516Z"/></svg>';
 
-    // --- CARD #1: Liked Songs (ALWAYS pinned #1) ---
     const favs = (window.state && Array.isArray(window.state.favorites)) ? window.state.favorites : getFavoritesSafe();
     const favCount = favs.length;
     if (!query || 'liked songs'.includes(query) || 'favorites'.includes(query)) {
@@ -995,6 +1010,8 @@
           <span class="mobile-lib-card-sub">${pinSvg}<span>${favCount} ${favCount === 1 ? 'song' : 'songs'}</span></span>
         </div>
       `;
+      const art1 = card1.querySelector('.mobile-lib-card-art');
+      if (art1) art1.appendChild(createMobileLibTypeBadge('playlist'));
       card1.addEventListener('click', () => {
         if (isLibDragging) return;
         if (typeof window.switchView === 'function') window.switchView('favorites');
@@ -1002,7 +1019,6 @@
       listEl.appendChild(card1);
     }
 
-    // --- CARD #2: Local Files (ALWAYS pinned #2) ---
     const localTracks = getLocalTracksSafe();
     const localCount = Array.isArray(localTracks) ? localTracks.length : (localTracks.length || 0);
     if (!query || 'local files'.includes(query) || 'my files'.includes(query)) {
@@ -1017,6 +1033,8 @@
           <span class="mobile-lib-card-sub">${pinSvg}<span>${localCount} ${localCount === 1 ? 'track' : 'tracks'}</span></span>
         </div>
       `;
+      const art2 = card2.querySelector('.mobile-lib-card-art');
+      if (art2) art2.appendChild(createMobileLibTypeBadge('track'));
       card2.addEventListener('click', () => {
         if (isLibDragging) return;
         if (typeof window.switchView === 'function') window.switchView('local');
@@ -1055,6 +1073,7 @@
         artBox.classList.add('playlist-cover-art', 'cover-empty');
         artBox.innerHTML = solarMusicSvg;
       }
+      artBox.appendChild(createMobileLibTypeBadge('playlist'));
 
       const metaRow = document.createElement('div');
       metaRow.className = 'mobile-lib-card-meta-row';
@@ -1329,8 +1348,12 @@
       } else if (item.type === 'album') {
         const alb = item.raw;
         thumb = alb.cover || alb.thumbnail || '';
+      } else if (item.type === 'artist') {
+        const artistObj = item.raw || {};
+        thumb = artistObj.cover || artistObj.thumbnail || artistObj.avatar || artistObj.image || '';
       }
 
+      const badgeType = item.type === 'album' ? 'album' : (item.type === 'artist' ? 'artist' : 'track');
       const artBox = document.createElement('div');
       artBox.className = 'mobile-lib-card-art';
       const fallbackSvg = item.type === 'album' ? solarAlbumSvg : solarMusicSvg;
@@ -1342,12 +1365,14 @@
         img.onerror = () => {
           artBox.classList.add('cover-empty');
           artBox.innerHTML = fallbackSvg;
+          artBox.appendChild(createMobileLibTypeBadge(badgeType));
         };
         artBox.appendChild(img);
       } else {
         artBox.classList.add('cover-empty');
         artBox.innerHTML = fallbackSvg;
       }
+      artBox.appendChild(createMobileLibTypeBadge(badgeType));
 
       const metaBox = document.createElement('div');
       metaBox.className = 'mobile-lib-card-meta';
@@ -6272,7 +6297,7 @@
       }
     };
     injectPlayPausePair('btn-play-pause', 18);
-    injectPlayPausePair('btn-tvk-play', 30);
+    injectPlayPausePair('btn-tvk-play', 36);
 
     if (!isMobile()) return;
 

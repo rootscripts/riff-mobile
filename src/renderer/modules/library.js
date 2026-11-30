@@ -2735,6 +2735,15 @@ window.HomeCache = HomeCache;
       const art = document.createElement('div');
       art.className = 'mobile-lib-card-art';
       renderPlaylistCover(art, pl, 180);
+      if (typeof window.createMobileLibTypeBadge === 'function') {
+        art.appendChild(window.createMobileLibTypeBadge('playlist'));
+      } else {
+        const badge = document.createElement('span');
+        badge.className = 'mobile-lib-type-badge mobile-lib-type-badge--playlist';
+        badge.setAttribute('aria-hidden', 'true');
+        badge.innerHTML = '<svg class="mobile-lib-type-badge-ico" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="2" y="5" width="13" height="2.4" rx="1.2" fill="currentColor"/><rect x="2" y="10.2" width="13" height="2.4" rx="1.2" fill="currentColor"/><rect x="2" y="15.4" width="9" height="2.4" rx="1.2" fill="currentColor"/><path d="M19.5 9.5C19.5 8.94772 19.0523 8.5 18.5 8.5C17.9477 8.5 17.5 8.94772 17.5 9.5V15.1C17.05 14.78 16.5 14.6 15.9 14.6C14.3 14.6 13 15.9 13 17.5C13 19.1 14.3 20.4 15.9 20.4C17.5 20.4 18.8 19.1 18.8 17.5V12.4C19.6 13.1 20.6 13.5 21.7 13.5C22.2523 13.5 22.7 13.0523 22.7 12.5C22.7 11.9477 22.2523 11.5 21.7 11.5C20.48 11.5 19.5 10.6 19.5 9.5Z" fill="currentColor"/></svg>';
+        art.appendChild(badge);
+      }
 
       const metaRow = document.createElement('div');
       metaRow.className = 'mobile-lib-card-meta-row';
