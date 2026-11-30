@@ -2447,6 +2447,7 @@
     bottom: 6px !important;
     left: 6px !important;
     z-index: 4 !important;
+    isolation: isolate !important;
     width: 24px !important;
     height: 24px !important;
     min-width: 24px !important;
@@ -2459,38 +2460,62 @@
     justify-content: center !important;
     padding: 0 !important;
     margin: 0 !important;
-    background: rgba(18, 18, 22, 0.48) !important;
-    backdrop-filter: blur(12px) !important;
-    -webkit-backdrop-filter: blur(12px) !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
     color: #ffffff !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
     pointer-events: none !important;
-    overflow: hidden !important;
+    overflow: visible !important;
     box-sizing: border-box !important;
   }
 
-  html body #view-library .mobile-lib-card-art .mobile-lib-type-badge.mobile-lib-type-badge--track,
-  html body #card-local-files .mobile-lib-card-art .mobile-lib-type-badge.mobile-lib-type-badge--track,
-  .mobile-lib-card-art .mobile-lib-type-badge.mobile-lib-type-badge--track {
-    background: rgba(24, 118, 180, 0.46) !important;
+  html body #view-library .mobile-lib-card-art .mobile-lib-type-badge::before,
+  html body #card-liked-songs .mobile-lib-card-art .mobile-lib-type-badge::before,
+  html body #card-local-files .mobile-lib-card-art .mobile-lib-type-badge::before,
+  .mobile-lib-card-art .mobile-lib-type-badge::before {
+    content: "" !important;
+    position: absolute !important;
+    inset: -2px !important;
+    border-radius: 50% !important;
+    background: rgba(18, 18, 22, 0.72) !important;
+    filter: blur(6px) !important;
+    -webkit-filter: blur(6px) !important;
+    z-index: 0 !important;
+    pointer-events: none !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
   }
 
-  html body #view-library .mobile-lib-card-art .mobile-lib-type-badge.mobile-lib-type-badge--playlist,
-  html body #card-liked-songs .mobile-lib-card-art .mobile-lib-type-badge.mobile-lib-type-badge--playlist,
-  .mobile-lib-card-art .mobile-lib-type-badge.mobile-lib-type-badge--playlist {
-    background: rgba(124, 58, 237, 0.46) !important;
+  html body #view-library .mobile-lib-card-art .mobile-lib-type-badge.mobile-lib-type-badge--track::before,
+  html body #card-local-files .mobile-lib-card-art .mobile-lib-type-badge.mobile-lib-type-badge--track::before,
+  .mobile-lib-card-art .mobile-lib-type-badge.mobile-lib-type-badge--track::before {
+    background: rgba(24, 118, 180, 0.8) !important;
   }
 
-  html body #view-library .mobile-lib-card-art .mobile-lib-type-badge.mobile-lib-type-badge--album,
-  .mobile-lib-card-art .mobile-lib-type-badge.mobile-lib-type-badge--album {
-    background: rgba(217, 119, 6, 0.46) !important;
+  html body #view-library .mobile-lib-card-art .mobile-lib-type-badge.mobile-lib-type-badge--playlist::before,
+  html body #card-liked-songs .mobile-lib-card-art .mobile-lib-type-badge.mobile-lib-type-badge--playlist::before,
+  .mobile-lib-card-art .mobile-lib-type-badge.mobile-lib-type-badge--playlist::before {
+    background: rgba(124, 58, 237, 0.8) !important;
   }
 
-  html body #view-library .mobile-lib-card-art .mobile-lib-type-badge.mobile-lib-type-badge--artist,
-  .mobile-lib-card-art .mobile-lib-type-badge.mobile-lib-type-badge--artist {
-    background: rgba(219, 39, 119, 0.46) !important;
+  html body #view-library .mobile-lib-card-art .mobile-lib-type-badge.mobile-lib-type-badge--album::before,
+  .mobile-lib-card-art .mobile-lib-type-badge.mobile-lib-type-badge--album::before {
+    background: rgba(217, 119, 6, 0.8) !important;
+  }
+
+  html body #view-library .mobile-lib-card-art .mobile-lib-type-badge.mobile-lib-type-badge--folder::before,
+  .mobile-lib-card-art .mobile-lib-type-badge.mobile-lib-type-badge--folder::before {
+    background: rgba(16, 185, 129, 0.8) !important;
+  }
+
+  html body #view-library .mobile-lib-card-art .mobile-lib-type-badge.mobile-lib-type-badge--artist::before,
+  .mobile-lib-card-art .mobile-lib-type-badge.mobile-lib-type-badge--artist::before {
+    background: rgba(219, 39, 119, 0.8) !important;
   }
 
   html body #view-library .mobile-lib-card-art .mobile-lib-type-badge svg,
@@ -2498,19 +2523,30 @@
   html body #card-local-files .mobile-lib-card-art .mobile-lib-type-badge svg,
   .mobile-lib-card-art .mobile-lib-type-badge svg {
     display: block !important;
-    position: static !important;
-    width: 13px !important;
-    height: 13px !important;
-    min-width: 13px !important;
-    min-height: 13px !important;
-    max-width: 13px !important;
-    max-height: 13px !important;
+    position: relative !important;
+    z-index: 1 !important;
+    width: 14px !important;
+    height: 14px !important;
+    min-width: 14px !important;
+    min-height: 14px !important;
+    max-width: 14px !important;
+    max-height: 14px !important;
     color: #ffffff !important;
     fill: currentColor !important;
     stroke: none !important;
+    stroke-width: 0 !important;
     opacity: 1 !important;
     flex-shrink: 0 !important;
     pointer-events: none !important;
+  }
+
+  html body #view-library .mobile-lib-card-art .mobile-lib-type-badge svg path,
+  html body #card-liked-songs .mobile-lib-card-art .mobile-lib-type-badge svg path,
+  html body #card-local-files .mobile-lib-card-art .mobile-lib-type-badge svg path,
+  .mobile-lib-card-art .mobile-lib-type-badge svg path {
+    fill: currentColor !important;
+    stroke: none !important;
+    stroke-width: 0 !important;
   }
 
   .mobile-lib-card-meta-row {
