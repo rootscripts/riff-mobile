@@ -2028,6 +2028,25 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="16" y2="18"/><polygon points="3 6 3 10 6 8 3 6"/><line x1="19" y1="15" x2="19" y2="21"/><line x1="16" y1="18" x2="22" y2="18"/></svg>',
         action: () => addTrackToQueue(track)
       },
+      ...((() => {
+        const getVid = typeof getTrackRadioVideoId === 'function' ? getTrackRadioVideoId : window.getTrackRadioVideoId;
+        const vid = typeof getVid === 'function'
+          ? (getVid(track) || (state.currentTrack && isSameTrack(state.currentTrack, track) ? getVid(state.currentTrack) : ''))
+          : '';
+        if (!track || track.platform === 'local' || track.isLocal || track.filePath || track.path || !vid) return [];
+        const isRu = String(localStorage.getItem('riff_ui_lang') || '').toLowerCase().startsWith('ru');
+        const trLbl = typeof t === 'function' ? t('Start Radio') : 'Start Radio';
+        const radioLabel = (trLbl && trLbl !== 'Start Radio') ? trLbl : (isRu ? 'Радио по треку' : 'Start Radio');
+        return [{
+          id: 'start-radio',
+          label: radioLabel,
+          icon: '<svg viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M12 9.5A2.5 2.5 0 1 0 12 14.5A2.5 2.5 0 1 0 12 9.5Z"/><path fill="currentColor" d="M8.71 8.71A4.65 4.65 0 0 0 8.71 15.29A0.85 0.85 0 0 1 7.51 16.49A6.35 6.35 0 0 1 7.51 7.51A0.85 0.85 0 0 1 8.71 8.71Z"/><path fill="currentColor" d="M15.29 8.71A0.85 0.85 0 0 1 16.49 7.51A6.35 6.35 0 0 1 16.49 16.49A0.85 0.85 0 0 1 15.29 15.29A4.65 4.65 0 0 0 15.29 8.71Z"/><path fill="currentColor" d="M6.24 6.24A8.15 8.15 0 0 0 6.24 17.76A0.85 0.85 0 0 1 5.04 18.96A9.85 9.85 0 0 1 5.04 5.04A0.85 0.85 0 0 1 6.24 6.24Z"/><path fill="currentColor" d="M17.76 6.24A0.85 0.85 0 0 1 18.96 5.04A9.85 9.85 0 0 1 18.96 18.96A0.85 0.85 0 0 1 17.76 17.76A8.15 8.15 0 0 0 17.76 6.24Z"/></svg>',
+          action: () => {
+            if (typeof startTrackRadio === 'function') startTrackRadio(track);
+            else if (typeof window.startTrackRadio === 'function') window.startTrackRadio(track);
+          }
+        }];
+      })()),
       {
         id: 'add-sidebar-lib',
         active: isTrackInSidebarLibrary(track),

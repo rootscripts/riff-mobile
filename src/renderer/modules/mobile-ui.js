@@ -3621,7 +3621,8 @@
       const tile = document.createElement('button');
       tile.type = 'button';
       tile.className = 'mts-quick-tile' + (it.active ? ' is-active' : '') + (it.danger ? ' danger' : '');
-      tile.innerHTML = `<span class="mts-quick-tile-icon">${getMtsSolarIcon(it)}</span><span class="mts-quick-tile-label">${escapeHtml(getMtsShortLabel(it))}</span>`;
+      const tileIconHtml = (it.id === 'start-radio' && it.icon) ? it.icon : getMtsSolarIcon(it);
+      tile.innerHTML = `<span class="mts-quick-tile-icon">${tileIconHtml}</span><span class="mts-quick-tile-label">${escapeHtml(getMtsShortLabel(it))}</span>`;
       tile.addEventListener('click', (ev) => {
         ev.stopPropagation();
         closeMobileTrackSheet();
@@ -3669,7 +3670,8 @@
             .catch(() => {});
         }
       } else {
-        row.innerHTML = `<span class="mts-action-icon">${getMtsSolarIcon(it)}</span><span class="mts-action-label">${escapeHtml(lbl)}</span>`;
+        const rowIconHtml = (it.id === 'start-radio' && it.icon) ? it.icon : getMtsSolarIcon(it);
+        row.innerHTML = `<span class="mts-action-icon">${rowIconHtml}</span><span class="mts-action-label">${escapeHtml(lbl)}</span>`;
       }
       row.addEventListener('click', (ev) => {
         ev.stopPropagation();

@@ -3,7 +3,7 @@
   "appName": "Riff",
   "webDir": "src/renderer",
   "server": {
-    "androidScheme": "http",
+    "androidScheme": "https",
     "cleartext": true
   },
   "plugins": {
