@@ -776,6 +776,7 @@ window.customThemes = customThemes;
       if (document.documentElement) {
         document.documentElement.style.setProperty('--rp-grad-top', defTop);
         document.documentElement.style.setProperty('--rp-grad-mid', defMid);
+        document.documentElement.style.removeProperty('--playbar-cover-tint');
       }
     };
     if (!thumbUrl) {
@@ -796,7 +797,6 @@ window.customThemes = customThemes;
 
       let topColor, midColor, panelTop, panelMid;
       if (isDark || isGrayscale) {
-        // Fallback to subtle, soft slate-gray for dark / monochrome album covers
         topColor = 'rgba(165, 175, 190, 0.32)';
         midColor = 'rgba(120, 130, 145, 0.12)';
         panelTop = 'rgba(165, 175, 190, 0.22)';
@@ -821,6 +821,11 @@ window.customThemes = customThemes;
       if (document.documentElement) {
         document.documentElement.style.setProperty('--rp-grad-top', topColor);
         document.documentElement.style.setProperty('--rp-grad-mid', midColor);
+        if (isDark || isGrayscale) {
+          document.documentElement.style.removeProperty('--playbar-cover-tint');
+        } else {
+          document.documentElement.style.setProperty('--playbar-cover-tint', 'rgb(' + c.r + ', ' + c.g + ', ' + c.b + ')');
+        }
       }
     }).catch(() => setNeutralGray());
   }

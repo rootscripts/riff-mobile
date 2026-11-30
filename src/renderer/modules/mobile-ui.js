@@ -303,7 +303,6 @@
     }, { passive: true });
   }
 
-  // --- 5. Top Header Search Toggle & 44x44 Alignment ---
   function initMobileSearch() {
     const topNav = document.querySelector('.top-nav');
     const searchWrapper = document.querySelector('.search-box-wrapper');
@@ -316,15 +315,8 @@
       searchInput.setAttribute('enterkeyhint', 'search');
     }
 
-    let triggerBtn = document.getElementById('mobile-top-search-trigger');
-    if (!triggerBtn) {
-      triggerBtn = document.createElement('button');
-      triggerBtn.type = 'button';
-      triggerBtn.id = 'mobile-top-search-trigger';
-      triggerBtn.setAttribute('aria-label', 'Search');
-      triggerBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M11.5 2.75C6.66751 2.75 2.75 6.66751 2.75 11.5C2.75 16.3325 6.66751 20.25 11.5 20.25C16.3325 20.25 20.25 16.3325 20.25 11.5C20.25 6.66751 16.3325 2.75 11.5 2.75ZM1.25 11.5C1.25 5.83908 5.83908 1.25 11.5 1.25C17.1609 1.25 21.75 5.83908 21.75 11.5C21.75 14.0605 20.8111 16.4017 19.2589 18.1982L22.5303 21.4697C22.8232 21.7626 22.8232 22.2374 22.5303 22.5303C22.2374 22.8232 21.7626 22.8232 21.4697 22.5303L18.1982 19.2589C16.4017 20.8111 14.0605 21.75 11.5 21.75C5.83908 21.75 1.25 17.1609 1.25 11.5Z" clip-rule="evenodd"/></svg><span>Search</span>';
-      topNav.appendChild(triggerBtn);
-    }
+    const legacyTrigger = document.getElementById('mobile-top-search-trigger');
+    if (legacyTrigger) legacyTrigger.remove();
 
     let backdrop = document.getElementById('mobile-search-backdrop');
     if (!backdrop) {
@@ -357,6 +349,7 @@
       if (!isMobile()) return;
       document.body.classList.add('mobile-search-active');
       searchWrapper.classList.add('mobile-search-open');
+      updateBottomNavActiveState(window.state && window.state.currentView);
       if (searchInput) {
         setTimeout(() => {
           searchInput.focus();
@@ -365,6 +358,7 @@
         }, 40);
       }
     }
+    window.openMobileSearch = openMobileSearch;
 
     function closeMobileSearch() {
       document.body.classList.remove('mobile-search-active');
@@ -372,6 +366,7 @@
       const histPanel = document.getElementById('search-history-panel') || document.querySelector('.search-history-panel');
       if (histPanel) histPanel.classList.remove('open');
       if (searchInput) searchInput.blur();
+      updateBottomNavActiveState(window.state && window.state.currentView);
     }
     window.closeMobileSearch = closeMobileSearch;
 
@@ -396,12 +391,6 @@
       }
       closeMobileSearch();
     }
-
-    triggerBtn.onclick = (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      openMobileSearch();
-    };
 
     submitBtn.onclick = (e) => {
       e.preventDefault();
@@ -2208,21 +2197,19 @@
     const shuffleBtn = document.getElementById('btn-tvk-shuffle');
     if (shuffleBtn && window.state) shuffleBtn.classList.toggle('active', !!window.state.isShuffle);
     const repeatBtn = document.getElementById('btn-tvk-repeat');
-    const muteBtnEl = document.getElementById('btn-tvk-mobile-vol-mute');
-    const volTrackEl = document.getElementById('tvk-mobile-vol-track');
-    if (mobileVol && volTrackEl) {
-      const firstRef = muteBtnEl && muteBtnEl.parentElement === mobileVol ? muteBtnEl : volTrackEl;
-      if (shuffleBtn && (shuffleBtn.parentElement !== mobileVol || shuffleBtn.nextElementSibling !== firstRef)) {
-        mobileVol.insertBefore(shuffleBtn, firstRef);
+    const controlsPrimary = document.getElementById('tvk-controls-primary');
+    const prevBtnEl = document.getElementById('btn-tvk-prev');
+    if (controlsPrimary) {
+      if (shuffleBtn && (shuffleBtn.parentElement !== controlsPrimary || shuffleBtn.nextElementSibling !== prevBtnEl)) {
+        controlsPrimary.insertBefore(shuffleBtn, prevBtnEl || controlsPrimary.firstChild);
       }
-      if (muteBtnEl && (muteBtnEl.parentElement !== mobileVol || muteBtnEl.nextElementSibling !== volTrackEl)) {
-        mobileVol.insertBefore(muteBtnEl, volTrackEl);
-      }
-      if (repeatBtn && repeatBtn.parentElement !== mobileVol) {
-        mobileVol.appendChild(repeatBtn);
+      if (repeatBtn && repeatBtn.parentElement !== controlsPrimary) {
+        controlsPrimary.appendChild(repeatBtn);
       }
     }
-    initTvkMobileVolume();
+    if (!isMobile()) {
+      initTvkMobileVolume();
+    }
     (function initTvkMobileProgress() {
       const progFill = document.getElementById('tvk-mobile-prog-fill');
       const audio = (typeof el !== 'undefined' && el.nativeAudio) || document.getElementById('native-audio') || document.querySelector('audio');
@@ -2895,8 +2882,15 @@
     }
   }
 
-  // --- 1. Fixed Bottom Navigation Bar & Native Queue Hook ---
   function initBottomNav() {
+    let bottomScrim = document.getElementById('mobile-bottom-scrim');
+    if (!bottomScrim) {
+      bottomScrim = document.createElement('div');
+      bottomScrim.id = 'mobile-bottom-scrim';
+      bottomScrim.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(bottomScrim);
+    }
+
     let nav = document.getElementById('mobile-bottom-nav');
     if (!nav) {
       nav = document.createElement('nav');
@@ -2906,12 +2900,16 @@
           <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M2.5192 7.82274C2 8.77128 2 9.91549 2 12.2039V13.725C2 17.6258 2 19.5763 3.17157 20.7881C4.34315 22 6.22876 22 10 22H14C17.7712 22 19.6569 22 20.8284 20.7881C22 19.5763 22 17.6258 22 13.725V12.2039C22 9.91549 22 8.77128 21.4808 7.82274C20.9616 6.87421 20.0131 6.28551 18.116 5.10812L16.116 3.86687C14.1106 2.62229 13.1079 2 12 2C10.8921 2 9.88939 2.62229 7.88403 3.86687L5.88403 5.10813C3.98695 6.28551 3.0384 6.87421 2.5192 7.82274ZM11.25 18C11.25 18.4142 11.5858 18.75 12 18.75C12.4142 18.75 12.75 18.4142 12.75 18V15C12.75 14.5858 12.4142 14.25 12 14.25C11.5858 14.25 11.25 14.5858 11.25 15V18Z" clip-rule="evenodd"/></svg>
         </button>
 
+        <button type="button" class="mobile-nav-btn" id="btn-mobile-nav-search" data-tab="search" title="Search" aria-label="Search">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M11.5 2.75C6.66751 2.75 2.75 6.66751 2.75 11.5C2.75 16.3325 6.66751 20.25 11.5 20.25C16.3325 20.25 20.25 16.3325 20.25 11.5C20.25 6.66751 16.3325 2.75 11.5 2.75ZM1.25 11.5C1.25 5.83908 5.83908 1.25 11.5 1.25C17.1609 1.25 21.75 5.83908 21.75 11.5C21.75 14.0605 20.8111 16.4017 19.2589 18.1982L22.5303 21.4697C22.8232 21.7626 22.8232 22.2374 22.5303 22.5303C22.2374 22.8232 21.7626 22.8232 21.4697 22.5303L18.1982 19.2589C16.4017 20.8111 14.0605 21.75 11.5 21.75C5.83908 21.75 1.25 17.1609 1.25 11.5Z" clip-rule="evenodd"/></svg>
+        </button>
+
         <button type="button" class="mobile-nav-btn" id="btn-mobile-nav-library" data-tab="library" title="Your Library" aria-label="Your Library">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M3 4.5C3 3.67157 3.67157 3 4.5 3H5.5C6.32843 3 7 3.67157 7 4.5V19.5C7 20.3284 6.32843 21 5.5 21H4.5C3.67157 21 3 20.3284 3 19.5V4.5Z"/><path fill="currentColor" d="M8.5 4.5C8.5 3.67157 9.17157 3 10 3H11C11.8284 3 12.5 3.67157 12.5 4.5V19.5C12.5 20.3284 11.8284 21 11 21H10C9.17157 21 8.5 20.3284 8.5 19.5V4.5Z"/><path fill="currentColor" d="M14.95 4.64L15.92 4.38C16.72 4.17 17.54 4.64 17.75 5.44L21.11 18.32C21.32 19.12 20.85 19.94 20.05 20.15L19.08 20.41C18.28 20.62 17.46 20.15 17.25 19.35L13.89 6.47C13.68 5.67 14.15 4.85 14.95 4.64Z"/></svg>
         </button>
 
         <button type="button" class="mobile-nav-btn" id="btn-mobile-nav-queue" data-tab="queue" title="Queue" aria-label="Queue">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="1.5" class="solar solar-playlist-minimalistic-linear"><path d="M20 6L3 6" stroke-linecap="round" stroke-currentColor"/><path d="M10 16H3" stroke-linecap="round" stroke="currentColor"/><path d="M10 11H3" stroke-linecap="round" stroke="currentColor"/><path d="M14.25 13.5C14.25 11.604 14.25 10.656 14.6633 10.1174C14.9862 9.69661 15.4631 9.4213 15.9889 9.35206C16.662 9.26345 17.483 9.73744 19.125 10.6854C20.767 11.6334 21.588 12.1074 21.8478 12.7347C22.0507 13.2247 22.0507 13.7753 21.8478 14.2654C21.588 14.8926 20.767 15.3666 19.125 16.3146C17.483 17.2626 16.662 17.7366 15.9889 17.648C15.4631 17.5787 14.9862 17.3034 14.6633 16.8826C14.25 16.344 14.25 15.396 14.25 13.5Z" stroke-linecap="round" stroke="currentColor"/></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="1.5" class="solar solar-playlist-minimalistic-linear"><path d="M20 6L3 6" stroke-linecap="round" stroke="currentColor"/><path d="M10 16H3" stroke-linecap="round" stroke="currentColor"/><path d="M10 11H3" stroke-linecap="round" stroke="currentColor"/><path d="M14.25 13.5C14.25 11.604 14.25 10.656 14.6633 10.1174C14.9862 9.69661 15.4631 9.4213 15.9889 9.35206C16.662 9.26345 17.483 9.73744 19.125 10.6854C20.767 11.6334 21.588 12.1074 21.8478 12.7347C22.0507 13.2247 22.0507 13.7753 21.8478 14.2654C21.588 14.8926 20.767 15.3666 19.125 16.3146C17.483 17.2626 16.662 17.7366 15.9889 17.648C15.4631 17.5787 14.9862 17.3034 14.6633 16.8826C14.25 16.344 14.25 15.396 14.25 13.5Z" stroke-linecap="round" stroke="currentColor"/></svg>
         </button>
 
         <button type="button" class="mobile-nav-btn" id="btn-mobile-nav-presets" data-tab="presets" title="Presets" aria-label="Presets">
@@ -2925,13 +2923,44 @@
       document.body.appendChild(nav);
     }
 
-    // Context Menu from 3-Dots Button (Smooth animation, larger 236px width, 48px items)
+    let moreBackdrop = document.getElementById('mobile-more-backdrop');
+    if (!moreBackdrop) {
+      moreBackdrop = document.createElement('div');
+      moreBackdrop.id = 'mobile-more-backdrop';
+      moreBackdrop.className = 'hidden';
+      document.body.appendChild(moreBackdrop);
+    }
+
     let moreMenu = document.getElementById('mobile-more-menu');
+    const closeMobileMoreSheet = () => {
+      if (moreMenu) {
+        moreMenu.style.removeProperty('transition');
+        moreMenu.style.removeProperty('transform');
+        moreMenu.classList.add('hidden');
+      }
+      if (moreBackdrop) moreBackdrop.classList.add('hidden');
+      const moreNavBtn = nav.querySelector('#btn-mobile-nav-more');
+      if (moreNavBtn) moreNavBtn.classList.remove('active');
+    };
+    const openMobileMoreSheet = () => {
+      if (moreMenu) {
+        moreMenu.style.removeProperty('transition');
+        moreMenu.style.removeProperty('transform');
+        moreMenu.classList.remove('hidden');
+      }
+      if (moreBackdrop) moreBackdrop.classList.remove('hidden');
+      const moreNavBtn = nav.querySelector('#btn-mobile-nav-more');
+      if (moreNavBtn) moreNavBtn.classList.add('active');
+    };
+    window.openMobileMoreSheet = openMobileMoreSheet;
+    window.closeMobileMoreSheet = closeMobileMoreSheet;
+
     if (!moreMenu) {
       moreMenu = document.createElement('div');
       moreMenu.id = 'mobile-more-menu';
       moreMenu.className = 'hidden';
       moreMenu.innerHTML = `
+        <div class="mobile-more-sheet-handle" aria-hidden="true"></div>
         <button type="button" class="mobile-menu-item" id="btn-menu-audio-editor">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M16.959 9.75C16.5448 9.75 16.209 9.41421 16.209 9L16.209 2C16.209 1.58579 16.5448 1.25 16.959 1.25C17.3732 1.25 17.709 1.58579 17.709 2L17.709 9C17.709 9.41421 17.3732 9.75 16.959 9.75Z"/><path fill="currentColor" d="M7 12.5C5.34315 12.5 4 11.1569 4 9.5C4 7.84315 5.34315 6.5 7 6.5C8.65685 6.5 10 7.84315 10 9.5C10 11.1569 8.65685 12.5 7 12.5Z"/><path fill="currentColor" d="M17 11.5C15.3431 11.5 14 12.8431 14 14.5C14 16.1569 15.3431 17.5 17 17.5C18.6569 17.5 20 16.1569 20 14.5C20 12.8431 18.6569 11.5 17 11.5Z"/><path fill="currentColor" d="M6.20901 15C6.20901 14.5858 6.5448 14.25 6.95901 14.25C7.37322 14.25 7.70901 14.5858 7.70901 15V22C7.70901 22.4142 7.37322 22.75 6.95901 22.75C6.5448 22.75 6.20901 22.4142 6.20901 22V15Z"/><path fill="currentColor" d="M16.959 22.75C16.5448 22.75 16.209 22.4142 16.209 22V20C16.209 19.5858 16.5448 19.25 16.959 19.25C17.3732 19.25 17.709 19.5858 17.709 20V22C17.709 22.4142 17.3732 22.75 16.959 22.75Z"/><path fill="currentColor" d="M6.20901 2C6.20901 1.58579 6.5448 1.25 6.95901 1.25C7.37322 1.25 7.70901 1.58579 7.70901 2V4C7.70901 4.41421 7.37322 4.75 6.95901 4.75C6.5448 4.75 6.20901 4.41421 6.20901 4V2Z"/></svg>
           <span>Audio Editor</span>
@@ -2946,7 +2975,7 @@
       const btnAudioEditor = moreMenu.querySelector('#btn-menu-audio-editor');
       if (btnAudioEditor) {
         btnAudioEditor.addEventListener('click', () => {
-          moreMenu.classList.add('hidden');
+          closeMobileMoreSheet();
           const modal = document.getElementById('audio-settings-modal');
           if (modal) {
             modal.classList.remove('hidden');
@@ -2974,7 +3003,7 @@
       const btnSettings = moreMenu.querySelector('#btn-menu-settings');
       if (btnSettings) {
         btnSettings.addEventListener('click', () => {
-          moreMenu.classList.add('hidden');
+          closeMobileMoreSheet();
           if (typeof window.switchView === 'function') {
             window.switchView('settings');
           } else if (typeof window.openSettingsModal === 'function') {
@@ -2983,16 +3012,57 @@
         });
       }
 
-      // Close context menu on outside click
+      moreBackdrop.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        closeMobileMoreSheet();
+      });
+
+      let moreSwipeStartY = 0;
+      let moreSwiping = false;
+      let moreLastDy = 0;
+
+      moreMenu.addEventListener('touchstart', (e) => {
+        if (!isMobile() || moreMenu.classList.contains('hidden')) return;
+        if (!e.touches || e.touches.length !== 1) return;
+        moreSwipeStartY = e.touches[0].clientY;
+        moreLastDy = 0;
+        moreSwiping = true;
+      }, { passive: true });
+
+      moreMenu.addEventListener('touchmove', (e) => {
+        if (!moreSwiping || !e.touches || e.touches.length !== 1) return;
+        const dy = e.touches[0].clientY - moreSwipeStartY;
+        if (dy > 6) {
+          moreLastDy = dy;
+          moreMenu.style.setProperty('transition', 'none', 'important');
+          moreMenu.style.setProperty('transform', `translate3d(0, ${Math.round(dy)}px, 0)`, 'important');
+        }
+      }, { passive: true });
+
+      const finishMoreSwipe = () => {
+        if (!moreSwiping) return;
+        moreSwiping = false;
+        moreMenu.style.removeProperty('transition');
+        moreMenu.style.removeProperty('transform');
+        if (moreLastDy > 56) {
+          closeMobileMoreSheet();
+        }
+        moreLastDy = 0;
+      };
+
+      moreMenu.addEventListener('touchend', finishMoreSwipe, { passive: true });
+      moreMenu.addEventListener('touchcancel', finishMoreSwipe, { passive: true });
+
       document.addEventListener('click', (e) => {
         if (!moreMenu.classList.contains('hidden') && !moreMenu.contains(e.target) && !e.target.closest('#btn-mobile-nav-more')) {
-          moreMenu.classList.add('hidden');
+          closeMobileMoreSheet();
         }
       });
     }
 
-    // Hook nav button actions
     const btnHome = nav.querySelector('#btn-mobile-nav-home');
+    const btnSearch = nav.querySelector('#btn-mobile-nav-search');
     const btnLibrary = nav.querySelector('#btn-mobile-nav-library');
     const btnQueue = nav.querySelector('#btn-mobile-nav-queue');
     const btnPresets = nav.querySelector('#btn-mobile-nav-presets');
@@ -3001,16 +3071,30 @@
     if (btnHome) {
       btnHome.addEventListener('click', () => {
         closeNativeQueuePanel();
-        if (moreMenu) moreMenu.classList.add('hidden');
+        closeMobileMoreSheet();
         if (typeof window.goHome === 'function') window.goHome();
         else if (typeof window.switchView === 'function') window.switchView('discover');
+      });
+    }
+
+    if (btnSearch) {
+      btnSearch.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        closeNativeQueuePanel();
+        closeMobileMoreSheet();
+        if (document.body.classList.contains('mobile-search-active')) {
+          if (typeof window.closeMobileSearch === 'function') window.closeMobileSearch();
+        } else if (typeof window.openMobileSearch === 'function') {
+          window.openMobileSearch();
+        }
       });
     }
 
     if (btnLibrary) {
       btnLibrary.addEventListener('click', () => {
         closeNativeQueuePanel();
-        if (moreMenu) moreMenu.classList.add('hidden');
+        closeMobileMoreSheet();
         if (typeof window.switchView === 'function') window.switchView('library');
       });
     }
@@ -3019,7 +3103,7 @@
       btnQueue.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (moreMenu) moreMenu.classList.add('hidden');
+        closeMobileMoreSheet();
         const qBtn = document.getElementById('btn-toggle-queue-panel');
         if (qBtn) {
           qBtn.click();
@@ -3035,7 +3119,7 @@
         e.preventDefault();
         e.stopPropagation();
         closeNativeQueuePanel();
-        if (moreMenu) moreMenu.classList.add('hidden');
+        closeMobileMoreSheet();
         const drawerBtn = document.getElementById('btn-toggle-presets-drawer') || document.getElementById('btn-sb-presets');
         if (drawerBtn) drawerBtn.click();
       });
@@ -3044,8 +3128,10 @@
     if (btnMore) {
       btnMore.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (moreMenu) {
-          moreMenu.classList.toggle('hidden');
+        if (moreMenu && !moreMenu.classList.contains('hidden')) {
+          closeMobileMoreSheet();
+        } else {
+          openMobileMoreSheet();
         }
       });
     }
@@ -3278,7 +3364,8 @@
 
     const moreMenu = document.getElementById('mobile-more-menu');
     if (isBackLayerVisible(moreMenu)) {
-      moreMenu.classList.add('hidden');
+      if (typeof window.closeMobileMoreSheet === 'function') window.closeMobileMoreSheet();
+      else moreMenu.classList.add('hidden');
       return true;
     }
 
@@ -3610,8 +3697,14 @@
     clearBottomNavItemBg(nav);
 
     const btnHome = nav.querySelector('#btn-mobile-nav-home');
+    const btnSearch = nav.querySelector('#btn-mobile-nav-search');
     const btnLibrary = nav.querySelector('#btn-mobile-nav-library');
     const btnQueue = nav.querySelector('#btn-mobile-nav-queue');
+
+    if (document.body.classList.contains('mobile-search-active') && btnSearch) {
+      btnSearch.classList.add('active');
+      return;
+    }
 
     if (isQueueOpen && btnQueue) {
       btnQueue.classList.add('active');
@@ -3620,6 +3713,8 @@
 
     if ((viewName === 'discover' || viewName === 'home') && btnHome) {
       btnHome.classList.add('active');
+    } else if (viewName === 'search' && btnSearch) {
+      btnSearch.classList.add('active');
     } else if ((viewName === 'library' || viewName === 'favorites' || viewName === 'local' || viewName === 'playlist-detail') && btnLibrary) {
       btnLibrary.classList.add('active');
     } else if ((viewName === 'queue' || viewName === 'history') && btnQueue) {
@@ -6161,7 +6256,8 @@
     pause: (sz, extraClass = '') => `<svg xmlns="http://www.w3.org/2000/svg" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="currentColor" class="solar solar-pause-bold${extraClass ? ' ' + extraClass : ''}"><path d="M2 6C2 4.11438 2 3.17157 2.58579 2.58579C3.17157 2 4.11438 2 6 2C7.88562 2 8.82843 2 9.41421 2.58579C10 3.17157 10 4.11438 10 6V18C10 19.8856 10 20.8284 9.41421 21.4142C8.82843 22 7.88562 22 6 22C4.11438 22 3.17157 22 2.58579 21.4142C2 20.8284 2 19.8856 2 18V6Z" fill="currentColor"/><path d="M14 6C14 4.11438 14 3.17157 14.5858 2.58579C15.1716 2 16.1144 2 18 2C19.8856 2 20.8284 2 21.4142 2.58579C22 3.17157 22 4.11438 22 6V18C22 19.8856 22 20.8284 21.4142 21.4142C20.8284 22 19.8856 22 18 22C16.1144 22 15.1716 22 14.5858 21.4142C14 20.8284 14 19.8856 14 18V6Z" fill="currentColor"/></svg>`,
     presets: (sz) => `<svg xmlns="http://www.w3.org/2000/svg" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="currentColor" class="solar solar-tuning-2-bold"><path d="M9.25 14C10.9069 14 12.25 15.3431 12.25 17C12.25 18.6569 10.9069 20 9.25 20C7.59315 20 6.25 18.6569 6.25 17C6.25 15.3431 7.59315 14 9.25 14Z" fill="currentColor"/><path d="M14.25 4C12.5931 4 11.25 5.34315 11.25 7C11.25 8.65685 12.5931 10 14.25 10C15.9069 10 17.25 8.65685 17.25 7C17.25 5.34315 15.9069 4 14.25 4Z" fill="currentColor"/><path d="M8.75 6.20852C9.16421 6.20852 9.5 6.54431 9.5 6.95852C9.5 7.37273 9.16421 7.70852 8.75 7.70852L1.75 7.70852C1.33579 7.70852 1 7.37273 1 6.95852C1 6.54431 1.33579 6.20852 1.75 6.20852H8.75Z" fill="currentColor"/><path d="M14.75 16.2085C14.3358 16.2085 14 16.5443 14 16.9585C14 17.3727 14.3358 17.7085 14.75 17.7085H21.75C22.1642 17.7085 22.5 17.3727 22.5 16.9585C22.5 16.5443 22.1642 16.2085 21.75 16.2085H14.75Z" fill="currentColor"/><path d="M1 16.9585C1 16.5443 1.33579 16.2085 1.75 16.2085H3.75C4.16421 16.2085 4.5 16.5443 4.5 16.9585C4.5 17.3727 4.16421 17.7085 3.75 17.7085H1.75C1.33579 17.7085 1 17.3727 1 16.9585Z" fill="currentColor"/><path d="M21.75 6.20852C22.1642 6.20852 22.5 6.54431 22.5 6.95852C22.5 7.37273 22.1642 7.70852 21.75 7.70852L19.75 7.70852C19.3358 7.70852 19 7.37273 19 6.95852C19 6.54431 19.3358 6.20852 19.75 6.20852H21.75Z" fill="currentColor"/></svg>`,
     repeat: (sz) => `<svg xmlns="http://www.w3.org/2000/svg" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="currentColor" class="solar solar-repeat-bold"><path d="M8.46967 2.46967C8.76256 2.17678 9.23744 2.17678 9.53033 2.46967L11.5303 4.46967C11.7448 4.68417 11.809 5.00676 11.6929 5.28701C11.5768 5.56727 11.3033 5.75 11 5.75H9C5.54822 5.75 2.75 8.54822 2.75 12C2.75 15.4517 5.54846 18.25 9.00028 18.25H9.5C9.91421 18.25 10.25 18.5858 10.25 19C10.25 19.4142 9.91421 19.75 9.5 19.75H9.00028C4.72011 19.75 1.25 16.2802 1.25 12C1.25 7.71979 4.71979 4.25 9 4.25H9.18934L8.46967 3.53033C8.17678 3.23744 8.17678 2.76256 8.46967 2.46967ZM13.75 5C13.75 4.58579 14.0858 4.25 14.5 4.25H15C19.2802 4.25 22.75 7.71979 22.75 12C22.75 16.2802 19.2802 19.75 15 19.75H14.8107L15.5303 20.4697C15.8232 20.7626 15.8232 21.2374 15.5303 21.5303C15.2374 21.8232 14.7626 21.8232 14.4697 21.5303L12.4697 19.5303C12.2552 19.3158 12.191 18.9932 12.3071 18.713C12.4232 18.4327 12.6967 18.25 13 18.25H15C18.4518 18.25 21.25 15.4518 21.25 12C21.25 8.54822 18.4518 5.75 15 5.75H14.5C14.0858 5.75 13.75 5.41421 13.75 5Z" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor"/></svg>`,
-    shuffle: (sz) => `<svg xmlns="http://www.w3.org/2000/svg" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke-width="1.5" class="solar solar-shuffle-linear"><path d="M2 17H5.60286C7.26213 17 8.09177 17 8.77953 16.6106C9.46728 16.2212 9.89413 15.5098 10.7478 14.087L13.2522 9.91303C14.1059 8.49021 14.5327 7.7788 15.2205 7.3894C15.9082 7 16.7379 7 18.3971 7H22M20 5L22 7L20 9" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M2 7H6.66762C7.28299 7 7.59068 7 7.8746 7.05526C8.51417 7.17975 9.09582 7.50908 9.53163 7.99346C9.72509 8.20848 9.88339 8.47232 10.2 9M22 17H17.3324C16.717 17 16.4093 17 16.1254 16.9447C15.4858 16.8202 14.9042 16.4909 14.4684 16.0065C14.2749 15.7915 14.1166 15.5277 13.8 15M20 19L22 17L20 15" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></svg>`
+    shuffle: (sz) => `<svg xmlns="http://www.w3.org/2000/svg" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke-width="1.5" class="solar solar-shuffle-linear"><path d="M2 17H5.60286C7.26213 17 8.09177 17 8.77953 16.6106C9.46728 16.2212 9.89413 15.5098 10.7478 14.087L13.2522 9.91303C14.1059 8.49021 14.5327 7.7788 15.2205 7.3894C15.9082 7 16.7379 7 18.3971 7H22M20 5L22 7L20 9" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M2 7H6.66762C7.28299 7 7.59068 7 7.8746 7.05526C8.51417 7.17975 9.09582 7.50908 9.53163 7.99346C9.72509 8.20848 9.88339 8.47232 10.2 9M22 17H17.3324C16.717 17 16.4093 17 16.1254 16.9447C15.4858 16.8202 14.9042 16.4909 14.4684 16.0065C14.2749 15.7915 14.1166 15.5277 13.8 15M20 19L22 17L20 15" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></svg>`,
+    chevronDown: (sz) => `<svg xmlns="http://www.w3.org/2000/svg" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke-width="1.8" class="solar solar-alt-arrow-down-linear"><path d="M19 9L12 15L5 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`
   };
 
   function initMobileSolarIcons() {
@@ -6176,7 +6272,7 @@
       }
     };
     injectPlayPausePair('btn-play-pause', 18);
-    injectPlayPausePair('btn-tvk-play', 28);
+    injectPlayPausePair('btn-tvk-play', 30);
 
     if (!isMobile()) return;
 
@@ -6193,6 +6289,7 @@
       }
     };
 
+    replaceBtnIcon('btn-close-tv-karaoke', MOBILE_SOLAR_ICONS.chevronDown(22));
     replaceBtnIcon('btn-toggle-queue-panel', MOBILE_SOLAR_ICONS.queue(19));
     replaceBtnIcon('btn-shuffle', MOBILE_SOLAR_ICONS.shuffle(19));
     replaceBtnIcon('btn-repeat', MOBILE_SOLAR_ICONS.repeat(19));
