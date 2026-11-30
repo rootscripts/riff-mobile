@@ -38,6 +38,8 @@
     "youtubei.js": "^18.1.0"
   },
   "dependencies": {
+    "@braccato/core": "^1.22.0",
+    "@braccato/parsers": "^0.4.3",
     "cfonts": "^3.3.1",
     "discord-rpc": "^4.0.1",
     "electron-updater": "^6.8.9",

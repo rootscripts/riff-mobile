@@ -25,7 +25,38 @@ if (existsSync(rootAssets)) {
   rmSync(rendererAssets, { recursive: true, force: true });
   mkdirSync(rendererAssets, { recursive: true });
   cpSync(rootAssets, rendererAssets, { recursive: true });
+} else {
+  mkdirSync(rendererAssets, { recursive: true });
 }
+
+await build({
+  stdin: {
+    contents: "import '@braccato/core/element';\nimport * as braccatoParsers from '@braccato/parsers';\nif (typeof window !== 'undefined') { window.__riffBraccatoParsers = braccatoParsers; }",
+    resolveDir: root,
+    loader: 'js',
+  },
+  outfile: join(rendererAssets, 'braccato-element.js'),
+  bundle: true,
+  format: 'iife',
+  platform: 'browser',
+  target: ['chrome110'],
+  minify: false,
+  legalComments: 'none',
+  logLevel: 'warning',
+});
+
+await build({
+  stdin: {
+    contents: "@import '@braccato/core/styles/variables.css';\n@import '@braccato/core/styles/lyrics.css';\n@import '@braccato/core/styles/instrumental.css';",
+    resolveDir: root,
+    loader: 'css',
+  },
+  outfile: join(rendererAssets, 'braccato.css'),
+  bundle: true,
+  minify: false,
+  legalComments: 'none',
+  logLevel: 'warning',
+});
 
 await build({
   entryPoints: [join(root, 'scripts', 'mobile', 'bridge.js')],

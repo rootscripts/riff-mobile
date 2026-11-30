@@ -487,6 +487,52 @@ module.exports = function createElectronAPI({ ready, port, fs, fileUrlFor }) {
     storageSaveBatch(data) {
       api.storageSaveSync(data);
     },
+
+    async parseBraccatoLyrics(payload) {
+      try {
+        const raw = payload && typeof payload.raw === 'string' ? payload.raw : '';
+        const durationMs = payload && Number.isFinite(Number(payload.durationMs)) && Number(payload.durationMs) > 0
+          ? Number(payload.durationMs)
+          : 0;
+        if (!raw.trim()) {
+          return { success: false, format: 'plain', lyrics: [], songwriters: [] };
+        }
+        const mod = typeof window !== 'undefined' ? window.__riffBraccatoParsers : null;
+        if (!mod) {
+          return { success: false, format: 'plain', lyrics: [], songwriters: [] };
+        }
+        const format = typeof mod.detectFormat === 'function' ? mod.detectFormat(raw) : 'plain';
+        let lyrics = [];
+        let songwriters = [];
+        const opts = durationMs > 0
+          ? { songDurationMs: durationMs, instrumentalGapMs: 5000 }
+          : { instrumentalGapMs: 5000 };
+        if (format === 'ttml' && typeof mod.parseTTMLContent === 'function') {
+          const parsed = mod.parseTTMLContent(raw, opts);
+          lyrics = Array.isArray(parsed && parsed.lyrics) ? parsed.lyrics : [];
+          songwriters = Array.isArray(parsed && parsed.songwriters) ? parsed.songwriters : [];
+        } else if (format === 'lrc' && typeof mod.parseLRC === 'function') {
+          const parsed = mod.parseLRC(raw, opts);
+          lyrics = Array.isArray(parsed) ? parsed : (Array.isArray(parsed && parsed.lyrics) ? parsed.lyrics : []);
+          songwriters = Array.isArray(parsed && parsed.songwriters) ? parsed.songwriters : [];
+        } else if (typeof mod.detectParser === 'function') {
+          const parser = mod.detectParser(raw);
+          if (parser && typeof parser.parse === 'function') {
+            const parsed = parser.parse(raw, opts);
+            lyrics = Array.isArray(parsed) ? parsed : (Array.isArray(parsed && parsed.lyrics) ? parsed.lyrics : []);
+            songwriters = Array.isArray(parsed && parsed.songwriters) ? parsed.songwriters : [];
+          }
+        }
+        return {
+          success: lyrics.length > 0,
+          format,
+          lyrics,
+          songwriters,
+        };
+      } catch (_) {
+        return { success: false, format: 'plain', lyrics: [], songwriters: [] };
+      }
+    },
   };
 
   return api;

@@ -11045,6 +11045,136 @@ html body:is(.theme-light, .light, [data-theme="light"]) #lan-sync-sheet .lan-de
 html body:is(.theme-light, .light, [data-theme="light"]) #lan-sync-sheet .lan-device-actions .lan-sync-btn-secondary {
   background: var(--md-sys-color-surface-container-highest-solid, var(--md-sys-color-surface-container-highest, #dadce4)) !important;
 }
+
+html body #tv-karaoke .tv-karaoke-content,
+html body .tv-karaoke .tv-karaoke-content {
+  overflow: hidden !important;
+  align-items: stretch !important;
+}
+
+html body #tv-karaoke.tv-nolyrics .tv-karaoke-content .tvk-braccato-scroller {
+  display: none !important;
+}
+
+html body #tv-karaoke #tv-karaoke-content .tvk-braccato-scroller {
+  position: relative !important;
+  flex: 1 1 0px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  -webkit-overflow-scrolling: touch !important;
+  overscroll-behavior-y: contain !important;
+  touch-action: pan-y !important;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+  scroll-padding-block: 14% 18% !important;
+  padding: 0 20px !important;
+  box-sizing: border-box !important;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 88%, transparent 100%) !important;
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 88%, transparent 100%) !important;
+}
+
+html body #tv-karaoke #tv-karaoke-content braccato-lyrics {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-height: 100% !important;
+  margin: 0 auto !important;
+  box-sizing: border-box !important;
+}
+
+html body #tv-karaoke #tv-karaoke-content braccato-lyrics,
+html body #tv-karaoke #tv-karaoke-content braccato-lyrics * {
+  text-shadow: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+  -webkit-filter: none !important;
+  outline: none !important;
+  border: none !important;
+}
+
+html body #tv-karaoke #tv-karaoke-content .blyrics-container {
+  --blyrics-font-family: var(--tvk-font, "Google Sans", system-ui, sans-serif) !important;
+  --blyrics-font-size: calc(clamp(1.35rem, 5.2vw, 1.85rem) * var(--tvk-scale, 1)) !important;
+  --blyrics-font-weight: var(--tvk-weight, 700) !important;
+  --blyrics-line-height: 1.38 !important;
+  --blyrics-padding: calc(max(0.46em, 10px) + (var(--tvk-gap, 16px) * 0.42)) !important;
+  --blyrics-text-color: var(--tvk-fg, #ffffff) !important;
+  --blyrics-ui-text-color: var(--tvk-fg, #ffffff) !important;
+  --blyrics-lyric-active-color: var(--tvk-fg, #ffffff) !important;
+  --blyrics-lyric-inactive-color: color-mix(in srgb, var(--tvk-fg, #ffffff) 34%, transparent) !important;
+  --blyrics-translated-color: color-mix(in srgb, var(--tvk-fg, #ffffff) 62%, transparent) !important;
+  --blyrics-glow-color: transparent !important;
+  --blyrics-scale: 1 !important;
+  --blyrics-active-scale: 1 !important;
+  --blyrics-animate-line-scale: 0 !important;
+  --blyrics-animate-word-wobble: 0 !important;
+  --blyrics-animate-highlight-glow: 0 !important;
+  --blyrics-highlight-glow-radius-from: 0px !important;
+  --blyrics-highlight-glow-radius-to: 0px !important;
+  --blyrics-target-scroll-pos-ratio: 0.34 !important;
+  padding-top: 22vh !important;
+  padding-bottom: 36vh !important;
+  text-align: left;
+}
+
+html body #tv-karaoke[data-tvk-align="left"] #tv-karaoke-content .blyrics-container {
+  text-align: left !important;
+}
+
+html body #tv-karaoke[data-tvk-align="center"] #tv-karaoke-content .blyrics-container {
+  text-align: center !important;
+}
+
+html body #tv-karaoke[data-tvk-align="right"] #tv-karaoke-content .blyrics-container {
+  text-align: right !important;
+}
+
+html body #view-settings:not(.mobile-settings-subpage) .settings-nav,
+html body.no-track #view-settings:not(.mobile-settings-subpage) .settings-nav,
+html body:not(.has-track) #view-settings:not(.mobile-settings-subpage) .settings-nav,
+html body #view-settings.mobile-settings-subpage .settings-pane,
+html body.no-track #view-settings.mobile-settings-subpage .settings-pane,
+html body:not(.has-track) #view-settings.mobile-settings-subpage .settings-pane,
+html body #view-settings.mobile-settings-searching .settings-pane,
+html body.no-track #view-settings.mobile-settings-searching .settings-pane,
+html body:not(.has-track) #view-settings.mobile-settings-searching .settings-pane {
+  padding-bottom: calc(var(--mobile-nav-height, 64px) + var(--playbar-height, 64px) + 32px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+html body #view-settings.mobile-settings-subpage .settings-section:not(.cat-hidden),
+html body #view-settings.mobile-settings-subpage .settings-section.active {
+  padding-bottom: 24px !important;
+}
+}
+
+*,
+*::before,
+*::after,
+html,
+body {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+*::-webkit-scrollbar,
+*::-webkit-scrollbar-track,
+*::-webkit-scrollbar-thumb,
+*::-webkit-scrollbar-corner,
+*::-webkit-scrollbar-button,
+::-webkit-scrollbar,
+.is-scrolling::-webkit-scrollbar-thumb,
+::-webkit-scrollbar-thumb:hover,
+.playlist-pick-list::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  opacity: 0 !important;
+  background: transparent !important;
+  -webkit-appearance: none !important;
 }
 
 
