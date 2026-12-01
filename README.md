@@ -1,10 +1,10 @@
 <div align="center">
 
-# Riff
+# Riff Mobile
 
-**Riff Mobile is the best, free music player for YouTube Music, SoundCloud, and local library.**
+**Riff Mobile is the best, free music player for phones with YouTube Music, SoundCloud, and local library.**
 
-[![Release](https://img.shields.io/github/v/release/rootscripts/riff?style=flat-square&label=release&labelColor=0d0d10&color=6750A4)](https://github.com/rootscripts/riff/releases) [![Downloads](https://img.shields.io/github/downloads/rootscripts/riff/total?style=flat-square&label=downloads&labelColor=0d0d10&color=4d71ff)](https://github.com/rootscripts/riff/releases) [![Platforms](https://img.shields.io/badge/platforms-Android%20·%20iOS-2ec4b6?style=flat-square&labelColor=0d0d10)](https://github.com/rootscripts/riff/releases) [![License](https://img.shields.io/badge/license-MIT-534dff?style=flat-square&labelColor=0d0d10)](./LICENSE)
+[![Version](https://img.shields.io/github/v/release/rootscripts/riff-mobile?style=flat-square&label=release&labelColor=0d0d10&color=6750A4)](https://github.com/rootscripts/riff-mobile/releases) [![Downloads](https://img.shields.io/github/downloads/rootscripts/riff/total?style=flat-square&label=downloads&labelColor=0d0d10&color=4d71ff)](https://github.com/rootscripts/riff/releases) [![Platforms](https://img.shields.io/badge/platforms-Android%20·%20iOS-2ec4b6?style=flat-square&labelColor=0d0d10)](https://github.com/rootscripts/riff-mobile/releases) [![License](https://img.shields.io/badge/license-MIT-534dff?style=flat-square&labelColor=0d0d10)](./LICENSE)
 
 [Overview](#overview) • [Features](#features) • [Architecture](#architecture) • [Getting Started](#getting-started) • [Building](#building) • [Contributing](#contributing) • [License](#license)
 
