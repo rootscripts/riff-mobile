@@ -18,9 +18,9 @@
 
 ## Overview
 
-This is the **official** mobile port of [Riff](https://github.com/rootscripts/riff), the open-source music player for Android and iOS. It streams from YouTube Music, YouTube, and SoundCloud without ads, and plays local audio files (FLAC, WAV, MP3, OGG).
+This is the **official** mobile port of [Riff](https://github.com/rootscripts/riff) developed by Riff Squad, the **desktop** open-source music player for Android and iOS. It streams from YouTube Music, YouTube, and SoundCloud without ads, and plays local audio files (FLAC, WAV, MP3, OGG).
 
-No account or subscription required. No tracking or telemetry. Never.
+No account or subscription required. No tracking or telemetry. Never. No server errors. The best UI & UX.
 
 ---
 
