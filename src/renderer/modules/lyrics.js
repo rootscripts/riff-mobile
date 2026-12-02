@@ -4969,6 +4969,7 @@ window.updateLyricsBadge = updateLyricsBadge;
       if (tvLayout) tvLayout.scrollTop = 0;
     }
     const tvRoot = el.tvKaraoke || document.getElementById('tv-karaoke');
+    const curTrack = state.currentTrack;
     const bgThumb = curTrack ? getTrackThumbUrl(curTrack) : '';
     if (tvRoot) {
       tvRoot.style.setProperty('--tvk-cover-url', bgThumb ? `url(${JSON.stringify(bgThumb)})` : 'none');

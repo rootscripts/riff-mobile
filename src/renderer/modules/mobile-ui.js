@@ -361,8 +361,29 @@
 
     const getMaxPopupH = () => {
       const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-      return Math.max(220, Math.min(540, Math.floor(vh - 110)));
+      const rect = searchBox ? searchBox.getBoundingClientRect() : null;
+      const topBottom = rect && rect.bottom > 0 ? Math.ceil(rect.bottom + 12) : 84;
+      return Math.max(160, Math.min(540, Math.floor(vh - topBottom - 16)));
     };
+
+    const syncMobileSearchBounds = () => {
+      if (!isMobile() || !document.body.classList.contains('mobile-search-active')) return;
+      searchWrapper.style.removeProperty('top');
+      searchWrapper.style.removeProperty('transform');
+      const maxH = `${getMaxPopupH()}px`;
+      resultsPopup.style.maxHeight = maxH;
+      const histPanel = document.getElementById('search-history-panel') || document.querySelector('.search-history-panel');
+      if (histPanel) {
+        histPanel.style.removeProperty('top');
+        histPanel.style.removeProperty('transform');
+        histPanel.style.maxHeight = maxH;
+      }
+    };
+
+    if (window.visualViewport && !window._mobileSearchVpBound) {
+      window._mobileSearchVpBound = true;
+      window.visualViewport.addEventListener('resize', syncMobileSearchBounds);
+    }
 
     const animatePopupHeight = (open) => {
       const inner = resultsPopup.querySelector('#msp-inner');
@@ -538,6 +559,7 @@
       if (!isMobile()) return;
       document.body.classList.add('mobile-search-active');
       searchWrapper.classList.add('mobile-search-open');
+      requestAnimationFrame(syncMobileSearchBounds);
       updateBottomNavActiveState(window.state && window.state.currentView);
       const q = searchInput ? searchInput.value.trim() : '';
       if (q) {
@@ -549,6 +571,7 @@
         setTimeout(() => {
           searchInput.focus();
           searchInput.dispatchEvent(new Event('focus', { bubbles: true }));
+          syncMobileSearchBounds();
         }, 40);
       }
     }
@@ -559,8 +582,12 @@
       clearMobilePopupResults(true);
       document.body.classList.remove('mobile-search-active');
       searchWrapper.classList.remove('mobile-search-open');
+      resultsPopup.style.removeProperty('max-height');
       const histPanel = document.getElementById('search-history-panel') || document.querySelector('.search-history-panel');
-      if (histPanel) histPanel.classList.remove('open', 'msp-suppressed');
+      if (histPanel) {
+        histPanel.classList.remove('open', 'msp-suppressed');
+        histPanel.style.removeProperty('max-height');
+      }
       if (searchInput) searchInput.blur();
       updateBottomNavActiveState(window.state && window.state.currentView);
     }

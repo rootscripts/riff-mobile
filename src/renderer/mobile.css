@@ -5516,6 +5516,14 @@
   html body.mobile-search-active.classic-sidebar:not(.mini) .top-nav,
   html body.mobile-search-active .top-nav {
     z-index: 100050 !important;
+    transform: none !important;
+    translate: none !important;
+    filter: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    contain: none !important;
+    perspective: none !important;
+    overflow: visible !important;
   }
 
   /* Backdrop sits at z-index 9400 (above page/playbar/bottom-nav, strictly BELOW .top-nav 9500) */
@@ -5550,19 +5558,26 @@
   html body .top-nav:not(.search-pos-left):not(.search-pos-right) .search-box-wrapper.mobile-search-open,
   html body .top-nav.search-pos-middle .search-box-wrapper.mobile-search-open,
   html body .top-nav.search-pos-left .search-box-wrapper.mobile-search-open,
-  html body .top-nav.search-pos-right .search-box-wrapper.mobile-search-open {
+  html body .top-nav.search-pos-right .search-box-wrapper.mobile-search-open,
+  html body.mobile-search-active:not(.classic-sidebar):not(.mini) .top-nav .search-box-wrapper.mobile-search-open,
+  html body.mobile-search-active.sidebar-expanded:not(.classic-sidebar):not(.mini) .top-nav .search-box-wrapper.mobile-search-open,
+  html body.mobile-search-active.classic-sidebar:not(.mini) .top-nav .search-box-wrapper.mobile-search-open {
     display: flex !important;
     flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
     position: fixed !important;
     top: calc(env(safe-area-inset-top, 0px) + 14px) !important;
-    left: 50% !important;
-    right: auto !important;
+    left: 12px !important;
+    right: 12px !important;
     bottom: auto !important;
-    transform: translate(-50%, 0) !important;
-    width: calc(100vw - 24px) !important;
+    transform: none !important;
+    translate: none !important;
+    width: auto !important;
     max-width: 440px !important;
     height: auto !important;
-    margin: 0 !important;
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 28px) !important;
+    margin: 0 auto !important;
     z-index: 100060 !important;
   }
 
@@ -5605,24 +5620,30 @@
   }
 
   html body #search-history-panel,
+  html body #search-history-panel.open,
   html body #search-history-dropdown,
-  html body .search-history-panel {
+  html body .search-history-panel,
+  html body .search-history-panel.open {
     position: relative !important;
     top: auto !important;
     left: auto !important;
     right: auto !important;
+    bottom: auto !important;
     transform: none !important;
+    translate: none !important;
     width: 100% !important;
     max-width: 100% !important;
-    margin-top: 8px !important;
-    max-height: min(62dvh, 480px) !important;
+    margin: 8px 0 0 0 !important;
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 96px) !important;
+    flex: 0 1 auto !important;
     overflow-y: auto !important;
     overflow-x: hidden !important;
     background: var(--md-sys-color-surface-container-high-solid, #181818) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
-    border-radius: 14px !important;
+    border-radius: 12px !important;
     border: none !important;
+    outline: none !important;
     box-shadow: none !important;
     z-index: 100065 !important;
     transition: opacity 200ms ease, max-height 260ms cubic-bezier(0.22, 1, 0.36, 1) !important;
@@ -5641,15 +5662,22 @@
   }
 
   html body #mobile-search-results-popup {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    transform: none !important;
     width: 100% !important;
     height: 0px;
-    max-height: calc(100dvh - 104px - env(safe-area-inset-top, 0px)) !important;
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 96px) !important;
+    flex: 0 1 auto !important;
     margin-top: 0px !important;
     opacity: 0 !important;
     overflow-y: auto !important;
     overflow-x: hidden !important;
     pointer-events: none !important;
-    border-radius: 14px !important;
+    border-radius: 12px !important;
     background: var(--md-sys-color-surface-container-high-solid, #181818) !important;
     border: none !important;
     outline: none !important;
@@ -8968,7 +8996,7 @@
     display: block !important;
     width: 36px !important;
     height: 4px !important;
-    border-radius: 999px !important;
+    border-radius: 2px !important;
     background: color-mix(in srgb, var(--md-sys-color-on-surface) 28%, transparent) !important;
     margin: 0 auto 12px auto !important;
     flex-shrink: 0 !important;
@@ -11468,7 +11496,7 @@ html body #mobile-nav-tooltip {
   bottom: 76px;
   z-index: 100300 !important;
   padding: 5px 12px !important;
-  border-radius: 999px !important;
+  border-radius: 8px !important;
   background: var(--md-sys-color-surface-container-highest-solid, var(--md-sys-color-surface-container-high-solid, #242424)) !important;
   color: var(--md-sys-color-on-surface) !important;
   font-size: calc(12px * var(--font-scale, 1)) !important;
@@ -11543,12 +11571,7 @@ html body #view-settings.mobile-settings-subpage .settings-section.active {
 }
 
 html body .audio-sheet-handle {
-  width: 36px !important;
-  height: 4px !important;
-  border-radius: 999px !important;
-  background: color-mix(in srgb, var(--md-sys-color-on-surface) 24%, transparent) !important;
-  margin: 0 auto 10px auto !important;
-  flex-shrink: 0 !important;
+  display: none !important;
 }
 
 html body .audio-sheet-topbar {
@@ -11607,24 +11630,25 @@ html body #audio-settings-modal .dial-slider-card {
   flex-direction: column !important;
   gap: 8px !important;
   background: var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container-high, #222222)) !important;
-  border-radius: 14px !important;
+  border-radius: 12px !important;
   padding: 12px 14px !important;
   border: none !important;
+  outline: none !important;
   box-shadow: none !important;
 }
 
 html body #audio-settings-modal .dial-ruler-wrap {
   position: relative !important;
   width: 100% !important;
-  height: 48px !important;
+  height: 36px !important;
   display: flex !important;
-  align-items: flex-end !important;
+  align-items: center !important;
   justify-content: center !important;
   overflow: hidden !important;
   touch-action: pan-y !important;
   user-select: none !important;
   cursor: grab !important;
-  padding-bottom: 4px !important;
+  padding: 0 !important;
   box-sizing: border-box !important;
 }
 
@@ -11633,28 +11657,18 @@ html body #audio-settings-modal .dial-ruler-wrap.is-scrubbing {
 }
 
 html body #audio-settings-modal .dial-pointer {
-  position: absolute !important;
-  top: 2px !important;
-  left: 50% !important;
-  transform: translateX(-50%) !important;
-  width: 0 !important;
-  height: 0 !important;
-  border-left: 5px solid transparent !important;
-  border-right: 5px solid transparent !important;
-  border-top: 6px solid var(--md-sys-color-on-surface, #ffffff) !important;
-  pointer-events: none !important;
-  z-index: 4 !important;
+  display: none !important;
 }
 
 html body #audio-settings-modal .dial-center-tick {
   position: absolute !important;
-  bottom: 4px !important;
+  top: 50% !important;
   left: 50% !important;
-  transform: translateX(-50%) !important;
-  width: 2.5px !important;
-  height: 28px !important;
-  border-radius: 999px !important;
-  background: var(--md-sys-color-on-surface, #ffffff) !important;
+  transform: translate(-50%, -50%) !important;
+  width: 2px !important;
+  height: 18px !important;
+  border-radius: 1px !important;
+  background: #ffffff !important;
   pointer-events: none !important;
   z-index: 3 !important;
 }
@@ -11662,20 +11676,20 @@ html body #audio-settings-modal .dial-center-tick {
 html body #audio-settings-modal .dial-ticks-mask {
   position: relative !important;
   width: 100% !important;
-  height: 30px !important;
+  height: 18px !important;
   display: flex !important;
-  align-items: flex-end !important;
+  align-items: center !important;
   justify-content: center !important;
   overflow: hidden !important;
   pointer-events: none !important;
-  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 22%, #000 78%, transparent 100%) !important;
-  mask-image: linear-gradient(to right, transparent 0%, #000 22%, #000 78%, transparent 100%) !important;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 18%, #000 82%, transparent 100%) !important;
+  mask-image: linear-gradient(to right, transparent 0%, #000 18%, #000 82%, transparent 100%) !important;
 }
 
 html body #audio-settings-modal .dial-ticks-track {
   display: flex !important;
   flex-direction: row !important;
-  align-items: flex-end !important;
+  align-items: center !important;
   gap: 8px !important;
   will-change: transform !important;
 }
@@ -11683,15 +11697,18 @@ html body #audio-settings-modal .dial-ticks-track {
 html body #audio-settings-modal .dial-ticks-track i {
   display: block !important;
   width: 2px !important;
-  height: 15px !important;
-  border-radius: 999px !important;
-  background: color-mix(in srgb, var(--md-sys-color-on-surface) 34%, transparent) !important;
+  height: 18px !important;
+  border-radius: 1px !important;
+  background: rgba(255, 255, 255, 0.28) !important;
   flex-shrink: 0 !important;
 }
 
-html body #audio-settings-modal .dial-ticks-track i.dial-tick-major {
-  height: 22px !important;
-  background: color-mix(in srgb, var(--md-sys-color-on-surface) 56%, transparent) !important;
+html body:is(.theme-light, .light, [data-theme="light"]) #audio-settings-modal .dial-ticks-track i {
+  background: rgba(0, 0, 0, 0.28) !important;
+}
+
+html body:is(.theme-light, .light, [data-theme="light"]) #audio-settings-modal .dial-center-tick {
+  background: var(--md-sys-color-on-surface, #111111) !important;
 }
 
 html body #audio-settings-modal .dial-hidden-range {
@@ -11731,7 +11748,7 @@ html body #audio-settings-modal .sl-step-btn:active {
 html body #audio-settings-modal .dial-val-pill {
   flex: 1 1 auto !important;
   height: 34px !important;
-  border-radius: 999px !important;
+  border-radius: 10px !important;
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
@@ -11744,6 +11761,82 @@ html body #audio-settings-modal .dial-val-pill {
   align-items: center !important;
   justify-content: center !important;
   cursor: pointer !important;
+}
+
+html body #audio-settings-modal .setting-item,
+html body #audio-settings-modal .ruler-slider-card {
+  background: var(--md-sys-color-surface-container-high-solid, var(--md-sys-color-surface-container-high, #222222)) !important;
+  border-radius: 12px !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html body #audio-settings-modal .sl,
+html body #mobile-eq-modal .sl {
+  position: relative !important;
+  width: 100% !important;
+  height: 32px !important;
+  display: flex !important;
+  align-items: center !important;
+  margin: 4px 0 0 0 !important;
+  background: transparent !important;
+  box-sizing: border-box !important;
+}
+
+html body #audio-settings-modal .sl .sl-inactive,
+html body #audio-settings-modal .sl .sl-active,
+html body #audio-settings-modal .sl:hover .sl-inactive,
+html body #audio-settings-modal .sl:hover .sl-active,
+html body #audio-settings-modal .sl:active .sl-inactive,
+html body #audio-settings-modal .sl:active .sl-active,
+html body #mobile-eq-modal .sl .sl-inactive,
+html body #mobile-eq-modal .sl .sl-active,
+html body #mobile-eq-modal .sl:hover .sl-inactive,
+html body #mobile-eq-modal .sl:hover .sl-active,
+html body #mobile-eq-modal .sl:active .sl-inactive,
+html body #mobile-eq-modal .sl:active .sl-active {
+  display: block !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  position: absolute !important;
+  left: 0 !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  height: 12px !important;
+  border-radius: 6px !important;
+  pointer-events: none !important;
+  transition: none !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html body #audio-settings-modal .sl .sl-inactive,
+html body #mobile-eq-modal .sl .sl-inactive {
+  right: 0 !important;
+  width: 100% !important;
+  background: rgba(255, 255, 255, 0.14) !important;
+  z-index: 0 !important;
+}
+
+html body #audio-settings-modal .sl .sl-active,
+html body #mobile-eq-modal .sl .sl-active {
+  width: max(0px, calc(100% * var(--v, 0.5))) !important;
+  background: var(--md-sys-color-primary, #ffffff) !important;
+  z-index: 1 !important;
+}
+
+html body:is(.theme-light, .light, [data-theme="light"]) #audio-settings-modal .sl .sl-inactive,
+html body:is(.theme-light, .light, [data-theme="light"]) #mobile-eq-modal .sl .sl-inactive {
+  background: rgba(0, 0, 0, 0.14) !important;
+}
+
+html body #audio-settings-modal .sl-ruler,
+html body #audio-settings-modal .sl-pointer {
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
 }
 
 html body #audio-settings-modal .dial-val-pill:active {

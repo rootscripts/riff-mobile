@@ -3329,7 +3329,11 @@ window.HomeCache = HomeCache;
       el.playlistsList.appendChild(makeDrawerPlaylistEl(pl));
     });
     if (prevListScrollTop > 0) el.playlistsList.scrollTop = prevListScrollTop;
-    refreshOverflowFades(el.playlistsList);
+    if (typeof refreshOverflowFades === 'function') {
+      refreshOverflowFades(el.playlistsList);
+    } else if (typeof window.refreshOverflowFades === 'function') {
+      window.refreshOverflowFades(el.playlistsList);
+    }
     if (pendingRenameFolderId) {
       const targetId = pendingRenameFolderId;
       requestAnimationFrame(() => startFolderInlineRename(targetId));

@@ -71,28 +71,7 @@
 
 
 
-  function updateRulerTicks(wrap, rawRatio) {
-    const ticks = wrap ? wrap.querySelectorAll('.sl-ruler i') : null;
-    if (ticks && ticks.length) {
-      const len = ticks.length;
-      for (let idx = 0; idx < len; idx++) {
-        const tick = ticks[idx];
-        const tickRatio = len > 1 ? idx / (len - 1) : 0;
-        const dist = Math.abs(tickRatio - rawRatio);
-        const proximity = Math.max(0, 1 - dist / 0.28);
-        const toStr = (0.22 + 0.78 * Math.pow(proximity, 1.6)).toFixed(2);
-        if (!tick._rulerInit) {
-          tick._rulerInit = true;
-          tick.style.setProperty('--th', '10px');
-          tick.style.setProperty('--tc', '#ffffff');
-        }
-        if (tick._lastTo !== toStr) {
-          tick._lastTo = toStr;
-          tick.style.setProperty('--to', toStr);
-        }
-      }
-    }
-  }
+  function updateRulerTicks() {}
 
   function syncRulerTicks(wrap, rawRatio) {
     updateRulerTicks(wrap, rawRatio);
@@ -1058,8 +1037,7 @@
         const val = cfg.getVal();
         wrap.setAttribute('aria-valuenow', String(val));
         const rawPx = -val * cfg.pxPerUnit;
-        const modSpan = TICK_GAP * 5;
-        const offset = ((rawPx % modSpan) + modSpan) % modSpan - modSpan / 2;
+        const offset = ((rawPx % TICK_GAP) + TICK_GAP) % TICK_GAP - TICK_GAP / 2;
         track.style.transform = `translate3d(${offset.toFixed(2)}px, 0, 0)`;
       });
     };
@@ -1075,7 +1053,6 @@
         const frag = document.createDocumentFragment();
         for (let i = 0; i < cfg.tickCount; i++) {
           const tick = document.createElement('i');
-          if (i % 5 === 0) tick.className = 'dial-tick-major';
           frag.appendChild(tick);
         }
         track.appendChild(frag);
