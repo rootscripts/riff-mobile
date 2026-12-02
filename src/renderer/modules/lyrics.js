@@ -4185,6 +4185,7 @@ window.updateLyricsBadge = updateLyricsBadge;
     if (!state.isTvKaraokeOpen || !el.tvKaraoke) return;
     el.tvKaraoke.classList.remove('tv-idle');
     clearTimeout(tvIdleTimer);
+    if (typeof window.isMobile === 'function' && window.isMobile()) return;
     tvIdleTimer = setTimeout(() => {
       const tvkPanel = document.getElementById('tvk-panel');
       if (tvkPanel && tvkPanel.classList.contains('open')) return;
@@ -4578,15 +4579,19 @@ window.updateLyricsBadge = updateLyricsBadge;
   }
 
   function syncTvkAmbientBg(force = false) {
+    const tv = el.tvKaraoke || document.getElementById('tv-karaoke');
+    const curTrack = state.currentTrack;
+    const thumb = curTrack ? getTrackThumbUrl(curTrack) : '';
+    const cssUrl = thumb ? `url(${JSON.stringify(thumb)})` : 'none';
+    if (tv) {
+      tv.style.setProperty('--tvk-cover-url', cssUrl);
+    }
     if (!state.isTvKaraokeOpen) return;
     const container = document.getElementById('tvk-ambient-bg');
     if (!container) return;
     if (!container.querySelector('.tvk-ambient-blob.b5')) {
       container.innerHTML = '<div class="tvk-ambient-blob b1"></div><div class="tvk-ambient-blob b2"></div><div class="tvk-ambient-blob b3"></div><div class="tvk-ambient-blob b4"></div><div class="tvk-ambient-blob b5"></div>';
     }
-    const curTrack = state.currentTrack;
-    const thumb = curTrack ? getTrackThumbUrl(curTrack) : '';
-    const tv = el.tvKaraoke || document.getElementById('tv-karaoke');
 
     if (!thumb) {
       activeTvkAmbientCover = '';
@@ -4598,7 +4603,7 @@ window.updateLyricsBadge = updateLyricsBadge;
         tv.classList.remove('tvk-bright-bg');
         state.tvkFg = '#ffffff';
         tv.style.setProperty('--tvk-cover-url', 'none');
-        tv.style.setProperty('--tvk-base', '#000000');
+        tv.style.setProperty('--tvk-base', '#141414');
         tv.style.setProperty('--tvk-fg', '#ffffff');
         tv.style.setProperty('--tvk-vignette-opacity', '1');
       }
@@ -4608,7 +4613,6 @@ window.updateLyricsBadge = updateLyricsBadge;
     if (!force && thumb === activeTvkAmbientCover && container.dataset.painted === '1' && tv && tv.style.getPropertyValue('--tvk-cover-url')) return;
     activeTvkAmbientCover = thumb;
     container.dataset.painted = '1';
-    const cssUrl = `url(${JSON.stringify(thumb)})`;
     container.style.backgroundImage = cssUrl;
     const blobs = container.querySelectorAll('.tvk-ambient-blob');
     blobs.forEach(b => { b.style.backgroundImage = cssUrl; });
@@ -4616,7 +4620,7 @@ window.updateLyricsBadge = updateLyricsBadge;
     if (tv) {
       state.tvkFg = '#ffffff';
       tv.style.setProperty('--tvk-cover-url', cssUrl);
-      tv.style.setProperty('--tvk-base', '#000000');
+      tv.style.setProperty('--tvk-base', '#141414');
       tv.style.setProperty('--tvk-fg', '#ffffff');
       tv.style.setProperty('--tvk-vignette-opacity', '1');
       analyzeCover(thumb).then(res => {
