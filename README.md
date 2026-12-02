@@ -1,6 +1,6 @@
 <div align="center">
 
-# Riff Mobile
+<img width="200" height="52" alt="изображение" src="https://github.com/user-attachments/assets/bde48cad-f7b6-4d9e-b76c-3776cb0fe0c4" />
 
 **Riff Mobile is the best, free music player for phones with YouTube Music, SoundCloud, and local library.**
 
