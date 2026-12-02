@@ -1530,9 +1530,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
           <img class="search-top-result-cover" src="${escapeHtml(topThumb)}" alt="${escapeHtml(topTrack.title || '')}" onerror="this.style.display='none'" />
           <span class="search-top-result-title" title="${escapeHtml(topTrack.title || '')}">${escapeHtml(topTrack.title || 'untitled')}</span>
           <div class="search-top-result-meta">
-            <span class="search-top-result-type">${escapeHtml(typeof t === 'function' ? t('Song') : 'Song')}</span>
-            <span class="search-top-result-sep" aria-hidden="true">\u2022</span>
-            <span class="search-top-result-artist">${escapeHtml((topTrack.artist || 'Unknown Artist').trim())}</span>
+            <span class="search-top-result-type">${escapeHtml(typeof t === 'function' ? t('Song') : 'Song')}</span><span class="search-top-result-sep" aria-hidden="true">&nbsp;&middot;&nbsp;</span><span class="search-top-result-artist">${escapeHtml((topTrack.artist || 'Unknown Artist').trim())}</span>
           </div>
           <button type="button" class="search-top-result-play-btn" aria-label="Play">
             <svg viewBox="0 0 24 24" width="24" height="24" fill="#000000"><path d="M8 5.25C7 4.22 8.13 3.59 9.01 4.14L18.8 10.89C19.6 11.39 19.6 12.61 18.8 13.11L9.01 19.86C8.13 20.41 7 19.78 7 18.75V5.25Z" fill="#000000"/></svg>
@@ -5307,7 +5305,7 @@ function bindCoverHoldZoom(wrapEl) {
     history: '<svg class="tg-nav-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><g class="tg-h-ring"><circle class="tg-fill" cx="12" cy="12" r="9.4"/><path class="tg-stroke tg-hide-on-fill" d="M3.2 12a8.8 8.8 0 1 0 2.5-6.1L3.2 8.4"/><path class="tg-stroke tg-hide-on-fill" d="M3.2 4.2v4.2h4.2"/></g><line class="tg-cut tg-cut-on-active tg-h-min" x1="12" y1="12" x2="12" y2="6.8"/><line class="tg-cut tg-cut-on-active tg-h-min tg-h-hr" x1="12" y1="12" x2="15.8" y2="14.2"/></svg>',
     presets: '<svg class="tg-nav-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><line class="tg-stroke" x1="5.5" y1="4" x2="5.5" y2="20"/><line class="tg-stroke" x1="12" y1="4" x2="12" y2="20"/><line class="tg-stroke" x1="18.5" y1="4" x2="18.5" y2="20"/><circle class="tg-knob tg-p1" cx="5.5" cy="15" r="2.3"/><circle class="tg-knob tg-p2" cx="12" cy="9" r="2.3"/><circle class="tg-knob tg-p3" cx="18.5" cy="14" r="2.3"/></svg>',
     local: '<svg class="tg-nav-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path class="tg-stroke tg-hide-on-fill" d="M3 7.5A2.5 2.5 0 0 1 5.5 5h4.1l1.8 2h7.1A2.5 2.5 0 0 1 21 9.5V17.5A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5Z"/><rect class="tg-stroke tg-fillable tg-f-sheet" x="7.5" y="7.5" width="9" height="4.2" rx="1.2"/><path class="tg-stroke tg-fillable tg-f-flap" d="M2.8 10.5A2 2 0 0 1 4.8 8.5h14.4a2 2 0 0 1 2 2v7A2.5 2.5 0 0 1 18.7 20H5.3a2.5 2.5 0 0 1-2.5-2.5Z"/></svg>',
-    search: '<svg class="tg-nav-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><g class="tg-s-glass"><circle class="tg-stroke tg-fillable" cx="11" cy="11" r="7.2"/><circle class="tg-cut tg-cut-on-active" cx="11" cy="11" r="3.4" opacity="0.9"/><line class="tg-stroke" x1="16.5" y1="16.5" x2="20.8" y2="20.8"/></g></svg>',
+    search: '<svg class="tg-nav-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><g class="tg-s-glass"><circle class="tg-stroke" cx="11" cy="11" r="7.2"/><line class="tg-stroke" x1="16.5" y1="16.5" x2="20.8" y2="20.8"/></g></svg>',
     settings: '<svg class="tg-nav-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><g class="tg-g-wheel"><path class="tg-stroke tg-fillable" d="M10.3 3.2h3.4l.6 2.1c.5.2 1 .4 1.5.7l2-1 2.4 2.4-1 2c.3.5.5 1 .7 1.5l2.1.6v3.4l-2.1.6c-.2.5-.4 1-.7 1.5l1 2-2.4 2.4-2-1c-.5.3-1 .5-1.5.7l-.6 2.1h-3.4l-.6-2.1c-.5-.2-1-.4-1.5-.7l-2 1-2.4-2.4 1-2c-.3-.5-.5-1-.7-1.5l-2.1-.6v-3.4l2.1-.6c.2-.5.4-1 .7-1.5l-1-2 2.4-2.4 2 1c.5-.3 1-.5 1.5-.7l.6-2.1Z"/></g><circle class="tg-cut tg-cut-on-active tg-g-core" cx="12" cy="12" r="3"/></svg>'
   };
 
@@ -5315,6 +5313,7 @@ function bindCoverHoldZoom(wrapEl) {
     if (!btn) return '';
     const v = String(btn.dataset.view || btn.dataset.tab || btn.dataset.nav || btn.dataset.libFilter || '').toLowerCase();
     const id = String(btn.id || '').toLowerCase();
+    if (id === 'btn-open-settings' || id === 'btn-mobile-nav-search') return '';
     const txt = String(btn.title || btn.getAttribute('aria-label') || btn.textContent || '').toLowerCase();
     if (v === 'discover' || v === 'home' || id.includes('home') || id.includes('discover')) return 'home';
     if (v === 'search' || id.includes('search') && !id.includes('clear') && !id.includes('lib-search')) return 'search';
@@ -5323,7 +5322,7 @@ function bindCoverHoldZoom(wrapEl) {
     if (v === 'local' || id.includes('nav-local')) return 'local';
     if (v === 'queue' || id.includes('queue')) return 'queue';
     if (v === 'history' || id.includes('history')) return 'history';
-    if (v === 'presets' || id.includes('preset') || id === 'btn-open-settings') return 'presets';
+    if (v === 'presets' || id.includes('preset')) return 'presets';
     if (v === 'settings' || id === 'nav-settings' || id === 'btn-sb-settings' || txt.includes('setting')) return 'settings';
     if (txt.includes('home') || txt.includes('главн')) return 'home';
     if (txt.includes('library') || txt.includes('библиот') || txt.includes('album') || txt.includes('playlist')) return 'library';
@@ -5389,7 +5388,6 @@ function bindCoverHoldZoom(wrapEl) {
       '#sb-bottom-icon-bar .sb-bottom-icon-btn',
       '#sb-lib-tabs-icons .sb-lib-icon-tab',
       '#btn-toggle-queue-panel',
-      '#btn-open-settings',
       'nav button[data-view]',
       'nav button[data-tab]',
       '[class*="mob-nav"] button',
@@ -5403,7 +5401,7 @@ function bindCoverHoldZoom(wrapEl) {
     document.querySelectorAll(selectors.join(',')).forEach((btn) => {
       if (!btn || seen.has(btn)) return;
       seen.add(btn);
-      if (btn.id === 'btn-sb-new-playlist' || btn.id === 'btn-rail-expand-lib') return;
+      if (btn.id === 'btn-sb-new-playlist' || btn.id === 'btn-rail-expand-lib' || btn.id === 'btn-open-settings' || btn.id === 'btn-mobile-nav-search') return;
       navUpgradeBtn(btn);
     });
     const topBtn = document.getElementById('btn-top-search-home');
@@ -6025,7 +6023,6 @@ function bindCoverHoldZoom(wrapEl) {
       '#nav-queue svg': '<path d="M4 6.5h16M4 12h16M4 17.5h16" stroke-linecap="round"></path>',
       '#nav-settings svg': '<circle cx="12" cy="12" r="3.2"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"></path>',
       '#btn-toggle-lyrics-panel svg': '<path d="M9 18V5l12-2v13M9 9l12-2"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle>',
-      '#btn-open-settings svg': '<line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line>',
       '#volume-icon': '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"></path>'
     },
     lucide: {
@@ -6037,7 +6034,6 @@ function bindCoverHoldZoom(wrapEl) {
       '#nav-queue svg': '<line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="14" y2="17"></line>',
       '#nav-settings svg': '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle>',
       '#btn-toggle-lyrics-panel svg': '<path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle>',
-      '#btn-open-settings svg': '<line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line>',
       '#volume-icon': '<path fill="currentColor" d="M11 3.6a1.2 1.2 0 0 0-1.25.15L5.7 7.5H3a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h2.7l4.05 3.75a1.2 1.2 0 0 0 1.95-.9V4.5a1.2 1.2 0 0 0-.7-.9z"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M15.5 8.5a5 5 0 0 1 0 7M18.8 5.8a9.5 9.5 0 0 1 0 12.4"/>'
     },
     solar: {
@@ -6049,7 +6045,6 @@ function bindCoverHoldZoom(wrapEl) {
       '#nav-queue svg': '<path d="M4 7h16M4 12h16M4 17h11"></path>',
       '#nav-settings svg': '<circle cx="12" cy="12" r="3.5"></circle><path d="M12 2v2m0 16v2m10-10h-2M4 12H2m15.07-7.07-1.41 1.41M8.34 17.66l-1.41 1.41m12.14 0-1.41-1.41M8.34 6.34 6.93 4.93"></path>',
       '#btn-toggle-lyrics-panel svg': '<path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle>',
-      '#btn-open-settings svg': '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"></path>',
       '#volume-icon': '<path fill="currentColor" d="M11 3.6a1.2 1.2 0 0 0-1.25.15L5.7 7.5H3a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h2.7l4.05 3.75a1.2 1.2 0 0 0 1.95-.9V4.5a1.2 1.2 0 0 0-.7-.9z"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M15.5 8.5a5 5 0 0 1 0 7M18.8 5.8a9.5 9.5 0 0 1 0 12.4"/>'
     }
   };
@@ -6070,7 +6065,6 @@ function bindCoverHoldZoom(wrapEl) {
     '#btn-toggle-playlists-drawer svg': 'queue_music',
     '#btn-toggle-lyrics-panel svg': 'dock_to_left',
     '#btn-toggle-queue-panel svg': 'queue_music',
-    '#btn-open-settings svg': 'tune',
     '#btn-sb-lib-search svg': 'search',
     '#btn-sb-lib-sort svg': 'sort',
     '#btn-playbar-more svg': 'more_horiz',

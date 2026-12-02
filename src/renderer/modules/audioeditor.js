@@ -177,6 +177,7 @@
     if (slPitch) { slPitch.value = pVal; updateWrap(slPitch); }
     const vlPitch = document.getElementById('val-pitch');
     if (vlPitch) vlPitch.textContent = (pVal > 0 ? '+' : '') + pVal.toFixed(1) + ' st';
+    if (typeof window.syncDialRulers === 'function') window.syncDialRulers();
 
     if (el.sliderReverb) { el.sliderReverb.value = s.reverb; updateWrap(el.sliderReverb); }
     if (el.valReverb) el.valReverb.textContent = `${s.reverb}%`;
@@ -506,9 +507,8 @@
   if (el.btnOpenSettings) {
     el.btnOpenSettings.addEventListener('click', (e) => {
       e.stopPropagation();
-      const tempoTab = document.querySelector('.audio-tab[data-audio-tab="tempo"]') || document.querySelector('.audio-tab');
-      if (tempoTab) tempoTab.click();
       toggleConnectedAudio();
+      syncSettingsSlidersToState();
       refreshStacks();
     });
   }
@@ -672,43 +672,9 @@
     });
   });
 
-  var btnSpeedDec = document.getElementById('btn-speed-dec');
-  if (btnSpeedDec) {
-    btnSpeedDec.addEventListener('click', () => {
-      setUnifiedSpeed(getEffectiveSpeed() - 0.05);
-    });
-  }
-
-  var btnSpeedInc = document.getElementById('btn-speed-inc');
-  if (btnSpeedInc) {
-    btnSpeedInc.addEventListener('click', () => {
-      setUnifiedSpeed(getEffectiveSpeed() + 0.05);
-    });
-  }
-
-  var btnPitchDec = document.getElementById('btn-pitch-dec');
-  if (btnPitchDec) {
-    btnPitchDec.addEventListener('click', () => {
-      setUnifiedPitch((Number(state.audioSettings.pitch) || 0) - 0.5);
-    });
-  }
-
-  var btnPitchInc = document.getElementById('btn-pitch-inc');
-  if (btnPitchInc) {
-    btnPitchInc.addEventListener('click', () => {
-      setUnifiedPitch((Number(state.audioSettings.pitch) || 0) + 0.5);
-    });
-  }
-
   var btnLinkSpeedPitch = document.getElementById('btn-link-speed-pitch');
   if (btnLinkSpeedPitch) {
     btnLinkSpeedPitch.classList.toggle('active', isSpeedLinkedToPitch());
-    btnLinkSpeedPitch.addEventListener('click', () => {
-      const next = !isSpeedLinkedToPitch();
-      localStorage.setItem('riff_link_speed_pitch', next ? '1' : '0');
-      btnLinkSpeedPitch.classList.toggle('active', next);
-      setUnifiedSpeed(getEffectiveSpeed());
-    });
   }
 
   var btnAudioKeepAcross = document.getElementById('btn-audio-keep-across');
@@ -762,6 +728,16 @@
     const pitchInc = e.target.closest('#btn-pitch-inc');
     if (pitchInc) {
       setUnifiedPitch((Number(state.audioSettings.pitch) || 0) + 0.5);
+      return;
+    }
+    const speedValPill = e.target.closest('#val-speed');
+    if (speedValPill) {
+      setUnifiedSpeed(1.0);
+      return;
+    }
+    const pitchValPill = e.target.closest('#val-pitch');
+    if (pitchValPill) {
+      setUnifiedPitch(0);
       return;
     }
     const linkBtn = e.target.closest('#btn-link-speed-pitch');
@@ -875,23 +851,14 @@
     el.sliderSpeed = document.getElementById('slider-speed');
     el.valSpeed = document.getElementById('val-speed');
     if (el.sliderSpeed) {
-      el.sliderSpeed.style.display = '';
       el.sliderSpeed.min = '0.5';
-      el.sliderSpeed.max = '1.5';
+      el.sliderSpeed.max = '2.0';
       const speedItem = el.sliderSpeed.closest('.setting-item');
       if (speedItem) speedItem.style.display = '';
     }
     if (el.sliderSpeedPitch) {
       el.sliderSpeedPitch.min = '0.5';
-      el.sliderSpeedPitch.max = '1.5';
-    }
-    const btnReset = document.getElementById('btn-reset-audio');
-    if (btnReset) {
-      btnReset.classList.add('audio-tab', 'audio-reset-top-btn');
-      btnReset.style.cssText = '';
-      if (!btnReset.querySelector('svg')) {
-        btnReset.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M12.0789 2.25C7.28537 2.25 3.34474 5.913 2.96052 10.5833H1.99999C1.69611 10.5833 1.42226 10.7667 1.30652 11.0477C1.19078 11.3287 1.25603 11.6517 1.47175 11.8657L3.15156 13.5324C3.44397 13.8225 3.91564 13.8225 4.20805 13.5324L5.88786 11.8657C6.10358 11.6517 6.16883 11.3287 6.05309 11.0477C5.93735 10.7667 5.6635 10.5833 5.35961 10.5833H4.46677C4.84649 6.75167 8.10476 3.75 12.0789 3.75C14.8484 3.75 17.2727 5.20845 18.6156 7.39279C18.8325 7.74565 19.2944 7.85585 19.6473 7.63892C20.0001 7.42199 20.1103 6.96007 19.8934 6.60721C18.287 3.99427 15.3873 2.25 12.0789 2.25Z"/><path fill="currentColor" d="M20.8411 10.4666C20.5489 10.1778 20.0788 10.1778 19.7867 10.4666L18.1004 12.1333C17.8841 12.3471 17.8183 12.6703 17.9339 12.9517C18.0495 13.233 18.3235 13.4167 18.6277 13.4167H19.5268C19.1455 17.2462 15.8759 20.25 11.8827 20.25C9.10023 20.25 6.66583 18.7903 5.31793 16.6061C5.10039 16.2536 4.6383 16.1442 4.2858 16.3618C3.93331 16.5793 3.8239 17.0414 4.04143 17.3939C5.65404 20.007 8.56403 21.75 11.8827 21.75C16.6906 21.75 20.6474 18.0892 21.0331 13.4167H22.0001C22.3043 13.4167 22.5783 13.233 22.6939 12.9517C22.8094 12.6703 22.7437 12.3471 22.5273 12.1333L20.8411 10.4666Z"/></svg>';
-      }
+      el.sliderSpeedPitch.max = '2.0';
     }
     document.querySelectorAll('.audio-tab').forEach(t => {
       t.classList.remove('stack-only', 'stack-first', 'stack-mid', 'stack-last', 'stack-h');
@@ -1000,8 +967,8 @@
       upgradeAudioEditorDOM();
       const allRangeInputs = (root || document).querySelectorAll('input[type="range"]:not(#slider-theme-hue)');
       allRangeInputs.forEach((input) => {
-        if (input.closest('.eq-slider-box') || input.closest('.eq-slider-wrap') || input.closest('.hue-seg') || input.classList.contains('eq-band-range')) return;
-        if (input.type === 'hidden' || input.id === 'slider-speed-pitch' || input.style.display === 'none') return;
+        if (input.closest('.eq-slider-box') || input.closest('.eq-slider-wrap') || input.closest('.hue-seg') || input.classList.contains('eq-band-range') || input.classList.contains('dial-hidden-range') || input.closest('.dial-ruler-wrap')) return;
+        if (input.type === 'hidden' || input.id === 'slider-speed-pitch' || input.id === 'slider-speed' || input.id === 'slider-pitch' || input.style.display === 'none') return;
         if (input.closest('.tvk-progress-row') || input.id === 'tvk-seek-slider') return;
 
         let wrap = input.parentElement && input.parentElement.classList.contains('sl') ? input.parentElement : null;
@@ -1055,6 +1022,107 @@
     }
   }
   enhanceSliders();
+
+  (function initDialRulers() {
+    const TICK_GAP = 10;
+    const configs = [
+      {
+        id: 'dial-ruler-speed',
+        trackId: 'dial-track-speed',
+        min: 0.5,
+        max: 2.0,
+        step: 0.01,
+        pxPerUnit: 240,
+        tickCount: 61,
+        getVal: () => getEffectiveSpeed(),
+        setVal: (v) => setUnifiedSpeed(v)
+      },
+      {
+        id: 'dial-ruler-pitch',
+        trackId: 'dial-track-pitch',
+        min: -12,
+        max: 12,
+        step: 0.1,
+        pxPerUnit: 22,
+        tickCount: 61,
+        getVal: () => Number(state.audioSettings && state.audioSettings.pitch) || 0,
+        setVal: (v) => setUnifiedPitch(v)
+      }
+    ];
+
+    const syncDialRulers = () => {
+      configs.forEach((cfg) => {
+        const wrap = document.getElementById(cfg.id);
+        const track = document.getElementById(cfg.trackId);
+        if (!wrap || !track) return;
+        const val = cfg.getVal();
+        wrap.setAttribute('aria-valuenow', String(val));
+        const rawPx = -val * cfg.pxPerUnit;
+        const modSpan = TICK_GAP * 5;
+        const offset = ((rawPx % modSpan) + modSpan) % modSpan - modSpan / 2;
+        track.style.transform = `translate3d(${offset.toFixed(2)}px, 0, 0)`;
+      });
+    };
+    window.syncDialRulers = syncDialRulers;
+
+    configs.forEach((cfg) => {
+      const wrap = document.getElementById(cfg.id);
+      const track = document.getElementById(cfg.trackId);
+      if (!wrap || !track || wrap._dialBound) return;
+      wrap._dialBound = true;
+
+      if (!track.children.length) {
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i < cfg.tickCount; i++) {
+          const tick = document.createElement('i');
+          if (i % 5 === 0) tick.className = 'dial-tick-major';
+          frag.appendChild(tick);
+        }
+        track.appendChild(frag);
+      }
+
+      let dragging = false;
+      let pointerId = null;
+      let startX = 0;
+      let startVal = 0;
+
+      wrap.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        dragging = true;
+        pointerId = e.pointerId;
+        startX = e.clientX;
+        startVal = cfg.getVal();
+        wrap.classList.add('is-scrubbing');
+        try { wrap.setPointerCapture(pointerId); } catch (_) {}
+        e.preventDefault();
+        e.stopPropagation();
+      });
+
+      wrap.addEventListener('pointermove', (e) => {
+        if (!dragging || e.pointerId !== pointerId) return;
+        const dx = e.clientX - startX;
+        const deltaVal = -dx / cfg.pxPerUnit;
+        const clamped = Math.max(cfg.min, Math.min(cfg.max, startVal + deltaVal));
+        const snapped = Math.round(clamped / cfg.step) * cfg.step;
+        cfg.setVal(snapped);
+        e.preventDefault();
+        e.stopPropagation();
+      });
+
+      const endScrub = (e) => {
+        if (!dragging || (pointerId !== null && e.pointerId !== pointerId)) return;
+        dragging = false;
+        wrap.classList.remove('is-scrubbing');
+        try { wrap.releasePointerCapture(pointerId); } catch (_) {}
+        pointerId = null;
+      };
+
+      wrap.addEventListener('pointerup', endScrub);
+      wrap.addEventListener('pointercancel', endScrub);
+    });
+
+    syncDialRulers();
+  })();
 
   (function initHueSegments() {
     const input = document.getElementById('slider-theme-hue');

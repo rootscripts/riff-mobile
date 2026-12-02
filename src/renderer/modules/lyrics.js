@@ -4591,11 +4591,13 @@ window.updateLyricsBadge = updateLyricsBadge;
     if (!thumb) {
       activeTvkAmbientCover = '';
       container.dataset.painted = '1';
+      container.style.backgroundImage = 'none';
       const blobs = container.querySelectorAll('.tvk-ambient-blob');
       blobs.forEach(b => { b.style.backgroundImage = 'none'; });
       if (tv) {
         tv.classList.remove('tvk-bright-bg');
         state.tvkFg = '#ffffff';
+        tv.style.setProperty('--tvk-cover-url', 'none');
         tv.style.setProperty('--tvk-base', '#000000');
         tv.style.setProperty('--tvk-fg', '#ffffff');
         tv.style.setProperty('--tvk-vignette-opacity', '1');
@@ -4603,15 +4605,17 @@ window.updateLyricsBadge = updateLyricsBadge;
       return;
     }
 
-    if (!force && thumb === activeTvkAmbientCover && container.dataset.painted === '1' && tv && tv.style.getPropertyValue('--tvk-base')) return;
+    if (!force && thumb === activeTvkAmbientCover && container.dataset.painted === '1' && tv && tv.style.getPropertyValue('--tvk-cover-url')) return;
     activeTvkAmbientCover = thumb;
     container.dataset.painted = '1';
-    const blobs = container.querySelectorAll('.tvk-ambient-blob');
     const cssUrl = `url(${JSON.stringify(thumb)})`;
+    container.style.backgroundImage = cssUrl;
+    const blobs = container.querySelectorAll('.tvk-ambient-blob');
     blobs.forEach(b => { b.style.backgroundImage = cssUrl; });
 
     if (tv) {
       state.tvkFg = '#ffffff';
+      tv.style.setProperty('--tvk-cover-url', cssUrl);
       tv.style.setProperty('--tvk-base', '#000000');
       tv.style.setProperty('--tvk-fg', '#ffffff');
       tv.style.setProperty('--tvk-vignette-opacity', '1');
@@ -4695,7 +4699,20 @@ window.updateLyricsBadge = updateLyricsBadge;
       const textW = inner.scrollWidth;
       titleEl._lastMarqueeText = curText;
       titleEl._lastMarqueeBoxW = boxW;
-      if (textW > boxW + 2) {
+      const isMob = Boolean(typeof window.isMobile === 'function' && window.isMobile());
+      const titleOverflows = textW > boxW + 2;
+      titleEl.classList.toggle('is-overflowing', titleOverflows);
+      const artistEl = el.tvKaraokeArtist || document.getElementById('tv-karaoke-artist');
+      if (artistEl) {
+        artistEl.classList.toggle('is-overflowing', artistEl.scrollWidth > artistEl.clientWidth + 2);
+      }
+      if (isMob) {
+        titleEl.classList.remove('is-marquee');
+        titleEl.style.removeProperty('--tvk-marquee-dist');
+        titleEl.style.removeProperty('--tvk-marquee-dur');
+        return;
+      }
+      if (titleOverflows) {
         const dist = Math.ceil(textW - boxW + 20);
         const dur = Math.max(7, Math.min(22, 6 + dist / 22));
         const distStr = '-' + dist + 'px';
@@ -4829,9 +4846,15 @@ window.updateLyricsBadge = updateLyricsBadge;
         coverEl.src = '';
       }
     }
+    const tvRoot = el.tvKaraoke || document.getElementById('tv-karaoke');
+    const bgThumb = curTrack ? getTrackThumbUrl(curTrack) : '';
+    if (tvRoot) {
+      tvRoot.style.setProperty('--tvk-cover-url', bgThumb ? `url(${JSON.stringify(bgThumb)})` : 'none');
+    }
     syncTvBanner();
     syncTvLayout();
-    syncTvkAmbientBg();
+    syncTvkAmbientBg(true);
+    requestAnimationFrame(updateTvkTitleMarquee);
     if (typeof window.updateRightPanelGradientColor === 'function' && curTrack) {
       window.updateRightPanelGradientColor(getTrackThumbUrl(curTrack));
     }
@@ -4945,9 +4968,15 @@ window.updateLyricsBadge = updateLyricsBadge;
       const tvLayout = el.tvKaraoke.querySelector('.tv-karaoke-layout');
       if (tvLayout) tvLayout.scrollTop = 0;
     }
+    const tvRoot = el.tvKaraoke || document.getElementById('tv-karaoke');
+    const bgThumb = curTrack ? getTrackThumbUrl(curTrack) : '';
+    if (tvRoot) {
+      tvRoot.style.setProperty('--tvk-cover-url', bgThumb ? `url(${JSON.stringify(bgThumb)})` : 'none');
+    }
     syncTvBanner();
     syncTvLayout();
-    syncTvkAmbientBg();
+    syncTvkAmbientBg(true);
+    requestAnimationFrame(updateTvkTitleMarquee);
     el.tvKaraoke.classList.remove('closing');
     el.tvKaraoke.classList.remove('hidden');
     syncTvkAmbientPlayback();
