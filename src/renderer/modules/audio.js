@@ -5113,7 +5113,10 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
           body.appendChild(empty);
           return;
         }
-        recent.forEach((tr, i) => body.appendChild(makeRow(tr, () => playTrack(tr, recent, recent.indexOf(tr)), false, i)));
+        const recentCard = document.createElement('div');
+        recentCard.className = 'np-queue-card';
+        recent.forEach((tr, i) => recentCard.appendChild(makeRow(tr, () => playTrack(tr, recent, recent.indexOf(tr)), false, i)));
+        body.appendChild(recentCard);
         syncQueueOverflowFades();
         return;
       }
@@ -5125,19 +5128,25 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         return;
       }
       body.appendChild(heading('Now playing'));
-      body.appendChild(makeRow(current, null, true, 0));
+      const nowCard = document.createElement('div');
+      nowCard.className = 'np-queue-card';
+      nowCard.appendChild(makeRow(current, null, true, 0));
+      body.appendChild(nowCard);
       const start = Math.max(0, state.queueIndex + 1);
       const upcoming = (state.queue || []).slice(start, start + 50);
       if (upcoming.length) {
         body.appendChild(heading('Next up'));
+        const nextCard = document.createElement('div');
+        nextCard.className = 'np-queue-card';
         upcoming.forEach((tr, i) => {
           const idx = start + i;
-          body.appendChild(makeRow(tr, () => {
+          nextCard.appendChild(makeRow(tr, () => {
             state.queueIndex = idx;
             if (typeof recordPlayedIndex === 'function') recordPlayedIndex(idx);
             playTrack(state.queue[idx], state.queue, idx, 'queue');
           }, false, i + 1));
         });
+        body.appendChild(nextCard);
       } else {
         if (typeof autoplayEnabled === 'function' && autoplayEnabled() && !state.isRepeat && !state.myWaveActive && typeof isQueueAtEnd === 'function' && isQueueAtEnd() && state.queue && state.queue.length > 0 && !state._autoplayBuffering && typeof maybePrepareAutoplay === 'function') {
           maybePrepareAutoplay(false);
@@ -5254,6 +5263,10 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     window.refreshQueuePanel = () => { signature = ''; refresh(false); };
 
     const setOpen = (open) => {
+      if (open && typeof window.isMobile === 'function' && window.isMobile() && tab !== 'queue') {
+        tab = 'queue';
+        panel.querySelectorAll('.np-queue-tab').forEach(x => x.classList.toggle('active', x.dataset.tab === 'queue'));
+      }
       panel.classList.toggle('open', open);
       btn.classList.toggle('active', open);
       localStorage.setItem('riff_queue_panel_open', open ? '1' : '0');
