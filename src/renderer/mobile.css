@@ -1295,61 +1295,24 @@
   html body #np-queue-panel .np-queue-head,
   .np-queue-head {
     height: auto !important;
-    padding: 12px 12px 6px 14px !important;
+    padding: 6px 10px 2px 10px !important;
     border-bottom: none !important;
     background: transparent !important;
     display: flex !important;
     align-items: center !important;
-    justify-content: space-between !important;
-    gap: 8px !important;
+    justify-content: flex-end !important;
+    gap: 0 !important;
     flex-shrink: 0 !important;
   }
 
   html body #np-queue-panel .np-queue-tabs,
-  .np-queue-tabs {
-    position: relative !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: flex-start !important;
-    gap: 0 !important;
-    border-bottom: none !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    background: transparent !important;
-  }
-
-  html body #np-queue-panel .np-queue-tab[data-tab="recent"],
-  .np-queue-tab[data-tab="recent"] {
-    display: none !important;
-  }
-
+  .np-queue-tabs,
   html body #np-queue-panel .np-queue-tab,
   html body #np-queue-panel .np-queue-tab.active,
   html body #np-queue-panel .np-queue-tab:hover,
   .np-queue-tab,
   .np-queue-tab.active,
-  .np-queue-tab:hover {
-    position: relative !important;
-    flex: 0 0 auto !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: flex-start !important;
-    font-size: calc(17px * var(--font-scale, 1)) !important;
-    font-weight: 700 !important;
-    height: 34px !important;
-    padding: 0 !important;
-    border: none !important;
-    outline: none !important;
-    box-shadow: none !important;
-    border-radius: 0 !important;
-    background: transparent !important;
-    background-color: transparent !important;
-    color: var(--md-sys-color-on-surface) !important;
-    cursor: default !important;
-    pointer-events: none !important;
-    white-space: nowrap !important;
-  }
-
+  .np-queue-tab:hover,
   html body #np-queue-panel .np-queue-tab::before,
   html body #np-queue-panel .np-queue-tab.active::before,
   .np-queue-tab::before,
