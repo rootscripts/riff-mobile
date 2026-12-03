@@ -4353,12 +4353,7 @@
 
   .search-top-result-type,
   .search-top-result-sep {
-    flex-shrink: 0 !important;
-    white-space: nowrap !important;
-  }
-
-  .search-top-result-sep {
-    opacity: 0.7 !important;
+    display: none !important;
   }
 
   .search-top-result-artist {
@@ -5454,6 +5449,122 @@
     width: 138px !important;
     min-width: 138px !important;
     max-width: 138px !important;
+    background: transparent !important;
+  }
+
+  html body .sp-card-cover {
+    background: var(--md-sys-color-surface-container-high, #242424) !important;
+    border-radius: 10px !important;
+  }
+
+  html body .sp-grid-cover {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    grid-template-rows: repeat(2, 1fr) !important;
+    width: 100% !important;
+    height: 100% !important;
+    background: var(--md-sys-color-surface-container-high, #242424) !important;
+  }
+
+  html body .sp-grid-cell {
+    position: relative !important;
+    width: 100% !important;
+    height: 100% !important;
+    overflow: hidden !important;
+    background: var(--md-sys-color-surface-container-high, #242424) !important;
+  }
+
+  html body .sp-grid-cell img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    display: block !important;
+    transition: opacity 180ms ease !important;
+  }
+
+  html body .sp-grid-cell img.is-loading {
+    opacity: 0 !important;
+  }
+
+  html body .sp-grid-cell img.is-loaded {
+    opacity: 1 !important;
+  }
+
+  html body .sp-card-title {
+    color: var(--md-sys-color-on-surface) !important;
+  }
+
+  html body .sp-card-sub {
+    color: var(--md-sys-color-on-surface-variant) !important;
+  }
+
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #sp-made-sec,
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #sp-made,
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #sp-made .sp-card {
+    background: transparent !important;
+    color: var(--md-sys-color-on-surface, #141414) !important;
+  }
+
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) .sp-card-cover,
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) .sp-grid-cover,
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) .sp-grid-cell {
+    background: var(--md-sys-color-surface-container-high-solid, #e8e8e8) !important;
+  }
+
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) .sp-card-title {
+    color: var(--md-sys-color-on-surface, #141414) !important;
+  }
+
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) .sp-card-sub {
+    color: var(--md-sys-color-on-surface-variant, #525252) !important;
+  }
+
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #btn-regen-mixes {
+    color: var(--md-sys-color-on-surface-variant, #525252) !important;
+    background: transparent !important;
+  }
+
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) .dm-cover-gradient {
+    background: linear-gradient(
+      to top,
+      var(--dm-accent-rgba, color-mix(in srgb, var(--md-sys-color-primary) 88%, #141414 12%)) 0%,
+      transparent 78%
+    ) !important;
+  }
+
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-album,
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-album.is-daily-mix {
+    background: var(--md-sys-color-surface, #f5f5f5) !important;
+    color: var(--md-sys-color-on-surface, #141414) !important;
+  }
+
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-album #album-detail-title {
+    color: var(--md-sys-color-on-surface, #141414) !important;
+  }
+
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-album #album-detail-artist,
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-album #album-detail-count,
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-album .daily-mix-feedback-label {
+    color: var(--md-sys-color-on-surface-variant, #525252) !important;
+  }
+
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-album .daily-mix-rate-btn {
+    background: var(--md-sys-color-surface-container-high-solid, #e8e8e8) !important;
+    color: var(--md-sys-color-on-surface-variant, #525252) !important;
+    border-radius: 10px !important;
+  }
+
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-album .daily-mix-rate-btn.active {
+    background: var(--md-sys-color-primary) !important;
+    color: var(--md-sys-color-on-primary, #ffffff) !important;
+  }
+
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-album :is(#btn-play-album, #btn-shuffle-album, #btn-album-more, #btn-back-album) {
+    color: var(--md-sys-color-on-surface, #141414) !important;
+  }
+
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-album #album-detail-cover .sp-grid-cover {
+    background: var(--md-sys-color-surface-container-solid, #efefef) !important;
   }
 
   html body #view-library.active {
@@ -8540,7 +8651,43 @@
   /* Smooth Sliding Active Track Highlight Pill + Gliding 4-Bar Equalizer */
   html body .tracks-list,
   html body .search-top-songs-list {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 2px !important;
     position: relative !important;
+    isolation: isolate !important;
+  }
+
+  html body .tracks-list > .track-row,
+  html body .search-top-songs-list > .track-row,
+  html body #view-favorites .track-row,
+  html body #favorites-recs-list .track-row {
+    position: relative !important;
+    z-index: 1 !important;
+    flex: 0 0 auto !important;
+    content-visibility: visible !important;
+    contain: none !important;
+  }
+
+  html body .track-row::after {
+    content: none !important;
+    display: none !important;
+  }
+
+  html body #view-favorites .track-row.track-row-adding,
+  html body #favorites-tracks-list .track-row.track-row-adding {
+    animation: none !important;
+    max-height: none !important;
+    height: 56px !important;
+    min-height: 56px !important;
+    transform: none !important;
+    translate: none !important;
+  }
+
+  html body #favorites-recs-section {
+    position: relative !important;
+    z-index: 1 !important;
+    margin-top: 24px !important;
   }
 
   html body .mobile-track-active-pill {
@@ -8842,8 +8989,8 @@
   }
 
   .track-row {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 56px;
+    content-visibility: visible;
+    contain: none;
   }
   .sp-card {
     content-visibility: auto;

@@ -1530,7 +1530,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
           <img class="search-top-result-cover" src="${escapeHtml(topThumb)}" alt="${escapeHtml(topTrack.title || '')}" onerror="this.style.display='none'" />
           <span class="search-top-result-title" title="${escapeHtml(topTrack.title || '')}">${escapeHtml(topTrack.title || 'untitled')}</span>
           <div class="search-top-result-meta">
-            <span class="search-top-result-type">${escapeHtml(typeof t === 'function' ? t('Song') : 'Song')}</span><span class="search-top-result-sep" aria-hidden="true">&nbsp;&middot;&nbsp;</span><span class="search-top-result-artist">${escapeHtml((topTrack.artist || 'Unknown Artist').trim())}</span>
+            <span class="search-top-result-artist">${escapeHtml(String(topTrack.artist || 'Unknown Artist').replace(/^(?:song|video|песня|видео|трек)\s*[·•]\s*/i, '').trim())}</span>
           </div>
           <button type="button" class="search-top-result-play-btn" aria-label="Play">
             <svg viewBox="0 0 24 24" width="24" height="24" fill="#000000"><path d="M8 5.25C7 4.22 8.13 3.59 9.01 4.14L18.8 10.89C19.6 11.39 19.6 12.61 18.8 13.11L9.01 19.86C8.13 20.41 7 19.78 7 18.75V5.25Z" fill="#000000"/></svg>
@@ -9996,30 +9996,29 @@ function bindCoverHoldZoom(wrapEl) {
     const coverList = (Array.isArray(coverSources) ? coverSources : [coverSources])
       .filter(u => typeof u === 'string' && u.trim());
     if (coverList.length > 0 && typeof getCoverDominantColors === 'function') {
-      (async () => {
-        for (const srcUrl of coverList) {
-          try {
-            const colors = await getCoverDominantColors(srcUrl);
-            const c1 = colors && colors[0];
-            if (!c1 || c1 === 'rgb(80, 100, 140)' || c1 === 'rgb(80, 80, 120)') continue;
-            const m = typeof c1 === 'string' && c1.match(/(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
-            if (!m) continue;
-            let r = parseInt(m[1], 10);
-            let g = parseInt(m[2], 10);
-            let b = parseInt(m[3], 10);
-            const lum = (r * 299 + g * 587 + b * 114) / 1000;
-            if (lum > 160) {
-              const f = 160 / lum;
-              r = Math.round(r * f);
-              g = Math.round(g * f);
-              b = Math.round(b * f);
-            }
-            coverWrap.style.setProperty('--dm-accent', `rgb(${r}, ${g}, ${b})`);
-            coverWrap.style.setProperty('--dm-accent-rgba', `rgba(${r}, ${g}, ${b}, 0.92)`);
-            return;
-          } catch (_) {}
-        }
-      })();
+      let applied = false;
+      coverList.slice(0, 4).forEach((srcUrl) => {
+        Promise.resolve(getCoverDominantColors(srcUrl)).then((colors) => {
+          if (applied || !coverWrap.isConnected) return;
+          const c1 = colors && colors[0];
+          if (!c1 || c1 === 'rgb(80, 100, 140)' || c1 === 'rgb(80, 80, 120)') return;
+          const m = typeof c1 === 'string' && c1.match(/(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
+          if (!m) return;
+          let r = parseInt(m[1], 10);
+          let g = parseInt(m[2], 10);
+          let b = parseInt(m[3], 10);
+          const lum = (r * 299 + g * 587 + b * 114) / 1000;
+          if (lum > 160) {
+            const f = 160 / lum;
+            r = Math.round(r * f);
+            g = Math.round(g * f);
+            b = Math.round(b * f);
+          }
+          applied = true;
+          coverWrap.style.setProperty('--dm-accent', `rgb(${r}, ${g}, ${b})`);
+          coverWrap.style.setProperty('--dm-accent-rgba', `rgba(${r}, ${g}, ${b}, 0.92)`);
+        }).catch(() => {});
+      });
     }
   }
 
@@ -10033,12 +10032,36 @@ function bindCoverHoldZoom(wrapEl) {
     if (gridCovers && Array.isArray(gridCovers) && gridCovers.length >= 4) {
       const grid = document.createElement('div');
       grid.className = 'sp-grid-cover';
-      gridCovers.slice(0, 4).forEach(c => {
+      const fallbackPool = (Array.isArray(cover) ? cover : [cover]).filter((u) => typeof u === 'string' && u.trim() && !gridCovers.slice(0, 4).includes(u));
+      let fallbackCursor = 0;
+      gridCovers.slice(0, 4).forEach((c) => {
+        const cell = document.createElement('div');
+        cell.className = 'sp-grid-cell';
         const gImg = document.createElement('img');
         gImg.alt = '';
-        gImg.addEventListener('error', () => { gImg.style.visibility = 'hidden'; });
+        gImg.decoding = 'async';
+        gImg.loading = 'eager';
+        gImg.referrerPolicy = 'no-referrer';
+        gImg.className = 'is-loading';
+        const markLoaded = () => {
+          gImg.classList.remove('is-loading');
+          gImg.classList.add('is-loaded');
+        };
+        gImg.addEventListener('load', markLoaded, { once: true });
+        gImg.addEventListener('error', () => {
+          if (fallbackCursor < fallbackPool.length) {
+            const nextSrc = fallbackPool[fallbackCursor++];
+            if (nextSrc && nextSrc !== gImg.src) {
+              gImg.src = nextSrc;
+              return;
+            }
+          }
+          gImg.style.visibility = 'hidden';
+        });
         gImg.src = c || '';
-        grid.appendChild(gImg);
+        if (gImg.complete && gImg.naturalWidth > 0) markLoaded();
+        cell.appendChild(gImg);
+        grid.appendChild(cell);
       });
       coverWrap.appendChild(grid);
       const numMatch = typeof title === 'string' ? (title.match(/(\d+)\s*$/) || title.match(/\b(\d+)\b/)) : null;

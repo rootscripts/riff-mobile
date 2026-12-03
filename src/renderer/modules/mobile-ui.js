@@ -448,7 +448,7 @@
       const esc = typeof window.escapeHtml === 'function'
         ? window.escapeHtml
         : (s) => String(s || '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-      const songLabel = typeof window.t === 'function' ? window.t('Song') : 'Song';
+      const cleanArtistLabel = (raw) => String(raw || 'Unknown Artist').replace(/^(?:song|video|песня|видео|трек)\s*[·•]\s*/i, '').trim() || 'Unknown Artist';
 
       if (!Array.isArray(tracks) || tracks.length === 0) {
         const emptyText = typeof window.t === 'function' ? window.t('No results found') : 'No results found';
@@ -460,7 +460,7 @@
       const frag = document.createDocumentFragment();
       const topTrack = tracks[0];
       const topThumb = typeof window.getTrackThumbUrl === 'function' ? window.getTrackThumbUrl(topTrack) : (topTrack.thumbnail || topTrack.cover || '');
-      const topArtist = String(topTrack.artist || 'Unknown Artist').trim();
+      const topArtist = cleanArtistLabel(topTrack.artist);
 
       const topCard = document.createElement('div');
       topCard.className = 'msp-top-card';
@@ -472,7 +472,7 @@
         </div>
         <div class="msp-top-info">
           <div class="msp-top-title msp-fade-text">${esc(topTrack.title || 'Untitled')}</div>
-          <div class="msp-top-sub msp-fade-text">${esc(songLabel)} &middot; ${esc(topArtist)}</div>
+          <div class="msp-top-sub msp-fade-text">${esc(topArtist)}</div>
         </div>
       `;
       topCard.addEventListener('click', (ev) => {
@@ -493,7 +493,7 @@
       tracks.slice(1, 16).forEach((tr, idx) => {
         const realIdx = idx + 1;
         const thumb = typeof window.getTrackThumbUrl === 'function' ? window.getTrackThumbUrl(tr) : (tr.thumbnail || tr.cover || '');
-        const artist = String(tr.artist || 'Unknown Artist').trim();
+        const artist = cleanArtistLabel(tr.artist);
         const row = document.createElement('div');
         row.className = 'msp-row';
         row.setAttribute('role', 'button');
@@ -504,7 +504,7 @@
           </div>
           <div class="msp-info">
             <div class="msp-title msp-fade-text">${esc(tr.title || 'Untitled')}</div>
-            <div class="msp-sub msp-fade-text">${esc(songLabel)} &middot; ${esc(artist)}</div>
+            <div class="msp-sub msp-fade-text">${esc(artist)}</div>
           </div>
         `;
         row.addEventListener('click', (ev) => {
@@ -4939,6 +4939,7 @@
           const job = jobs[i];
           if (job.hide) {
             job.pill.classList.remove('visible');
+            job.list.classList.remove('has-pill-active');
             continue;
           }
           ensureEqBarsInRow(job.playingRow);
@@ -4947,7 +4948,10 @@
             pill = document.createElement('div');
             pill.className = 'mobile-track-active-pill';
             job.list.insertBefore(pill, job.list.firstChild);
+          } else if (pill !== job.list.firstElementChild) {
+            job.list.insertBefore(pill, job.list.firstChild);
           }
+          job.list.classList.add('has-pill-active');
           const wasVisible = pill.classList.contains('visible');
           const geomChanged = pill._lastTop !== job.top || pill._lastHeight !== job.height;
           if (!wasVisible) {
@@ -4977,6 +4981,7 @@
       if (syncRaf) return;
       syncRaf = requestAnimationFrame(runSync);
     };
+    window.syncMobileTrackActivePill = scheduleSync;
 
     const scheduleDelayedSync = (ms) => {
       clearTimeout(syncDelayTimer);
@@ -4993,7 +4998,10 @@
 
     document.addEventListener('click', (e) => {
       if (!isMobile()) return;
-      if (e.target.closest('.track-row')) {
+      if (e.target.closest('.btn-add-rec-to-pl')) {
+        scheduleDelayedSync(60);
+        setTimeout(scheduleSync, 320);
+      } else if (e.target.closest('.track-row')) {
         scheduleSync();
         scheduleDelayedSync(80);
       } else if (e.target.closest('.sp-card, .mobile-lib-card, .mobile-nav-btn, .top-nav-arrow-btn')) {

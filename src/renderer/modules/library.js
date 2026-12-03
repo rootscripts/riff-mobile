@@ -742,8 +742,11 @@ window.HomeCache = HomeCache;
           badge.textContent = 'E';
           sub.appendChild(badge);
         }
-        const kindLabel = entry.kind === 'track' ? 'Track' : entry.kind === 'artist' ? 'Artist' : 'Search';
-        sub.appendChild(document.createTextNode(entry.subtitle ? kindLabel + ' \u2022 ' + entry.subtitle : kindLabel));
+        const cleanSub = String(entry.subtitle || '').replace(/^(?:song|video|track|песня|видео|трек)\s*[·•]\s*/i, '').trim();
+        const subText = entry.kind === 'track'
+          ? cleanSub
+          : (cleanSub || (entry.kind === 'artist' ? 'Artist' : 'Search'));
+        if (subText) sub.appendChild(document.createTextNode(subText));
         info.append(title, sub);
 
         const remove = document.createElement('button');
@@ -1080,15 +1083,27 @@ window.HomeCache = HomeCache;
     const currentCanonicalId = state.currentTrack ? getTrackCanonicalId(state.currentTrack) : '';
     const row = createTrackRow(track, 0, currentCanonicalId, 'favorites', state.favorites, el.favoritesTracksList);
     row.classList.add('track-row-adding');
-    el.favoritesTracksList.prepend(row);
+    const activePill = el.favoritesTracksList.querySelector(':scope > .mobile-track-active-pill');
+    if (activePill) {
+      activePill.insertAdjacentElement('afterend', row);
+    } else {
+      el.favoritesTracksList.prepend(row);
+    }
 
     let idx = 1;
     el.favoritesTracksList.querySelectorAll('.track-row:not(.track-row-removing) .track-row-num').forEach(numEl => {
       numEl.textContent = String(idx++);
     });
 
+    if (typeof window.syncMobileTrackActivePill === 'function') {
+      requestAnimationFrame(() => window.syncMobileTrackActivePill());
+    }
+
     setTimeout(() => {
       row.classList.remove('track-row-adding');
+      if (typeof window.syncMobileTrackActivePill === 'function') {
+        window.syncMobileTrackActivePill();
+      }
     }, 280);
   }
 
@@ -7235,80 +7250,77 @@ window.HomeCache = HomeCache;
 
     try {
       const profile = await computeTasteProfile();
-      for (let i = 0; i < buckets.length; i++) {
-        const bucket = buckets[i];
-        const baseAvoid = typeof getWaveAvoid === 'function' ? getWaveAvoid() : { keys: [], artists: [], ids: [] };
-        const avoidKeys = Array.from(new Set([
-          ...(Array.isArray(baseAvoid?.keys) ? baseAvoid.keys : []),
-          ...usedDayTrackKeys
-        ]));
-        const avoidIds = Array.from(new Set([
-          ...(Array.isArray(baseAvoid?.ids) ? baseAvoid.ids : []),
-          ...usedDayTrackIds
-        ]));
+      const baseAvoid = typeof getWaveAvoid === 'function' ? getWaveAvoid() : { keys: [], artists: [], ids: [] };
+      const baseAvoidKeys = Array.from(new Set([
+        ...(Array.isArray(baseAvoid?.keys) ? baseAvoid.keys : []),
+        ...usedDayTrackKeys
+      ]));
+      const baseAvoidIds = Array.from(new Set([
+        ...(Array.isArray(baseAvoid?.ids) ? baseAvoid.ids : []),
+        ...usedDayTrackIds
+      ]));
+      const baseAvoidArtists = Array.isArray(baseAvoid?.artists) ? baseAvoid.artists : [];
+      const historySlice = (state.history || []).slice(0, 30);
+      const favoritesSlice = (state.favorites || []).slice(0, 25);
+
+      await Promise.allSettled(buckets.map(async (bucket) => {
         const payload = {
-          history: (state.history || []).slice(0, 30),
-          favorites: (state.favorites || []).slice(0, 25),
+          history: historySlice,
+          favorites: favoritesSlice,
           platform: 'youtube',
           limit: 20,
           clientProfile: profile,
           seeds: bucket.seeds,
           avoid: {
-            keys: avoidKeys,
-            artists: Array.isArray(baseAvoid?.artists) ? baseAvoid.artists : [],
-            ids: avoidIds
+            keys: baseAvoidKeys,
+            artists: baseAvoidArtists,
+            ids: baseAvoidIds
           }
         };
-
-        try {
-          const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/vibe`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          const data = await res.json();
-          if (data && data.success && Array.isArray(data.tracks)) {
-            const uniqueMixTracks = [];
-            for (const tr of data.tracks) {
-              if (isTrackBlocked(tr) || isArtistBlocked(tr.artist) || isTrackFailedOrUnavailable(tr) || !getTrackThumbUrl(tr)) continue;
-              const k = (tr && tr.artist && tr.title && typeof getTrackNormalizedKey === 'function')
-                ? getTrackNormalizedKey(tr.artist, tr.title)
-                : '';
-              const cid = (tr && typeof getTrackCanonicalId === 'function' ? getTrackCanonicalId(tr) : '') || (tr && tr.id ? String(tr.id).trim() : '');
-              if (cid && usedDayTrackIds.has(cid)) continue;
-              if (k && usedDayTrackKeys.has(k)) continue;
-              if (uniqueMixTracks.some(existing => isDuplicateOrVariantTrack(tr, existing))) continue;
-              if (cid) usedDayTrackIds.add(cid);
-              if (k) usedDayTrackKeys.add(k);
-              uniqueMixTracks.push(tr);
-            }
-            if (uniqueMixTracks.length >= 4) {
-              const mixNum = generatedMixes.length + 1;
-              const mixSeed = (uniqueMixTracks[0]?.id || '') + (uniqueMixTracks[1]?.id || '') + Date.now().toString(36) + '_' + mixNum;
-              const mixId = 'dm_' + today + '_' + mixNum + '_' + hashMixSeed(mixSeed);
-              generatedMixes.push({
-                id: mixId,
-                mixIndex: mixNum,
-                title: 'Daily Mix ' + mixNum,
-                type: 'Daily Mix',
-                isDailyMix: true,
-                artists: bucket.artists,
-                tracks: uniqueMixTracks
-              });
-              localStorage.setItem(MIX_KEY, JSON.stringify({
-                day: today,
-                mixes: generatedMixes
-              }));
-              if (window.HomeCache) {
-                window.HomeCache.set('daily_mixes', { day: today, mixes: generatedMixes });
-              }
-              if (typeof renderMadeForYou === 'function') renderMadeForYou();
-            }
-          }
-        } catch (err) {
-          break;
+        const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/vibe`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!data || !data.success || !Array.isArray(data.tracks)) return;
+        const uniqueMixTracks = [];
+        for (const tr of data.tracks) {
+          if (isTrackBlocked(tr) || isArtistBlocked(tr.artist) || isTrackFailedOrUnavailable(tr) || !getTrackThumbUrl(tr)) continue;
+          const k = (tr && tr.artist && tr.title && typeof getTrackNormalizedKey === 'function')
+            ? getTrackNormalizedKey(tr.artist, tr.title)
+            : '';
+          const cid = (tr && typeof getTrackCanonicalId === 'function' ? getTrackCanonicalId(tr) : '') || (tr && tr.id ? String(tr.id).trim() : '');
+          if (cid && usedDayTrackIds.has(cid)) continue;
+          if (k && usedDayTrackKeys.has(k)) continue;
+          if (uniqueMixTracks.some(existing => isDuplicateOrVariantTrack(tr, existing))) continue;
+          if (cid) usedDayTrackIds.add(cid);
+          if (k) usedDayTrackKeys.add(k);
+          uniqueMixTracks.push(tr);
         }
-      }
+        if (uniqueMixTracks.length >= 4) {
+          const mixNum = generatedMixes.length + 1;
+          const mixSeed = (uniqueMixTracks[0]?.id || '') + (uniqueMixTracks[1]?.id || '') + Date.now().toString(36) + '_' + mixNum;
+          const mixId = 'dm_' + today + '_' + mixNum + '_' + hashMixSeed(mixSeed);
+          generatedMixes.push({
+            id: mixId,
+            mixIndex: mixNum,
+            title: 'Daily Mix ' + mixNum,
+            type: 'Daily Mix',
+            isDailyMix: true,
+            artists: bucket.artists,
+            tracks: uniqueMixTracks
+          });
+          localStorage.setItem(MIX_KEY, JSON.stringify({
+            day: today,
+            mixes: generatedMixes
+          }));
+          if (window.HomeCache) {
+            window.HomeCache.set('daily_mixes', { day: today, mixes: generatedMixes });
+          }
+          if (typeof renderMadeForYou === 'function') renderMadeForYou();
+        }
+      }));
     } catch (err) {
     } finally {
       state.mixesBusy = false;
@@ -7360,7 +7372,7 @@ window.HomeCache = HomeCache;
         setTimeout(() => {
           state._mixesScheduled = false;
           if (!state.mixesBusy && hasEnoughForYouData()) generateDailyMixes(false);
-        }, 1200);
+        }, 120);
       }
     }
 

@@ -359,7 +359,7 @@
 
       const avatarUrl = artist.avatar || (searchTracks && searchTracks[0] ? searchTracks[0].thumbnail : '');
       const fans = artist.fans || artist.nb_fan || 0;
-      const label = fans > 0 ? `Artist \u2022 ${fans.toLocaleString()} listeners` : 'Artist';
+      const label = fans > 0 ? `${fans.toLocaleString()} listeners` : 'Artist';
       container.innerHTML = `
         <div class="search-artist-section">
           <div class="section-sub-header">
@@ -560,7 +560,7 @@
     }
 
     html += saved.map((album, idx) => {
-      const sub = [album.type || 'Album', album.artist || ''].filter(Boolean).join(' · ');
+      const sub = (album.artist || album.type || 'Album').trim();
       return `
         <div class="search-album-card" data-album-idx="${idx}" role="button" tabindex="0">
           ${album.cover ? `<img class="search-album-cover" src="${escapeHtml(album.cover)}" alt="${escapeHtml(album.title || '')}" loading="lazy" onerror="this.style.display='none'" />` : '<div class="search-album-cover" style="display:flex;align-items:center;justify-content:center;background:var(--md-sys-color-surface-container-high);"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--md-sys-color-outline);"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg></div>'}
@@ -767,15 +767,37 @@
     const coverEl = document.getElementById('album-detail-cover');
     if (coverEl) {
       if (album.gridCovers && Array.isArray(album.gridCovers) && album.gridCovers.length >= 4) {
-        coverEl.innerHTML = `
-          <div class="sp-grid-cover" style="width:100%;height:100%;aspect-ratio:1;border-radius:20px;overflow:hidden;gap:3px;padding:3px;background:var(--md-sys-color-surface-container);">
-            ${album.gridCovers.slice(0, 4).map(c => `<img src="${escapeHtml(c)}" style="border-radius:8px;" />`).join('')}
-          </div>
-        `;
+        coverEl.innerHTML = '';
+        const grid = document.createElement('div');
+        grid.className = 'sp-grid-cover';
+        grid.style.cssText = 'width:100%;height:100%;aspect-ratio:1;border-radius:12px;overflow:hidden;gap:3px;padding:3px;background:var(--md-sys-color-surface-container);';
+        album.gridCovers.slice(0, 4).forEach((c) => {
+          const cell = document.createElement('div');
+          cell.className = 'sp-grid-cell';
+          cell.style.borderRadius = '8px';
+          const gImg = document.createElement('img');
+          gImg.alt = '';
+          gImg.decoding = 'async';
+          gImg.loading = 'eager';
+          gImg.referrerPolicy = 'no-referrer';
+          gImg.className = 'is-loading';
+          gImg.style.borderRadius = '8px';
+          const markLoaded = () => {
+            gImg.classList.remove('is-loading');
+            gImg.classList.add('is-loaded');
+          };
+          gImg.addEventListener('load', markLoaded, { once: true });
+          gImg.addEventListener('error', () => { gImg.style.visibility = 'hidden'; });
+          gImg.src = c || '';
+          if (gImg.complete && gImg.naturalWidth > 0) markLoaded();
+          cell.appendChild(gImg);
+          grid.appendChild(cell);
+        });
+        coverEl.appendChild(grid);
       } else {
         coverEl.innerHTML = resolvedAlbumCover
-          ? `<img src="${escapeHtml(resolvedAlbumCover)}" alt="${escapeHtml(album.title)}" style="width:100%;height:100%;aspect-ratio:1;border-radius:20px;object-fit:cover;box-shadow:none;" />`
-          : '<div style="width:100%;height:100%;aspect-ratio:1;border-radius:20px;background:var(--md-sys-color-surface-container);"></div>';
+          ? `<img src="${escapeHtml(resolvedAlbumCover)}" alt="${escapeHtml(album.title)}" decoding="async" referrerpolicy="no-referrer" style="width:100%;height:100%;aspect-ratio:1;border-radius:12px;object-fit:cover;box-shadow:none;" />`
+          : '<div style="width:100%;height:100%;aspect-ratio:1;border-radius:12px;background:var(--md-sys-color-surface-container);"></div>';
       }
       if (typeof bindCoverHoldZoom === 'function') bindCoverHoldZoom(coverEl);
     }
@@ -1500,7 +1522,7 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
       return;
     }
     container.innerHTML = albums.map(alb => {
-      const sub = alb.year ? `${escapeHtml(alb.artist || cleanName)} · ${escapeHtml(alb.year)}` : escapeHtml(alb.artist || cleanName);
+      const sub = escapeHtml(alb.artist || cleanName);
       return `
         <div class="search-album-card" role="button" tabindex="0" title="${escapeHtml(alb.title || '')}">
           <div class="search-album-cover-box">${alb.cover ? `<img class="search-album-cover" src="${escapeHtml(alb.cover)}" alt="${escapeHtml(alb.title || '')}" loading="lazy" onerror="this.style.display='none'" />` : '<div class="search-album-cover" style="display:flex;align-items:center;justify-content:center;background:var(--md-sys-color-surface-container-high);"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--md-sys-color-outline);"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg></div>'}</div>

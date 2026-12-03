@@ -3610,7 +3610,7 @@ function parseYtmSongs(json, opts = {}) {
         const cardSegs = [];
         let cardCur = [];
         for (const run of subRuns) {
-          if (run.text === ' • ') { cardSegs.push(cardCur.join('').trim()); cur = []; } else cardCur.push(run.text);
+          if (run.text === ' • ' || run.text === ' · ') { cardSegs.push(cardCur.join('').trim()); cardCur = []; } else cardCur.push(run.text);
         }
         cardSegs.push(cardCur.join('').trim());
         let cardMediaType = '';
@@ -3629,7 +3629,7 @@ function parseYtmSongs(json, opts = {}) {
         }
         let cardDur = 0;
         if (cardClean.length && parseYtmDuration(cardClean[cardClean.length - 1])) cardDur = parseYtmDuration(cardClean.pop());
-        const cardRawArtist = cardClean[0] || '';
+        const cardRawArtist = String(cardClean[0] || '').replace(/^(?:song|video|песня|трек|видео)\s*[•·\-–—:]?\s+/i, '').trim();
         const cardIsTopic = /\s*-\s*Topic$/i.test(cardRawArtist);
         const cardArtist = cardRawArtist.replace(/\s*-\s*Topic$/i, '').trim();
         const cardThumbs = (card.thumbnail && card.thumbnail.musicThumbnailRenderer && card.thumbnail.musicThumbnailRenderer.thumbnail && card.thumbnail.musicThumbnailRenderer.thumbnail.thumbnails) || [];

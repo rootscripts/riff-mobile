@@ -10098,6 +10098,7 @@ body.perf .album-side {
 
 body.theme-light #album-hero-fx,
 body.light #album-hero-fx,
+body.light-theme #album-hero-fx,
 body[data-theme="light"] #album-hero-fx {
   filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -10108,12 +10109,14 @@ body[data-theme="light"] #album-hero-fx {
 
 body.theme-light #view-album,
 body.light #view-album,
+body.light-theme #view-album,
 body[data-theme="light"] #view-album {
-  background: var(--md-sys-color-surface, #fcf8fa);
+  background: var(--md-sys-color-surface, #f5f5f5);
 }
 
 body.theme-light #view-album .album-layout,
 body.light #view-album .album-layout,
+body.light-theme #view-album .album-layout,
 body[data-theme="light"] #view-album .album-layout {
   position: relative;
   z-index: 2;
@@ -10121,8 +10124,9 @@ body[data-theme="light"] #view-album .album-layout {
 
 body.theme-light #album-detail-title,
 body.light #album-detail-title,
+body.light-theme #album-detail-title,
 body[data-theme="light"] #album-detail-title {
-  color: var(--md-sys-color-on-surface, #1d1b20) !important;
+  color: var(--md-sys-color-on-surface, #141414) !important;
   text-shadow: none !important;
 }
 
@@ -10974,11 +10978,32 @@ body:not(.home-spotify) #sp-home { display: none; }
   font-size: 22px;
   font-variant-numeric: tabular-nums;
 }
+.sp-grid-cell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--md-sys-color-surface-container-high);
+}
+.sp-grid-cell img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: opacity 180ms ease;
+}
+.sp-grid-cell img.is-loading {
+  opacity: 0;
+}
+.sp-grid-cell img.is-loaded {
+  opacity: 1;
+}
 .sp-card-title {
   margin-top: 10px !important;
   padding: 0 !important;
   font-weight: 600 !important;
   font-size: 14.5px !important;
+  color: var(--md-sys-color-on-surface);
 }
 .sp-card-sub {
   margin-top: 2px !important;

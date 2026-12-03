@@ -109,16 +109,24 @@ function tutorialDone() {
   for (const file of [TUTORIAL_MARKER, TUTORIAL_MARKER_FALLBACK]) {
     try {
       if (!fs.existsSync(file)) continue;
-      if (fs.readFileSync(file, 'utf8').trim() === APP_VERSION) return true;
+      if (!fs.statSync(file).isFile()) continue;
+      const val = fs.readFileSync(file, 'utf8').trim().toLowerCase();
+      if (val === '0' || val === 'false' || val === 'incomplete') continue;
+      return true;
     } catch (e) {}
   }
   return false;
 }
 function markTutorialDone() {
+  let saved = false;
   for (const file of [TUTORIAL_MARKER, TUTORIAL_MARKER_FALLBACK]) {
-    try { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, APP_VERSION); return true; } catch (e) {}
+    try {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, APP_VERSION || '1', 'utf8');
+      saved = true;
+    } catch (e) {}
   }
-  return false;
+  return saved;
 }
 
 async function copyDirContents(fromDir, toDir, skipNames = new Set(['config.json'])) {

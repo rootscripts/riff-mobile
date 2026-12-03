@@ -1227,6 +1227,7 @@
     document.getElementById('skipBtn').addEventListener('click', () => {
       if (finished) return;
       finished = true;
+      bridge.set('riff_welcome_done', '1');
       card.classList.add('closing');
       setTimeout(() => bridge.finish({ skipped: true }), 350);
     });
