@@ -1294,8 +1294,11 @@
 
   html body #np-queue-panel .np-queue-head,
   .np-queue-head {
-    height: auto !important;
-    padding: 6px 10px 2px 10px !important;
+    position: relative !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 0 !important;
+    margin: 0 !important;
     border-bottom: none !important;
     background: transparent !important;
     display: flex !important;
@@ -1303,6 +1306,8 @@
     justify-content: flex-end !important;
     gap: 0 !important;
     flex-shrink: 0 !important;
+    overflow: visible !important;
+    z-index: 4 !important;
   }
 
   html body #np-queue-panel .np-queue-tabs,
@@ -1325,22 +1330,52 @@
 
   html body #np-queue-panel .np-queue-close,
   .np-queue-close {
-    width: 34px !important;
-    height: 34px !important;
-    min-width: 34px !important;
-    min-height: 34px !important;
-    border-radius: 8px !important;
+    --queue-ear-bg: color-mix(in srgb, var(--md-sys-color-surface-container-solid, #141414) 92%, var(--md-sys-color-on-surface, #ffffff));
+    position: absolute !important;
+    top: 0 !important;
+    right: 0 !important;
+    width: 48px !important;
+    height: 38px !important;
+    min-width: 48px !important;
+    min-height: 38px !important;
+    border-radius: 0 12px 0 12px !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     margin: 0 !important;
     padding: 0 !important;
-    background: transparent !important;
-    background-color: transparent !important;
+    background: var(--queue-ear-bg) !important;
+    background-color: var(--queue-ear-bg) !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
+    overflow: visible !important;
     color: var(--md-sys-color-on-surface-variant) !important;
+    transition: background-color 150ms ease, color 150ms ease !important;
+  }
+
+  html body #np-queue-panel .np-queue-close::before,
+  .np-queue-close::before {
+    content: "" !important;
+    position: absolute !important;
+    top: 0 !important;
+    left: -12px !important;
+    width: 12px !important;
+    height: 12px !important;
+    pointer-events: none !important;
+    background: radial-gradient(circle at 0 100%, transparent 11.5px, var(--queue-ear-bg) 12px) !important;
+  }
+
+  html body #np-queue-panel .np-queue-close::after,
+  .np-queue-close::after {
+    content: "" !important;
+    position: absolute !important;
+    right: 0 !important;
+    bottom: -12px !important;
+    width: 12px !important;
+    height: 12px !important;
+    pointer-events: none !important;
+    background: radial-gradient(circle at 0 100%, transparent 11.5px, var(--queue-ear-bg) 12px) !important;
   }
 
   html body #np-queue-panel .np-queue-close:hover,
@@ -1349,8 +1384,9 @@
   .np-queue-close:hover,
   .np-queue-close:active,
   .np-queue-close:focus {
-    background: transparent !important;
-    background-color: transparent !important;
+    --queue-ear-bg: color-mix(in srgb, var(--md-sys-color-surface-container-solid, #141414) 86%, var(--md-sys-color-on-surface, #ffffff));
+    background: var(--queue-ear-bg) !important;
+    background-color: var(--queue-ear-bg) !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
@@ -1370,7 +1406,7 @@
     align-items: center !important;
     justify-content: space-between !important;
     gap: 10px !important;
-    margin: 4px 10px 6px 10px !important;
+    margin: 8px 12px 6px 12px !important;
     padding: 10px 12px !important;
     border-radius: 10px !important;
     background: color-mix(in srgb, var(--md-sys-color-on-surface) 5%, transparent) !important;
@@ -1410,7 +1446,7 @@
     min-height: 0 !important;
     overflow-y: auto !important;
     overflow-x: hidden !important;
-    padding: 2px 10px 12px 10px !important;
+    padding: 2px 12px 12px 12px !important;
     display: flex !important;
     flex-direction: column !important;
     gap: 0 !important;
@@ -7262,7 +7298,6 @@
     overflow: hidden !important;
   }
 
-  /* Clean Top Header Row: Action buttons on the left, Close button on the right */
   html body .tv-karaoke #tvk-mobile-header,
   html body .tv-karaoke .tvk-mobile-header {
     position: relative !important;
@@ -7272,16 +7307,18 @@
     order: 0 !important;
     display: flex !important;
     flex-direction: row !important;
-    align-items: center !important;
+    align-items: stretch !important;
     justify-content: space-between !important;
-    width: 100% !important;
-    height: 48px !important;
-    min-height: 48px !important;
-    max-height: 48px !important;
-    flex: 0 0 48px !important;
-    padding: 0 4px !important;
-    margin: 0 0 4px 0 !important;
+    width: calc(100% + 32px) !important;
+    max-width: calc(100% + 32px) !important;
+    height: calc(44px + env(safe-area-inset-top, 0px)) !important;
+    min-height: calc(44px + env(safe-area-inset-top, 0px)) !important;
+    max-height: calc(44px + env(safe-area-inset-top, 0px)) !important;
+    flex: 0 0 calc(44px + env(safe-area-inset-top, 0px)) !important;
+    padding: 0 !important;
+    margin: calc(-1 * (env(safe-area-inset-top, 0px) + 8px)) -16px 6px -16px !important;
     box-sizing: border-box !important;
+    overflow: visible !important;
     z-index: 120 !important;
   }
 
@@ -7289,11 +7326,13 @@
   html body .tv-karaoke .tvk-mobile-header-actions {
     display: flex !important;
     flex-direction: row !important;
-    align-items: center !important;
+    align-items: stretch !important;
     justify-content: flex-start !important;
-    gap: 10px !important;
+    gap: 0 !important;
+    height: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
+    overflow: visible !important;
   }
 
   html body .tv-karaoke #btn-close-tv-karaoke,
@@ -7302,6 +7341,7 @@
   html body .tv-karaoke .tv-karaoke-close,
   html body .tv-karaoke #btn-tvk-more,
   html body .tv-karaoke .tvk-more-btn {
+    --tvk-ear-bg: color-mix(in srgb, var(--tvk-fg, #ffffff) 10%, transparent);
     position: relative !important;
     top: auto !important;
     right: auto !important;
@@ -7309,24 +7349,24 @@
     left: auto !important;
     transform: none !important;
     margin: 0 !important;
-    padding: 0 !important;
-    width: 38px !important;
-    height: 38px !important;
-    min-width: 38px !important;
-    min-height: 38px !important;
-    flex: 0 0 38px !important;
+    padding: env(safe-area-inset-top, 0px) 0 0 0 !important;
+    width: 52px !important;
+    height: 100% !important;
+    min-width: 52px !important;
+    min-height: 44px !important;
+    flex: 0 0 52px !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    border-radius: 50% !important;
-    background: transparent !important;
-    background-color: transparent !important;
+    background: var(--tvk-ear-bg) !important;
+    background-color: var(--tvk-ear-bg) !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
-    color: #ffffff !important;
+    overflow: visible !important;
+    color: var(--tvk-fg, #ffffff) !important;
     opacity: 1 !important;
     visibility: visible !important;
     pointer-events: auto !important;
@@ -7335,13 +7375,78 @@
     -webkit-tap-highlight-color: transparent !important;
   }
 
+  html body .tv-karaoke #btn-tvk-more,
+  html body .tv-karaoke .tvk-more-btn {
+    border-radius: 0 0 12px 0 !important;
+  }
+
+  html body .tv-karaoke #btn-tvk-more::before,
+  html body .tv-karaoke .tvk-more-btn::before {
+    content: "" !important;
+    position: absolute !important;
+    top: 0 !important;
+    right: -12px !important;
+    width: 12px !important;
+    height: 12px !important;
+    pointer-events: none !important;
+    background: radial-gradient(circle at 100% 100%, transparent 11.5px, var(--tvk-ear-bg) 12px) !important;
+  }
+
+  html body .tv-karaoke #btn-tvk-more::after,
+  html body .tv-karaoke .tvk-more-btn::after {
+    content: "" !important;
+    position: absolute !important;
+    left: 0 !important;
+    bottom: -12px !important;
+    width: 12px !important;
+    height: 12px !important;
+    pointer-events: none !important;
+    background: radial-gradient(circle at 100% 100%, transparent 11.5px, var(--tvk-ear-bg) 12px) !important;
+  }
+
+  html body .tv-karaoke #btn-close-tv-karaoke,
+  html body .tv-karaoke .tvk-mobile-header #btn-close-tv-karaoke,
+  html body .tv-karaoke .tvk-mobile-header .tv-karaoke-close,
+  html body .tv-karaoke .tv-karaoke-close {
+    border-radius: 0 0 0 12px !important;
+  }
+
+  html body .tv-karaoke #btn-close-tv-karaoke::before,
+  html body .tv-karaoke .tvk-mobile-header #btn-close-tv-karaoke::before,
+  html body .tv-karaoke .tvk-mobile-header .tv-karaoke-close::before,
+  html body .tv-karaoke .tv-karaoke-close::before {
+    content: "" !important;
+    position: absolute !important;
+    top: 0 !important;
+    left: -12px !important;
+    width: 12px !important;
+    height: 12px !important;
+    pointer-events: none !important;
+    background: radial-gradient(circle at 0 100%, transparent 11.5px, var(--tvk-ear-bg) 12px) !important;
+  }
+
+  html body .tv-karaoke #btn-close-tv-karaoke::after,
+  html body .tv-karaoke .tvk-mobile-header #btn-close-tv-karaoke::after,
+  html body .tv-karaoke .tvk-mobile-header .tv-karaoke-close::after,
+  html body .tv-karaoke .tv-karaoke-close::after {
+    content: "" !important;
+    position: absolute !important;
+    right: 0 !important;
+    bottom: -12px !important;
+    width: 12px !important;
+    height: 12px !important;
+    pointer-events: none !important;
+    background: radial-gradient(circle at 0 100%, transparent 11.5px, var(--tvk-ear-bg) 12px) !important;
+  }
+
   html body .tv-karaoke #btn-close-tv-karaoke:hover,
   html body .tv-karaoke #btn-close-tv-karaoke:active,
   html body .tv-karaoke #btn-tvk-more:hover,
   html body .tv-karaoke #btn-tvk-more:active {
-    background: transparent !important;
-    background-color: transparent !important;
-    opacity: 0.7 !important;
+    --tvk-ear-bg: color-mix(in srgb, var(--tvk-fg, #ffffff) 16%, transparent);
+    background: var(--tvk-ear-bg) !important;
+    background-color: var(--tvk-ear-bg) !important;
+    opacity: 1 !important;
   }
 
   html body .tv-karaoke #btn-close-tv-karaoke svg {
