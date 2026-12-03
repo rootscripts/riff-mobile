@@ -5416,7 +5416,6 @@
   /* Fix Daily Mixes (#sp-made) and horizontal shelves so all 5 cards scroll smoothly */
   html body .sp-row,
   html body #sp-made,
-  html body #sp-trend,
   html body #sp-artists,
   html body .fav-artists-row,
   html body .search-albums-row,
@@ -12133,6 +12132,407 @@ body {
   opacity: 0 !important;
   background: transparent !important;
   -webkit-appearance: none !important;
+}
+
+html body #sp-home h2,
+html body #sp-home h2 span,
+html body #view-discover h2,
+html body #view-discover h2 span,
+html body .sp-section h2,
+html body .sp-section h2 span,
+html body .sp-sec-head h2,
+html body .sp-sec-head h2 span,
+html body .hd-sec-head h2,
+html body .hd-sec-head h2 span,
+html body .hd-sec-title,
+html body .hd-sec-title span,
+html body .sp-section-title,
+html body .home-pane-label {
+  font-family: 'Unbounded', 'Google Sans', 'Inter', sans-serif !important;
+  font-size: calc(17px * var(--font-scale, 1)) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em !important;
+  text-shadow: none !important;
+}
+
+html body #sp-home .sp-sec-head,
+html body #sp-home .hd-sec-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  margin: 0 0 12px 0 !important;
+  padding: 0 2px !important;
+  gap: 10px !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html body #sp-home .sp-section h2,
+html body #sp-home .hd-sec-title {
+  margin: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  color: var(--md-sys-color-on-surface) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html body #sp-home .sp-ico,
+html body #sp-home .hd-sec-ico {
+  width: 20px !important;
+  height: 20px !important;
+  flex-shrink: 0 !important;
+  color: var(--md-sys-color-on-surface) !important;
+  filter: none !important;
+}
+
+html body #sp-home .home-table-section .sp-sec-head {
+  cursor: pointer !important;
+  user-select: none !important;
+}
+
+html body #sp-home .home-table-section .sp-sec-open-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  padding: 0 !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  flex-shrink: 0 !important;
+}
+
+html body #sp-home .home-table-section .sp-sec-open-btn svg {
+  transition: transform 220ms ease !important;
+}
+
+html body #sp-home .home-table-section.is-expanded .sp-sec-open-btn svg {
+  transform: rotate(90deg) !important;
+}
+
+html body #sp-home #sp-trend.home-compact-grid,
+html body #sp-home #sp-chart.home-compact-grid,
+html body #sp-home #sp-trend,
+html body #sp-home #sp-chart {
+  display: flex !important;
+  flex-direction: column !important;
+  flex-wrap: nowrap !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 8px !important;
+  gap: 0 !important;
+  border-radius: 12px !important;
+  background: #141414 !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  box-sizing: border-box !important;
+  touch-action: pan-y !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]) #sp-home #sp-trend.home-compact-grid,
+html body:is(.light, .theme-light, [data-theme="light"]) #sp-home #sp-chart.home-compact-grid,
+html body:is(.light, .theme-light, [data-theme="light"]) #sp-home #sp-trend,
+html body:is(.light, .theme-light, [data-theme="light"]) #sp-home #sp-chart {
+  background: rgba(0, 0, 0, 0.04) !important;
+}
+
+html body #sp-home .home-compact-list-primary,
+html body #sp-home .home-compact-extra-inner {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+html body #sp-home .home-compact-extra-wrap {
+  display: grid !important;
+  grid-template-rows: 0fr !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: grid-template-rows 240ms ease, opacity 200ms ease, margin-top 240ms ease !important;
+  margin-top: 0 !important;
+}
+
+html body #sp-home .home-compact-extra-wrap > .home-compact-extra-inner {
+  overflow: hidden !important;
+}
+
+html body #sp-home .home-table-section.is-expanded .home-compact-extra-wrap {
+  grid-template-rows: 1fr !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  margin-top: 2px !important;
+}
+
+html body #sp-home .home-compact-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  padding: 6px 6px 6px 6px !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+  cursor: pointer !important;
+  user-select: none !important;
+  transition: background-color 140ms ease !important;
+}
+
+html body #sp-home .home-compact-row:active {
+  background: rgba(255, 255, 255, 0.07) !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]) #sp-home .home-compact-row:active {
+  background: rgba(0, 0, 0, 0.06) !important;
+}
+
+html body #sp-home .home-compact-row.is-playing {
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]) #sp-home .home-compact-row.is-playing {
+  background: rgba(0, 0, 0, 0.07) !important;
+}
+
+html body #sp-home .home-compact-row.is-playing .home-compact-title {
+  color: var(--md-sys-color-primary) !important;
+}
+
+html body #sp-home .home-compact-cover-wrap {
+  position: relative !important;
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  min-height: 44px !important;
+  max-width: 44px !important;
+  max-height: 44px !important;
+  border-radius: 8px !important;
+  overflow: hidden !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  flex-shrink: 0 !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html body #sp-home .home-compact-cover {
+  display: block !important;
+  width: 44px !important;
+  height: 44px !important;
+  object-fit: cover !important;
+  border-radius: 8px !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html body #sp-home .home-compact-info {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+}
+
+html body #sp-home .home-compact-title {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  text-overflow: clip !important;
+  font-size: calc(14px * var(--font-scale, 1)) !important;
+  font-weight: 500 !important;
+  line-height: 1.25 !important;
+  color: var(--md-sys-color-on-surface) !important;
+}
+
+html body #sp-home .home-compact-title.is-overflowing {
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 22px), transparent 100%) !important;
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 22px), transparent 100%) !important;
+}
+
+html body #sp-home .home-compact-sub {
+  display: flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  min-width: 0 !important;
+  width: 100% !important;
+}
+
+html body #sp-home .home-compact-explicit {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 15px !important;
+  height: 15px !important;
+  padding: 0 3px !important;
+  border-radius: 4px !important;
+  background: rgba(255, 255, 255, 0.16) !important;
+  color: var(--md-sys-color-on-surface) !important;
+  font-size: 9.5px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  flex-shrink: 0 !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]) #sp-home .home-compact-explicit {
+  background: rgba(0, 0, 0, 0.12) !important;
+}
+
+html body #sp-home .home-compact-artist {
+  display: block !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  text-overflow: clip !important;
+  font-size: calc(12.5px * var(--font-scale, 1)) !important;
+  font-weight: 400 !important;
+  line-height: 1.25 !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+}
+
+html body #sp-home .home-compact-artist.is-overflowing {
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 18px), transparent 100%) !important;
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 18px), transparent 100%) !important;
+}
+
+html body #sp-home .home-compact-right {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  flex-shrink: 0 !important;
+}
+
+html body #sp-home .home-compact-dur {
+  font-size: calc(12px * var(--font-scale, 1)) !important;
+  font-variant-numeric: tabular-nums !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+  white-space: nowrap !important;
+  padding-right: 2px !important;
+}
+
+html body #sp-home .home-compact-menu-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  padding: 0 !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+}
+
+html body #sp-home .home-compact-menu-btn:active {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: var(--md-sys-color-on-surface) !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]) #sp-home .home-compact-menu-btn:active {
+  background: rgba(0, 0, 0, 0.08) !important;
+}
+
+html body #sp-home .home-compact-toggle-btn {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  width: 100% !important;
+  height: 34px !important;
+  margin-top: 6px !important;
+  padding: 0 10px !important;
+  border-radius: 8px !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+  font-size: calc(12.5px * var(--font-scale, 1)) !important;
+  font-weight: 500 !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]) #sp-home .home-compact-toggle-btn {
+  background: rgba(0, 0, 0, 0.05) !important;
+}
+
+html body #sp-home .home-compact-toggle-btn svg {
+  transition: transform 220ms ease !important;
+}
+
+html body #sp-home .home-table-section.is-expanded .home-compact-toggle-btn svg {
+  transform: rotate(180deg) !important;
+}
+
+html body #sp-home .home-compact-skeleton {
+  pointer-events: none !important;
+}
+
+html body #sp-home .home-compact-cover-skel {
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 8px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  flex-shrink: 0 !important;
+}
+
+html body #sp-home .home-compact-line-skel {
+  height: 11px !important;
+  border-radius: 8px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+
+html body #sp-home .home-compact-line-skel.w-title {
+  width: 62% !important;
+}
+
+html body #sp-home .home-compact-line-skel.w-sub {
+  width: 38% !important;
+  height: 9px !important;
+}
+
+html body #sp-home .home-compact-dur-skel {
+  width: 32px !important;
+  height: 10px !important;
+  border-radius: 8px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  flex-shrink: 0 !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]) #sp-home .home-compact-cover-skel,
+html body:is(.light, .theme-light, [data-theme="light"]) #sp-home .home-compact-line-skel,
+html body:is(.light, .theme-light, [data-theme="light"]) #sp-home .home-compact-dur-skel {
+  background: rgba(0, 0, 0, 0.08) !important;
 }
 
 

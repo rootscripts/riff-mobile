@@ -7623,6 +7623,7 @@ window.HomeCache = HomeCache;
   function renderSpotifyHome() {
     renderQuickAccess();
     renderTrending();
+    if (typeof window.loadCountryChart === 'function') window.loadCountryChart(false);
     renderMadeForYou();
     renderFavArtistsHome();
     if (typeof window.loadHomeDiscoveryShelves === 'function') window.loadHomeDiscoveryShelves(false);

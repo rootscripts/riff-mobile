@@ -10159,11 +10159,7 @@ function bindCoverHoldZoom(wrapEl) {
       }
     } else {
       sec.hidden = false;
-      row.innerHTML = `
-        <div class="m3-spinner-container" style="margin: 24px auto; grid-column: 1 / -1;">
-          <span class="riff-dots-loader lg" aria-hidden="true"><i></i><i></i><i></i></span>
-        </div>
-      `;
+      renderHomeCompactSkeleton(row, 5);
     }
 
     try {
@@ -10190,35 +10186,268 @@ function bindCoverHoldZoom(wrapEl) {
     }
   }
 
+  function cleanHomeTrackArtist(raw) {
+    let s = String(raw || '').trim();
+    if (!s) return 'Unknown artist';
+    s = s.replace(/^(?:song|video|single|album|ep|track|песня|видео|трек|відео|пісня)\s*[·•\-–—|:]\s*/i, '');
+    if (/[·•]/.test(s)) {
+      const parts = s.split(/\s*[·•]\s*/).map(p => p.trim()).filter(p => p && !/^(?:song|video|single|album|ep|track|песня|видео|трек|відео|пісня|\d{4}|\d+:\d{2})$/i.test(p) && !/\b(?:views?|plays?|listeners?)\b|просмотр|перегляд/i.test(p));
+      if (parts.length > 0) s = parts[0];
+    }
+    s = s.replace(/\s*-\s*Topic$/i, '').trim();
+    return s || 'Unknown artist';
+  }
+
+  function getHomeExpandLabel(expanded) {
+    const lang = (localStorage.getItem('riff_ui_lang') || localStorage.getItem('riff_lang') || 'en').toLowerCase();
+    if (lang === 'ru') return expanded ? 'Свернуть' : 'Показать ещё';
+    if (lang === 'uk') return expanded ? 'Згорнути' : 'Показати ще';
+    return expanded ? 'Show less' : 'Show more';
+  }
+
+  function syncHomeCompactOverflowFades(root) {
+    if (!root) return;
+    requestAnimationFrame(() => {
+      root.querySelectorAll('.home-compact-title, .home-compact-artist').forEach(node => {
+        node.classList.toggle('is-overflowing', node.scrollWidth > node.clientWidth + 1);
+      });
+    });
+  }
+
+  function syncHomeCompactPlayingState() {
+    const curId = state.currentTrack && state.currentTrack.id ? String(state.currentTrack.id) : '';
+    document.querySelectorAll('#sp-home .home-compact-row').forEach(rowEl => {
+      rowEl.classList.toggle('is-playing', Boolean(curId) && rowEl.dataset.trackId === curId);
+    });
+  }
+
+  function renderHomeCompactSkeleton(row, count = 5) {
+    if (!row) return;
+    row.classList.remove('sp-row');
+    row.classList.add('home-compact-grid');
+    let html = '<div class="home-compact-list-primary">';
+    for (let i = 0; i < count; i++) {
+      html += '<div class="home-compact-row home-compact-skeleton"><div class="home-compact-cover-skel"></div><div class="home-compact-info"><div class="home-compact-line-skel w-title"></div><div class="home-compact-line-skel w-sub"></div></div><div class="home-compact-dur-skel"></div></div>';
+    }
+    html += '</div>';
+    row.innerHTML = html;
+  }
+
+  function openHomeCompactTrackMenu(track, anchorEl, evt) {
+    if (!track) return;
+    const rect = anchorEl && typeof anchorEl.getBoundingClientRect === 'function'
+      ? anchorEl.getBoundingClientRect()
+      : { left: (evt && evt.clientX) || 0, top: (evt && evt.clientY) || 0, bottom: (evt && evt.clientY) || 0 };
+    if (typeof renderTracks === 'function') {
+      const host = document.createElement('div');
+      host.style.cssText = `position:fixed;left:${Math.round(rect.left)}px;top:${Math.round(rect.top)}px;width:32px;height:32px;opacity:0;pointer-events:none;z-index:-1;`;
+      document.body.appendChild(host);
+      try {
+        renderTracks(host, [track], 'search');
+        const moreBtn = host.querySelector('.track-row-actions button:not(.btn-row-fav):not(.btn-fav):not(.btn-fav-track), .track-row-more, .btn-track-more, .btn-track-menu, .track-more-btn, .btn-more');
+        if (moreBtn) {
+          moreBtn.click();
+        } else {
+          const tr = host.querySelector('.track-row');
+          if (tr) {
+            tr.dispatchEvent(new MouseEvent('contextmenu', {
+              bubbles: true,
+              cancelable: true,
+              clientX: Math.round(rect.left),
+              clientY: Math.round(rect.bottom)
+            }));
+          }
+        }
+      } catch (_) {}
+      setTimeout(() => {
+        if (host.parentNode) host.parentNode.removeChild(host);
+      }, 0);
+    }
+  }
+
+  function syncHomeCompactToggleState(sec) {
+    if (!sec) return;
+    const expanded = sec.classList.contains('is-expanded');
+    const headBtn = sec.querySelector('.sp-sec-open-btn');
+    if (headBtn) headBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    const toggleBtn = sec.querySelector('.home-compact-toggle-btn');
+    if (toggleBtn) {
+      toggleBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      const lbl = toggleBtn.querySelector('span');
+      if (lbl) lbl.textContent = getHomeExpandLabel(expanded);
+    }
+  }
+
+  function toggleHomeCompactSection(secId) {
+    const sec = document.getElementById(secId);
+    if (!sec) return;
+    const now = Date.now();
+    if (sec._lastExpandToggleTs && now - sec._lastExpandToggleTs < 90) return;
+    sec._lastExpandToggleTs = now;
+    const grid = sec.querySelector('.home-compact-grid');
+    if (!grid || !grid.querySelector('.home-compact-extra-wrap')) return;
+    sec.classList.toggle('is-expanded');
+    syncHomeCompactToggleState(sec);
+    if (sec.classList.contains('is-expanded')) {
+      syncHomeCompactOverflowFades(grid);
+    }
+  }
+  window.toggleHomeCompactSection = toggleHomeCompactSection;
+
+  function ensureHomeCompactHeaderTrigger(secId) {
+    const sec = document.getElementById(secId);
+    if (!sec) return;
+    sec.classList.add('home-table-section');
+    const head = sec.querySelector('.sp-sec-head');
+    if (head && !head._homeExpandBound) {
+      head._homeExpandBound = true;
+      head.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleHomeCompactSection(secId);
+      });
+    }
+    syncHomeCompactToggleState(sec);
+  }
+
+  function buildHomeCompactRow(track, idx, list) {
+    const rowEl = document.createElement('div');
+    rowEl.className = 'home-compact-row';
+    rowEl.dataset.trackId = track.id ? String(track.id) : '';
+    const coverUrl = (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(track) : '') || track.thumbnail || track.cover || '';
+    const titleStr = String(track.title || 'Untitled').trim();
+    const artistStr = cleanHomeTrackArtist(track.artist || track.uploader || '');
+    const explicit = isTrackExplicit(track);
+    const durSec = Number(track.duration) || 0;
+    const durStr = durSec > 0 ? formatDuration(durSec) : '';
+    rowEl.innerHTML = `
+      <div class="home-compact-cover-wrap">
+        <img class="home-compact-cover" src="${escapeHtml(coverUrl)}" alt="" loading="lazy" draggable="false">
+      </div>
+      <div class="home-compact-info">
+        <div class="home-compact-title">${escapeHtml(titleStr)}</div>
+        <div class="home-compact-sub">
+          ${explicit ? '<span class="home-compact-explicit">E</span>' : ''}
+          <span class="home-compact-artist">${escapeHtml(artistStr)}</span>
+        </div>
+      </div>
+      <div class="home-compact-right">
+        ${durStr ? `<span class="home-compact-dur">${escapeHtml(durStr)}</span>` : ''}
+        <button type="button" class="home-compact-menu-btn" aria-label="More options">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
+        </button>
+      </div>
+    `;
+    if (state.currentTrack && track.id && String(state.currentTrack.id) === String(track.id)) {
+      rowEl.classList.add('is-playing');
+    }
+    rowEl.addEventListener('click', (e) => {
+      if (e.target && e.target.closest('.home-compact-menu-btn')) return;
+      state.isRadioQueue = false;
+      playTrack(track, [...list], idx);
+      setTimeout(syncHomeCompactPlayingState, 40);
+    });
+    const menuBtn = rowEl.querySelector('.home-compact-menu-btn');
+    if (menuBtn) {
+      menuBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openHomeCompactTrackMenu(track, menuBtn, e);
+      });
+    }
+    rowEl.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openHomeCompactTrackMenu(track, menuBtn || rowEl, e);
+    });
+    return rowEl;
+  }
+
+  function renderHomeCompactTrackTable(row, tracks) {
+    if (!row) return;
+    row.classList.remove('sp-row');
+    row.classList.add('home-compact-grid');
+    const sec = row.closest('.sp-section');
+    const secId = sec ? sec.id : '';
+    const primaryList = document.createElement('div');
+    primaryList.className = 'home-compact-list-primary';
+    const visibleTracks = tracks.slice(0, 5);
+    visibleTracks.forEach((track, idx) => {
+      primaryList.appendChild(buildHomeCompactRow(track, idx, tracks));
+    });
+    row.innerHTML = '';
+    row.appendChild(primaryList);
+
+    const extraTracks = tracks.slice(5, 10);
+    if (extraTracks.length > 0) {
+      const extraWrap = document.createElement('div');
+      extraWrap.className = 'home-compact-extra-wrap';
+      const extraInner = document.createElement('div');
+      extraInner.className = 'home-compact-extra-inner';
+      extraTracks.forEach((track, offset) => {
+        extraInner.appendChild(buildHomeCompactRow(track, 5 + offset, tracks));
+      });
+      extraWrap.appendChild(extraInner);
+      row.appendChild(extraWrap);
+
+      const expanded = sec ? sec.classList.contains('is-expanded') : false;
+      const toggleBtn = document.createElement('button');
+      toggleBtn.type = 'button';
+      toggleBtn.className = 'home-compact-toggle-btn';
+      toggleBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      toggleBtn.innerHTML = `<span>${escapeHtml(getHomeExpandLabel(expanded))}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`;
+      toggleBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (secId) toggleHomeCompactSection(secId);
+      });
+      row.appendChild(toggleBtn);
+    }
+
+    if (secId) ensureHomeCompactHeaderTrigger(secId);
+    syncHomeCompactOverflowFades(row);
+  }
+
   function renderTrendingCards(row, tracks) {
     if (!row) return;
-    const filteredTracks = (tracks || []).filter(t => !isTrackBlocked(t) && !isArtistBlocked(t.artist) && !isTrackFailedOrUnavailable(t) && Boolean(getTrackThumbUrl(t)));
+    const isCompactShelf = row.id === 'sp-trend' || row.id === 'sp-chart';
+    const filteredTracks = (tracks || []).filter(t => t && !isTrackBlocked(t) && !isArtistBlocked(t.artist) && !isTrackFailedOrUnavailable(t) && Boolean((typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(t) : '') || t.thumbnail || t.cover));
+
+    if (isCompactShelf) {
+      const seenKeys = new Set();
+      const cleanTracks = [];
+      for (const item of filteredTracks) {
+        const key = (cleanHomeTrackArtist(item.artist || item.uploader || '').toLowerCase() + '::' + String(item.title || '').trim().toLowerCase());
+        if (!key || seenKeys.has(key)) continue;
+        seenKeys.add(key);
+        cleanTracks.push(item);
+        if (cleanTracks.length >= 10) break;
+      }
+      const sig = 'compact|' + cleanTracks.map(item => (item.id || item.title) + ':' + (item.duration || 0)).join(',');
+      if (row._lastHomeSig === sig && row.children.length > 0) {
+        syncHomeCompactPlayingState();
+        return;
+      }
+      row._lastHomeSig = sig;
+      renderHomeCompactTrackTable(row, cleanTracks);
+      return;
+    }
+
     const sig = filteredTracks.map(t => t.id).join(',');
     if (row._lastHomeSig === sig && row.children.length > 0) return;
     row._lastHomeSig = sig;
     row.innerHTML = '';
-    const isSpTrend = row.id === 'sp-trend';
     filteredTracks.forEach((track, idx) => {
       const card = spCard({
         cover: (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(track) : '') || track.thumbnail || track.cover || '',
         title: track.title || 'Untitled',
-        sub: track.artist || track.uploader || 'Unknown artist',
+        sub: cleanHomeTrackArtist(track.artist || track.uploader || ''),
         isExplicit: isTrackExplicit(track),
         onClick: () => {
           state.isRadioQueue = false;
           playTrack(track, [...filteredTracks], idx);
         }
       });
-      if (isSpTrend) {
-        const coverWrap = card.querySelector('.sp-card-cover');
-        if (coverWrap) {
-          const listenersStr = track.listenersText || ((Math.floor((idx * 173 + 240) % 900) + 120) + 'K');
-          const badge = document.createElement('div');
-          badge.className = 'sp-trend-listeners';
-          badge.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="13px" width="13px" fill="currentColor"><path d="M7.15,17.65V6.35q0-0.7 0.47-1.14t1.1-0.44q0.2,0 0.43,0.05T9.58,5l8.9,5.67q0.35,0.22 0.54,0.59T19.2,12t-0.19,0.74q-0.19,0.36-0.54,0.59L9.58,19q-0.2,0.13-0.43,0.18T8.73,19.23q-0.63,0-1.1-0.44T7.15,17.65Z"/></svg><span>${escapeHtml(listenersStr)}</span>`;
-          coverWrap.appendChild(badge);
-        }
-      }
       row.appendChild(card);
     });
     bindHorizontalWheel(row);
@@ -12716,6 +12945,12 @@ function bindCoverHoldZoom(wrapEl) {
     window.closeSpHomeCategory = closeSpHomeCategory;
 
     var openSpHomeCategory = (secId) => {
+      if (secId === 'sp-trend-sec' || secId === 'sp-chart-sec') {
+        if (typeof toggleHomeCompactSection === 'function') {
+          toggleHomeCompactSection(secId);
+        }
+        return;
+      }
       const spHome = document.getElementById('sp-home');
       const discoverHome = document.getElementById('discover-home') || spHome?.parentElement;
       if (!spHome || !discoverHome) return;
@@ -12838,28 +13073,27 @@ function bindCoverHoldZoom(wrapEl) {
     };
 
     var chartLoadToken = 0;
+    var chartLoadInFlight = false;
     var loadCountryChart = async (force = false) => {
       const row = document.getElementById('sp-chart');
       if (!row) return;
       const port = state.serverPort || 38472;
-      const country = localStorage.getItem('riff_chart_country') || 'ua';
-      const lbl = document.getElementById('sp-chart-country-label');
-      if (lbl) lbl.textContent = getCountryLabel(country);
-      const cacheKey = 'home_chart_v3_' + country;
+      const cacheKey = 'home_chart_riff_v1';
       const cached = !force && window.HomeCache && window.HomeCache.get(cacheKey, 6 * 3600 * 1000);
       if (cached && Array.isArray(cached) && cached.length > 0) {
         currentTopChartTracks = cached;
         row._lastHomeSig = '';
         renderTrendingCards(row, cached);
-        upgradeSpRowCards(row);
         return;
       }
+      if (chartLoadInFlight && !force) return;
+      chartLoadInFlight = true;
       const myToken = ++chartLoadToken;
       row._lastHomeSig = '';
-      row.innerHTML = '<div class="m3-spinner-container" style="margin: 24px auto; grid-column: 1 / -1;"><span class="riff-dots-loader lg" aria-hidden="true"><i></i><i></i><i></i></span></div>';
+      renderHomeCompactSkeleton(row, 5);
       try {
-        const res = await fetch(`http://127.0.0.1:${port}/api/top-chart?country=${encodeURIComponent(country)}`, {
-          signal: AbortSignal.timeout(12000)
+        const res = await fetch(`http://127.0.0.1:${port}/api/top-chart${force ? '?force=1' : ''}`, {
+          signal: AbortSignal.timeout(22000)
         }).then(r => r.json());
         if (myToken !== chartLoadToken) return;
         if (res && res.success && Array.isArray(res.tracks) && res.tracks.length > 0) {
@@ -12867,19 +13101,19 @@ function bindCoverHoldZoom(wrapEl) {
           if (window.HomeCache) window.HomeCache.set(cacheKey, res.tracks);
           row._lastHomeSig = '';
           renderTrendingCards(row, res.tracks);
-          upgradeSpRowCards(row);
-          if (currentHomeCategoryType === 'sp-chart-sec') {
-            openSpHomeCategory('sp-chart-sec');
-          }
           return;
         }
         throw new Error('Empty chart');
       } catch (_) {
         if (myToken !== chartLoadToken) return;
-        row.innerHTML = '<div class="my-wave-retry-container" style="display:flex;align-items:center;gap:10px;padding:16px 4px;color:var(--md-sys-color-on-surface-variant);font-size:13px;"><span>Could not load chart</span><button type="button" class="btn-outline-pill" id="btn-retry-top-chart" style="height:30px;padding:0 12px;font-size:12px;">Retry</button></div>';
+        row.innerHTML = '<div class="my-wave-retry-container" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 10px;color:var(--md-sys-color-on-surface-variant);font-size:13px;"><span>Could not load chart</span><button type="button" class="btn-outline-pill" id="btn-retry-top-chart" style="height:30px;padding:0 12px;font-size:12px;border-radius:8px;">Retry</button></div>';
         row.querySelector('#btn-retry-top-chart')?.addEventListener('click', () => loadCountryChart(true));
+      } finally {
+        if (myToken === chartLoadToken) chartLoadInFlight = false;
       }
     };
+    window.loadCountryChart = loadCountryChart;
+    setTimeout(() => loadCountryChart(false), 300);
 
     var COMM_TTL_MS = 18 * 60 * 60 * 1000;
     var commLoadToken = 0;
