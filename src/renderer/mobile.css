@@ -1333,7 +1333,7 @@
     --queue-ear-bg: color-mix(in srgb, var(--md-sys-color-surface-container-solid, #141414) 92%, var(--md-sys-color-on-surface, #ffffff));
     position: absolute !important;
     top: 0 !important;
-    right: 14px !important;
+    right: 24px !important;
     width: 44px !important;
     height: 34px !important;
     min-width: 44px !important;
@@ -1360,10 +1360,10 @@
     position: absolute !important;
     top: 0 !important;
     left: -12px !important;
-    width: 12px !important;
+    width: 12.5px !important;
     height: 12px !important;
     pointer-events: none !important;
-    background: radial-gradient(circle at 0 100%, transparent 11.5px, var(--queue-ear-bg) 12px) !important;
+    background: radial-gradient(circle 12px at 0 100%, transparent 11.2px, var(--queue-ear-bg) 12.2px) !important;
   }
 
   html body #np-queue-panel .np-queue-close::after,
@@ -1372,10 +1372,10 @@
     position: absolute !important;
     top: 0 !important;
     right: -12px !important;
-    width: 12px !important;
+    width: 12.5px !important;
     height: 12px !important;
     pointer-events: none !important;
-    background: radial-gradient(circle at 100% 100%, transparent 11.5px, var(--queue-ear-bg) 12px) !important;
+    background: radial-gradient(circle 12px at 100% 100%, transparent 11.2px, var(--queue-ear-bg) 12.2px) !important;
   }
 
   html body #np-queue-panel .np-queue-close:hover,
@@ -7370,7 +7370,7 @@
 
   html body .tv-karaoke #btn-tvk-more,
   html body .tv-karaoke .tvk-more-btn {
-    left: 14px !important;
+    left: 20px !important;
     right: auto !important;
   }
 
@@ -7378,7 +7378,7 @@
   html body .tv-karaoke .tvk-mobile-header #btn-close-tv-karaoke,
   html body .tv-karaoke .tvk-mobile-header .tv-karaoke-close,
   html body .tv-karaoke .tv-karaoke-close {
-    right: 14px !important;
+    right: 20px !important;
     left: auto !important;
   }
 
@@ -7392,10 +7392,10 @@
     position: absolute !important;
     top: 0 !important;
     left: -12px !important;
-    width: 12px !important;
+    width: 12.5px !important;
     height: 12px !important;
     pointer-events: none !important;
-    background: radial-gradient(circle at 0 100%, transparent 11.5px, var(--tvk-ear-bg) 12px) !important;
+    background: radial-gradient(circle 12px at 0 100%, transparent 11.2px, var(--tvk-ear-bg) 12.2px) !important;
   }
 
   html body .tv-karaoke #btn-tvk-more::after,
@@ -7408,10 +7408,10 @@
     position: absolute !important;
     top: 0 !important;
     right: -12px !important;
-    width: 12px !important;
+    width: 12.5px !important;
     height: 12px !important;
     pointer-events: none !important;
-    background: radial-gradient(circle at 100% 100%, transparent 11.5px, var(--tvk-ear-bg) 12px) !important;
+    background: radial-gradient(circle 12px at 100% 100%, transparent 11.2px, var(--tvk-ear-bg) 12.2px) !important;
   }
 
   html body .tv-karaoke #btn-close-tv-karaoke:hover,
