@@ -890,6 +890,7 @@
 
       if (listEl) {
         const frag = document.createDocumentFragment();
+        const createdRows = [];
         albumTrackItems.forEach((trackItem, idx) => {
           const row = createTrackRow(trackItem, idx, currentCanonicalId, 'album', albumTrackItems, listEl);
           row.addEventListener('click', (e) => {
@@ -902,11 +903,103 @@
             e.stopImmediatePropagation();
             playTrack(trackItem, albumTrackItems, idx, 'album');
           }, true);
+          createdRows.push(row);
           frag.appendChild(row);
         });
         listEl.innerHTML = '';
         listEl.appendChild(frag);
         highlightPlayingRow();
+
+        const applyRowCover = (row, url) => {
+          if (!row || !url) return;
+          const wrap = row.querySelector('.track-row-thumb-wrap');
+          if (!wrap) return;
+          let img = wrap.querySelector('img.track-row-thumb') || wrap.querySelector('img');
+          if (!img) {
+            img = document.createElement('img');
+            img.className = 'track-row-thumb';
+            img.alt = '';
+            wrap.appendChild(img);
+          }
+          img.decoding = 'async';
+          img.loading = 'eager';
+          img.referrerPolicy = 'no-referrer';
+          img.removeAttribute('data-src');
+          img.classList.remove('img-broken', 'lazy-thumb');
+          img.style.display = 'block';
+          img.style.visibility = 'visible';
+          img.style.opacity = '1';
+          const hidePlaceholder = () => {
+            wrap.querySelectorAll('.riff-img-fallback, .track-thumb-fallback, .artwork-fallback, svg').forEach((n) => {
+              n.style.display = 'none';
+            });
+          };
+          img.addEventListener('load', hidePlaceholder, { once: true });
+          if (img.src !== url) img.src = url;
+          if (img.complete && img.naturalWidth > 0) hidePlaceholder();
+        };
+
+        const coverTasks = [];
+        createdRows.forEach((row, idx) => {
+          const trackItem = albumTrackItems[idx];
+          const origTrack = tracksToRender[idx];
+          if (!trackItem) return;
+          const img = row.querySelector('.track-row-thumb-wrap img');
+          const initialUrl = (img && (img.getAttribute('data-src') || img.getAttribute('src')))
+            || (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(trackItem) : '')
+            || trackItem.thumbnail
+            || trackItem.cover
+            || '';
+          const resolveMissingCover = async () => {
+            if (!state.serverPort || (!trackItem.title && !trackItem.artist)) return;
+            try {
+              const r = await fetch(`http://127.0.0.1:${state.serverPort}/api/track-cover?artist=${encodeURIComponent(trackItem.artist || '')}&title=${encodeURIComponent(trackItem.title || '')}`);
+              const d = await r.json();
+              if (state.currentView !== 'album' || currentAlbumRunId !== runId || !row.isConnected) return;
+              if (d && d.cover) {
+                trackItem.thumbnail = d.cover;
+                trackItem.cover = d.cover;
+                if (origTrack && typeof origTrack === 'object') {
+                  origTrack.thumbnail = d.cover;
+                  origTrack.cover = d.cover;
+                }
+                applyRowCover(row, d.cover);
+              }
+            } catch (_) {}
+          };
+          const attachFallback = () => {
+            const activeImg = row.querySelector('.track-row-thumb-wrap img');
+            if (activeImg && !activeImg._albErrBound) {
+              activeImg._albErrBound = true;
+              activeImg.addEventListener('error', () => {
+                if (activeImg._albFallbackTried) return;
+                activeImg._albFallbackTried = true;
+                resolveMissingCover();
+              }, { once: true });
+            }
+          };
+          if (initialUrl) {
+            applyRowCover(row, initialUrl);
+            attachFallback();
+          } else {
+            const ytMatch = String(trackItem.id || '').match(/^[a-zA-Z0-9_-]{11}$/);
+            if (ytMatch) {
+              const ytThumb = `https://i.ytimg.com/vi/${ytMatch[0]}/hqdefault.jpg`;
+              trackItem.thumbnail = ytThumb;
+              trackItem.cover = ytThumb;
+              applyRowCover(row, ytThumb);
+              attachFallback();
+            } else {
+              coverTasks.push(resolveMissingCover());
+            }
+          }
+        });
+        if (coverTasks.length > 0) {
+          Promise.allSettled(coverTasks);
+        }
+        if (typeof flushVisibleTrackCovers === 'function') {
+          flushVisibleTrackCovers(listEl);
+        }
         const albumTracksCol = document.querySelector('#view-album .album-tracks-col');
         if (albumTracksCol) {
           if (resetScroll) albumTracksCol.scrollTop = 0;

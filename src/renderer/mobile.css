@@ -5173,7 +5173,8 @@
     max-width: 100% !important;
     align-self: stretch !important;
     padding: 16px !important;
-    border-radius: 8px !important;
+    border-radius: 12px !important;
+    background: var(--md-sys-color-surface-container, #181818) !important;
     box-sizing: border-box !important;
     display: flex !important;
     flex-direction: column !important;
@@ -5538,6 +5539,14 @@
     color: var(--md-sys-color-on-surface, #141414) !important;
   }
 
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-album .album-side,
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-album.is-daily-mix .album-side {
+    background: var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container, #ebebeb)) !important;
+    background-color: var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container, #ebebeb)) !important;
+    color: var(--md-sys-color-on-surface, #141414) !important;
+    border-radius: 12px !important;
+  }
+
   html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-album #album-detail-title {
     color: var(--md-sys-color-on-surface, #141414) !important;
   }
@@ -5559,12 +5568,31 @@
     color: var(--md-sys-color-on-primary, #ffffff) !important;
   }
 
-  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-album :is(#btn-play-album, #btn-shuffle-album, #btn-album-more, #btn-back-album) {
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-album :is(#btn-play-album, #btn-shuffle-album, #btn-save-album, #btn-dm-like, #btn-dm-dislike, #btn-album-more, #btn-back-album) {
     color: var(--md-sys-color-on-surface, #141414) !important;
+    opacity: 1 !important;
+    background: transparent !important;
+  }
+
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-album :is(#btn-dm-like, #btn-dm-dislike, #btn-save-album).active {
+    color: var(--md-sys-color-primary) !important;
   }
 
   html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-album #album-detail-cover .sp-grid-cover {
     background: var(--md-sys-color-surface-container-solid, #efefef) !important;
+  }
+
+  html body #view-album #album-tracks-list .track-row-thumb-wrap {
+    background: var(--md-sys-color-surface-container-high) !important;
+    border-radius: 8px !important;
+    overflow: hidden !important;
+  }
+
+  html body #view-album #album-tracks-list .track-row-thumb {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    border-radius: 8px !important;
   }
 
   html body #view-library.active {

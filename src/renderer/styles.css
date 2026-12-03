@@ -9975,8 +9975,8 @@ body.no-clip-fx .main-content { background: transparent !important; }
   max-height: none !important;
   overflow: visible !important;
   padding: 20px;
-  border-radius: 24px;
-  background: #181818;
+  border-radius: 12px;
+  background: var(--md-sys-color-surface-container, #181818);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
@@ -10122,12 +10122,29 @@ body[data-theme="light"] #view-album .album-layout {
   z-index: 2;
 }
 
+body.theme-light #view-album .album-side,
+body.light #view-album .album-side,
+body.light-theme #view-album .album-side,
+body[data-theme="light"] #view-album .album-side {
+  background: var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container, #ebebeb)) !important;
+  color: var(--md-sys-color-on-surface, #141414) !important;
+  border-radius: 12px !important;
+}
+
 body.theme-light #album-detail-title,
 body.light #album-detail-title,
 body.light-theme #album-detail-title,
 body[data-theme="light"] #album-detail-title {
   color: var(--md-sys-color-on-surface, #141414) !important;
   text-shadow: none !important;
+}
+
+body.theme-light #view-album :is(#btn-play-album, #btn-shuffle-album, #btn-save-album, #btn-dm-like, #btn-dm-dislike, #btn-album-more, #btn-back-album),
+body.light #view-album :is(#btn-play-album, #btn-shuffle-album, #btn-save-album, #btn-dm-like, #btn-dm-dislike, #btn-album-more, #btn-back-album),
+body.light-theme #view-album :is(#btn-play-album, #btn-shuffle-album, #btn-save-album, #btn-dm-like, #btn-dm-dislike, #btn-album-more, #btn-back-album),
+body[data-theme="light"] #view-album :is(#btn-play-album, #btn-shuffle-album, #btn-save-album, #btn-dm-like, #btn-dm-dislike, #btn-album-more, #btn-back-album) {
+  color: var(--md-sys-color-on-surface, #141414) !important;
+  opacity: 1 !important;
 }
 
 body.theme-light #album-detail-artist,
