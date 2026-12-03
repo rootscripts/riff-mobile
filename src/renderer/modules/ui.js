@@ -10290,9 +10290,22 @@ function bindCoverHoldZoom(wrapEl) {
     syncHomeCompactToggleState(sec);
     if (sec.classList.contains('is-expanded')) {
       syncHomeCompactOverflowFades(grid);
+      const scrollHost = sec.closest('.main-content') || document.getElementById('main-content') || document.querySelector('.main-content');
+      if (scrollHost && typeof scrollHost.scrollBy === 'function') {
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            if (sec.classList.contains('is-expanded')) {
+              scrollHost.scrollBy({ top: 140, behavior: 'smooth' });
+            }
+          }, 90);
+        });
+      }
     }
   }
   window.toggleHomeCompactSection = toggleHomeCompactSection;
+  if (typeof executeCopyShareLink === 'function') {
+    window.executeCopyShareLink = executeCopyShareLink;
+  }
 
   function ensureHomeCompactHeaderTrigger(secId) {
     const sec = document.getElementById(secId);

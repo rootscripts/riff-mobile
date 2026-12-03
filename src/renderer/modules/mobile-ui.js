@@ -2473,6 +2473,43 @@
       if (mobileVol && mobileVol.parentElement !== tvSide) {
         tvSide.appendChild(mobileVol);
       }
+      const bottomActions = document.getElementById('tvk-mobile-bottom-actions');
+      if (bottomActions && bottomActions.parentElement !== tvSide) {
+        tvSide.appendChild(bottomActions);
+      }
+    }
+    const tvkShareBtn = document.getElementById('btn-tvk-share');
+    if (tvkShareBtn && !tvkShareBtn._tvkBound) {
+      tvkShareBtn._tvkBound = true;
+      tvkShareBtn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const curTrack = window.state && window.state.currentTrack;
+        if (!curTrack) return;
+        if (typeof window.executeCopyShareLink === 'function') {
+          window.executeCopyShareLink(curTrack);
+        } else if (curTrack.url && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(curTrack.url).catch(() => {});
+        }
+      };
+    }
+    const tvkQueueBtn = document.getElementById('btn-tvk-queue');
+    if (tvkQueueBtn && !tvkQueueBtn._tvkBound) {
+      tvkQueueBtn._tvkBound = true;
+      tvkQueueBtn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (moreMenu) moreMenu.classList.add('hidden');
+        closeTvkPanelMobile();
+        closeTvkPresetsMobile();
+        const qBtn = document.getElementById('btn-toggle-queue-panel');
+        if (qBtn) {
+          qBtn.click();
+        } else {
+          const panel = document.getElementById('np-queue-panel') || document.getElementById('queue-panel');
+          if (panel) panel.classList.toggle('open');
+        }
+      };
     }
     const shuffleBtn = document.getElementById('btn-tvk-shuffle');
     if (shuffleBtn && window.state) shuffleBtn.classList.toggle('active', !!window.state.isShuffle);
@@ -2524,6 +2561,7 @@
       closeBtn.onclick = (e) => {
         e.preventDefault();
         e.stopPropagation();
+        closeNativeQueuePanel();
         window._mobileAllowTvClose = true;
         if (typeof window.closeTvKaraoke === 'function') {
           window.closeTvKaraoke(true);
@@ -3510,11 +3548,13 @@
       panel._mobileObserved = true;
 
       const syncQueueNav = () => {
+        const isOpen = panel.classList.contains('open');
+        const tvkQueueBtn = document.getElementById('btn-tvk-queue');
+        if (tvkQueueBtn) tvkQueueBtn.classList.toggle('active', isOpen);
         const nav = document.getElementById('mobile-bottom-nav');
         if (!nav) return;
         const btnQueue = nav.querySelector('#btn-mobile-nav-queue');
         if (!btnQueue) return;
-        const isOpen = panel.classList.contains('open');
         btnQueue.classList.toggle('active', isOpen);
         if (!isOpen && window.state && window.state.currentView) {
           updateBottomNavActiveState(window.state.currentView);
@@ -3523,6 +3563,13 @@
 
       const obs = new MutationObserver(syncQueueNav);
       obs.observe(panel, { attributes: true, attributeFilter: ['class'] });
+
+      document.addEventListener('click', (e) => {
+        if (!isMobile() || !panel.classList.contains('open')) return;
+        if (panel.contains(e.target)) return;
+        if (e.target.closest('#btn-toggle-queue-panel, #btn-mobile-nav-queue, #btn-tvk-queue')) return;
+        closeNativeQueuePanel();
+      });
 
       const head = panel.querySelector('.np-queue-head');
       if (head) {
@@ -3838,6 +3885,12 @@
       return true;
     }
 
+    const queuePanel = document.getElementById('np-queue-panel') || document.getElementById('queue-panel');
+    if (queuePanel && queuePanel.classList.contains('open')) {
+      closeNativeQueuePanel();
+      return true;
+    }
+
     const tvKaraoke = document.getElementById('tv-karaoke');
     if (tvKaraoke && !tvKaraoke.classList.contains('hidden')) {
       window._mobileAllowTvClose = true;
@@ -3845,12 +3898,6 @@
       if (closeBtn) closeBtn.click();
       else if (typeof window.closeTvKaraoke === 'function') window.closeTvKaraoke(true);
       setTimeout(() => { window._mobileAllowTvClose = false; }, 400);
-      return true;
-    }
-
-    const queuePanel = document.getElementById('np-queue-panel') || document.getElementById('queue-panel');
-    if (queuePanel && queuePanel.classList.contains('open')) {
-      closeNativeQueuePanel();
       return true;
     }
 

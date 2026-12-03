@@ -5019,21 +5019,22 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       <div class="np-queue-head">
         <nav class="np-queue-tabs" id="np-queue-tabs">
           <button type="button" class="np-queue-tab active" data-tab="queue">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;flex-shrink:0;"><path d="M15 6H3"/><path d="M15 12H3"/><path d="M11 18H3"/><polygon points="17 14 22 17 17 20 17 14" fill="currentColor" stroke="none"/></svg>
             <span data-i18n>Queue</span>
           </button>
           <button type="button" class="np-queue-tab" data-tab="recent">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;flex-shrink:0;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
             <span data-i18n>Recently played</span>
           </button>
           <span class="np-queue-tab-line" id="np-queue-tab-line"></span>
         </nav>
         <button type="button" class="btn-icon-pill np-queue-close" aria-label="Close" title="Close">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.8" class="solar solar-alt-arrow-down-linear"><path d="M19 9L12 15L5 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </div>
       <div class="np-queue-autoplay-bar">
-        <span class="np-queue-autoplay-label" data-i18n>Autoplay</span>
+        <div class="np-queue-autoplay-text">
+          <span class="np-queue-autoplay-label" data-i18n>Autoplay</span>
+          <span class="np-queue-autoplay-desc" data-i18n>Plays similar tracks at the end of the queue</span>
+        </div>
         <button type="button" class="effect-switch-btn" id="btn-queue-autoplay"><span class="thumb"></span></button>
       </div>
       <div class="np-queue-body" id="np-queue-body"></div>`;
@@ -5113,6 +5114,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
           return;
         }
         recent.forEach((tr, i) => body.appendChild(makeRow(tr, () => playTrack(tr, recent, recent.indexOf(tr)), false, i)));
+        syncQueueOverflowFades();
         return;
       }
       if (!current) {
@@ -5147,6 +5149,15 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
           : (typeof t === 'function' ? t('Nothing queued next') : 'Nothing queued next');
         body.appendChild(empty);
       }
+      syncQueueOverflowFades();
+    };
+
+    const syncQueueOverflowFades = () => {
+      requestAnimationFrame(() => {
+        body.querySelectorAll('.np-queue-title, .np-queue-artist').forEach(node => {
+          node.classList.toggle('is-overflowing', node.scrollWidth > node.clientWidth + 1);
+        });
+      });
     };
 
     const currentSignature = () => {
@@ -5249,7 +5260,12 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       signature = '';
       syncAutoplaySwitch();
       refresh(false);
-      setTimeout(updateTabLine, 40);
+      if (open) {
+        setTimeout(() => {
+          updateTabLine();
+          syncQueueOverflowFades();
+        }, 40);
+      }
     };
 
     btn.addEventListener('click', () => setOpen(!panel.classList.contains('open')));
