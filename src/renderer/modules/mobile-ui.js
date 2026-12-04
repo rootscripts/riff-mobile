@@ -6707,6 +6707,9 @@
     };
 
     replaceBtnIcon('btn-close-tv-karaoke', MOBILE_SOLAR_ICONS.chevronDown(22));
+    document.querySelectorAll('.np-queue-close').forEach((el) => {
+      el.innerHTML = MOBILE_SOLAR_ICONS.chevronDown(20);
+    });
     replaceBtnIcon('btn-toggle-queue-panel', MOBILE_SOLAR_ICONS.queue(19));
     replaceBtnIcon('btn-shuffle', MOBILE_SOLAR_ICONS.shuffle(19));
     replaceBtnIcon('btn-repeat', MOBILE_SOLAR_ICONS.repeat(19));

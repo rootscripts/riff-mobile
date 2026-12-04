@@ -5274,6 +5274,10 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       syncAutoplaySwitch();
       refresh(false);
       if (open) {
+        const qClose = panel.querySelector('.np-queue-close');
+        if (qClose && !qClose.querySelector('.solar-alt-arrow-down-linear')) {
+          qClose.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.8" class="solar solar-alt-arrow-down-linear"><path d="M19 9L12 15L5 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        }
         setTimeout(() => {
           updateTabLine();
           syncQueueOverflowFades();
@@ -5282,7 +5286,11 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     };
 
     btn.addEventListener('click', () => setOpen(!panel.classList.contains('open')));
-    panel.querySelector('.np-queue-close').addEventListener('click', () => setOpen(false));
+    const queueCloseBtn = panel.querySelector('.np-queue-close');
+    if (queueCloseBtn) {
+      queueCloseBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.8" class="solar solar-alt-arrow-down-linear"><path d="M19 9L12 15L5 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      queueCloseBtn.addEventListener('click', () => setOpen(false));
+    }
     panel.querySelectorAll('.np-queue-tab').forEach(tabBtn => {
       tabBtn.addEventListener('click', () => {
         if (tab === tabBtn.dataset.tab) return;
