@@ -724,17 +724,39 @@
       viewLib = document.createElement('section');
       viewLib.className = 'content-view';
       viewLib.id = 'view-library';
+      const trLib = (s) => (typeof window.t === 'function' ? window.t(s) : s);
+      const createPlusSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
+      const createPlaylistMenuSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="1.5" class="solar solar-playlist-minimalistic-bold"><path d="M2.25 6C2.25 5.58579 2.58579 5.25 3 5.25H20C20.4142 5.25 20.75 5.58579 20.75 6C20.75 6.41421 20.4142 6.75 20 6.75H3C2.58579 6.75 2.25 6.41421 2.25 6ZM2.25 11C2.25 10.5858 2.58579 10.25 3 10.25H10C10.4142 10.25 10.75 10.5858 10.75 11C10.75 11.4142 10.4142 11.75 10 11.75H3C2.58579 11.75 2.25 11.4142 2.25 11ZM2.25 16C2.25 15.5858 2.58579 15.25 3 15.25H10C10.4142 15.25 10.75 15.5858 10.75 16C10.75 16.4142 10.4142 16.75 10 16.75H3C2.58579 16.75 2.25 16.4142 2.25 16Z" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor"/><path d="M19.125 10.6854C20.767 11.6334 21.588 12.1074 21.8478 12.7346C22.0507 13.2247 22.0507 13.7753 21.8478 14.2654C21.588 14.8926 20.767 15.3666 19.125 16.3146C17.483 17.2626 16.662 17.7366 15.9889 17.648C15.4631 17.5787 14.9862 17.3034 14.6633 16.8826C14.25 16.344 14.25 15.396 14.25 13.5C14.25 11.604 14.25 10.656 14.6633 10.1174C14.9862 9.69659 15.4631 9.42128 15.9889 9.35205C16.662 9.26343 17.483 9.73743 19.125 10.6854Z" fill="currentColor"/></svg>';
+      const createImportMenuSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
+      const createFolderMenuSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M2.06935 5.00839C2 5.37595 2 5.81722 2 6.69975V13.75C2 17.5212 2 19.4069 3.17157 20.5784C4.34315 21.75 6.22876 21.75 10 21.75H14C17.7712 21.75 19.6569 21.75 20.8284 20.5784C22 19.4069 22 17.5212 22 13.75V11.5479C22 8.91554 22 7.59935 21.2305 6.74383C21.1598 6.66514 21.0849 6.59024 21.0062 6.51946C20.1506 5.75 18.8345 5.75 16.2021 5.75H15.8284C14.6747 5.75 14.0979 5.75 13.5604 5.59678C13.2651 5.5126 12.9804 5.39471 12.7121 5.24543C12.2237 4.97367 11.8158 4.56578 11 3.75L10.4497 3.19975C10.1763 2.92633 10.0396 2.78961 9.89594 2.67051C9.27652 2.15704 8.51665 1.84229 7.71557 1.76738C7.52976 1.75 7.33642 1.75 6.94975 1.75C6.06722 1.75 5.62595 1.75 5.25839 1.81935C3.64031 2.12464 2.37464 3.39031 2.06935 5.00839ZM12 11C12.4142 11 12.75 11.3358 12.75 11.75V13H14C14.4142 13 14.75 13.3358 14.75 13.75C14.75 14.1642 14.4142 14.5 14 14.5H12.75V15.75C12.75 16.1642 12.4142 16.5 12 16.5C11.5858 16.5 11.25 16.1642 11.25 15.75V14.5H10C9.58579 14.5 9.25 14.1642 9.25 13.75C9.25 13.3358 9.58579 13 10 13H11.25V11.75C11.25 11.3358 11.5858 11 12 11Z" clip-rule="evenodd"/></svg>';
+      const libSearchSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M11.5 2.75C6.66751 2.75 2.75 6.66751 2.75 11.5C2.75 16.3325 6.66751 20.25 11.5 20.25C16.3325 20.25 20.25 16.3325 20.25 11.5C20.25 6.66751 16.3325 2.75 11.5 2.75ZM1.25 11.5C1.25 5.83908 5.83908 1.25 11.5 1.25C17.1609 1.25 21.75 5.83908 21.75 11.5C21.75 14.0605 20.8111 16.4017 19.2589 18.1982L22.5303 21.4697C22.8232 21.7626 22.8232 22.2374 22.5303 22.5303C22.2374 22.8232 21.7626 22.8232 21.4697 22.5303L18.1982 19.2589C16.4017 20.8111 14.0605 21.75 11.5 21.75C5.83908 21.75 1.25 17.1609 1.25 11.5Z" clip-rule="evenodd"/></svg>';
+
       viewLib.innerHTML = `
         <div class="mobile-lib-header">
-          <h2 class="mobile-lib-title">Your Library</h2>
+          <h2 class="mobile-lib-title">${escapeHtml(trLib('Your Library'))}</h2>
           <div class="mobile-lib-header-actions">
-            <button type="button" class="btn-outline-pill" id="btn-mobile-lib-new-folder" aria-label="New Folder" style="height:32px;padding:0 10px;font-size:calc(12px * var(--font-scale, 1));gap:5px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M2.06935 5.00839C2 5.37595 2 5.81722 2 6.69975V13.75C2 17.5212 2 19.4069 3.17157 20.5784C4.34315 21.75 6.22876 21.75 10 21.75H14C17.7712 21.75 19.6569 21.75 20.8284 20.5784C22 19.4069 22 17.5212 22 13.75V11.5479C22 8.91554 22 7.59935 21.2305 6.74383C21.1598 6.66514 21.0849 6.59024 21.0062 6.51946C20.1506 5.75 18.8345 5.75 16.2021 5.75H15.8284C14.6747 5.75 14.0979 5.75 13.5604 5.59678C13.2651 5.5126 12.9804 5.39471 12.7121 5.24543C12.2237 4.97367 11.8158 4.56578 11 3.75L10.4497 3.19975C10.1763 2.92633 10.0396 2.78961 9.89594 2.67051C9.27652 2.15704 8.51665 1.84229 7.71557 1.76738C7.52976 1.75 7.33642 1.75 6.94975 1.75C6.06722 1.75 5.62595 1.75 5.25839 1.81935C3.64031 2.12464 2.37464 3.39031 2.06935 5.00839ZM12 11C12.4142 11 12.75 11.3358 12.75 11.75V13H14C14.4142 13 14.75 13.3358 14.75 13.75C14.75 14.1642 14.4142 14.5 14 14.5H12.75V15.75C12.75 16.1642 12.4142 16.5 12 16.5C11.5858 16.5 11.25 16.1642 11.25 15.75V14.5H10C9.58579 14.5 9.25 14.1642 9.25 13.75C9.25 13.3358 9.58579 13 10 13H11.25V11.75C11.25 11.3358 11.5858 11 12 11Z" clip-rule="evenodd"/></svg><span>Folder</span></button>
-            <button type="button" class="btn-outline-pill" id="btn-mobile-lib-create" style="height:32px;padding:0 12px;font-size:calc(12px * var(--font-scale, 1));">+ Create</button>
+            <div class="mobile-lib-create-wrap" id="mobile-lib-create-wrap">
+              <button type="button" class="mobile-lib-create-btn" id="btn-mobile-lib-create" aria-haspopup="menu" aria-expanded="false">${createPlusSvg}<span>${escapeHtml(trLib('Create'))}</span></button>
+              <div class="mobile-lib-create-menu" id="mobile-lib-create-menu" role="menu">
+                <button type="button" class="mobile-lib-create-menu-item" role="menuitem" data-create-action="playlist">
+                  <span class="mobile-lib-create-menu-ico">${createPlaylistMenuSvg}</span>
+                  <span>${escapeHtml(trLib('Create playlist'))}</span>
+                </button>
+                <button type="button" class="mobile-lib-create-menu-item" role="menuitem" data-create-action="import">
+                  <span class="mobile-lib-create-menu-ico">${createImportMenuSvg}</span>
+                  <span>${escapeHtml(trLib('Import'))}</span>
+                </button>
+                <button type="button" class="mobile-lib-create-menu-item" role="menuitem" data-create-action="folder">
+                  <span class="mobile-lib-create-menu-ico">${createFolderMenuSvg}</span>
+                  <span>${escapeHtml(trLib('Create folder'))}</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
         <div class="mobile-lib-toolbar">
           <div class="mobile-lib-search-box">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:8px;opacity:0.6;"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+            ${libSearchSvg}
             <input type="text" id="mobile-lib-search-input" placeholder="Search in Your Library" autocomplete="off">
           </div>
           <div class="m3-dropdown" id="mobile-lib-sort-dropdown" style="position: relative;">
@@ -753,7 +775,6 @@
       `;
       mainContent.appendChild(viewLib);
 
-      // Search input event
       const searchInput = viewLib.querySelector('#mobile-lib-search-input');
       if (searchInput) {
         searchInput.addEventListener('input', () => {
@@ -761,13 +782,23 @@
         });
       }
 
-      // Sort button event (opens m3-dropdown-menu popover)
+      const createWrap = viewLib.querySelector('#mobile-lib-create-wrap');
+      const createBtn = viewLib.querySelector('#btn-mobile-lib-create');
+      const createMenu = viewLib.querySelector('#mobile-lib-create-menu');
       const sortDropdown = viewLib.querySelector('#mobile-lib-sort-dropdown');
       const sortBtn = viewLib.querySelector('#btn-mobile-lib-sort');
       const sortMenu = viewLib.querySelector('#mobile-lib-sort-menu');
+
+      const closeCreateMenu = () => {
+        if (!createWrap) return;
+        createWrap.classList.remove('open');
+        if (createBtn) createBtn.setAttribute('aria-expanded', 'false');
+      };
+
       if (sortBtn && sortDropdown && sortMenu) {
         sortBtn.addEventListener('click', (e) => {
           e.stopPropagation();
+          closeCreateMenu();
           sortDropdown.classList.toggle('open');
         });
 
@@ -795,19 +826,43 @@
         });
       }
 
-      const createBtn = viewLib.querySelector('#btn-mobile-lib-create');
-      if (createBtn) {
-        createBtn.addEventListener('click', () => {
-          const btnNewPlaylist = document.getElementById('btn-new-playlist') || document.getElementById('btn-sb-new-playlist');
-          if (btnNewPlaylist) btnNewPlaylist.click();
+      if (createWrap && createBtn && createMenu) {
+        createBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (sortDropdown) sortDropdown.classList.remove('open');
+          const willOpen = !createWrap.classList.contains('open');
+          createWrap.classList.toggle('open', willOpen);
+          createBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
         });
-      }
 
-      const newFolderBtn = viewLib.querySelector('#btn-mobile-lib-new-folder');
-      if (newFolderBtn) {
-        newFolderBtn.addEventListener('click', () => {
-          if (typeof window.createPlaylistFolder === 'function') {
-            window.createPlaylistFolder('', [], true);
+        createMenu.querySelectorAll('.mobile-lib-create-menu-item').forEach(item => {
+          item.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const action = item.dataset.createAction;
+            closeCreateMenu();
+            if (action === 'playlist') {
+              const btnNewPlaylist = document.getElementById('btn-new-playlist') || document.getElementById('btn-sb-new-playlist') || document.getElementById('btn-popover-playlist');
+              if (btnNewPlaylist) btnNewPlaylist.click();
+            } else if (action === 'import') {
+              const btnImport = document.getElementById('btn-popover-import') || document.getElementById('btn-sb-import-promo-open') || document.getElementById('btn-import-playlist');
+              if (btnImport) btnImport.click();
+            } else if (action === 'folder') {
+              if (typeof window.createPlaylistFolder === 'function') {
+                window.createPlaylistFolder('', [], true);
+              }
+            }
+          });
+        });
+
+        document.addEventListener('click', (e) => {
+          if (!createWrap.contains(e.target)) {
+            closeCreateMenu();
+          }
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && createWrap.classList.contains('open')) {
+            closeCreateMenu();
           }
         });
       }
@@ -1224,11 +1279,8 @@
     });
   }
 
-  function createMobileLibTypeBadge(type) {
+  function getMobileLibTypeIconSvg(type) {
     const kind = (type === 'playlist' || type === 'album' || type === 'folder' || type === 'artist') ? type : 'track';
-    const badge = document.createElement('span');
-    badge.className = `mobile-lib-type-badge mobile-lib-type-badge--${kind}`;
-    badge.setAttribute('aria-hidden', 'true');
     const icons = {
       track: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="1.5" class="solar solar-music-note-3-bold"><path d="M14.3187 2.50498C13.0514 2.35716 11.8489 3.10033 11.4144 4.29989C11.3165 4.57023 11.2821 4.86251 11.266 5.16888C11.2539 5.40001 11.2509 5.67552 11.2503 6L11.25 6.45499C11.25 6.4598 11.25 6.4646 11.25 6.46938V14.5359C10.4003 13.7384 9.25721 13.25 8 13.25C5.37665 13.25 3.25 15.3766 3.25 18C3.25 20.6234 5.37665 22.75 8 22.75C10.6234 22.75 12.75 20.6234 12.75 18V9.21059C12.8548 9.26646 12.9683 9.32316 13.0927 9.38527L15.8002 10.739C16.2185 10.9481 16.5589 11.1183 16.8378 11.2399C17.119 11.3625 17.3958 11.4625 17.6814 11.4958C18.9486 11.6436 20.1511 10.9004 20.5856 9.70089C20.6836 9.43055 20.7179 9.13826 20.7341 8.83189C20.75 8.52806 20.75 8.14752 20.75 7.67988L20.7501 7.59705C20.7502 7.2493 20.7503 6.97726 20.701 6.71946C20.574 6.05585 20.2071 5.46223 19.6704 5.05185C19.4618 4.89242 19.2185 4.77088 18.9074 4.6155L16.1999 3.26179C15.7816 3.05264 15.4412 2.88244 15.1623 2.76086C14.8811 2.63826 14.6043 2.53829 14.3187 2.50498Z" fill="currentColor"/></svg>',
       playlist: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="1.5" class="solar solar-playlist-minimalistic-bold"><path d="M2.25 6C2.25 5.58579 2.58579 5.25 3 5.25H20C20.4142 5.25 20.75 5.58579 20.75 6C20.75 6.41421 20.4142 6.75 20 6.75H3C2.58579 6.75 2.25 6.41421 2.25 6ZM2.25 11C2.25 10.5858 2.58579 10.25 3 10.25H10C10.4142 10.25 10.75 10.5858 10.75 11C10.75 11.4142 10.4142 11.75 10 11.75H3C2.58579 11.75 2.25 11.4142 2.25 11ZM2.25 16C2.25 15.5858 2.58579 15.25 3 15.25H10C10.4142 15.25 10.75 15.5858 10.75 16C10.75 16.4142 10.4142 16.75 10 16.75H3C2.58579 16.75 2.25 16.4142 2.25 16Z" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor"/><path d="M19.125 10.6854C20.767 11.6334 21.588 12.1074 21.8478 12.7346C22.0507 13.2247 22.0507 13.7753 21.8478 14.2654C21.588 14.8926 20.767 15.3666 19.125 16.3146C17.483 17.2626 16.662 17.7366 15.9889 17.648C15.4631 17.5787 14.9862 17.3034 14.6633 16.8826C14.25 16.344 14.25 15.396 14.25 13.5C14.25 11.604 14.25 10.656 14.6633 10.1174C14.9862 9.69659 15.4631 9.42128 15.9889 9.35205C16.662 9.26343 17.483 9.73743 19.125 10.6854Z" fill="currentColor"/></svg>',
@@ -1236,7 +1288,38 @@
       folder: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="1.5" class="solar solar-folder-bold"><path d="M2.06935 5.25839C2 5.62595 2 6.06722 2 6.94975V14C2 17.7712 2 19.6569 3.17157 20.8284C4.34315 22 6.22876 22 10 22H14C17.7712 22 19.6569 22 20.8284 20.8284C22 19.6569 22 17.7712 22 14V11.7979C22 9.16554 22 7.84935 21.2305 6.99383C21.1598 6.91514 21.0849 6.84024 21.0062 6.76946C20.1506 6 18.8345 6 16.2021 6H15.8284C14.6747 6 14.0979 6 13.5604 5.84678C13.2651 5.7626 12.9804 5.64471 12.7121 5.49543C12.2237 5.22367 11.8158 4.81578 11 4L10.4497 3.44975C10.1763 3.17633 10.0396 3.03961 9.89594 2.92051C9.27652 2.40704 8.51665 2.09229 7.71557 2.01738C7.52976 2 7.33642 2 6.94975 2C6.06722 2 5.62595 2 5.25839 2.06935C3.64031 2.37464 2.37464 3.64031 2.06935 5.25839ZM12.25 10C12.25 9.58579 12.5858 9.25 13 9.25H18C18.4142 9.25 18.75 9.58579 18.75 10C18.75 10.4142 18.4142 10.75 18 10.75H13C12.5858 10.75 12.25 10.4142 12.25 10Z" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor"/></svg>',
       artist: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" class="solar solar-user-bold"><circle cx="12" cy="7" r="4.5" fill="currentColor"/><path d="M12 13.5C7.58172 13.5 4 15.7386 4 18.5C4 20.1569 5.79086 21.5 8 21.5H16C18.2091 21.5 20 20.1569 20 18.5C20 15.7386 16.4183 13.5 12 13.5Z" fill="currentColor"/></svg>'
     };
-    badge.innerHTML = icons[kind];
+    return icons[kind];
+  }
+  window.getMobileLibTypeIconSvg = getMobileLibTypeIconSvg;
+
+  function createMobileLibTitleIcon(type) {
+    const kind = (type === 'playlist' || type === 'album' || type === 'folder' || type === 'artist') ? type : 'track';
+    const ico = document.createElement('span');
+    ico.className = `mobile-lib-title-ico mobile-lib-title-ico--${kind}`;
+    ico.setAttribute('aria-hidden', 'true');
+    ico.innerHTML = getMobileLibTypeIconSvg(kind);
+    return ico;
+  }
+  window.createMobileLibTitleIcon = createMobileLibTitleIcon;
+
+  function createMobileLibTypeBadge(type) {
+    const kind = (type === 'playlist' || type === 'album' || type === 'folder' || type === 'artist') ? type : 'track';
+    const badge = document.createElement('span');
+    badge.className = `mobile-lib-type-badge mobile-lib-type-badge--${kind}`;
+    badge.setAttribute('aria-hidden', 'true');
+    badge.style.display = 'none';
+    queueMicrotask(() => {
+      const card = badge.closest('.mobile-lib-card');
+      badge.remove();
+      if (!card || card.querySelector('.mobile-lib-title-row')) return;
+      const titleEl = card.querySelector('.mobile-lib-card-title');
+      if (titleEl && titleEl.parentNode) {
+        const titleRow = document.createElement('div');
+        titleRow.className = 'mobile-lib-title-row';
+        titleEl.parentNode.insertBefore(titleRow, titleEl);
+        titleRow.append(createMobileLibTitleIcon(kind), titleEl);
+      }
+    });
     return badge;
   }
   window.createMobileLibTypeBadge = createMobileLibTypeBadge;
@@ -1261,12 +1344,13 @@
       card1.innerHTML = `
         <div class="mobile-lib-card-art liked-cover-art"></div>
         <div class="mobile-lib-card-meta">
-          <span class="mobile-lib-card-title">Liked Songs</span>
+          <div class="mobile-lib-title-row">
+            <span class="mobile-lib-title-ico mobile-lib-title-ico--track" aria-hidden="true">${getMobileLibTypeIconSvg('track')}</span>
+            <span class="mobile-lib-card-title">Liked Songs</span>
+          </div>
           <span class="mobile-lib-card-sub">${pinSvg}<span>${favCount} ${favCount === 1 ? 'song' : 'songs'}</span></span>
         </div>
       `;
-      const art1 = card1.querySelector('.mobile-lib-card-art');
-      if (art1) art1.appendChild(createMobileLibTypeBadge('playlist'));
       card1.addEventListener('click', () => {
         if (isLibDragging) return;
         if (typeof window.switchView === 'function') window.switchView('favorites');
@@ -1284,12 +1368,13 @@
       card2.innerHTML = `
         <div class="mobile-lib-card-art local-cover-art"></div>
         <div class="mobile-lib-card-meta">
-          <span class="mobile-lib-card-title">Local Files</span>
+          <div class="mobile-lib-title-row">
+            <span class="mobile-lib-title-ico mobile-lib-title-ico--track" aria-hidden="true">${getMobileLibTypeIconSvg('track')}</span>
+            <span class="mobile-lib-card-title">Local Files</span>
+          </div>
           <span class="mobile-lib-card-sub">${pinSvg}<span>${localCount} ${localCount === 1 ? 'track' : 'tracks'}</span></span>
         </div>
       `;
-      const art2 = card2.querySelector('.mobile-lib-card-art');
-      if (art2) art2.appendChild(createMobileLibTypeBadge('track'));
       card2.addEventListener('click', () => {
         if (isLibDragging) return;
         if (typeof window.switchView === 'function') window.switchView('local');
@@ -1297,7 +1382,6 @@
       listEl.appendChild(card2);
     }
 
-    // --- Collect Custom Items (Playlists, Pinned Tracks, Saved Albums) ---
     const customItems = [];
 
     let playlists = [];
@@ -1328,7 +1412,6 @@
         artBox.classList.add('playlist-cover-art', 'cover-empty');
         artBox.innerHTML = solarMusicSvg;
       }
-      artBox.appendChild(createMobileLibTypeBadge('playlist'));
 
       const metaRow = document.createElement('div');
       metaRow.className = 'mobile-lib-card-meta-row';
@@ -1336,7 +1419,10 @@
       const metaBox = document.createElement('div');
       metaBox.className = 'mobile-lib-card-meta';
       metaBox.innerHTML = `
-        <span class="mobile-lib-card-title">${escapeHtml(pl.name || 'Untitled Playlist')}</span>
+        <div class="mobile-lib-title-row">
+          <span class="mobile-lib-title-ico mobile-lib-title-ico--playlist" aria-hidden="true">${getMobileLibTypeIconSvg('playlist')}</span>
+          <span class="mobile-lib-card-title">${escapeHtml(pl.name || 'Untitled Playlist')}</span>
+        </div>
         <span class="mobile-lib-card-sub">${isPinned ? pinSvg : ''}<span>${count} ${count === 1 ? 'track' : 'tracks'}</span></span>
       `;
 
@@ -1405,7 +1491,10 @@
       const info = document.createElement('div');
       info.className = 'pl-folder-info';
       info.innerHTML = `
-        <span class="pl-folder-name">${escapeHtml(folder.name || 'New Folder')}</span>
+        <div class="pl-folder-title-row">
+          <span class="pl-folder-title-ico" aria-hidden="true">${getMobileLibTypeIconSvg('folder')}</span>
+          <span class="pl-folder-name">${escapeHtml(folder.name || 'New Folder')}</span>
+        </div>
         <span class="pl-folder-count">${folderPlaylists.length} ${folderPlaylists.length === 1 ? 'playlist' : 'playlists'}</span>
       `;
 

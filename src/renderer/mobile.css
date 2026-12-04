@@ -2267,27 +2267,151 @@
   }
 
   .mobile-lib-header {
+    position: relative !important;
+    z-index: 30 !important;
     display: flex !important;
     align-items: center !important;
     justify-content: space-between !important;
-    margin-bottom: 12px !important;
+    min-height: 40px !important;
+    margin-bottom: 10px !important;
     padding: 0 4px !important;
     border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
   }
 
   .mobile-lib-title {
     font-size: calc(22px * var(--font-scale, 1)) !important;
     font-weight: 700 !important;
+    letter-spacing: -0.02em !important;
+    line-height: 1.2 !important;
     color: var(--md-sys-color-on-surface) !important;
     margin: 0 !important;
   }
 
+  .mobile-lib-create-wrap {
+    position: relative !important;
+    display: inline-flex !important;
+    align-items: center !important;
+  }
+
+  .mobile-lib-create-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    height: 36px !important;
+    padding: 0 12px !important;
+    border-radius: 10px !important;
+    background: var(--md-sys-color-surface-container) !important;
+    color: var(--md-sys-color-on-surface) !important;
+    font-size: calc(13px * var(--font-scale, 1)) !important;
+    font-weight: 600 !important;
+    line-height: 1 !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    cursor: pointer !important;
+    box-sizing: border-box !important;
+    -webkit-tap-highlight-color: transparent !important;
+    transition: background-color 140ms ease !important;
+  }
+
+  .mobile-lib-create-btn:active,
+  .mobile-lib-create-wrap.open .mobile-lib-create-btn {
+    background: var(--md-sys-color-surface-container-high, #1e1e1e) !important;
+  }
+
+  .mobile-lib-create-btn svg {
+    width: 15px !important;
+    height: 15px !important;
+    flex-shrink: 0 !important;
+    display: block !important;
+  }
+
+  .mobile-lib-create-menu {
+    position: absolute !important;
+    top: calc(100% + 6px) !important;
+    right: 0 !important;
+    min-width: 196px !important;
+    padding: 6px !important;
+    border-radius: 10px !important;
+    background: var(--md-sys-color-surface-container-high, #1e1e1e) !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 2px !important;
+    z-index: 120 !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transform: translateY(-6px) !important;
+    transition: opacity 180ms cubic-bezier(0.2, 0, 0, 1), transform 180ms cubic-bezier(0.2, 0, 0, 1), visibility 180ms !important;
+    box-sizing: border-box !important;
+  }
+
+  .mobile-lib-create-wrap.open .mobile-lib-create-menu {
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    transform: translateY(0) !important;
+  }
+
+  .mobile-lib-create-menu-item {
+    width: 100% !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    padding: 10px 12px !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+    color: var(--md-sys-color-on-surface) !important;
+    font-size: calc(13.5px * var(--font-scale, 1)) !important;
+    font-weight: 500 !important;
+    line-height: 1.25 !important;
+    text-align: left !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    cursor: pointer !important;
+    white-space: nowrap !important;
+    box-sizing: border-box !important;
+    -webkit-tap-highlight-color: transparent !important;
+    transition: background-color 120ms ease !important;
+  }
+
+  .mobile-lib-create-menu-item:active {
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent) !important;
+  }
+
+  .mobile-lib-create-menu-ico {
+    width: 18px !important;
+    height: 18px !important;
+    min-width: 18px !important;
+    min-height: 18px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+    flex-shrink: 0 !important;
+  }
+
+  .mobile-lib-create-menu-ico svg {
+    width: 18px !important;
+    height: 18px !important;
+    display: block !important;
+  }
+
   .mobile-lib-toolbar {
+    position: relative !important;
+    z-index: 20 !important;
     display: flex !important;
     align-items: center !important;
     justify-content: space-between !important;
     gap: 8px !important;
-    margin-bottom: 12px !important;
+    margin-bottom: 14px !important;
     padding: 0 4px !important;
     box-sizing: border-box !important;
   }
@@ -2297,13 +2421,24 @@
     min-width: 0 !important;
     display: flex !important;
     align-items: center !important;
+    gap: 8px !important;
     background: var(--md-sys-color-surface-container) !important;
-    border-radius: 12px !important;
+    border-radius: 10px !important;
     padding: 0 12px !important;
     height: 40px !important;
     border: none !important;
+    outline: none !important;
     box-shadow: none !important;
     box-sizing: border-box !important;
+  }
+
+  .mobile-lib-search-box svg {
+    width: 16px !important;
+    height: 16px !important;
+    flex-shrink: 0 !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+    opacity: 0.75 !important;
+    display: block !important;
   }
 
   .mobile-lib-search-box input {
@@ -2312,6 +2447,7 @@
     outline: none !important;
     color: var(--md-sys-color-on-surface) !important;
     font-size: calc(13.5px * var(--font-scale, 1)) !important;
+    font-weight: 400 !important;
     width: 100% !important;
     padding: 0 !important;
   }
@@ -2324,8 +2460,9 @@
     height: 40px !important;
     padding: 0 12px !important;
     background: var(--md-sys-color-surface-container) !important;
-    border-radius: 12px !important;
+    border-radius: 10px !important;
     border: none !important;
+    outline: none !important;
     color: var(--md-sys-color-on-surface) !important;
     font-size: calc(13px * var(--font-scale, 1)) !important;
     font-weight: 500 !important;
@@ -2335,19 +2472,18 @@
     -webkit-tap-highlight-color: transparent !important;
   }
 
-  /* 2-Column Square Card Grid */
   #view-library #mobile-lib-list,
   #view-library .mobile-lib-grid {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 12px !important;
+    gap: 14px 12px !important;
     width: 100% !important;
     height: auto !important;
     max-height: none !important;
     visibility: visible !important;
     opacity: 1 !important;
     pointer-events: auto !important;
-    padding: 0 !important;
+    padding: 0 4px !important;
     margin: 0 !important;
     box-sizing: border-box !important;
   }
@@ -2430,7 +2566,7 @@
     aspect-ratio: 1 / 1 !important;
     height: auto !important;
     padding-bottom: 0 !important;
-    border-radius: 6px !important;
+    border-radius: 10px !important;
     overflow: hidden !important;
     display: flex !important;
     align-items: center !important;
@@ -2452,7 +2588,7 @@
     max-width: 100% !important;
     max-height: 100% !important;
     object-fit: cover !important;
-    border-radius: 6px !important;
+    border-radius: 10px !important;
     display: block !important;
   }
 
@@ -2469,7 +2605,7 @@
     aspect-ratio: 1 / 1 !important;
     height: auto !important;
     padding-bottom: 0 !important;
-    border-radius: 6px !important;
+    border-radius: 10px !important;
     max-height: none !important;
   }
 
@@ -2491,7 +2627,7 @@
     aspect-ratio: 1 / 1 !important;
     height: auto !important;
     padding-bottom: 0 !important;
-    border-radius: 6px !important;
+    border-radius: 10px !important;
     max-height: none !important;
     border: none !important;
     outline: none !important;
@@ -2609,71 +2745,7 @@
   html body #card-liked-songs .mobile-lib-card-art .mobile-lib-type-badge,
   html body #card-local-files .mobile-lib-card-art .mobile-lib-type-badge,
   .mobile-lib-card-art .mobile-lib-type-badge {
-    position: absolute !important;
-    bottom: 0 !important;
-    left: 0 !important;
-    z-index: 4 !important;
-    width: 64px !important;
-    height: 64px !important;
-    min-width: 64px !important;
-    min-height: 64px !important;
-    max-width: 64px !important;
-    max-height: 64px !important;
-    border-radius: 0 !important;
-    display: inline-flex !important;
-    align-items: flex-end !important;
-    justify-content: flex-start !important;
-    padding: 0 0 6px 6px !important;
-    margin: 0 !important;
-    background: radial-gradient(circle at 0% 100%, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.28) 40%, rgba(0, 0, 0, 0) 70%) !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    color: #ffffff !important;
-    border: none !important;
-    outline: none !important;
-    box-shadow: none !important;
-    pointer-events: none !important;
-    overflow: visible !important;
-    box-sizing: border-box !important;
-  }
-
-  html body #view-library .mobile-lib-card-art .mobile-lib-type-badge::before,
-  html body #card-liked-songs .mobile-lib-card-art .mobile-lib-type-badge::before,
-  html body #card-local-files .mobile-lib-card-art .mobile-lib-type-badge::before,
-  .mobile-lib-card-art .mobile-lib-type-badge::before {
-    content: none !important;
     display: none !important;
-  }
-
-  html body #view-library .mobile-lib-card-art .mobile-lib-type-badge svg,
-  html body #card-liked-songs .mobile-lib-card-art .mobile-lib-type-badge svg,
-  html body #card-local-files .mobile-lib-card-art .mobile-lib-type-badge svg,
-  .mobile-lib-card-art .mobile-lib-type-badge svg {
-    display: block !important;
-    position: relative !important;
-    z-index: 1 !important;
-    width: 14px !important;
-    height: 14px !important;
-    min-width: 14px !important;
-    min-height: 14px !important;
-    max-width: 14px !important;
-    max-height: 14px !important;
-    color: #ffffff !important;
-    fill: currentColor !important;
-    stroke: none !important;
-    stroke-width: 0 !important;
-    opacity: 1 !important;
-    flex-shrink: 0 !important;
-    pointer-events: none !important;
-  }
-
-  html body #view-library .mobile-lib-card-art .mobile-lib-type-badge svg path,
-  html body #card-liked-songs .mobile-lib-card-art .mobile-lib-type-badge svg path,
-  html body #card-local-files .mobile-lib-card-art .mobile-lib-type-badge svg path,
-  .mobile-lib-card-art .mobile-lib-type-badge svg path {
-    fill: currentColor !important;
-    stroke: none !important;
-    stroke-width: 0 !important;
   }
 
   .mobile-lib-card-meta-row {
@@ -2681,7 +2753,7 @@
     align-items: center !important;
     justify-content: space-between !important;
     gap: 4px !important;
-    margin-top: 6px !important;
+    margin-top: 8px !important;
     width: 100% !important;
     box-sizing: border-box !important;
   }
@@ -2699,12 +2771,14 @@
     min-height: 28px !important;
     padding: 0 !important;
     border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
     background: transparent !important;
     color: var(--md-sys-color-on-surface-variant) !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    border-radius: 50% !important;
+    border-radius: 8px !important;
     flex-shrink: 0 !important;
     cursor: pointer !important;
   }
@@ -2717,10 +2791,76 @@
   .mobile-lib-card-meta {
     display: flex !important;
     flex-direction: column !important;
-    margin-top: 6px !important;
+    margin-top: 8px !important;
     width: 100% !important;
+    min-width: 0 !important;
     box-sizing: border-box !important;
     text-align: left !important;
+  }
+
+  #view-library .mobile-lib-title-row,
+  .mobile-lib-title-row {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  #view-library .mobile-lib-title-ico,
+  .mobile-lib-title-ico {
+    width: 16px !important;
+    height: 16px !important;
+    min-width: 16px !important;
+    min-height: 16px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+    flex-shrink: 0 !important;
+  }
+
+  #view-library .mobile-lib-title-ico svg,
+  .mobile-lib-title-ico svg {
+    width: 16px !important;
+    height: 16px !important;
+    display: block !important;
+    fill: currentColor !important;
+  }
+
+  #view-library .mobile-lib-card-title,
+  .mobile-lib-card-title {
+    display: block !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    font-size: calc(14px * var(--font-scale, 1)) !important;
+    font-weight: 600 !important;
+    line-height: 1.3 !important;
+    letter-spacing: -0.01em !important;
+    color: var(--md-sys-color-on-surface) !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: clip !important;
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 18px), transparent 100%) !important;
+    mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 18px), transparent 100%) !important;
+  }
+
+  #view-library .mobile-lib-card-sub,
+  .mobile-lib-card-sub {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    font-size: calc(12px * var(--font-scale, 1)) !important;
+    font-weight: 400 !important;
+    line-height: 1.25 !important;
+    margin-top: 2px !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: clip !important;
+    max-width: 100% !important;
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 14px), transparent 100%) !important;
+    mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 14px), transparent 100%) !important;
   }
 
   .pl-folder-group.mobile-lib-folder {
@@ -2787,7 +2927,7 @@
     max-width: 100% !important;
     max-height: none !important;
     flex: none !important;
-    border-radius: 6px !important;
+    border-radius: 10px !important;
     background: var(--md-sys-color-surface-container) !important;
     color: var(--md-sys-color-on-surface-variant) !important;
     display: flex !important;
@@ -2825,7 +2965,7 @@
     max-width: 100% !important;
     max-height: 100% !important;
     object-fit: cover !important;
-    border-radius: 6px !important;
+    border-radius: 10px !important;
     display: block !important;
   }
 
@@ -2834,7 +2974,7 @@
     align-items: center !important;
     justify-content: space-between !important;
     gap: 4px !important;
-    margin-top: 6px !important;
+    margin-top: 8px !important;
     width: 100% !important;
     box-sizing: border-box !important;
   }
@@ -2852,49 +2992,55 @@
   .pl-folder-group.mobile-lib-folder .pl-folder-title-row {
     display: flex !important;
     align-items: center !important;
-    gap: 5px !important;
+    gap: 6px !important;
     min-width: 0 !important;
     width: 100% !important;
   }
 
   .pl-folder-group.mobile-lib-folder .pl-folder-title-ico {
-    width: 14px !important;
-    height: 14px !important;
-    min-width: 14px !important;
-    min-height: 14px !important;
+    width: 16px !important;
+    height: 16px !important;
+    min-width: 16px !important;
+    min-height: 16px !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    color: var(--md-sys-color-primary) !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
     flex-shrink: 0 !important;
   }
 
   .pl-folder-group.mobile-lib-folder .pl-folder-title-ico > svg {
-    width: 14px !important;
-    height: 14px !important;
+    width: 16px !important;
+    height: 16px !important;
     display: block !important;
   }
 
   .pl-folder-group.mobile-lib-folder .pl-folder-name {
-    font-size: calc(13.5px * var(--font-scale, 1)) !important;
+    font-size: calc(14px * var(--font-scale, 1)) !important;
     font-weight: 600 !important;
     line-height: 1.3 !important;
+    letter-spacing: -0.01em !important;
     color: var(--md-sys-color-on-surface) !important;
     white-space: nowrap !important;
     overflow: hidden !important;
-    text-overflow: ellipsis !important;
+    text-overflow: clip !important;
     min-width: 0 !important;
     flex: 1 1 auto !important;
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 18px), transparent 100%) !important;
+    mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 18px), transparent 100%) !important;
   }
 
   .pl-folder-group.mobile-lib-folder .pl-folder-count {
-    font-size: calc(11.5px * var(--font-scale, 1)) !important;
-    line-height: 1.2 !important;
+    font-size: calc(12px * var(--font-scale, 1)) !important;
+    font-weight: 400 !important;
+    line-height: 1.25 !important;
     margin-top: 2px !important;
     color: var(--md-sys-color-on-surface-variant) !important;
     white-space: nowrap !important;
     overflow: hidden !important;
-    text-overflow: ellipsis !important;
+    text-overflow: clip !important;
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 14px), transparent 100%) !important;
+    mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 14px), transparent 100%) !important;
   }
 
   .pl-folder-group.mobile-lib-folder .pl-folder-more-btn {
@@ -2910,7 +3056,7 @@
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    border-radius: 50% !important;
+    border-radius: 8px !important;
     flex-shrink: 0 !important;
     padding: 0 !important;
     cursor: pointer !important;
@@ -3026,9 +3172,9 @@
   #view-library.mobile-lib-in-folder #mobile-lib-folder-grid-view {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 12px !important;
+    gap: 14px 12px !important;
     width: 100% !important;
-    padding: 0 !important;
+    padding: 0 4px !important;
     margin: 0 !important;
     box-sizing: border-box !important;
     animation: mobilePageIn 180ms cubic-bezier(0.2, 0, 0, 1) both !important;
