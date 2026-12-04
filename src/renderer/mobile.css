@@ -14025,25 +14025,25 @@ html body #view-playlist-detail.is-community-preview :is(
   pointer-events: none !important;
 }
 
-html body #sp-home,
-html body .sp-home {
-  padding: 8px 10px 32px 10px !important;
-  gap: 14px !important;
-  box-sizing: border-box !important;
-}
-
 html body #sp-home > .sp-section,
-html body #view-discover #sp-home > .sp-section {
-  background: rgba(255, 255, 255, 0.04) !important;
-  border-radius: 12px !important;
-  padding: 12px !important;
+html body #view-discover #sp-home > .sp-section,
+html body .sp-home > .sp-section {
+  background: transparent !important;
+  background-color: transparent !important;
+  padding: 0 !important;
   margin: 0 !important;
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
-  overflow: hidden !important;
   width: 100% !important;
   box-sizing: border-box !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]) #sp-home > .sp-section,
+html body:is(.light, .theme-light, [data-theme="light"]) #view-discover #sp-home > .sp-section,
+html body:is(.light, .theme-light, [data-theme="light"]) .sp-home > .sp-section {
+  background: transparent !important;
+  background-color: transparent !important;
 }
 
 html body #sp-home > .sp-section[hidden],
@@ -14051,25 +14051,30 @@ html body #view-discover #sp-home > .sp-section[hidden] {
   display: none !important;
 }
 
-html body:is(.light, .theme-light, [data-theme="light"]) #sp-home > .sp-section,
-html body:is(.light, .theme-light, [data-theme="light"]) #view-discover #sp-home > .sp-section {
-  background: rgba(0, 0, 0, 0.03) !important;
-}
-
-html body #sp-home > .sp-section :is(.sp-row, .hd-row, .comm-row, .fav-artists-row) {
+html body #sp-home > .sp-section > :is(.sp-row, .hd-row, .comm-row, .fav-artists-row, .sp-quick, .home-compact-grid),
+html body #sp-home :is(#sp-community, #sp-something-new, #sp-similar-artists, #sp-made, #sp-quick, #sp-trend, #sp-chart, #sp-artists) {
   width: 100% !important;
   max-width: 100% !important;
   margin-left: 0 !important;
   margin-right: 0 !important;
-  padding-left: 0 !important;
-  padding-right: 0 !important;
+  padding: 10px !important;
+  border-radius: 12px !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
   box-sizing: border-box !important;
-  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 20px), transparent 100%) !important;
-  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 20px), transparent 100%) !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
 }
 
-html body #sp-home #sp-trend,
-html body #sp-home #sp-chart {
+html body:is(.light, .theme-light, [data-theme="light"]) #sp-home > .sp-section > :is(.sp-row, .hd-row, .comm-row, .fav-artists-row, .sp-quick, .home-compact-grid),
+html body:is(.light, .theme-light, [data-theme="light"]) #sp-home :is(#sp-community, #sp-something-new, #sp-similar-artists, #sp-made, #sp-quick, #sp-trend, #sp-chart, #sp-artists) {
+  background: rgba(0, 0, 0, 0.03) !important;
+}
+
+html body #sp-home > .sp-section > :is(.sp-row, .hd-row, .comm-row, .fav-artists-row, .sp-quick, .home-compact-grid):empty,
+html body #sp-home :is(#sp-community, #sp-something-new, #sp-similar-artists, #sp-made, #sp-quick, #sp-trend, #sp-chart, #sp-artists):empty {
   background: transparent !important;
   padding: 0 !important;
 }
