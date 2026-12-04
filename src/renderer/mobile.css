@@ -2329,6 +2329,7 @@
     display: block !important;
   }
 
+  html body .mobile-lib-create-menu,
   .mobile-lib-create-menu {
     position: absolute !important;
     top: calc(100% + 6px) !important;
@@ -2336,20 +2337,103 @@
     min-width: 196px !important;
     padding: 6px !important;
     border-radius: 10px !important;
-    background: var(--md-sys-color-surface-container-high, #1e1e1e) !important;
+    background: #1c1c1c !important;
+    background-color: #1c1c1c !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    isolation: isolate !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
     display: flex !important;
     flex-direction: column !important;
     gap: 2px !important;
-    z-index: 120 !important;
+    z-index: 260 !important;
     opacity: 0 !important;
     visibility: hidden !important;
     pointer-events: none !important;
     transform: translateY(-6px) !important;
     transition: opacity 180ms cubic-bezier(0.2, 0, 0, 1), transform 180ms cubic-bezier(0.2, 0, 0, 1), visibility 180ms !important;
     box-sizing: border-box !important;
+  }
+
+  html body #pl-folder-edit-backdrop,
+  html body .pl-folder-edit-backdrop {
+    background: rgba(0, 0, 0, 0.6) !important;
+    background-color: rgba(0, 0, 0, 0.6) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  html body #pl-folder-edit-backdrop .pl-folder-edit-modal,
+  html body .pl-folder-edit-modal,
+  html body .modal-content,
+  html body .modal-box {
+    background: #1c1c1c !important;
+    background-color: #1c1c1c !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    border-radius: 12px !important;
+  }
+
+  html.light-theme body .mobile-lib-create-menu,
+  html.light-mode body .mobile-lib-create-menu,
+  html.theme-light body .mobile-lib-create-menu,
+  html.light body .mobile-lib-create-menu,
+  html[data-theme="light"] body .mobile-lib-create-menu,
+  html body.light-theme .mobile-lib-create-menu,
+  html body.light-mode .mobile-lib-create-menu,
+  html body.theme-light .mobile-lib-create-menu,
+  html body.light .mobile-lib-create-menu,
+  html body[data-theme="light"] .mobile-lib-create-menu,
+  html.light-theme body #pl-folder-edit-backdrop .pl-folder-edit-modal,
+  html.light-mode body #pl-folder-edit-backdrop .pl-folder-edit-modal,
+  html.theme-light body #pl-folder-edit-backdrop .pl-folder-edit-modal,
+  html.light body #pl-folder-edit-backdrop .pl-folder-edit-modal,
+  html[data-theme="light"] body #pl-folder-edit-backdrop .pl-folder-edit-modal,
+  html body.light-theme #pl-folder-edit-backdrop .pl-folder-edit-modal,
+  html body.light-mode #pl-folder-edit-backdrop .pl-folder-edit-modal,
+  html body.theme-light #pl-folder-edit-backdrop .pl-folder-edit-modal,
+  html body.light #pl-folder-edit-backdrop .pl-folder-edit-modal,
+  html body[data-theme="light"] #pl-folder-edit-backdrop .pl-folder-edit-modal,
+  html.light-theme body .pl-folder-edit-modal,
+  html.light-mode body .pl-folder-edit-modal,
+  html.theme-light body .pl-folder-edit-modal,
+  html.light body .pl-folder-edit-modal,
+  html[data-theme="light"] body .pl-folder-edit-modal,
+  html body.light-theme .pl-folder-edit-modal,
+  html body.light-mode .pl-folder-edit-modal,
+  html body.theme-light .pl-folder-edit-modal,
+  html body.light .pl-folder-edit-modal,
+  html body[data-theme="light"] .pl-folder-edit-modal,
+  html.light-theme body .modal-content,
+  html.light-mode body .modal-content,
+  html.theme-light body .modal-content,
+  html.light body .modal-content,
+  html[data-theme="light"] body .modal-content,
+  html body.light-theme .modal-content,
+  html body.light-mode .modal-content,
+  html body.theme-light .modal-content,
+  html body.light .modal-content,
+  html body[data-theme="light"] .modal-content,
+  html.light-theme body .modal-box,
+  html.light-mode body .modal-box,
+  html.theme-light body .modal-box,
+  html.light body .modal-box,
+  html[data-theme="light"] body .modal-box,
+  html body.light-theme .modal-box,
+  html body.light-mode .modal-box,
+  html body.theme-light .modal-box,
+  html body.light .modal-box,
+  html body[data-theme="light"] .modal-box {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
   }
 
   .mobile-lib-create-wrap.open .mobile-lib-create-menu {
