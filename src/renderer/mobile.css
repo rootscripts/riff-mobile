@@ -13204,6 +13204,412 @@ html body .tv-karaoke .tvk-more-btn:active {
   border-radius: 0 !important;
 }
 
+html body #view-playlist-detail.is-community-preview #playlist-detail-title {
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: clip !important;
+  max-width: calc(100vw - 36px) !important;
+  display: block !important;
+  margin: 0 auto !important;
+}
+
+html body #view-playlist-detail.is-community-preview #playlist-detail-title.is-overflowing {
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%) !important;
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%) !important;
+}
+
+html body #view-playlist-detail.is-community-preview :is(#btn-playlist-add-local, #btn-playlist-more, #btn-download-playlist, #btn-edit-playlist-title) {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) #btn-save-community-playlist,
+html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) .comm-save-lib-btn {
+  order: 10 !important;
+  flex: 0 1 auto !important;
+  width: auto !important;
+  max-width: calc(100% - 16px) !important;
+  min-width: 0 !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  margin: 6px auto 0 auto !important;
+  padding: 0 16px !important;
+  border-radius: 10px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  color: var(--md-sys-color-on-surface) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  white-space: nowrap !important;
+}
+
+html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) #btn-save-community-playlist:active,
+html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) .comm-save-lib-btn:active {
+  background: rgba(255, 255, 255, 0.14) !important;
+  background-color: rgba(255, 255, 255, 0.14) !important;
+  opacity: 1 !important;
+}
+
+html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) #btn-save-community-playlist.is-saved,
+html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) .comm-save-lib-btn.is-saved {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 16%, rgba(255, 255, 255, 0.06)) !important;
+  color: var(--md-sys-color-primary) !important;
+  opacity: 1 !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .playlist-actions:not(.mobile-search-open) #btn-save-community-playlist,
+html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .playlist-actions:not(.mobile-search-open) .comm-save-lib-btn {
+  background: rgba(0, 0, 0, 0.06) !important;
+  background-color: rgba(0, 0, 0, 0.06) !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .playlist-actions:not(.mobile-search-open) #btn-save-community-playlist:active,
+html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .playlist-actions:not(.mobile-search-open) .comm-save-lib-btn:active {
+  background: rgba(0, 0, 0, 0.11) !important;
+  background-color: rgba(0, 0, 0, 0.11) !important;
+}
+
+.comm-loading-spinner-wrap {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  padding: 36px 0 !important;
+}
+
+.comm-loading-spinner-wrap .riff-g-spinner {
+  width: 34px !important;
+  height: 34px !important;
+  animation: m3Rotate 1.4s linear infinite !important;
+}
+
+.comm-loading-spinner-wrap .riff-g-spinner circle {
+  fill: none !important;
+  stroke: var(--md-sys-color-primary) !important;
+  stroke-width: 3.8 !important;
+  stroke-linecap: round !important;
+  animation: m3Dash 1.4s ease-in-out infinite !important;
+}
+
+html body #favorites-main-content,
+html body #playlist-main-content,
+html body #local-main-content,
+html body .playlist-content-section {
+  padding: 0 10px 32px 10px !important;
+}
+
+html body .tracks-list-surface {
+  background: transparent !important;
+  padding: 0 !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html body :is(
+  #favorites-tracks-list,
+  #playlist-tracks-list,
+  #album-tracks-list,
+  #local-tracks-list,
+  #artist-tracks-list,
+  #artist-popular-tracks-list,
+  #artist-all-tracks-list,
+  #artist-cat-tracks-list,
+  #favorites-recs-list,
+  #playlist-recs-list,
+  #sp-home #sp-trend,
+  #sp-home #sp-chart
+) {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border-radius: 12px !important;
+  padding: 6px !important;
+  gap: 0 !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+}
+
+html body :is(
+  #favorites-tracks-list,
+  #playlist-tracks-list,
+  #album-tracks-list,
+  #local-tracks-list,
+  #artist-tracks-list,
+  #artist-popular-tracks-list,
+  #artist-all-tracks-list,
+  #artist-cat-tracks-list,
+  #favorites-recs-list,
+  #playlist-recs-list,
+  #sp-home #sp-trend,
+  #sp-home #sp-chart
+):empty {
+  background: transparent !important;
+  padding: 0 !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]) :is(
+  #favorites-tracks-list,
+  #playlist-tracks-list,
+  #album-tracks-list,
+  #local-tracks-list,
+  #artist-tracks-list,
+  #artist-popular-tracks-list,
+  #artist-all-tracks-list,
+  #artist-cat-tracks-list,
+  #favorites-recs-list,
+  #playlist-recs-list,
+  #sp-home #sp-trend,
+  #sp-home #sp-chart
+) {
+  background: rgba(0, 0, 0, 0.03) !important;
+}
+
+html body :is(
+  #favorites-tracks-list,
+  #playlist-tracks-list,
+  #album-tracks-list,
+  #local-tracks-list,
+  #artist-tracks-list,
+  #artist-popular-tracks-list,
+  #artist-all-tracks-list,
+  #artist-cat-tracks-list,
+  #favorites-recs-list,
+  #playlist-recs-list
+) .mobile-track-active-pill {
+  left: 6px !important;
+  right: 6px !important;
+  border-radius: 8px !important;
+}
+
+html body #view-favorites .playlist-detail-header,
+html body #view-favorites #favorites-playlist-header {
+  padding: 12px 14px 10px 14px !important;
+  gap: 10px !important;
+}
+
+html body #view-favorites #favorites-playlist-header .playlist-cover-wrapper,
+html body #view-favorites #favorites-playlist-header .favorites-heart-cover,
+html body #view-favorites .playlist-detail-header .playlist-cover-wrapper,
+html body #view-favorites .playlist-detail-header .favorites-heart-cover {
+  width: 144px !important;
+  height: 144px !important;
+  min-width: 144px !important;
+  min-height: 144px !important;
+  max-width: 144px !important;
+  max-height: 144px !important;
+  border-radius: 10px !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html body #view-favorites #favorites-hero-title {
+  font-size: 22px !important;
+}
+
+html body #view-favorites #favorites-subtitle {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: fit-content !important;
+  max-width: 100% !important;
+  padding: 4px 10px !important;
+  margin: 2px auto 0 auto !important;
+  border-radius: 8px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1.25 !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]) #view-favorites #favorites-subtitle {
+  background: rgba(0, 0, 0, 0.06) !important;
+}
+
+html body #view-favorites .playlist-actions :is(
+  #btn-play-favorites,
+  #btn-shuffle-favorites,
+  #btn-favorites-more,
+  #btn-toggle-favorites-search,
+  #favorites-sort-trigger,
+  .sp-quiet-icon-btn,
+  .m3-dropdown-trigger
+) {
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  max-width: 38px !important;
+  max-height: 38px !important;
+  padding: 0 !important;
+  border-radius: 10px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  color: var(--md-sys-color-on-surface) !important;
+  opacity: 1 !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+}
+
+html body #view-favorites .playlist-actions #btn-play-favorites svg {
+  width: 20px !important;
+  height: 20px !important;
+}
+
+html body #view-favorites .playlist-actions :is(
+  #btn-play-favorites,
+  #btn-shuffle-favorites,
+  #btn-favorites-more,
+  #btn-toggle-favorites-search,
+  #favorites-sort-trigger,
+  .sp-quiet-icon-btn,
+  .m3-dropdown-trigger
+):active {
+  background: rgba(255, 255, 255, 0.14) !important;
+  background-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]) #view-favorites .playlist-actions :is(
+  #btn-play-favorites,
+  #btn-shuffle-favorites,
+  #btn-favorites-more,
+  #btn-toggle-favorites-search,
+  #favorites-sort-trigger,
+  .sp-quiet-icon-btn,
+  .m3-dropdown-trigger
+) {
+  background: rgba(0, 0, 0, 0.06) !important;
+  background-color: rgba(0, 0, 0, 0.06) !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]) #view-favorites .playlist-actions :is(
+  #btn-play-favorites,
+  #btn-shuffle-favorites,
+  #btn-favorites-more,
+  #btn-toggle-favorites-search,
+  #favorites-sort-trigger,
+  .sp-quiet-icon-btn,
+  .m3-dropdown-trigger
+):active {
+  background: rgba(0, 0, 0, 0.11) !important;
+  background-color: rgba(0, 0, 0, 0.11) !important;
+}
+
+html body #sp-quick,
+html body .sp-quick {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  grid-auto-rows: 56px !important;
+  gap: 8px !important;
+  align-items: stretch !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+html body #sp-quick .sp-tile,
+html body .sp-quick .sp-tile {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  height: 56px !important;
+  min-height: 56px !important;
+  max-height: 56px !important;
+  padding: 4px 10px 4px 4px !important;
+  margin: 0 !important;
+  border-radius: 10px !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+html body:is(.light, .theme-light, [data-theme="light"]) #sp-quick .sp-tile,
+html body:is(.light, .theme-light, [data-theme="light"]) .sp-quick .sp-tile {
+  background: rgba(0, 0, 0, 0.04) !important;
+}
+
+html body #sp-quick .sp-tile :is(.sp-tile-cover, .sp-heart, .playlist-cover-art),
+html body #sp-quick .sp-tile > img,
+html body .sp-quick .sp-tile :is(.sp-tile-cover, .sp-heart, .playlist-cover-art),
+html body .sp-quick .sp-tile > img {
+  width: 48px !important;
+  height: 48px !important;
+  min-width: 48px !important;
+  min-height: 48px !important;
+  max-width: 48px !important;
+  max-height: 48px !important;
+  flex: 0 0 48px !important;
+  border-radius: 8px !important;
+  overflow: hidden !important;
+  object-fit: cover !important;
+  margin: 0 !important;
+}
+
+html body #sp-quick .sp-tile :is(.sp-tile-cover, .sp-heart, .playlist-cover-art) img,
+html body .sp-quick .sp-tile :is(.sp-tile-cover, .sp-heart, .playlist-cover-art) img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  border-radius: 8px !important;
+  display: block !important;
+}
+
+html body #sp-quick .sp-tile .sp-tile-text,
+html body .sp-quick .sp-tile .sp-tile-text {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  gap: 1px !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  overflow: hidden !important;
+}
+
+html body #sp-quick .sp-tile .sp-tile-title,
+html body #sp-quick .sp-tile .sp-tile-sub,
+html body .sp-quick .sp-tile .sp-tile-title,
+html body .sp-quick .sp-tile .sp-tile-sub {
+  display: block !important;
+  width: 100% !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: clip !important;
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 22px), transparent 100%) !important;
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 22px), transparent 100%) !important;
+}
+
+html body #sp-quick .sp-tile .sp-tile-title,
+html body .sp-quick .sp-tile .sp-tile-title {
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+}
+
+html body #sp-quick .sp-tile .sp-tile-sub,
+html body .sp-quick .sp-tile .sp-tile-sub {
+  font-size: 11.5px !important;
+  line-height: 1.2 !important;
+}
+
 
 
 

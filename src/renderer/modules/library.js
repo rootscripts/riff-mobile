@@ -4333,12 +4333,15 @@ window.HomeCache = HomeCache;
       pl.tracks.forEach(t => { if (t && t._unavailNotice && !t.isUnavailable) delete t._unavailNotice; });
     }
     const detailRoot = el.viewPlaylistDetail || document.getElementById('view-playlist-detail');
+    if (detailRoot) detailRoot.classList.toggle('is-community-preview', isPreview);
     const detailActionsBar = detailRoot ? detailRoot.querySelector('.action-bar.playlist-actions') : null;
     document.querySelectorAll('#view-favorites #btn-save-community-playlist, #view-favorites .comm-save-lib-btn').forEach(node => node.remove());
     const btnAddLocalPl = document.getElementById('btn-playlist-add-local');
     if (btnAddLocalPl) btnAddLocalPl.style.display = isPreview ? 'none' : '';
     const btnMorePl = document.getElementById('btn-playlist-more');
     if (btnMorePl) btnMorePl.style.display = isPreview ? 'none' : '';
+    const btnDownloadPl = document.getElementById('btn-download-playlist');
+    if (btnDownloadPl) btnDownloadPl.style.display = isPreview ? 'none' : '';
     const existingSaveCommBtn = detailRoot ? detailRoot.querySelector('#btn-save-community-playlist') : null;
     if (isPreview) {
       const shuffleBtn = detailRoot ? detailRoot.querySelector('#btn-play-playlist-shuffle') : null;
@@ -4400,8 +4403,15 @@ window.HomeCache = HomeCache;
     if (el.playlistDetailTitle) {
       el.playlistDetailTitle.textContent = pl.name || 'Untitled';
       el.playlistDetailTitle.contentEditable = 'false';
-      el.playlistDetailTitle.classList.remove('playlist-inline-editable', 'is-editing');
+      el.playlistDetailTitle.classList.remove('playlist-inline-editable', 'is-editing', 'is-overflowing');
       updatePlaylistTitleFit();
+      if (isPreview) {
+        requestAnimationFrame(() => {
+          if (el.playlistDetailTitle) {
+            el.playlistDetailTitle.classList.toggle('is-overflowing', el.playlistDetailTitle.scrollWidth > el.playlistDetailTitle.clientWidth + 1);
+          }
+        });
+      }
       const editBtn = el.btnEditPlaylistTitle || document.getElementById('btn-edit-playlist-title');
       if (editBtn) {
         editBtn.style.display = isPreview ? 'none' : '';
@@ -4628,7 +4638,7 @@ window.HomeCache = HomeCache;
     }
     if (el.playlistTracksList) {
       if (isPreview && pl._loadingTracks) {
-        el.playlistTracksList.innerHTML = '<div class="m3-spinner-container" style="margin: 32px auto;"><span class="riff-dots-loader lg" aria-hidden="true"><i></i><i></i><i></i></span></div>';
+        el.playlistTracksList.innerHTML = '<div class="comm-loading-spinner-wrap"><svg class="riff-g-spinner g-spinner" viewBox="25 25 50 50" aria-label="Loading"><circle cx="50" cy="50" r="20"/></svg></div>';
       } else {
         renderTracks(el.playlistTracksList, filtered, 'playlist');
       }
