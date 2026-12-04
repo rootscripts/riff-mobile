@@ -1798,10 +1798,12 @@
     // Lightweight observers to replace dynamic :has()
     const tvk = document.getElementById('tv-karaoke');
     const railDrawer = document.getElementById('rail-drawer');
-    if (tvk && railDrawer) {
+    if (tvk) {
       const syncTvkState = () => {
         const isTvkOpen = !tvk.classList.contains('hidden');
-        railDrawer.classList.toggle('in-tvk', isTvkOpen);
+        if (railDrawer) railDrawer.classList.toggle('in-tvk', isTvkOpen);
+        const queuePanel = document.getElementById('np-queue-panel') || document.getElementById('queue-panel');
+        if (queuePanel) queuePanel.classList.toggle('in-tvk', isTvkOpen);
       };
       new MutationObserver(syncTvkState).observe(tvk, { attributes: true, attributeFilter: ['class'] });
       syncTvkState();
@@ -3638,6 +3640,9 @@
 
       const syncQueueNav = () => {
         const isOpen = panel.classList.contains('open');
+        const tvkEl = document.getElementById('tv-karaoke');
+        const inTvk = Boolean(tvkEl && !tvkEl.classList.contains('hidden'));
+        panel.classList.toggle('in-tvk', inTvk);
         const tvkQueueBtn = document.getElementById('btn-tvk-queue');
         if (tvkQueueBtn) tvkQueueBtn.classList.toggle('active', isOpen);
         const nav = document.getElementById('mobile-bottom-nav');
