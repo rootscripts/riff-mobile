@@ -12873,6 +12873,101 @@ html body:is(.light, .theme-light, [data-theme="light"]) #sp-home .home-compact-
   }
 }
 
+html body .np-queue-close::before,
+html body .np-queue-close::after,
+html body #np-queue-overlay .np-queue-close::before,
+html body #np-queue-overlay .np-queue-close::after,
+html body #btn-tvk-close::before,
+html body #btn-tvk-close::after,
+html body .tv-karaoke #btn-tvk-close::before,
+html body .tv-karaoke #btn-tvk-close::after,
+html body #btn-tvk-more::before,
+html body #btn-tvk-more::after,
+html body .tv-karaoke #btn-tvk-more::before,
+html body .tv-karaoke #btn-tvk-more::after {
+  content: none !important;
+  display: none !important;
+  background: none !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html body .np-queue-close,
+html body #np-queue-overlay .np-queue-close,
+html body #btn-tvk-close,
+html body .tv-karaoke #btn-tvk-close,
+html body #btn-tvk-more,
+html body .tv-karaoke #btn-tvk-more {
+  width: 68px !important;
+  height: 36px !important;
+  min-width: 68px !important;
+  min-height: 36px !important;
+  max-width: 68px !important;
+  max-height: 36px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  clip-path: path("M 0 0 L 68 0 A 12 12 0 0 0 56 12 L 56 24 A 12 12 0 0 1 44 36 L 24 36 A 12 12 0 0 1 12 24 L 12 12 A 12 12 0 0 0 0 0 Z") !important;
+  -webkit-clip-path: path("M 0 0 L 68 0 A 12 12 0 0 0 56 12 L 56 24 A 12 12 0 0 1 44 36 L 24 36 A 12 12 0 0 1 12 24 L 12 12 A 12 12 0 0 0 0 0 Z") !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+html body .np-queue-close,
+html body #np-queue-overlay .np-queue-close,
+html body #btn-tvk-close,
+html body .tv-karaoke #btn-tvk-close {
+  position: absolute !important;
+  top: 0 !important;
+  right: 12px !important;
+  left: auto !important;
+  bottom: auto !important;
+}
+
+html body #btn-tvk-more,
+html body .tv-karaoke #btn-tvk-more {
+  position: absolute !important;
+  top: 0 !important;
+  left: 12px !important;
+  right: auto !important;
+  bottom: auto !important;
+}
+
+html body .np-queue-close:hover,
+html body .np-queue-close:focus,
+html body .np-queue-close:focus-visible,
+html body .np-queue-close:active,
+html body #np-queue-overlay .np-queue-close:hover,
+html body #np-queue-overlay .np-queue-close:focus,
+html body #np-queue-overlay .np-queue-close:focus-visible,
+html body #np-queue-overlay .np-queue-close:active,
+html body #btn-tvk-close:hover,
+html body #btn-tvk-close:focus,
+html body #btn-tvk-close:focus-visible,
+html body #btn-tvk-close:active,
+html body .tv-karaoke #btn-tvk-close:hover,
+html body .tv-karaoke #btn-tvk-close:focus,
+html body .tv-karaoke #btn-tvk-close:focus-visible,
+html body .tv-karaoke #btn-tvk-close:active,
+html body #btn-tvk-more:hover,
+html body #btn-tvk-more:focus,
+html body #btn-tvk-more:focus-visible,
+html body #btn-tvk-more:active,
+html body .tv-karaoke #btn-tvk-more:hover,
+html body .tv-karaoke #btn-tvk-more:focus,
+html body .tv-karaoke #btn-tvk-more:focus-visible,
+html body .tv-karaoke #btn-tvk-more:active {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+
 
 
 
