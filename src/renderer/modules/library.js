@@ -3112,6 +3112,27 @@ window.HomeCache = HomeCache;
         action: () => movePlaylistToFolder(plId, null)
       });
     }
+    const runPlaylistDownloadAll = () => {
+      const targetId = plId || state.currentPlaylistId;
+      const targetPl = (state.playlists || []).find(p => p && String(p.id) === String(targetId));
+      if (targetPl && typeof openDownloadAllModal === 'function') {
+        openDownloadAllModal(targetPl);
+      } else {
+        document.getElementById('btn-download-playlist')?.click();
+      }
+    };
+    const existingDl = out.find(it => it && (it.id === 'download' || it.id === 'download-all'));
+    if (existingDl) {
+      existingDl.label = typeof t === 'function' ? t('Download all') : 'Download all';
+      existingDl.action = runPlaylistDownloadAll;
+    } else {
+      folderActions.unshift({
+        id: 'download',
+        label: typeof t === 'function' ? t('Download all') : 'Download all',
+        icon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M12 1.25C11.5858 1.25 11.25 1.58579 11.25 2V12.9726L9.56944 11.0119C9.29988 10.6974 8.8264 10.661 8.51191 10.9306C8.19741 11.2001 8.16099 11.6736 8.43056 11.9881L11.4306 15.4881C11.573 15.6543 11.7811 15.75 12 15.75C12.2189 15.75 12.427 15.6543 12.5694 15.4881L15.5694 11.9881C15.839 11.6736 15.8026 11.2001 15.4881 10.9306C15.1736 10.661 14.7001 10.6974 14.4306 11.0119L12.75 12.9726L12.75 2C12.75 1.58579 12.4142 1.25 12 1.25Z" clip-rule="evenodd"/><path fill="currentColor" d="M14.25 9V9.37828C14.9836 9.11973 15.8312 9.2491 16.4642 9.79167C17.4077 10.6004 17.517 12.0208 16.7083 12.9643L13.7083 16.4643C13.2808 16.963 12.6568 17.25 12 17.25C11.3431 17.25 10.7191 16.963 10.2916 16.4643L7.29163 12.9643C6.48293 12.0208 6.5922 10.6004 7.53568 9.79167C8.16868 9.2491 9.01637 9.11973 9.74996 9.37828V9H8C5.17157 9 3.75736 9 2.87868 9.87868C2 10.7574 2 12.1716 2 15V16C2 18.8284 2 20.2426 2.87868 21.1213C3.75736 22 5.17157 22 7.99999 22H16C18.8284 22 20.2426 22 21.1213 21.1213C22 20.2426 22 18.8284 22 16V15C22 12.1716 22 10.7574 21.1213 9.87868C20.2426 9 18.8284 9 16 9H14.25Z"/></svg>',
+        action: runPlaylistDownloadAll
+      });
+    }
     if (delIdx >= 0) {
       out.splice(delIdx, 0, ...folderActions);
     } else {
@@ -4337,11 +4358,11 @@ window.HomeCache = HomeCache;
     const detailActionsBar = detailRoot ? detailRoot.querySelector('.action-bar.playlist-actions') : null;
     document.querySelectorAll('#view-favorites #btn-save-community-playlist, #view-favorites .comm-save-lib-btn').forEach(node => node.remove());
     const btnAddLocalPl = document.getElementById('btn-playlist-add-local');
-    if (btnAddLocalPl) btnAddLocalPl.style.display = isPreview ? 'none' : '';
+    if (btnAddLocalPl) btnAddLocalPl.style.display = 'none';
     const btnMorePl = document.getElementById('btn-playlist-more');
     if (btnMorePl) btnMorePl.style.display = isPreview ? 'none' : '';
     const btnDownloadPl = document.getElementById('btn-download-playlist');
-    if (btnDownloadPl) btnDownloadPl.style.display = isPreview ? 'none' : '';
+    if (btnDownloadPl) btnDownloadPl.style.display = 'none';
     const existingSaveCommBtn = detailRoot ? detailRoot.querySelector('#btn-save-community-playlist') : null;
     if (isPreview) {
       const shuffleBtn = detailRoot ? detailRoot.querySelector('#btn-play-playlist-shuffle') : null;
@@ -6353,7 +6374,12 @@ window.HomeCache = HomeCache;
   var btnPlaylistMore = document.getElementById('btn-playlist-more');
   if (btnPlaylistMore) {
     btnPlaylistMore.addEventListener('click', (e) => {
-      openPlaylistInAppMenu(e, state.currentPlaylistId);
+      installPlaylistFolderContextMenuHook();
+      if (typeof window.openPlaylistInAppMenu === 'function') {
+        window.openPlaylistInAppMenu(e, state.currentPlaylistId);
+      } else {
+        openPlaylistInAppMenu(e, state.currentPlaylistId);
+      }
     });
   }
 

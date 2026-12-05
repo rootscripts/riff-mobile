@@ -13778,9 +13778,6 @@ html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) :is(
   #btn-toggle-playlist-search,
   #playlist-sort-trigger,
   #btn-playlist-more,
-  #btn-playlist-add-local,
-  #btn-download-playlist,
-  .sp-quiet-icon-btn,
   .m3-dropdown-trigger
 ) {
   width: 38px !important;
@@ -13804,6 +13801,18 @@ html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) :is(
   flex-shrink: 0 !important;
 }
 
+html body #view-playlist-detail :is(#btn-playlist-add-local, #btn-download-playlist) {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
 html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) #btn-play-playlist svg {
   width: 20px !important;
   height: 20px !important;
@@ -13815,9 +13824,6 @@ html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) :is(
   #btn-toggle-playlist-search,
   #playlist-sort-trigger,
   #btn-playlist-more,
-  #btn-playlist-add-local,
-  #btn-download-playlist,
-  .sp-quiet-icon-btn,
   .m3-dropdown-trigger
 ):active {
   background: rgba(255, 255, 255, 0.14) !important;
@@ -13830,9 +13836,6 @@ html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .
   #btn-toggle-playlist-search,
   #playlist-sort-trigger,
   #btn-playlist-more,
-  #btn-playlist-add-local,
-  #btn-download-playlist,
-  .sp-quiet-icon-btn,
   .m3-dropdown-trigger
 ) {
   background: rgba(0, 0, 0, 0.06) !important;
@@ -13845,9 +13848,6 @@ html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .
   #btn-toggle-playlist-search,
   #playlist-sort-trigger,
   #btn-playlist-more,
-  #btn-playlist-add-local,
-  #btn-download-playlist,
-  .sp-quiet-icon-btn,
   .m3-dropdown-trigger
 ):active {
   background: rgba(0, 0, 0, 0.11) !important;
@@ -13855,14 +13855,16 @@ html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .
 }
 
 html body #view-playlist-detail #playlist-import-badge-wrap,
-html body #view-playlist-detail .playlist-import-badge-wrap {
+html body #view-playlist-detail .playlist-import-badge-wrap,
+html body #view-playlist-detail .playlist-import-source-icon {
   height: 38px !important;
   min-height: 38px !important;
-  min-width: 38px !important;
-  padding: 0 10px !important;
-  border-radius: 10px !important;
-  background: rgba(255, 255, 255, 0.08) !important;
-  background-color: rgba(255, 255, 255, 0.08) !important;
+  min-width: 0 !important;
+  width: auto !important;
+  padding: 0 2px !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
   color: var(--md-sys-color-on-surface) !important;
   border: none !important;
   outline: none !important;
@@ -13873,9 +13875,10 @@ html body #view-playlist-detail .playlist-import-badge-wrap {
 }
 
 html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail #playlist-import-badge-wrap,
-html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .playlist-import-badge-wrap {
-  background: rgba(0, 0, 0, 0.06) !important;
-  background-color: rgba(0, 0, 0, 0.06) !important;
+html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .playlist-import-badge-wrap,
+html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .playlist-import-source-icon {
+  background: transparent !important;
+  background-color: transparent !important;
 }
 
 html body #view-playlist-detail.is-community-preview :is(
@@ -14076,9 +14079,6 @@ html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) :is(
   #btn-toggle-playlist-search,
   #playlist-sort-trigger,
   #btn-playlist-more,
-  #btn-playlist-add-local,
-  #btn-download-playlist,
-  .sp-quiet-icon-btn,
   .m3-dropdown-trigger
 ) {
   width: 38px !important;
@@ -14102,6 +14102,18 @@ html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) :is(
   flex-shrink: 0 !important;
 }
 
+html body #view-playlist-detail :is(#btn-playlist-add-local, #btn-download-playlist) {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
 html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) #btn-play-playlist svg {
   width: 20px !important;
   height: 20px !important;
@@ -14113,9 +14125,6 @@ html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) :is(
   #btn-toggle-playlist-search,
   #playlist-sort-trigger,
   #btn-playlist-more,
-  #btn-playlist-add-local,
-  #btn-download-playlist,
-  .sp-quiet-icon-btn,
   .m3-dropdown-trigger
 ):active {
   background: rgba(255, 255, 255, 0.14) !important;
@@ -14128,9 +14137,6 @@ html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .
   #btn-toggle-playlist-search,
   #playlist-sort-trigger,
   #btn-playlist-more,
-  #btn-playlist-add-local,
-  #btn-download-playlist,
-  .sp-quiet-icon-btn,
   .m3-dropdown-trigger
 ) {
   background: rgba(0, 0, 0, 0.06) !important;
@@ -14143,9 +14149,6 @@ html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .
   #btn-toggle-playlist-search,
   #playlist-sort-trigger,
   #btn-playlist-more,
-  #btn-playlist-add-local,
-  #btn-download-playlist,
-  .sp-quiet-icon-btn,
   .m3-dropdown-trigger
 ):active {
   background: rgba(0, 0, 0, 0.11) !important;
@@ -14153,14 +14156,16 @@ html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .
 }
 
 html body #view-playlist-detail #playlist-import-badge-wrap,
-html body #view-playlist-detail .playlist-import-badge-wrap {
+html body #view-playlist-detail .playlist-import-badge-wrap,
+html body #view-playlist-detail .playlist-import-source-icon {
   height: 38px !important;
   min-height: 38px !important;
-  min-width: 38px !important;
-  padding: 0 10px !important;
-  border-radius: 10px !important;
-  background: rgba(255, 255, 255, 0.08) !important;
-  background-color: rgba(255, 255, 255, 0.08) !important;
+  min-width: 0 !important;
+  width: auto !important;
+  padding: 0 2px !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
   color: var(--md-sys-color-on-surface) !important;
   border: none !important;
   outline: none !important;
@@ -14171,9 +14176,10 @@ html body #view-playlist-detail .playlist-import-badge-wrap {
 }
 
 html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail #playlist-import-badge-wrap,
-html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .playlist-import-badge-wrap {
-  background: rgba(0, 0, 0, 0.06) !important;
-  background-color: rgba(0, 0, 0, 0.06) !important;
+html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .playlist-import-badge-wrap,
+html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .playlist-import-source-icon {
+  background: transparent !important;
+  background-color: transparent !important;
 }
 
 html body #view-playlist-detail.is-community-preview :is(
