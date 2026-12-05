@@ -12865,6 +12865,134 @@ function bindCoverHoldZoom(wrapEl) {
     }
 
      
+    window.addEventListener('error', (ev) => {
+      const tgt = ev && ev.target;
+      if (tgt && tgt.tagName === 'IMG') {
+        const s = tgt.getAttribute('src') || '';
+        if (s === '/assets/likedytm.png' && !tgt.dataset.ytmLikedFb) {
+          tgt.dataset.ytmLikedFb = '1';
+          tgt.src = '../../assets/likedytm.png';
+        } else if (s === '../../assets/likedytm.png' && tgt.dataset.ytmLikedFb === '1') {
+          tgt.dataset.ytmLikedFb = '2';
+          tgt.src = 'assets/likedytm.png';
+        }
+      }
+    }, true);
+
+    var ytmLikedPromptOpen = false;
+    var maybePromptYtmLikedSongsImport = () => {
+      if (ytmLikedPromptOpen) return;
+      if (localStorage.getItem('riff_ytm_liked_prompt_handled') === '1') return;
+      if (document.getElementById('ytm-liked-top-popup')) return;
+      const alreadyImported = Array.isArray(state.playlists) && state.playlists.some(p => p && (p.isYtmLikedSongs || p.cover === '/assets/likedytm.png' || p.cover === '../../assets/likedytm.png'));
+      if (alreadyImported) {
+        localStorage.setItem('riff_ytm_liked_prompt_handled', '1');
+        return;
+      }
+      ytmLikedPromptOpen = true;
+      const popup = document.createElement('div');
+      popup.id = 'ytm-liked-top-popup';
+      popup.className = 'ytm-liked-top-popup';
+      const askLabel = typeof t === 'function' ? t('Import YouTube Music liked songs?') : 'Import YouTube Music liked songs?';
+      const yesLabel = typeof t === 'function' ? t('Yes') : 'Yes';
+      const noLabel = typeof t === 'function' ? t('No') : 'No';
+      popup.innerHTML = `
+        <div class="ytm-liked-top-popup-inner">
+          <span class="ytm-liked-top-popup-text">${escapeHtml(askLabel)}</span>
+          <div class="ytm-liked-top-popup-actions">
+            <button type="button" class="ytm-liked-btn ytm-liked-btn-yes">${escapeHtml(yesLabel)}</button>
+            <button type="button" class="ytm-liked-btn ytm-liked-btn-no">${escapeHtml(noLabel)}</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(popup);
+
+      const closePopup = () => {
+        if (!popup.isConnected) return;
+        popup.classList.add('is-leaving');
+        setTimeout(() => {
+          popup.remove();
+          ytmLikedPromptOpen = false;
+        }, 200);
+      };
+
+      const btnNo = popup.querySelector('.ytm-liked-btn-no');
+      const btnYes = popup.querySelector('.ytm-liked-btn-yes');
+
+      if (btnNo) {
+        btnNo.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          localStorage.setItem('riff_ytm_liked_prompt_handled', '1');
+          closePopup();
+        });
+      }
+
+      if (btnYes) {
+        btnYes.addEventListener('click', async (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const importingPrefix = typeof t === 'function' ? t('Importing...') : 'Importing...';
+          popup.innerHTML = `
+            <div class="ytm-liked-top-popup-inner is-importing">
+              <svg class="riff-g-spinner sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+              <span class="ytm-liked-top-popup-text" id="ytm-liked-progress-text">${escapeHtml(importingPrefix)} (0/0)</span>
+            </div>
+          `;
+          const statusEl = popup.querySelector('#ytm-liked-progress-text');
+          const setProgress = (cur, tot) => {
+            if (statusEl) {
+              statusEl.textContent = `${importingPrefix} (${cur}/${tot})`;
+            }
+          };
+          try {
+            const resp = await fetch(`http://127.0.0.1:${state.serverPort}/api/ytm-liked-songs`).then(r => r.json()).catch(() => null);
+            const rawTracks = (resp && resp.success && Array.isArray(resp.tracks)) ? resp.tracks : [];
+            const total = rawTracks.length;
+            setProgress(0, total);
+            if (total === 0) {
+              localStorage.setItem('riff_ytm_liked_prompt_handled', '1');
+              closePopup();
+              showToast(typeof t === 'function' ? t('No liked songs found on YouTube Music') : 'No liked songs found on YouTube Music', 'info');
+              return;
+            }
+            const importedTracks = [];
+            const baseNow = Date.now();
+            const stepDelay = Math.max(10, Math.min(40, Math.floor(800 / Math.max(1, total))));
+            for (let i = 0; i < total; i++) {
+              const tr = rawTracks[i];
+              if (tr) {
+                importedTracks.push(Object.assign({}, tr, {
+                  addedAt: baseNow - i * 1000
+                }));
+              }
+              setProgress(i + 1, total);
+              await new Promise(r => setTimeout(r, stepDelay));
+            }
+            const plName = typeof t === 'function' ? t('YouTube Music Liked Songs') : 'YouTube Music Liked Songs';
+            if (typeof createPlaylist === 'function') {
+              createPlaylist(plName, importedTracks, '/assets/likedytm.png', {
+                importedPlatform: 'ytmusic',
+                importedAt: Date.now(),
+                isYtmLikedSongs: true,
+                skipOpen: true
+              });
+            }
+            localStorage.setItem('riff_ytm_liked_prompt_handled', '1');
+            if (typeof renderPlaylistsList === 'function') renderPlaylistsList();
+            if (typeof renderSidebarLibraryFeed === 'function') renderSidebarLibraryFeed();
+            if (typeof renderUnifiedLibraryView === 'function') renderUnifiedLibraryView();
+            showToast((typeof t === 'function' ? t('Playlist added to your library') : 'Playlist added to your library') + ` (${importedTracks.length} tracks)`, 'success');
+            setTimeout(closePopup, 320);
+          } catch (_) {
+            closePopup();
+            showToast(typeof t === 'function' ? t('Failed to import YouTube Music liked songs') : 'Failed to import YouTube Music liked songs', 'error');
+          }
+        });
+      }
+    };
+    window.maybePromptYtmLikedSongsImport = maybePromptYtmLikedSongsImport;
+
     var syncYtAccountBadge = async () => {
       if (!state.serverPort) return;
       try {
@@ -12889,10 +13017,19 @@ function bindCoverHoldZoom(wrapEl) {
           });
           document.getElementById('btn-adv-yt-logout')?.classList.remove('hidden');
           document.getElementById('btn-google-logout')?.classList.remove('hidden');
+          maybePromptYtmLikedSongsImport();
         }
       } catch (_) {}
     };
     setTimeout(syncYtAccountBadge, 600);
+    var lastYtFocusSyncAt = 0;
+    window.addEventListener('focus', () => {
+      if (localStorage.getItem('riff_ytm_liked_prompt_handled') === '1') return;
+      const now = Date.now();
+      if (now - lastYtFocusSyncAt < 3000) return;
+      lastYtFocusSyncAt = now;
+      syncYtAccountBadge();
+    });
 
     var handleBrowserCookieSync = async (btnEl) => {
       if (!state.serverPort) return;
