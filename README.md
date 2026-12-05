@@ -10,7 +10,7 @@
 
 <br/>
 
-<img width="242" height="600" alt="Riff Mobile" src="./github/readme/Group 39 (2).png" />
+<img width="242" height="600" alt="Riff Mobile" src="./github/readme/Group 39(2).png" />
 
 </div>
 
