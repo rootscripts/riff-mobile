@@ -2365,6 +2365,8 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
   }
   window.getActiveViewTracksArray = getActiveViewTracksArray;
 
+  window.getTrackSelectionKey = getTrackSelectionKey;
+
   function clearTrackSelection() {
     if (state.selectedTracks) {
       state.selectedTracks.clear();
@@ -2386,8 +2388,11 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     if (document.body) document.body.classList.toggle('track-selection-mode', count > 0);
     if (!bar) return;
     if (count > 0) {
+      bar.style.transform = '';
+      bar.style.transition = '';
       bar.classList.remove('hidden');
-      if (countEl) countEl.textContent = `${count} selected`;
+      const selLabel = typeof t === 'function' ? t('selected') : 'selected';
+      if (countEl) countEl.textContent = `${count} ${selLabel}`;
       if (btnRemove) {
         const canRemove = state.currentView === 'playlist-detail' || state.currentView === 'queue' || state.currentView === 'local';
         btnRemove.style.display = canRemove ? '' : 'none';
@@ -2396,6 +2401,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       bar.classList.add('hidden');
     }
   }
+  window.updateBulkSelectBar = updateBulkSelectBar;
 
   var btnBulkSelectAll = document.getElementById('btn-bulk-select-all');
   if (!btnBulkSelectAll) {
@@ -2872,14 +2878,23 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         });
 
         row.addEventListener('click', (e) => {
+          if (window._mobileSuppressNextTrackClickUntil && Date.now() < window._mobileSuppressNextTrackClickUntil) {
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+          }
           if (e.target.closest('.track-row-actions') || e.target.closest('.artist-link-part')) return;
-          if (e.target.classList.contains('track-row-artist')) {
+          const isMobileSelectionActive = Boolean(
+            (typeof window.isMobile === 'function' && window.isMobile()) &&
+            ((state.selectedTracks && state.selectedTracks.size > 0) || (document.body && document.body.classList.contains('track-selection-mode')))
+          );
+          if (!isMobileSelectionActive && e.target.classList.contains('track-row-artist')) {
             e.stopPropagation();
             if (track.platform === 'local' || String(track.id || '').startsWith('local_')) return;
             openArtistProfile(track.artist, track);
             return;
           }
-          if (e.shiftKey || e.ctrlKey || e.metaKey || e.target.closest('.tg-select-check')) {
+          if (isMobileSelectionActive || e.shiftKey || e.ctrlKey || e.metaKey || e.target.closest('.tg-select-check')) {
             e.preventDefault();
             e.stopPropagation();
             if (!state.selectedTracks) state.selectedTracks = new Map();

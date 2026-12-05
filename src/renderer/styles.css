@@ -7580,7 +7580,7 @@ body.perf .tvk-ambient-blob {
   height: 18px !important;
   min-width: 18px !important;
   font-size: 11px !important;
-  border-radius: 2px !important;
+  border-radius: 4px !important;
   margin-right: 8px !important;
   margin-left: 0 !important;
   padding: 1px 0 0 0 !important;
@@ -11094,9 +11094,9 @@ body.home-spotify .discover-content {
   font-weight: 800 !important;
   line-height: 1 !important;
   padding: 1px 0 0 0 !important;
-  border-radius: 2px !important;
-  background: var(--md-sys-color-on-surface-variant-solid, #7e7b8b);
-  color: #121212 !important;
+  border-radius: 4px !important;
+  background: rgba(255, 255, 255, 0.16) !important;
+  color: rgba(255, 255, 255, 0.92) !important;
   margin-right: 6px;
   margin-left: 0;
   flex-shrink: 0;
@@ -11107,14 +11107,14 @@ body.home-spotify .discover-content {
 body.theme-light .explicit-badge,
 body.light .explicit-badge,
 body[data-theme="light"] .explicit-badge {
-  background: var(--md-sys-color-on-surface-variant-solid, #6e6b7b);
-  color: #ffffff !important;
+  background: rgba(0, 0, 0, 0.12) !important;
+  color: #1a1a1a !important;
 }
 body.theme-dark .explicit-badge,
 body.dark .explicit-badge,
 body[data-theme="dark"] .explicit-badge {
-  background: var(--md-sys-color-on-surface-variant-solid, #9e9ba8);
-  color: #121212 !important;
+  background: rgba(255, 255, 255, 0.16) !important;
+  color: rgba(255, 255, 255, 0.92) !important;
 }
 body.hide-explicit-badges .explicit-badge {
   display: none !important;

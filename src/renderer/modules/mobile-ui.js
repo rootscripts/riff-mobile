@@ -5206,7 +5206,342 @@
     }, { passive: true });
   }
 
-  // --- Local Files Cover & Theme Filter Sync ---
+  function initMobileLongPressMultiSelect() {
+    const upgradeBulkSelectBarDOM = () => {
+      const bar = document.getElementById('bulk-select-bar');
+      if (!bar || bar.dataset.mobileSheetUpgraded === '1') return;
+      bar.dataset.mobileSheetUpgraded = '1';
+
+      const countEl = document.getElementById('bulk-select-count');
+      const btnSelectAll = document.getElementById('btn-bulk-select-all');
+      const btnAddPl = document.getElementById('btn-bulk-add-playlist');
+      const btnAddFav = document.getElementById('btn-bulk-add-fav');
+      const btnRemove = document.getElementById('btn-bulk-remove');
+      const btnClear = document.getElementById('btn-bulk-clear');
+
+      [countEl, btnSelectAll, btnAddPl, btnAddFav, btnRemove, btnClear].forEach((node) => {
+        if (!node) return;
+        const keepHidden = node === btnRemove && node.style.display === 'none';
+        node.removeAttribute('style');
+        if (keepHidden) node.style.display = 'none';
+      });
+
+      const handleZone = document.createElement('div');
+      handleZone.className = 'bulk-sheet-handle-zone';
+      handleZone.id = 'bulk-sheet-handle-zone';
+      handleZone.innerHTML = '<div class="bulk-sheet-handle" aria-hidden="true"></div>';
+
+      const headerRow = document.createElement('div');
+      headerRow.className = 'bulk-sheet-header';
+
+      const headerRight = document.createElement('div');
+      headerRight.className = 'bulk-sheet-header-actions';
+      if (btnSelectAll) headerRight.appendChild(btnSelectAll);
+      if (btnClear) headerRight.appendChild(btnClear);
+
+      if (countEl) headerRow.appendChild(countEl);
+      headerRow.appendChild(headerRight);
+
+      const actionsRow = document.createElement('div');
+      actionsRow.className = 'bulk-sheet-actions';
+      if (btnAddPl) actionsRow.appendChild(btnAddPl);
+      if (btnAddFav) actionsRow.appendChild(btnAddFav);
+      if (btnRemove) actionsRow.appendChild(btnRemove);
+
+      bar.innerHTML = '';
+      bar.append(handleZone, headerRow, actionsRow);
+
+      let sheetStartY = 0;
+      let sheetDragging = false;
+      let sheetLastDy = 0;
+
+      bar.addEventListener('touchstart', (e) => {
+        if (!isMobile() || bar.classList.contains('hidden') || !e.touches || e.touches.length !== 1) return;
+        sheetStartY = e.touches[0].clientY;
+        sheetLastDy = 0;
+        sheetDragging = true;
+      }, { passive: true });
+
+      bar.addEventListener('touchmove', (e) => {
+        if (!sheetDragging || !e.touches || !e.touches.length) return;
+        const dy = e.touches[0].clientY - sheetStartY;
+        if (dy > 4) {
+          sheetLastDy = dy;
+          bar.style.transition = 'none';
+          bar.style.transform = `translate3d(0, ${Math.round(dy)}px, 0)`;
+        }
+      }, { passive: true });
+
+      const finishBarSwipe = () => {
+        if (!sheetDragging) return;
+        sheetDragging = false;
+        if (sheetLastDy > 42) {
+          bar.style.transition = 'transform 180ms cubic-bezier(0.4, 0, 1, 1)';
+          bar.style.transform = 'translate3d(0, 100%, 0)';
+          setTimeout(() => {
+            bar.style.transition = '';
+            bar.style.transform = '';
+            if (typeof window.clearTrackSelection === 'function') {
+              window.clearTrackSelection();
+            }
+          }, 170);
+        } else {
+          bar.style.transition = '';
+          bar.style.transform = '';
+        }
+        sheetLastDy = 0;
+      };
+
+      bar.addEventListener('touchend', finishBarSwipe, { passive: true });
+      bar.addEventListener('touchcancel', finishBarSwipe, { passive: true });
+    };
+
+    upgradeBulkSelectBarDOM();
+
+    let holdTimer = 0;
+    let isDragSelecting = false;
+    let startX = 0;
+    let startY = 0;
+    let lastTouchX = 0;
+    let lastTouchY = 0;
+    let anchorRow = null;
+    let anchorIdx = -1;
+    let lastRangeIdx = -1;
+    let activeListContainer = null;
+    let listTracks = [];
+    let baseSelection = new Map();
+    let autoScrollRaf = 0;
+    let autoScrollSpeed = 0;
+
+    const getKey = (tr) => {
+      if (!tr) return '';
+      if (typeof window.getTrackSelectionKey === 'function') return window.getTrackSelectionKey(tr);
+      if (typeof window.getTrackCanonicalId === 'function') return window.getTrackCanonicalId(tr);
+      return tr.id || `${tr.artist || ''}::${tr.title || ''}`;
+    };
+
+    const resolveContainerTracks = (container) => {
+      if (!container) return [];
+      if (Array.isArray(container._virtualTracks) && container._virtualTracks.length > 0) {
+        return container._virtualTracks;
+      }
+      return Array.from(container.querySelectorAll('.track-row')).map(r => r._trackData).filter(Boolean);
+    };
+
+    const resolveRowIndex = (row, container, tracksArr) => {
+      if (!row) return -1;
+      if (row.dataset && row.dataset.trackIndex !== undefined) {
+        const parsed = parseInt(row.dataset.trackIndex, 10);
+        if (Number.isFinite(parsed) && parsed >= 0 && parsed < tracksArr.length) {
+          return parsed;
+        }
+      }
+      if (row._trackData && tracksArr.length > 0) {
+        const targetKey = getKey(row._trackData);
+        const found = tracksArr.findIndex(t => getKey(t) === targetKey);
+        if (found !== -1) return found;
+      }
+      if (container) {
+        const domRows = Array.from(container.querySelectorAll('.track-row'));
+        return domRows.indexOf(row);
+      }
+      return -1;
+    };
+
+    const syncVisibleSelectionClasses = (container) => {
+      const selMap = window.state && window.state.selectedTracks;
+      if (!selMap) return;
+      const root = container || document;
+      root.querySelectorAll('.track-row').forEach((r) => {
+        if (!r._trackData) return;
+        const k = getKey(r._trackData);
+        r.classList.toggle('track-selected', Boolean(k && selMap.has(k)));
+      });
+    };
+
+    const applyRangeSelection = (targetIdx) => {
+      if (!window.state) return;
+      if (!window.state.selectedTracks) window.state.selectedTracks = new Map();
+      if (anchorIdx < 0 || targetIdx < 0 || targetIdx === lastRangeIdx) return;
+      lastRangeIdx = targetIdx;
+
+      const lo = Math.min(anchorIdx, targetIdx);
+      const hi = Math.max(anchorIdx, targetIdx);
+      const selMap = window.state.selectedTracks;
+      selMap.clear();
+      baseSelection.forEach((val, key) => selMap.set(key, val));
+
+      for (let i = lo; i <= hi; i++) {
+        const tr = listTracks[i];
+        if (tr) {
+          const k = getKey(tr);
+          if (k) selMap.set(k, tr);
+        }
+      }
+
+      syncVisibleSelectionClasses(activeListContainer);
+      if (typeof window.updateBulkSelectBar === 'function') {
+        window.updateBulkSelectBar();
+      }
+    };
+
+    const updateDragHitAtPoint = (clientX, clientY) => {
+      const hitEl = document.elementFromPoint(clientX, clientY);
+      if (!hitEl) return;
+      const row = hitEl.closest('.track-row');
+      if (!row || (activeListContainer && !activeListContainer.contains(row))) return;
+      const idx = resolveRowIndex(row, activeListContainer, listTracks);
+      if (idx !== -1) {
+        applyRangeSelection(idx);
+      }
+    };
+
+    const stopAutoScroll = () => {
+      autoScrollSpeed = 0;
+      if (autoScrollRaf) {
+        cancelAnimationFrame(autoScrollRaf);
+        autoScrollRaf = 0;
+      }
+    };
+
+    const getScrollableParent = (node) => {
+      if (!node) return document.getElementById('main-content');
+      return node.closest('.main-content') || document.getElementById('main-content') || node;
+    };
+
+    const runAutoScrollLoop = () => {
+      autoScrollRaf = 0;
+      if (!isDragSelecting || !autoScrollSpeed) return;
+      const scroller = getScrollableParent(activeListContainer);
+      if (scroller) {
+        scroller.scrollTop += autoScrollSpeed;
+        updateDragHitAtPoint(lastTouchX, lastTouchY);
+      }
+      if (isDragSelecting && autoScrollSpeed !== 0) {
+        autoScrollRaf = requestAnimationFrame(runAutoScrollLoop);
+      }
+    };
+
+    const clearHoldTimer = () => {
+      if (holdTimer) {
+        clearTimeout(holdTimer);
+        holdTimer = 0;
+      }
+    };
+
+    document.addEventListener('contextmenu', (e) => {
+      if (!isMobile()) return;
+      if (isDragSelecting || (window._mobileSuppressNextTrackClickUntil && Date.now() < window._mobileSuppressNextTrackClickUntil)) {
+        if (e.target && e.target.closest && e.target.closest('.track-row')) {
+          e.preventDefault();
+          e.stopPropagation();
+          e.stopImmediatePropagation();
+        }
+      }
+    }, true);
+
+    document.addEventListener('touchstart', (e) => {
+      if (!isMobile() || !e.touches || e.touches.length !== 1) {
+        clearHoldTimer();
+        return;
+      }
+      const target = e.target;
+      if (!target || !target.closest) return;
+      if (target.closest('.track-row-actions, button, input, a, .np-queue-panel, #np-queue-panel, #mobile-track-sheet, #bulk-select-bar')) {
+        return;
+      }
+      const row = target.closest('.track-row');
+      if (!row || !row._trackData) return;
+
+      const touch = e.touches[0];
+      startX = touch.clientX;
+      startY = touch.clientY;
+      lastTouchX = startX;
+      lastTouchY = startY;
+      anchorRow = row;
+      activeListContainer = row.closest('.tracks-list, .tracks-table-list, #favorites-tracks-list, #playlist-tracks-list, #local-tracks-list, #search-tracks-list, #album-tracks-list, #artist-tracks-list, #artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #history-tracks-list, #queue-tracks-list') || row.parentElement;
+
+      clearHoldTimer();
+      holdTimer = setTimeout(() => {
+        holdTimer = 0;
+        if (!anchorRow || !anchorRow.isConnected) return;
+        upgradeBulkSelectBarDOM();
+        if (!window.state) return;
+        if (!window.state.selectedTracks) window.state.selectedTracks = new Map();
+
+        listTracks = resolveContainerTracks(activeListContainer);
+        anchorIdx = resolveRowIndex(anchorRow, activeListContainer, listTracks);
+        if (anchorIdx === -1) return;
+
+        isDragSelecting = true;
+        lastRangeIdx = -1;
+        window._mobileSuppressNextTrackClickUntil = Date.now() + 800;
+        baseSelection = new Map(window.state.selectedTracks);
+
+        if (navigator.vibrate) {
+          try { navigator.vibrate(18); } catch (_) {}
+        }
+
+        applyRangeSelection(anchorIdx);
+      }, 360);
+    }, { passive: true });
+
+    document.addEventListener('touchmove', (e) => {
+      if (!isMobile() || !e.touches || e.touches.length !== 1) return;
+      const touch = e.touches[0];
+      lastTouchX = touch.clientX;
+      lastTouchY = touch.clientY;
+
+      if (!isDragSelecting) {
+        if (holdTimer && Math.hypot(lastTouchX - startX, lastTouchY - startY) > 10) {
+          clearHoldTimer();
+        }
+        return;
+      }
+
+      if (e.cancelable) e.preventDefault();
+      window._mobileSuppressNextTrackClickUntil = Date.now() + 800;
+      updateDragHitAtPoint(lastTouchX, lastTouchY);
+
+      const scroller = getScrollableParent(activeListContainer);
+      const rect = scroller ? scroller.getBoundingClientRect() : { top: 56, bottom: window.innerHeight - 120 };
+      const topBound = Math.max(56, rect.top);
+      const bottomBound = Math.min(window.innerHeight - 120, rect.bottom);
+      const edgeZone = 64;
+
+      if (lastTouchY < topBound + edgeZone) {
+        const ratio = Math.min(1, Math.max(0.15, (topBound + edgeZone - lastTouchY) / edgeZone));
+        autoScrollSpeed = -Math.round(ratio * 15);
+      } else if (lastTouchY > bottomBound - edgeZone) {
+        const ratio = Math.min(1, Math.max(0.15, (lastTouchY - (bottomBound - edgeZone)) / edgeZone));
+        autoScrollSpeed = Math.round(ratio * 15);
+      } else {
+        autoScrollSpeed = 0;
+      }
+
+      if (autoScrollSpeed !== 0 && !autoScrollRaf) {
+        autoScrollRaf = requestAnimationFrame(runAutoScrollLoop);
+      } else if (autoScrollSpeed === 0 && autoScrollRaf) {
+        stopAutoScroll();
+      }
+    }, { passive: false });
+
+    const finishDragSelect = () => {
+      clearHoldTimer();
+      stopAutoScroll();
+      if (isDragSelecting) {
+        isDragSelecting = false;
+        window._mobileSuppressNextTrackClickUntil = Date.now() + 450;
+      }
+      anchorRow = null;
+      anchorIdx = -1;
+      lastRangeIdx = -1;
+    };
+
+    document.addEventListener('touchend', finishDragSelect, { passive: true });
+    document.addEventListener('touchcancel', finishDragSelect, { passive: true });
+  }
+
   function syncLocalHeaderCover() {
     try {
       const localCover = document.querySelector('#view-local .local-cloud-cover');
@@ -7223,6 +7558,7 @@
     hookContextMenuClamping();
     initAudioEditorModalDismiss();
     initMobileAudioEditorTabHeight();
+    initMobileLongPressMultiSelect();
     syncLocalHeaderCover();
     updateLocalCoverFilter();
     hydrateMobileAccountUI();
