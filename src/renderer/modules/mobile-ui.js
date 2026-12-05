@@ -3655,8 +3655,327 @@
         }
       };
 
-      const obs = new MutationObserver(syncQueueNav);
+      const ensureYtmQueueLayout = () => {
+        const head = panel.querySelector('.np-queue-head');
+        const closeBtn = panel.querySelector('.np-queue-close');
+        const autoplayBar = panel.querySelector('.np-queue-autoplay-bar');
+        const qBody = panel.querySelector('.np-queue-body');
+
+        if (autoplayBar && autoplayBar.parentElement === panel && panel.lastElementChild !== autoplayBar) {
+          panel.appendChild(autoplayBar);
+        }
+
+        if (head) {
+          let handleEl = head.querySelector('.np-queue-drag-handle');
+          if (!handleEl) {
+            handleEl = document.createElement('div');
+            handleEl.className = 'np-queue-drag-handle';
+            handleEl.setAttribute('aria-hidden', 'true');
+            head.insertBefore(handleEl, head.firstChild);
+          }
+          let topRow = head.querySelector('.np-queue-top-row');
+          if (!topRow) {
+            topRow = document.createElement('div');
+            topRow.className = 'np-queue-top-row';
+            topRow.innerHTML = `
+              <div class="np-queue-title-col">
+                <span class="np-queue-main-title">Up next</span>
+                <span class="np-queue-sub-title"></span>
+              </div>
+            `;
+            head.appendChild(topRow);
+          }
+          if (closeBtn) {
+            if (closeBtn.parentElement !== topRow) {
+              topRow.appendChild(closeBtn);
+            }
+            if (!closeBtn.dataset.chevUpgraded) {
+              closeBtn.dataset.chevUpgraded = '1';
+              closeBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9L12 15L18 9"/></svg>';
+            }
+          }
+          const mainTitleEl = head.querySelector('.np-queue-main-title');
+          const subTitleEl = head.querySelector('.np-queue-sub-title');
+          const tr = (s) => (typeof window.t === 'function' ? window.t(s) : s);
+          if (mainTitleEl) mainTitleEl.textContent = tr('Up next');
+          if (subTitleEl) {
+            const st = window.state || {};
+            const ctx = st.currentTrackContext || '';
+            let srcName = '';
+            if (ctx === 'playlist' && st.currentPlaylist && st.currentPlaylist.name) {
+              srcName = st.currentPlaylist.name;
+            } else if (ctx === 'favorites') {
+              srcName = tr('Liked songs');
+            } else if (ctx === 'album' && st.currentAlbum && st.currentAlbum.title) {
+              srcName = st.currentAlbum.title;
+            } else if (ctx === 'artist' && st.currentArtist) {
+              srcName = typeof st.currentArtist === 'string' ? st.currentArtist : (st.currentArtist.name || '');
+            } else if (ctx === 'search') {
+              srcName = tr('Search');
+            } else if (st.currentTrack) {
+              srcName = st.currentTrack.artist || tr('Queue');
+            }
+            const prefix = tr('Playing from');
+            subTitleEl.textContent = srcName ? `${prefix} ${srcName}` : '';
+            subTitleEl.style.display = srcName ? 'block' : 'none';
+          }
+
+          if (!head._swipeDismissBound) {
+            head._swipeDismissBound = true;
+            let qStartY = 0;
+            let qDragging = false;
+            let qLastDy = 0;
+            head.addEventListener('touchstart', (ev) => {
+              if (!isMobile() || !panel.classList.contains('open') || !ev.touches || ev.touches.length !== 1) return;
+              qStartY = ev.touches[0].clientY;
+              qLastDy = 0;
+              qDragging = true;
+            }, { passive: true });
+            head.addEventListener('touchmove', (ev) => {
+              if (!qDragging || !ev.touches || ev.touches.length !== 1) return;
+              const dy = ev.touches[0].clientY - qStartY;
+              if (dy > 4) {
+                qLastDy = dy;
+                panel.style.setProperty('transition', 'none', 'important');
+                panel.style.setProperty('transform', `translate3d(0, ${Math.round(dy)}px, 0)`, 'important');
+              }
+            }, { passive: true });
+            const endHeadSwipe = () => {
+              if (!qDragging) return;
+              qDragging = false;
+              panel.style.removeProperty('transition');
+              panel.style.removeProperty('transform');
+              if (qLastDy > 64) {
+                closeNativeQueuePanel();
+              }
+              qLastDy = 0;
+            };
+            head.addEventListener('touchend', endHeadSwipe, { passive: true });
+            head.addEventListener('touchcancel', endHeadSwipe, { passive: true });
+          }
+        }
+
+        if (qBody) {
+          const st = window.state || {};
+          const qArr = Array.isArray(st.queue) ? st.queue : [];
+          const qIdx = typeof st.queueIndex === 'number' ? st.queueIndex : -1;
+          const rows = Array.from(qBody.querySelectorAll('.np-queue-row'));
+          const usedIndices = new Set();
+
+          rows.forEach((row) => {
+            let resolvedIdx = -1;
+            if (row.dataset.index !== undefined && row.dataset.index !== '') {
+              resolvedIdx = parseInt(row.dataset.index, 10);
+            } else if (row.dataset.idx !== undefined && row.dataset.idx !== '') {
+              resolvedIdx = parseInt(row.dataset.idx, 10);
+            }
+            if (!Number.isFinite(resolvedIdx) || resolvedIdx < 0 || resolvedIdx >= qArr.length) {
+              if (row.classList.contains('playing') && qIdx >= 0 && qIdx < qArr.length && !usedIndices.has(qIdx)) {
+                resolvedIdx = qIdx;
+              } else {
+                const tEl = row.querySelector('.np-queue-title');
+                const aEl = row.querySelector('.np-queue-artist');
+                const rTitle = tEl ? tEl.textContent.trim() : '';
+                const rArtist = aEl ? aEl.textContent.trim() : '';
+                for (let i = Math.max(0, qIdx); i < qArr.length; i++) {
+                  if (usedIndices.has(i)) continue;
+                  const cand = qArr[i];
+                  if (cand && String(cand.title || '').trim() === rTitle && String(cand.artist || '').trim() === rArtist) {
+                    resolvedIdx = i;
+                    break;
+                  }
+                }
+                if (resolvedIdx === -1) {
+                  for (let i = 0; i < qArr.length; i++) {
+                    if (usedIndices.has(i)) continue;
+                    const cand = qArr[i];
+                    if (cand && String(cand.title || '').trim() === rTitle) {
+                      resolvedIdx = i;
+                      break;
+                    }
+                  }
+                }
+              }
+            }
+            if (resolvedIdx >= 0) {
+              usedIndices.add(resolvedIdx);
+              row.dataset.queueIdx = String(resolvedIdx);
+            }
+            if (row.classList.contains('playing')) {
+              const artBox = row.querySelector('.np-queue-art');
+              if (artBox && !artBox.querySelector('.np-queue-playing-badge')) {
+                const badge = document.createElement('span');
+                badge.className = 'np-queue-playing-badge';
+                badge.setAttribute('aria-hidden', 'true');
+                badge.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="10" width="3" height="10" rx="1.5"/><rect x="10.5" y="5" width="3" height="15" rx="1.5"/><rect x="17" y="8" width="3" height="12" rx="1.5"/></svg>';
+                artBox.appendChild(badge);
+              }
+            } else {
+              const oldBadge = row.querySelector('.np-queue-playing-badge');
+              if (oldBadge) oldBadge.remove();
+            }
+
+            if (!row.querySelector('.np-queue-drag-handle-btn')) {
+              const dragBtn = document.createElement('button');
+              dragBtn.type = 'button';
+              dragBtn.className = 'np-queue-drag-handle-btn';
+              dragBtn.setAttribute('aria-label', 'Reorder track');
+              dragBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/></svg>';
+              dragBtn.addEventListener('click', (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+              });
+              row.appendChild(dragBtn);
+            }
+          });
+
+          if (!qBody._queueDragBound) {
+            qBody._queueDragBound = true;
+            let dragRow = null;
+            let dragSiblings = [];
+            let dragMids = [];
+            let dragStartIdx = -1;
+            let dragTargetIdx = -1;
+            let dragStartY = 0;
+            let dragRowH = 54;
+
+            qBody.addEventListener('touchstart', (ev) => {
+              if (!isMobile() || !ev.touches || ev.touches.length !== 1) return;
+              const handleBtn = ev.target.closest('.np-queue-drag-handle-btn');
+              if (!handleBtn) return;
+              const row = handleBtn.closest('.np-queue-row');
+              if (!row) return;
+              const container = row.closest('.np-queue-card') || qBody;
+              const siblings = Array.from(container.querySelectorAll('.np-queue-row')).filter(r => r.dataset.queueIdx !== undefined);
+              if (siblings.length < 2) return;
+              dragStartIdx = siblings.indexOf(row);
+              if (dragStartIdx === -1) return;
+              dragTargetIdx = dragStartIdx;
+              dragRow = row;
+              dragSiblings = siblings;
+              dragStartY = ev.touches[0].clientY;
+              dragRowH = row.offsetHeight || 54;
+              dragMids = siblings.map(r => {
+                const rect = r.getBoundingClientRect();
+                return rect.top + rect.height / 2;
+              });
+              dragRow.classList.add('is-queue-dragging');
+              dragRow.style.transition = 'none';
+            }, { passive: true });
+
+            qBody.addEventListener('touchmove', (ev) => {
+              if (!dragRow || !ev.touches || ev.touches.length !== 1) return;
+              if (ev.cancelable) ev.preventDefault();
+              const curY = ev.touches[0].clientY;
+              const dy = curY - dragStartY;
+              dragRow.style.transform = `translate3d(0, ${Math.round(dy)}px, 0)`;
+
+              let newTarget = dragStartIdx;
+              for (let i = 0; i < dragMids.length; i++) {
+                if (dy > 0 && i > dragStartIdx && curY > dragMids[i]) {
+                  newTarget = i;
+                } else if (dy < 0 && i < dragStartIdx && curY < dragMids[i]) {
+                  newTarget = i;
+                  break;
+                }
+              }
+              dragTargetIdx = newTarget;
+              dragSiblings.forEach((sib, idx) => {
+                if (sib === dragRow) return;
+                sib.style.transition = 'transform 160ms cubic-bezier(0.2, 0, 0, 1)';
+                if (dragStartIdx < dragTargetIdx && idx > dragStartIdx && idx <= dragTargetIdx) {
+                  sib.style.transform = `translate3d(0, -${dragRowH}px, 0)`;
+                } else if (dragStartIdx > dragTargetIdx && idx >= dragTargetIdx && idx < dragStartIdx) {
+                  sib.style.transform = `translate3d(0, ${dragRowH}px, 0)`;
+                } else {
+                  sib.style.transform = '';
+                }
+              });
+            }, { passive: false });
+
+            const finishQueueDrag = () => {
+              if (!dragRow) return;
+              const fromV = dragStartIdx;
+              const toV = dragTargetIdx;
+              const siblings = dragSiblings;
+              dragRow.classList.remove('is-queue-dragging');
+              siblings.forEach(sib => {
+                sib.style.transition = '';
+                sib.style.transform = '';
+              });
+              dragRow = null;
+              dragSiblings = [];
+              dragMids = [];
+
+              if (fromV !== toV && fromV >= 0 && toV >= 0 && siblings[fromV] && siblings[toV]) {
+                const fromQ = parseInt(siblings[fromV].dataset.queueIdx, 10);
+                const toQ = parseInt(siblings[toV].dataset.queueIdx, 10);
+                const st = window.state;
+                if (st && Array.isArray(st.queue) && Number.isFinite(fromQ) && Number.isFinite(toQ) && fromQ !== toQ && fromQ >= 0 && fromQ < st.queue.length && toQ >= 0 && toQ < st.queue.length) {
+                  const [movedTrack] = st.queue.splice(fromQ, 1);
+                  st.queue.splice(toQ, 0, movedTrack);
+                  if (typeof st.queueIndex === 'number' && st.queueIndex >= 0) {
+                    if (st.queueIndex === fromQ) {
+                      st.queueIndex = toQ;
+                    } else if (fromQ < st.queueIndex && toQ >= st.queueIndex) {
+                      st.queueIndex--;
+                    } else if (fromQ > st.queueIndex && toQ <= st.queueIndex) {
+                      st.queueIndex++;
+                    }
+                  }
+                  if (typeof window.renderQueueView === 'function') window.renderQueueView();
+                  if (typeof window.refreshQueuePanel === 'function') window.refreshQueuePanel();
+                  else ensureYtmQueueLayout();
+                }
+              }
+            };
+
+            qBody.addEventListener('touchend', finishQueueDrag, { passive: true });
+            qBody.addEventListener('touchcancel', finishQueueDrag, { passive: true });
+          }
+        }
+      };
+
+      let isDecoratingQueue = false;
+      const safeDecorateQueue = () => {
+        if (isDecoratingQueue) return;
+        isDecoratingQueue = true;
+        try {
+          ensureYtmQueueLayout();
+        } finally {
+          isDecoratingQueue = false;
+        }
+      };
+
+      const syncQueueNavYtm = () => {
+        const isOpen = panel.classList.contains('open');
+        const tvkEl = document.getElementById('tv-karaoke');
+        const inTvk = Boolean(tvkEl && !tvkEl.classList.contains('hidden'));
+        panel.classList.toggle('in-tvk', inTvk);
+        if (isOpen) safeDecorateQueue();
+        const tvkQueueBtn = document.getElementById('btn-tvk-queue');
+        if (tvkQueueBtn) tvkQueueBtn.classList.toggle('active', isOpen);
+        const nav = document.getElementById('mobile-bottom-nav');
+        if (!nav) return;
+        const btnQueue = nav.querySelector('#btn-mobile-nav-queue');
+        if (!btnQueue) return;
+        btnQueue.classList.toggle('active', isOpen);
+        if (!isOpen && window.state && window.state.currentView) {
+          updateBottomNavActiveState(window.state.currentView);
+        }
+      };
+
+      const obs = new MutationObserver(syncQueueNavYtm);
       obs.observe(panel, { attributes: true, attributeFilter: ['class'] });
+
+      const qBodyEl = panel.querySelector('.np-queue-body');
+      if (qBodyEl) {
+        const bodyMutObs = new MutationObserver(() => {
+          if (!isDecoratingQueue) safeDecorateQueue();
+        });
+        bodyMutObs.observe(qBodyEl, { childList: true, subtree: true });
+      }
+      safeDecorateQueue();
 
       document.addEventListener('click', (e) => {
         if (!isMobile() || !panel.classList.contains('open')) return;

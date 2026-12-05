@@ -12869,16 +12869,20 @@ function bindCoverHoldZoom(wrapEl) {
       const tgt = ev && ev.target;
       if (tgt && tgt.tagName === 'IMG') {
         const s = tgt.getAttribute('src') || '';
-        if ((s === '/assets/likedytm.png' || s === 'assets/likedytm.png') && !tgt.dataset.ytmLikedFb) {
-          ev.stopImmediatePropagation();
-          ev.preventDefault();
-          tgt.dataset.ytmLikedFb = '1';
-          tgt.src = '../../assets/likedytm.png';
-        } else if (s === '../../assets/likedytm.png' && !tgt.dataset.ytmLikedFb) {
-          ev.stopImmediatePropagation();
-          ev.preventDefault();
-          tgt.dataset.ytmLikedFb = '1';
-          tgt.src = '/assets/likedytm.png';
+        if (s.includes('likedytm.png')) {
+          const step = parseInt(tgt.dataset.ytmLikedFb || '0', 10);
+          const fallbacks = [
+            '../../assets/likedytm.png',
+            'assets/likedytm.png',
+            (state && state.serverPort) ? `http://127.0.0.1:${state.serverPort}/assets/likedytm.png` : '',
+            '/assets/likedytm.png'
+          ].filter(Boolean);
+          if (step < fallbacks.length) {
+            ev.stopImmediatePropagation();
+            ev.preventDefault();
+            tgt.dataset.ytmLikedFb = String(step + 1);
+            tgt.src = fallbacks[step];
+          }
         }
       }
     }, true);

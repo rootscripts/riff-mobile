@@ -41,7 +41,8 @@
   .m-set-row-sub,
   .m-set-row-chev,
   .mobile-solar-play-ico,
-  .mobile-solar-pause-ico {
+  .mobile-solar-pause-ico,
+  .playbar-cover-chevron {
     display: none !important;
   }
 
@@ -1008,6 +1009,36 @@
     border-radius: 4px !important;
   }
 
+  html body .playbar .playbar-cover-chevron,
+  .playbar .playbar-cover-chevron {
+    position: absolute !important;
+    right: 2px !important;
+    bottom: 2px !important;
+    width: 15px !important;
+    height: 15px !important;
+    border-radius: 4px !important;
+    background: rgba(24, 24, 24, 0.88) !important;
+    color: #ffffff !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    z-index: 6 !important;
+    pointer-events: none !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) .playbar .playbar-cover-chevron {
+    background: rgba(255, 255, 255, 0.9) !important;
+    color: #141414 !important;
+  }
+
+  .playbar .playbar-cover-chevron svg {
+    width: 10px !important;
+    height: 10px !important;
+    display: block !important;
+  }
+
   /* Order 2: Track Title Marquee + Artist (flex 1 1 0) */
   .playbar .track-meta {
     order: 2 !important;
@@ -1661,13 +1692,67 @@
 
   html body #np-queue-panel .np-queue-row.playing,
   .np-queue-row.playing {
-    background: transparent !important;
+    background: rgba(255, 255, 255, 0.1) !important;
+    border-radius: 10px !important;
+  }
+
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #np-queue-panel .np-queue-row.playing {
+    background: rgba(0, 0, 0, 0.07) !important;
   }
 
   html body #np-queue-panel .np-queue-row.playing .np-queue-title,
   .np-queue-row.playing .np-queue-title {
-    color: var(--md-sys-color-on-surface) !important;
-    font-weight: 600 !important;
+    color: var(--md-sys-color-primary, #ffffff) !important;
+    font-weight: 700 !important;
+  }
+
+  html body #np-queue-panel .np-queue-art,
+  .np-queue-art {
+    position: relative !important;
+  }
+
+  .np-queue-playing-badge {
+    position: absolute !important;
+    inset: 0 !important;
+    background: rgba(0, 0, 0, 0.52) !important;
+    color: #ffffff !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 6px !important;
+    pointer-events: none !important;
+  }
+
+  .np-queue-drag-handle-btn {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    min-height: 34px !important;
+    padding: 0 !important;
+    margin-left: auto !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+    color: var(--md-sys-color-on-surface-variant, #9a9a9a) !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+    touch-action: none !important;
+    cursor: grab !important;
+  }
+
+  .np-queue-row.is-queue-dragging {
+    background: #282828 !important;
+    border-radius: 10px !important;
+    z-index: 30 !important;
+    position: relative !important;
+  }
+
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) .np-queue-row.is-queue-dragging {
+    background: #e6e6e6 !important;
   }
 
   html body #np-queue-panel .np-queue-art,
@@ -9687,7 +9772,147 @@
     justify-content: center !important;
     padding: 0 !important;
     box-sizing: border-box !important;
-    z-index: 100200 !important;
+    z-index: 100600 !important;
+  }
+
+  html body #save-preset-modal,
+  html body #rename-preset-modal,
+  html body #delete-preset-modal,
+  #save-preset-modal,
+  #rename-preset-modal,
+  #delete-preset-modal {
+    z-index: 100650 !important;
+  }
+
+  html body .modal-backdrop .dialog-card.mobile-action-sheet-card,
+  .modal-backdrop .dialog-card.mobile-action-sheet-card {
+    background: #181818 !important;
+    background-color: #181818 !important;
+    color: var(--md-sys-color-on-surface, #ffffff) !important;
+    border-radius: 16px 16px 0 0 !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    padding: 10px 12px calc(18px + env(safe-area-inset-bottom, 0px)) 12px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+  }
+
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) .modal-backdrop .dialog-card.mobile-action-sheet-card {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #141414 !important;
+  }
+
+  .mas-header {
+    padding: 2px 10px 8px 10px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-shrink: 0 !important;
+  }
+
+  .mas-title {
+    font-size: calc(13px * var(--font-scale, 1)) !important;
+    font-weight: 600 !important;
+    color: var(--md-sys-color-on-surface-variant, #a0a0a0) !important;
+    letter-spacing: 0.01em !important;
+  }
+
+  .mas-list {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 2px !important;
+    max-height: 62dvh !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+  }
+
+  .mas-item {
+    width: 100% !important;
+    min-height: 46px !important;
+    padding: 8px 12px !important;
+    border-radius: 10px !important;
+    background: transparent !important;
+    color: inherit !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 14px !important;
+    font-size: calc(14.5px * var(--font-scale, 1)) !important;
+    font-weight: 500 !important;
+    text-align: left !important;
+    cursor: pointer !important;
+    box-sizing: border-box !important;
+  }
+
+  .mas-item:active {
+    background: rgba(255, 255, 255, 0.08) !important;
+  }
+
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) .mas-item:active {
+    background: rgba(0, 0, 0, 0.06) !important;
+  }
+
+  .mas-item.is-selected {
+    background: rgba(255, 255, 255, 0.08) !important;
+    color: var(--md-sys-color-primary, #ffffff) !important;
+    font-weight: 600 !important;
+  }
+
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) .mas-item.is-selected {
+    background: rgba(0, 0, 0, 0.06) !important;
+  }
+
+  .mas-item.is-danger,
+  .mas-item.is-danger .mas-item-icon {
+    color: var(--md-sys-color-error, #f2b8b5) !important;
+  }
+
+  .mas-item-icon {
+    width: 20px !important;
+    height: 20px !important;
+    min-width: 20px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    color: var(--md-sys-color-on-surface-variant, #b0b0b0) !important;
+    flex-shrink: 0 !important;
+  }
+
+  .mas-item.is-selected .mas-item-icon {
+    color: var(--md-sys-color-primary, #ffffff) !important;
+  }
+
+  .mas-item-icon svg {
+    width: 20px !important;
+    height: 20px !important;
+    display: block !important;
+  }
+
+  .mas-item-label {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  .mas-item-trail {
+    width: 20px !important;
+    height: 20px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+    color: inherit !important;
   }
 
   html body .modal-backdrop .dialog-card,
@@ -10224,9 +10449,11 @@
     display: flex !important;
     flex-direction: column !important;
     gap: 2px !important;
-    padding: 0 10px calc(16px + env(safe-area-inset-bottom, 0px)) 10px !important;
+    padding: 10px 10px calc(20px + env(safe-area-inset-bottom, 0px)) 10px !important;
     box-sizing: border-box !important;
     scrollbar-width: none !important;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0px, #000 18px, #000 calc(100% - 22px), transparent 100%) !important;
+    mask-image: linear-gradient(to bottom, transparent 0px, #000 18px, #000 calc(100% - 22px), transparent 100%) !important;
   }
 
   html body #mobile-track-sheet .mts-action-row,
@@ -13993,36 +14220,85 @@ html body:not(.perf) .np-queue-panel.in-tvk {
 html body #np-queue-panel .np-queue-head,
 html body #queue-panel .np-queue-head,
 html body .np-queue-panel .np-queue-head {
-  position: absolute !important;
-  top: 0 !important;
-  left: 0 !important;
-  right: 0 !important;
-  height: 0 !important;
+  order: 1 !important;
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  height: auto !important;
   min-height: 0 !important;
-  max-height: 0 !important;
-  padding: 0 !important;
+  max-height: none !important;
+  padding: 10px 14px 8px 14px !important;
   margin: 0 !important;
-  overflow: visible !important;
-  pointer-events: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+  pointer-events: auto !important;
+  flex-shrink: 0 !important;
   z-index: 10 !important;
+}
+
+.np-queue-drag-handle {
+  width: 36px !important;
+  height: 4px !important;
+  border-radius: 4px !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface, #ffffff) 26%, transparent) !important;
+  margin: 0 auto !important;
+  flex-shrink: 0 !important;
+}
+
+.np-queue-top-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  width: 100% !important;
+}
+
+.np-queue-title-col {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+
+.np-queue-main-title {
+  font-size: calc(16px * var(--font-scale, 1)) !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  color: var(--md-sys-color-on-surface) !important;
+}
+
+.np-queue-sub-title {
+  font-size: calc(12px * var(--font-scale, 1)) !important;
+  font-weight: 500 !important;
+  line-height: 1.25 !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+html body #np-queue-panel .np-queue-body,
+html body #queue-panel .np-queue-body,
+html body .np-queue-panel .np-queue-body {
+  order: 2 !important;
 }
 
 html body #np-queue-panel .np-queue-close,
 html body #queue-panel .np-queue-close,
 html body .np-queue-panel .np-queue-close,
 html body .np-queue-close {
-  position: absolute !important;
-  top: 10px !important;
-  right: 12px !important;
-  left: auto !important;
-  bottom: auto !important;
-  width: 40px !important;
-  min-width: 40px !important;
-  max-width: 40px !important;
-  height: 40px !important;
-  min-height: 40px !important;
-  max-height: 40px !important;
-  flex: 0 0 40px !important;
+  position: static !important;
+  width: 36px !important;
+  min-width: 36px !important;
+  max-width: 36px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  max-height: 36px !important;
+  flex: 0 0 36px !important;
   border-radius: 10px !important;
   clip-path: none !important;
   -webkit-clip-path: none !important;
@@ -14054,7 +14330,8 @@ html body .np-queue-close:focus-visible {
 html body #np-queue-panel .np-queue-autoplay-bar,
 html body #queue-panel .np-queue-autoplay-bar,
 html body .np-queue-panel .np-queue-autoplay-bar {
-  margin: 10px 60px 8px 12px !important;
+  order: 3 !important;
+  margin: 6px 12px 12px 12px !important;
   padding: 10px 12px !important;
   border-radius: 10px !important;
 }
@@ -14261,36 +14538,85 @@ html body:not(.perf) .np-queue-panel.in-tvk {
 html body #np-queue-panel .np-queue-head,
 html body #queue-panel .np-queue-head,
 html body .np-queue-panel .np-queue-head {
-  position: absolute !important;
-  top: 0 !important;
-  left: 0 !important;
-  right: 0 !important;
-  height: 0 !important;
+  order: 1 !important;
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  height: auto !important;
   min-height: 0 !important;
-  max-height: 0 !important;
-  padding: 0 !important;
+  max-height: none !important;
+  padding: 10px 14px 8px 14px !important;
   margin: 0 !important;
-  overflow: visible !important;
-  pointer-events: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+  pointer-events: auto !important;
+  flex-shrink: 0 !important;
   z-index: 10 !important;
+}
+
+.np-queue-drag-handle {
+  width: 36px !important;
+  height: 4px !important;
+  border-radius: 4px !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface, #ffffff) 26%, transparent) !important;
+  margin: 0 auto !important;
+  flex-shrink: 0 !important;
+}
+
+.np-queue-top-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  width: 100% !important;
+}
+
+.np-queue-title-col {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+
+.np-queue-main-title {
+  font-size: calc(16px * var(--font-scale, 1)) !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  color: var(--md-sys-color-on-surface) !important;
+}
+
+.np-queue-sub-title {
+  font-size: calc(12px * var(--font-scale, 1)) !important;
+  font-weight: 500 !important;
+  line-height: 1.25 !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+html body #np-queue-panel .np-queue-body,
+html body #queue-panel .np-queue-body,
+html body .np-queue-panel .np-queue-body {
+  order: 2 !important;
 }
 
 html body #np-queue-panel .np-queue-close,
 html body #queue-panel .np-queue-close,
 html body .np-queue-panel .np-queue-close,
 html body .np-queue-close {
-  position: absolute !important;
-  top: 10px !important;
-  right: 12px !important;
-  left: auto !important;
-  bottom: auto !important;
-  width: 40px !important;
-  min-width: 40px !important;
-  max-width: 40px !important;
-  height: 40px !important;
-  min-height: 40px !important;
-  max-height: 40px !important;
-  flex: 0 0 40px !important;
+  position: static !important;
+  width: 36px !important;
+  min-width: 36px !important;
+  max-width: 36px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  max-height: 36px !important;
+  flex: 0 0 36px !important;
   border-radius: 10px !important;
   clip-path: none !important;
   -webkit-clip-path: none !important;
@@ -14322,7 +14648,8 @@ html body .np-queue-close:focus-visible {
 html body #np-queue-panel .np-queue-autoplay-bar,
 html body #queue-panel .np-queue-autoplay-bar,
 html body .np-queue-panel .np-queue-autoplay-bar {
-  margin: 10px 60px 8px 12px !important;
+  order: 3 !important;
+  margin: 6px 12px 12px 12px !important;
   padding: 10px 12px !important;
   border-radius: 10px !important;
 }

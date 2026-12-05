@@ -2109,17 +2109,52 @@ window.HomeCache = HomeCache;
       }
     }
 
-    if (playlist && playlist.cover && typeof playlist.cover === 'string' && playlist.cover.trim()) {
+    const isYtmLiked = Boolean(
+      playlist && (
+        playlist.isYtmLikedSongs ||
+        (typeof playlist.cover === 'string' && playlist.cover.includes('likedytm.png')) ||
+        (typeof playlist.customCover === 'string' && playlist.customCover.includes('likedytm.png')) ||
+        (playlist.name === 'Liked Songs' && (playlist.importedPlatform === 'ytmusic' || playlist.syncPlatform === 'ytmusic'))
+      )
+    );
+    if (isYtmLiked && playlist) {
+      playlist.cover = '/assets/likedytm.png';
+      playlist.customCover = '/assets/likedytm.png';
+      playlist.isYtmLikedSongs = true;
+    }
+    const rawCover = isYtmLiked
+      ? '/assets/likedytm.png'
+      : ((playlist && typeof playlist.customCover === 'string' && playlist.customCover.trim()) ||
+         (playlist && typeof playlist.cover === 'string' && playlist.cover.trim()) ||
+         '');
+    if (rawCover) {
       container.classList.add('cover-single');
       const img = document.createElement('img');
       img.className = 'cover-single-img';
-      img.src = playlist.cover.trim();
       img.alt = '';
       img.loading = 'lazy';
       img.style.objectFit = 'cover';
-      img.onerror = () => {
-        renderFallback();
-      };
+      if (isYtmLiked || rawCover.includes('likedytm.png')) {
+        const ytmCandidates = [
+          '/assets/likedytm.png',
+          '../../assets/likedytm.png',
+          'assets/likedytm.png',
+          (typeof state !== 'undefined' && state && state.serverPort) ? `http://127.0.0.1:${state.serverPort}/assets/likedytm.png` : ''
+        ].filter(Boolean);
+        let candIdx = 0;
+        img.onerror = () => {
+          candIdx++;
+          if (candIdx < ytmCandidates.length) {
+            img.src = ytmCandidates[candIdx];
+          }
+        };
+        img.src = ytmCandidates[0];
+      } else {
+        img.src = rawCover;
+        img.onerror = () => {
+          renderFallback();
+        };
+      }
       container.appendChild(img);
       return;
     }
