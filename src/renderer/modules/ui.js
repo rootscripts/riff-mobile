@@ -1824,11 +1824,91 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     return ctxMenuEl;
   }
 
+  function openBuiltInMobileActionSheet(items, titleText = '') {
+    let backdrop = document.getElementById('mobile-action-sheet-modal');
+    if (!backdrop) {
+      backdrop = document.createElement('div');
+      backdrop.id = 'mobile-action-sheet-modal';
+      backdrop.className = 'modal-backdrop hidden';
+      backdrop.innerHTML = '<div class="dialog-card mobile-action-sheet-card" id="mobile-action-sheet-card"></div>';
+      document.body.appendChild(backdrop);
+    }
+    const card = backdrop.querySelector('#mobile-action-sheet-card');
+    if (!card) return;
+    const deskMenu = document.getElementById('riff-context-menu') || document.querySelector('.riff-ctx-menu');
+    if (deskMenu) deskMenu.classList.remove('open');
+
+    const closeSheet = () => {
+      if (!backdrop || backdrop.classList.contains('hidden')) return;
+      card.style.transform = 'translateY(100%)';
+      card.style.transition = 'transform 190ms cubic-bezier(0.4, 0, 1, 1)';
+      setTimeout(() => {
+        card.style.transform = '';
+        card.style.transition = '';
+        if (typeof closeModal === 'function') closeModal(backdrop);
+        else {
+          backdrop.classList.add('hidden');
+          backdrop.classList.remove('visible');
+        }
+      }, 175);
+    };
+
+    const tr = (s) => (typeof t === 'function' ? t(s) : s);
+    const validItems = (Array.isArray(items) ? items : []).filter(it => it && !it.divider && it.type !== 'divider');
+    let html = '';
+    if (titleText) {
+      html += `<div class="mas-header"><span class="mas-title">${escapeHtml(titleText)}</span></div>`;
+    }
+    html += '<div class="mas-list"></div>';
+    card.innerHTML = html;
+
+    const listEl = card.querySelector('.mas-list');
+    validItems.forEach((it) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const isSel = Boolean(it.active || it.selected);
+      const isDanger = Boolean(it.danger);
+      const hasSub = Array.isArray(it.submenu) && it.submenu.length > 0;
+      btn.className = 'mas-item' + (isSel ? ' is-selected' : '') + (isDanger ? ' is-danger' : '');
+      const icoHtml = it.icon ? `<span class="mas-item-icon">${it.icon}</span>` : '';
+      const lblText = tr(it.label || '');
+      const rightHtml = hasSub
+        ? '<span class="mas-item-trail"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5L15 12L9 19"/></svg></span>'
+        : (isSel ? '<span class="mas-item-trail"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>' : '');
+      btn.innerHTML = `${icoHtml}<span class="mas-item-label">${escapeHtml(lblText)}</span>${rightHtml}`;
+      btn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (hasSub) {
+          openBuiltInMobileActionSheet(it.submenu, lblText);
+          return;
+        }
+        closeSheet();
+        if (typeof it.action === 'function') it.action();
+        else if (typeof it.onClick === 'function') it.onClick();
+      });
+      listEl.appendChild(btn);
+    });
+
+    card.style.transform = '';
+    card.style.transition = '';
+    if (backdrop.classList.contains('hidden')) {
+      void backdrop.offsetWidth;
+      if (typeof openModal === 'function') openModal(backdrop);
+      else {
+        backdrop.classList.remove('hidden');
+        backdrop.classList.add('visible');
+      }
+    }
+  }
+  window.openMobileActionBottomSheet = openBuiltInMobileActionSheet;
+
   function showInAppContextMenu(e, items, titleOpt) {
     if (e && typeof e.preventDefault === 'function') e.preventDefault();
     if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
-    if (typeof window.openMobileActionBottomSheet === 'function' && (typeof window.isMobile !== 'function' || window.isMobile())) {
-      window.openMobileActionBottomSheet(items, typeof titleOpt === 'string' ? titleOpt : '');
+    const isMobView = (typeof window.isMobile === 'function' ? window.isMobile() : true) || window.innerWidth <= 768;
+    if (isMobView) {
+      openBuiltInMobileActionSheet(items, typeof titleOpt === 'string' ? titleOpt : '');
       return;
     }
     if (ctxMenuEl && ctxMenuEl.classList.contains('open')) {
@@ -3324,6 +3404,8 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       updateMusicFolderUI();
       updateDownloadFolderUI();
       updateDownloadCaptionPath();
+      if (typeof updateOfflineStorageUI === 'function') updateOfflineStorageUI();
+      if (typeof refreshAppleStorageBar === 'function') refreshAppleStorageBar();
       checkToolsStatus(false);
     }, 60);
   }
@@ -10638,12 +10720,23 @@ function bindCoverHoldZoom(wrapEl) {
         if (seg) {
           seg.dataset.sizeText = `${info.label}: ${sizeStr}`;
           if (totalBytes <= 0 || info.bytes <= 0) {
-            seg.style.flexGrow = cat === 'local' && totalBytes === 0 ? '1' : '0';
-            seg.style.display = (info.bytes <= 0 && !(cat === 'local' && totalBytes === 0)) ? 'none' : 'block';
+            if (cat === 'local' && totalBytes <= 0) {
+              seg.style.setProperty('display', 'block', 'important');
+              seg.style.setProperty('width', '100%', 'important');
+              seg.style.setProperty('flex', '1 1 100%', 'important');
+              seg.style.setProperty('min-width', '6px', 'important');
+            } else {
+              seg.style.setProperty('display', 'none', 'important');
+              seg.style.setProperty('width', '0px', 'important');
+              seg.style.setProperty('flex', '0 0 0px', 'important');
+              seg.style.setProperty('min-width', '0px', 'important');
+            }
           } else {
-            const pct = Math.max(0.03, info.bytes / totalBytes);
-            seg.style.display = 'block';
-            seg.style.flexGrow = String(Math.round(pct * 1000));
+            const pct = Math.max(1.2, (info.bytes / totalBytes) * 100);
+            seg.style.setProperty('display', 'block', 'important');
+            seg.style.setProperty('width', `${pct.toFixed(2)}%`, 'important');
+            seg.style.setProperty('flex', `1 1 ${pct.toFixed(2)}%`, 'important');
+            seg.style.setProperty('min-width', '6px', 'important');
           }
         }
       });
@@ -10727,8 +10820,53 @@ function bindCoverHoldZoom(wrapEl) {
     }
 
     refreshAppleStorageBar();
+    ensureOfflineStorageResolved();
   }
-  setTimeout(initAppleStorageBarUI, 120);
+
+  async function ensureOfflineStorageResolved() {
+    const sizeEl = document.getElementById('offline-library-size');
+    if (!sizeEl) return;
+    try {
+      if (state.serverPort) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 3500);
+        const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/offline-library`, { signal: ctrl.signal }).finally(() => clearTimeout(timer));
+        if (res && res.ok) {
+          const data = await res.json();
+          const tracks = Array.isArray(data?.tracks) ? data.tracks : (Array.isArray(data) ? data : []);
+          const count = tracks.length;
+          let bytes = Number(data?.totalBytes || data?.size || 0);
+          if (!bytes && tracks.length > 0) {
+            bytes = tracks.reduce((acc, t) => acc + (Number(t?.size || t?.fileSize || 0) || 0), 0);
+          }
+          if (!bytes && window.electronAPI && typeof window.electronAPI.getCacheSize === 'function') {
+            const cs = await window.electronAPI.getCacheSize().catch(() => null);
+            if (cs && cs.tracks) bytes = Number(cs.tracks) || 0;
+          }
+          const trkWord = count === 1 ? (typeof t === 'function' ? t('track') : 'track') : (typeof t === 'function' ? t('tracks') : 'tracks');
+          sizeEl.textContent = `${count} ${trkWord} (${formatStorageBytes(bytes)})`;
+          return;
+        }
+      }
+      if (window.electronAPI && typeof window.electronAPI.getCacheSize === 'function') {
+        const cs = await window.electronAPI.getCacheSize().catch(() => null);
+        const bytes = Number(cs?.tracks || cs?.audio || 0);
+        const localCnt = Array.isArray(state.localTracks) ? state.localTracks.length : 0;
+        const trkWord = localCnt === 1 ? 'track' : 'tracks';
+        sizeEl.textContent = `${localCnt} ${trkWord} (${formatStorageBytes(bytes)})`;
+        return;
+      }
+    } catch (_) {}
+    sizeEl.textContent = `0 tracks (0 B)`;
+  }
+  window.ensureOfflineStorageResolved = ensureOfflineStorageResolved;
+
+  setTimeout(() => {
+    initAppleStorageBarUI();
+    ensureOfflineStorageResolved();
+    updateMusicFolderUI();
+    updateDownloadFolderUI();
+  }, 150);
 
   async function updateMusicFolderUI() {
     const elPath = document.getElementById('music-folder-path');

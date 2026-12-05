@@ -4168,27 +4168,53 @@
 
   const MOBILE_SLIDE_SUBPAGES = new Set(['favorites', 'playlist-detail', 'album', 'artist', 'local']);
 
-  function triggerMobileSubpageSlideOut(curViewName) {
-    if (!isMobile() || document.body.classList.contains('perf') || !MOBILE_SLIDE_SUBPAGES.has(curViewName)) return;
-    const viewEl = document.getElementById('view-' + curViewName);
+  function clearViewSlideStyles(viewEl) {
     if (!viewEl) return;
-    viewEl.classList.remove('m-subpage-slide-in');
-    viewEl.classList.add('m-subpage-slide-out');
-    setTimeout(() => {
-      viewEl.classList.remove('m-subpage-slide-out');
-    }, 245);
+    if (viewEl._slideTimer) {
+      clearTimeout(viewEl._slideTimer);
+      viewEl._slideTimer = 0;
+    }
+    viewEl.classList.remove('m-subpage-slide-in', 'm-subpage-slide-out');
+    viewEl.style.removeProperty('transition');
+    viewEl.style.removeProperty('transform');
+    viewEl.style.removeProperty('will-change');
+    viewEl.style.removeProperty('backface-visibility');
   }
 
   function triggerMobileSubpageSlideIn(nextViewName) {
     if (!isMobile() || document.body.classList.contains('perf') || !MOBILE_SLIDE_SUBPAGES.has(nextViewName)) return;
     const viewEl = document.getElementById('view-' + nextViewName);
     if (!viewEl) return;
-    viewEl.classList.remove('m-subpage-slide-out', 'm-subpage-slide-in');
+    clearViewSlideStyles(viewEl);
+    viewEl.style.setProperty('transition', 'none', 'important');
+    viewEl.style.setProperty('will-change', 'transform', 'important');
+    viewEl.style.setProperty('backface-visibility', 'hidden', 'important');
+    viewEl.style.setProperty('transform', 'translate3d(100%, 0, 0)', 'important');
     void viewEl.offsetWidth;
-    viewEl.classList.add('m-subpage-slide-in');
-    setTimeout(() => {
-      viewEl.classList.remove('m-subpage-slide-in');
-    }, 250);
+    requestAnimationFrame(() => {
+      viewEl.style.setProperty('transition', 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1)', 'important');
+      viewEl.style.setProperty('transform', 'translate3d(0, 0, 0)', 'important');
+      viewEl._slideTimer = setTimeout(() => {
+        clearViewSlideStyles(viewEl);
+      }, 245);
+    });
+  }
+
+  function animateSubpageOutAndNavigate(curViewName, targetEntry) {
+    const viewEl = document.getElementById('view-' + curViewName);
+    if (!isMobile() || document.body.classList.contains('perf') || !MOBILE_SLIDE_SUBPAGES.has(curViewName) || !viewEl) {
+      return navigateToMobileHistoryEntry(targetEntry);
+    }
+    clearViewSlideStyles(viewEl);
+    viewEl.style.setProperty('will-change', 'transform', 'important');
+    viewEl.style.setProperty('backface-visibility', 'hidden', 'important');
+    viewEl.style.setProperty('transition', 'transform 210ms cubic-bezier(0.22, 1, 0.36, 1)', 'important');
+    viewEl.style.setProperty('transform', 'translate3d(100%, 0, 0)', 'important');
+    viewEl._slideTimer = setTimeout(() => {
+      clearViewSlideStyles(viewEl);
+      navigateToMobileHistoryEntry(targetEntry);
+    }, 210);
+    return true;
   }
 
   function popMobileNavHistory() {
@@ -4210,16 +4236,14 @@
         break;
       }
       if (isMobileNavEntryValid(candidate)) {
-        triggerMobileSubpageSlideOut(curView);
-        return navigateToMobileHistoryEntry(candidate);
+        return animateSubpageOutAndNavigate(curView, candidate);
       }
       mobileNavStack.pop();
     }
     if (curView !== 'discover') {
       mobileNavStack.length = 0;
       mobileNavStack.push({ view: 'discover' });
-      triggerMobileSubpageSlideOut(curView);
-      return navigateToMobileHistoryEntry({ view: 'discover' });
+      return animateSubpageOutAndNavigate(curView, { view: 'discover' });
     }
     return false;
   }
@@ -4229,17 +4253,7 @@
       const origOpen = window.openMobileLibraryFolder;
       const wrappedOpen = function (folderId) {
         if (folderId) mobileLibFolderOpen = true;
-        const res = origOpen.apply(this, arguments);
-        if (isMobile() && !document.body.classList.contains('perf')) {
-          const folderGrid = document.getElementById('mobile-lib-folder-grid-view');
-          if (folderGrid) {
-            folderGrid.classList.remove('m-subpage-slide-out', 'm-subpage-slide-in');
-            void folderGrid.offsetWidth;
-            folderGrid.classList.add('m-subpage-slide-in');
-            setTimeout(() => folderGrid.classList.remove('m-subpage-slide-in'), 250);
-          }
-        }
-        return res;
+        return origOpen.apply(this, arguments);
       };
       wrappedOpen._backHooked = true;
       window.openMobileLibraryFolder = wrappedOpen;
@@ -4248,16 +4262,6 @@
       const origClose = window.closeMobileLibraryFolder;
       const wrappedClose = function () {
         mobileLibFolderOpen = false;
-        const folderGrid = document.getElementById('mobile-lib-folder-grid-view');
-        if (isMobile() && !document.body.classList.contains('perf') && folderGrid && !folderGrid.classList.contains('hidden')) {
-          folderGrid.classList.remove('m-subpage-slide-in');
-          folderGrid.classList.add('m-subpage-slide-out');
-          setTimeout(() => {
-            folderGrid.classList.remove('m-subpage-slide-out');
-            origClose.apply(this, arguments);
-          }, 220);
-          return;
-        }
         return origClose.apply(this, arguments);
       };
       wrappedClose._backHooked = true;
@@ -6585,32 +6589,8 @@
       }
       collapsed = targetState;
       clearBarAnimTimers();
-
-      if (instant || cls.contains('no-nav-transition') || cls.contains('perf')) {
-        cls.remove('mobile-bars-pre-collapse', 'mobile-bars-pre-expand', 'mobile-bars-animating');
-        cls.toggle('mobile-bars-collapsed', collapsed);
-        return;
-      }
-
-      if (collapsed) {
-        cls.remove('mobile-bars-pre-expand');
-        cls.add('mobile-bars-collapsed', 'mobile-bars-pre-collapse', 'mobile-bars-animating');
-      } else {
-        cls.remove('mobile-bars-collapsed', 'mobile-bars-pre-collapse');
-        cls.add('mobile-bars-pre-expand', 'mobile-bars-animating');
-      }
-
-      animRaf1 = requestAnimationFrame(() => {
-        animRaf1 = 0;
-        animRaf2 = requestAnimationFrame(() => {
-          animRaf2 = 0;
-          document.body.classList.remove('mobile-bars-pre-collapse', 'mobile-bars-pre-expand');
-          animEndTimer = setTimeout(() => {
-            animEndTimer = 0;
-            document.body.classList.remove('mobile-bars-animating');
-          }, ANIM_MS);
-        });
-      });
+      cls.remove('mobile-bars-pre-collapse', 'mobile-bars-pre-expand', 'mobile-bars-animating');
+      cls.toggle('mobile-bars-collapsed', collapsed);
     };
 
     const resetMobileBarsExpanded = () => {
