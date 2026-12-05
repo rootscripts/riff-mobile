@@ -13855,30 +13855,16 @@ html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .
 }
 
 html body #view-playlist-detail #playlist-import-badge-wrap,
-html body #view-playlist-detail .playlist-import-badge-wrap,
-html body #view-playlist-detail .playlist-import-source-icon {
-  height: 38px !important;
-  min-height: 38px !important;
+html body #view-playlist-detail .playlist-import-badge-wrap {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  width: 0 !important;
+  height: 0 !important;
   min-width: 0 !important;
-  width: auto !important;
-  padding: 0 2px !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  background-color: transparent !important;
-  color: var(--md-sys-color-on-surface) !important;
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-}
-
-html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail #playlist-import-badge-wrap,
-html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .playlist-import-badge-wrap,
-html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .playlist-import-source-icon {
-  background: transparent !important;
-  background-color: transparent !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
 }
 
 html body #view-playlist-detail.is-community-preview :is(
@@ -14156,30 +14142,16 @@ html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .
 }
 
 html body #view-playlist-detail #playlist-import-badge-wrap,
-html body #view-playlist-detail .playlist-import-badge-wrap,
-html body #view-playlist-detail .playlist-import-source-icon {
-  height: 38px !important;
-  min-height: 38px !important;
+html body #view-playlist-detail .playlist-import-badge-wrap {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  width: 0 !important;
+  height: 0 !important;
   min-width: 0 !important;
-  width: auto !important;
-  padding: 0 2px !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  background-color: transparent !important;
-  color: var(--md-sys-color-on-surface) !important;
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-}
-
-html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail #playlist-import-badge-wrap,
-html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .playlist-import-badge-wrap,
-html body:is(.light, .theme-light, [data-theme="light"]) #view-playlist-detail .playlist-import-source-icon {
-  background: transparent !important;
-  background-color: transparent !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
 }
 
 html body #view-playlist-detail.is-community-preview :is(
