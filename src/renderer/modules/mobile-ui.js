@@ -4174,47 +4174,99 @@
       clearTimeout(viewEl._slideTimer);
       viewEl._slideTimer = 0;
     }
-    viewEl.classList.remove('m-subpage-slide-in', 'm-subpage-slide-out');
+    viewEl.classList.remove('m-subpage-slide-in', 'm-subpage-slide-out', 'ios-page-under', 'ios-page-over', 'ios-page-leaving');
     viewEl.style.removeProperty('transition');
     viewEl.style.removeProperty('transform');
     viewEl.style.removeProperty('will-change');
     viewEl.style.removeProperty('backface-visibility');
+    viewEl.style.removeProperty('top');
   }
 
-  function triggerMobileSubpageSlideIn(nextViewName) {
-    if (!isMobile() || document.body.classList.contains('perf') || !MOBILE_SLIDE_SUBPAGES.has(nextViewName)) return;
-    const viewEl = document.getElementById('view-' + nextViewName);
-    if (!viewEl) return;
-    clearViewSlideStyles(viewEl);
-    viewEl.style.setProperty('transition', 'none', 'important');
-    viewEl.style.setProperty('will-change', 'transform', 'important');
-    viewEl.style.setProperty('backface-visibility', 'hidden', 'important');
-    viewEl.style.setProperty('transform', 'translate3d(100%, 0, 0)', 'important');
-    void viewEl.offsetWidth;
+  function runIosOverlappingPush(prevViewEl, nextViewEl, prevScrollTop) {
+    if (!nextViewEl || !isMobile() || document.body.classList.contains('perf')) return;
+    clearViewSlideStyles(nextViewEl);
+    if (prevViewEl && prevViewEl !== nextViewEl) {
+      clearViewSlideStyles(prevViewEl);
+      prevViewEl.classList.add('ios-page-under');
+      prevViewEl.style.setProperty('top', `-${Math.max(0, Math.round(prevScrollTop || 0))}px`, 'important');
+      prevViewEl.style.setProperty('transition', 'none', 'important');
+      prevViewEl.style.setProperty('transform', 'translate3d(0, 0, 0)', 'important');
+    }
+    nextViewEl.classList.add('ios-page-over');
+    nextViewEl.style.setProperty('transition', 'none', 'important');
+    nextViewEl.style.setProperty('transform', 'translate3d(100%, 0, 0)', 'important');
+    void nextViewEl.offsetWidth;
+
     requestAnimationFrame(() => {
-      viewEl.style.setProperty('transition', 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1)', 'important');
-      viewEl.style.setProperty('transform', 'translate3d(0, 0, 0)', 'important');
-      viewEl._slideTimer = setTimeout(() => {
-        clearViewSlideStyles(viewEl);
-      }, 245);
+      if (prevViewEl && prevViewEl !== nextViewEl) {
+        prevViewEl.style.setProperty('transition', 'transform 320ms cubic-bezier(0.32, 0.72, 0, 1)', 'important');
+        prevViewEl.style.setProperty('transform', 'translate3d(-24%, 0, 0)', 'important');
+      }
+      nextViewEl.style.setProperty('transition', 'transform 320ms cubic-bezier(0.32, 0.72, 0, 1)', 'important');
+      nextViewEl.style.setProperty('transform', 'translate3d(0, 0, 0)', 'important');
+
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        if (prevViewEl && prevViewEl !== nextViewEl) clearViewSlideStyles(prevViewEl);
+        clearViewSlideStyles(nextViewEl);
+      };
+      nextViewEl.addEventListener('transitionend', (ev) => {
+        if (ev.target === nextViewEl && ev.propertyName === 'transform') finish();
+      }, { once: true });
+      nextViewEl._slideTimer = setTimeout(finish, 340);
     });
   }
 
   function animateSubpageOutAndNavigate(curViewName, targetEntry) {
-    const viewEl = document.getElementById('view-' + curViewName);
-    if (!isMobile() || document.body.classList.contains('perf') || !MOBILE_SLIDE_SUBPAGES.has(curViewName) || !viewEl) {
+    const leavingEl = document.getElementById('view-' + curViewName);
+    if (!isMobile() || document.body.classList.contains('perf') || !MOBILE_SLIDE_SUBPAGES.has(curViewName) || !leavingEl) {
       return navigateToMobileHistoryEntry(targetEntry);
     }
-    clearViewSlideStyles(viewEl);
-    viewEl.style.setProperty('will-change', 'transform', 'important');
-    viewEl.style.setProperty('backface-visibility', 'hidden', 'important');
-    viewEl.style.setProperty('transition', 'transform 210ms cubic-bezier(0.22, 1, 0.36, 1)', 'important');
-    viewEl.style.setProperty('transform', 'translate3d(100%, 0, 0)', 'important');
-    viewEl._slideTimer = setTimeout(() => {
-      clearViewSlideStyles(viewEl);
-      navigateToMobileHistoryEntry(targetEntry);
-    }, 210);
-    return true;
+    const mc = document.getElementById('main-content');
+    const leavingScrollTop = mc ? mc.scrollTop : 0;
+
+    const ok = navigateToMobileHistoryEntry(targetEntry);
+    const enteringEl = document.querySelector('#main-content > .content-view.active');
+    if (!enteringEl || enteringEl === leavingEl) {
+      return ok;
+    }
+
+    clearViewSlideStyles(enteringEl);
+    clearViewSlideStyles(leavingEl);
+
+    enteringEl.style.setProperty('transition', 'none', 'important');
+    enteringEl.style.setProperty('will-change', 'transform', 'important');
+    enteringEl.style.setProperty('backface-visibility', 'hidden', 'important');
+    enteringEl.style.setProperty('transform', 'translate3d(-24%, 0, 0)', 'important');
+
+    leavingEl.classList.add('ios-page-leaving');
+    leavingEl.style.setProperty('top', `-${Math.max(0, Math.round(leavingScrollTop || 0))}px`, 'important');
+    leavingEl.style.setProperty('transition', 'none', 'important');
+    leavingEl.style.setProperty('transform', 'translate3d(0, 0, 0)', 'important');
+    void leavingEl.offsetWidth;
+
+    requestAnimationFrame(() => {
+      enteringEl.style.setProperty('transition', 'transform 280ms cubic-bezier(0.32, 0.72, 0, 1)', 'important');
+      enteringEl.style.setProperty('transform', 'translate3d(0, 0, 0)', 'important');
+
+      leavingEl.style.setProperty('transition', 'transform 280ms cubic-bezier(0.32, 0.72, 0, 1)', 'important');
+      leavingEl.style.setProperty('transform', 'translate3d(100%, 0, 0)', 'important');
+
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearViewSlideStyles(leavingEl);
+        clearViewSlideStyles(enteringEl);
+      };
+      leavingEl.addEventListener('transitionend', (ev) => {
+        if (ev.target === leavingEl && ev.propertyName === 'transform') finish();
+      }, { once: true });
+      leavingEl._slideTimer = setTimeout(finish, 300);
+    });
+    return ok;
   }
 
   function popMobileNavHistory() {
@@ -4253,7 +4305,41 @@
       const origOpen = window.openMobileLibraryFolder;
       const wrappedOpen = function (folderId) {
         if (folderId) mobileLibFolderOpen = true;
-        return origOpen.apply(this, arguments);
+        const viewLib = document.getElementById('view-library');
+        const listEl = document.getElementById('mobile-lib-list');
+        const res = origOpen.apply(this, arguments);
+        if (isMobile() && !document.body.classList.contains('perf') && viewLib) {
+          const barEl = document.getElementById('mobile-lib-folder-bar');
+          const gridEl = document.getElementById('mobile-lib-folder-grid-view');
+          viewLib.classList.add('mobile-lib-folder-transitioning');
+          if (listEl) {
+            listEl.style.setProperty('transition', 'none', 'important');
+            listEl.style.setProperty('transform', 'translate3d(0, 0, 0)', 'important');
+          }
+          [barEl, gridEl].filter(Boolean).forEach((n) => {
+            n.style.setProperty('transition', 'none', 'important');
+            n.style.setProperty('transform', 'translate3d(100%, 0, 0)', 'important');
+          });
+          if (gridEl) void gridEl.offsetWidth;
+          requestAnimationFrame(() => {
+            if (listEl) {
+              listEl.style.setProperty('transition', 'transform 320ms cubic-bezier(0.32, 0.72, 0, 1)', 'important');
+              listEl.style.setProperty('transform', 'translate3d(-24%, 0, 0)', 'important');
+            }
+            [barEl, gridEl].filter(Boolean).forEach((n) => {
+              n.style.setProperty('transition', 'transform 320ms cubic-bezier(0.32, 0.72, 0, 1)', 'important');
+              n.style.setProperty('transform', 'translate3d(0, 0, 0)', 'important');
+            });
+            setTimeout(() => {
+              viewLib.classList.remove('mobile-lib-folder-transitioning');
+              [listEl, barEl, gridEl].filter(Boolean).forEach((n) => {
+                n.style.removeProperty('transition');
+                n.style.removeProperty('transform');
+              });
+            }, 330);
+          });
+        }
+        return res;
       };
       wrappedOpen._backHooked = true;
       window.openMobileLibraryFolder = wrappedOpen;
@@ -4262,6 +4348,43 @@
       const origClose = window.closeMobileLibraryFolder;
       const wrappedClose = function () {
         mobileLibFolderOpen = false;
+        const viewLib = document.getElementById('view-library');
+        const listEl = document.getElementById('mobile-lib-list');
+        const barEl = document.getElementById('mobile-lib-folder-bar');
+        const gridEl = document.getElementById('mobile-lib-folder-grid-view');
+        if (isMobile() && !document.body.classList.contains('perf') && viewLib && gridEl) {
+          const self = this;
+          const args = arguments;
+          viewLib.classList.add('mobile-lib-folder-transitioning');
+          if (listEl) {
+            listEl.style.setProperty('transition', 'none', 'important');
+            listEl.style.setProperty('transform', 'translate3d(-24%, 0, 0)', 'important');
+          }
+          [barEl, gridEl].filter(Boolean).forEach((n) => {
+            n.style.setProperty('transition', 'none', 'important');
+            n.style.setProperty('transform', 'translate3d(0, 0, 0)', 'important');
+          });
+          void gridEl.offsetWidth;
+          requestAnimationFrame(() => {
+            if (listEl) {
+              listEl.style.setProperty('transition', 'transform 280ms cubic-bezier(0.32, 0.72, 0, 1)', 'important');
+              listEl.style.setProperty('transform', 'translate3d(0, 0, 0)', 'important');
+            }
+            [barEl, gridEl].filter(Boolean).forEach((n) => {
+              n.style.setProperty('transition', 'transform 280ms cubic-bezier(0.32, 0.72, 0, 1)', 'important');
+              n.style.setProperty('transform', 'translate3d(100%, 0, 0)', 'important');
+            });
+            setTimeout(() => {
+              viewLib.classList.remove('mobile-lib-folder-transitioning');
+              [listEl, barEl, gridEl].filter(Boolean).forEach((n) => {
+                n.style.removeProperty('transition');
+                n.style.removeProperty('transform');
+              });
+              origClose.apply(self, args);
+            }, 285);
+          });
+          return;
+        }
         return origClose.apply(this, arguments);
       };
       wrappedClose._backHooked = true;
@@ -4571,6 +4694,11 @@
         return;
       }
 
+      const shouldSlideIn = !isMobileBackNavigating && MOBILE_SLIDE_SUBPAGES.has(viewName);
+      const mcEl = document.getElementById('main-content') || document.querySelector('.main-content');
+      const prevActiveViewEl = shouldSlideIn && mcEl ? mcEl.querySelector(':scope > .content-view.active') : null;
+      const prevScrollTop = shouldSlideIn && mcEl ? mcEl.scrollTop : 0;
+
       if (viewLib) {
         viewLib.classList.remove('active');
       }
@@ -4582,10 +4710,10 @@
       if (typeof window.resetMobileBarsExpanded === 'function') {
         window.resetMobileBarsExpanded();
       }
-      const shouldSlideIn = !isMobileBackNavigating && MOBILE_SLIDE_SUBPAGES.has(viewName);
       originalSwitchView.call(this, viewName);
       if (shouldSlideIn) {
-        triggerMobileSubpageSlideIn(viewName);
+        const nextViewEl = document.getElementById('view-' + viewName);
+        runIosOverlappingPush(prevActiveViewEl, nextViewEl, prevScrollTop);
       }
       if (viewName === 'playlist-detail') {
         if (window.state && window.state.currentPlaylistId) {
@@ -6589,9 +6717,95 @@
       }
       collapsed = targetState;
       clearBarAnimTimers();
-      cls.remove('mobile-bars-pre-collapse', 'mobile-bars-pre-expand', 'mobile-bars-animating');
-      cls.toggle('mobile-bars-collapsed', collapsed);
+
+      if (instant || cls.contains('no-nav-transition') || cls.contains('perf')) {
+        cls.remove('mobile-bars-pre-collapse', 'mobile-bars-pre-expand', 'mobile-bars-animating');
+        cls.toggle('mobile-bars-collapsed', collapsed);
+        return;
+      }
+
+      if (collapsed) {
+        cls.remove('mobile-bars-pre-expand');
+        cls.add('mobile-bars-collapsed', 'mobile-bars-pre-collapse', 'mobile-bars-animating');
+      } else {
+        cls.remove('mobile-bars-collapsed', 'mobile-bars-pre-collapse');
+        cls.add('mobile-bars-pre-expand', 'mobile-bars-animating');
+      }
+
+      animRaf1 = requestAnimationFrame(() => {
+        animRaf1 = 0;
+        animRaf2 = requestAnimationFrame(() => {
+          animRaf2 = 0;
+          document.body.classList.remove('mobile-bars-pre-collapse', 'mobile-bars-pre-expand');
+          animEndTimer = setTimeout(() => {
+            animEndTimer = 0;
+            document.body.classList.remove('mobile-bars-animating');
+          }, 290);
+        });
+      });
     };
+
+    const syncProportionalStorageSegments = () => {
+      const card = document.getElementById('apple-storage-card');
+      const bar = document.getElementById('apple-storage-bar');
+      if (!card || !bar) return;
+      const parseSizeStr = (str) => {
+        const m = String(str || '').trim().match(/^([\d.]+)\s*(B|KB|MB|GB)/i);
+        if (!m) return 0;
+        const n = parseFloat(m[1]) || 0;
+        const unit = m[2].toUpperCase();
+        if (unit === 'GB') return n * 1024 * 1024 * 1024;
+        if (unit === 'MB') return n * 1024 * 1024;
+        if (unit === 'KB') return n * 1024;
+        return n;
+      };
+      const cats = ['tracks', 'covers', 'other', 'extra', 'local'];
+      let total = 0;
+      const bytesMap = {};
+      cats.forEach((c) => {
+        const valEl = card.querySelector(`.apple-legend-val[data-val="${c}"]`);
+        const b = valEl ? parseSizeStr(valEl.textContent) : 0;
+        bytesMap[c] = b;
+        total += b;
+      });
+      cats.forEach((c) => {
+        const seg = bar.querySelector(`.apple-storage-seg[data-cat="${c}"]`);
+        if (!seg) return;
+        const b = bytesMap[c] || 0;
+        if (total <= 0) {
+          if (c === 'local') {
+            seg.style.setProperty('display', 'block', 'important');
+            seg.style.setProperty('width', '100%', 'important');
+            seg.style.setProperty('flex', '1 1 100%', 'important');
+            seg.style.setProperty('min-width', '6px', 'important');
+          } else {
+            seg.style.setProperty('display', 'none', 'important');
+            seg.style.setProperty('width', '0px', 'important');
+            seg.style.setProperty('flex', '0 0 0px', 'important');
+            seg.style.setProperty('min-width', '0px', 'important');
+          }
+        } else if (b <= 0) {
+          seg.style.setProperty('display', 'none', 'important');
+          seg.style.setProperty('width', '0px', 'important');
+          seg.style.setProperty('flex', '0 0 0px', 'important');
+          seg.style.setProperty('min-width', '0px', 'important');
+        } else {
+          const pct = (b / total) * 100;
+          seg.style.setProperty('display', 'block', 'important');
+          seg.style.setProperty('width', `${pct.toFixed(3)}%`, 'important');
+          seg.style.setProperty('flex', `${Math.max(1, Math.round(pct * 100))} 1 ${pct.toFixed(3)}%`, 'important');
+          seg.style.setProperty('min-width', '6px', 'important');
+        }
+      });
+    };
+
+    const legendEl = document.getElementById('apple-storage-legend');
+    if (legendEl && !legendEl._propObsBound) {
+      legendEl._propObsBound = true;
+      const legObs = new MutationObserver(syncProportionalStorageSegments);
+      legObs.observe(legendEl, { childList: true, subtree: true, characterData: true });
+      setTimeout(syncProportionalStorageSegments, 200);
+    }
 
     const resetMobileBarsExpanded = () => {
       if (rafId) {
