@@ -12869,23 +12869,298 @@ function bindCoverHoldZoom(wrapEl) {
       const tgt = ev && ev.target;
       if (tgt && tgt.tagName === 'IMG') {
         const s = tgt.getAttribute('src') || '';
-        if (s === '/assets/likedytm.png' && !tgt.dataset.ytmLikedFb) {
+        if ((s === '/assets/likedytm.png' || s === 'assets/likedytm.png') && !tgt.dataset.ytmLikedFb) {
+          ev.stopImmediatePropagation();
+          ev.preventDefault();
           tgt.dataset.ytmLikedFb = '1';
           tgt.src = '../../assets/likedytm.png';
-        } else if (s === '../../assets/likedytm.png' && tgt.dataset.ytmLikedFb === '1') {
-          tgt.dataset.ytmLikedFb = '2';
-          tgt.src = 'assets/likedytm.png';
+        } else if (s === '../../assets/likedytm.png' && !tgt.dataset.ytmLikedFb) {
+          ev.stopImmediatePropagation();
+          ev.preventDefault();
+          tgt.dataset.ytmLikedFb = '1';
+          tgt.src = '/assets/likedytm.png';
         }
       }
     }, true);
 
+    if (Array.isArray(state.playlists)) {
+      let migratedYtmPl = false;
+      state.playlists.forEach(p => {
+        if (p && (p.isYtmLikedSongs || p.cover === '/assets/likedytm.png' || p.cover === '../../assets/likedytm.png' || p.name === 'YouTube Music Liked Songs' || (p.name === 'Liked Songs' && p.importedPlatform === 'ytmusic'))) {
+          if (p.name !== 'Liked Songs') {
+            p.name = 'Liked Songs';
+            migratedYtmPl = true;
+          }
+          if (p.cover !== '/assets/likedytm.png') {
+            p.cover = '/assets/likedytm.png';
+            migratedYtmPl = true;
+          }
+          if (p.customCover !== '/assets/likedytm.png') {
+            p.customCover = '/assets/likedytm.png';
+            migratedYtmPl = true;
+          }
+          p.isYtmLikedSongs = true;
+        }
+      });
+      if (migratedYtmPl) {
+        localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
+        if (typeof renderPlaylistsList === 'function') renderPlaylistsList();
+        if (typeof renderSidebarLibraryFeed === 'function') renderSidebarLibraryFeed();
+        if (typeof renderUnifiedLibraryView === 'function') renderUnifiedLibraryView();
+        if (typeof window.renderMobileLibraryItems === 'function') window.renderMobileLibraryItems();
+      }
+    }
+
     var ytmLikedPromptOpen = false;
     var ytmLikedPrechecking = false;
     var prefetchedYtmLikedTracks = null;
+
+    var ensureYtmLikedBottomSheet = () => {
+      let backdrop = document.getElementById('ytm-liked-sheet-modal');
+      if (!backdrop) {
+        backdrop = document.createElement('div');
+        backdrop.id = 'ytm-liked-sheet-modal';
+        backdrop.className = 'modal-backdrop hidden';
+        backdrop.innerHTML = `<div class="dialog-card ytm-liked-sheet-card" id="ytm-liked-sheet-card"></div>`;
+        document.body.appendChild(backdrop);
+        const obs = new MutationObserver(() => {
+          if (backdrop.classList.contains('hidden')) {
+            if (backdrop.dataset.sheetState === 'prompt') {
+              localStorage.setItem('riff_ytm_liked_prompt_handled', '1');
+            }
+            ytmLikedPromptOpen = false;
+          }
+        });
+        obs.observe(backdrop, { attributes: true, attributeFilter: ['class'] });
+      }
+      return {
+        backdrop,
+        card: backdrop.querySelector('#ytm-liked-sheet-card')
+      };
+    };
+
+    var openYtmLikedBottomSheet = () => {
+      const { backdrop, card } = ensureYtmLikedBottomSheet();
+      ytmLikedPromptOpen = true;
+      if (card) {
+        card.style.transform = '';
+        card.style.transition = '';
+      }
+      if (backdrop.classList.contains('hidden')) {
+        void backdrop.offsetWidth;
+        if (typeof window.openModal === 'function') {
+          window.openModal(backdrop);
+        } else {
+          backdrop.classList.remove('hidden');
+          backdrop.classList.add('visible');
+        }
+      }
+      return { backdrop, card };
+    };
+
+    var closeYtmLikedBottomSheet = (markHandled = false) => {
+      const backdrop = document.getElementById('ytm-liked-sheet-modal');
+      if (markHandled) {
+        localStorage.setItem('riff_ytm_liked_prompt_handled', '1');
+      }
+      if (!backdrop || backdrop.classList.contains('hidden')) {
+        ytmLikedPromptOpen = false;
+        return;
+      }
+      const card = backdrop.querySelector('#ytm-liked-sheet-card');
+      if (card) {
+        card.style.transform = 'translateY(100%)';
+        card.style.transition = 'transform 200ms cubic-bezier(0.4, 0, 1, 1)';
+      }
+      setTimeout(() => {
+        if (card) {
+          card.style.transform = '';
+          card.style.transition = '';
+        }
+        if (typeof window.closeModal === 'function') {
+          window.closeModal(backdrop);
+        } else {
+          backdrop.classList.add('hidden');
+          backdrop.classList.remove('visible');
+        }
+        ytmLikedPromptOpen = false;
+      }, 180);
+    };
+
+    var renderYtmLikedSheetPrompt = (tracks) => {
+      const { backdrop, card } = openYtmLikedBottomSheet();
+      if (!card) return;
+      backdrop.dataset.sheetState = 'prompt';
+      const count = Array.isArray(tracks) ? tracks.length : 0;
+      const askTitle = typeof t === 'function' ? t('Import YouTube Music liked songs') : 'Import YouTube Music liked songs';
+      const baseSub = typeof t === 'function' ? t('Create a playlist from your liked songs on YouTube Music') : 'Create a playlist from your liked songs on YouTube Music';
+      const songsLabel = typeof t === 'function' ? t('songs') : 'songs';
+      const subText = count > 0 ? `${baseSub} (${count} ${songsLabel})` : baseSub;
+      const importLabel = typeof t === 'function' ? t('Import') : 'Import';
+      const notNowLabel = typeof t === 'function' ? t('Not now') : 'Not now';
+      card.innerHTML = `
+        <div class="ytm-liked-sheet-body">
+          <div class="ytm-liked-sheet-head">
+            <img class="ytm-liked-sheet-cover" src="/assets/likedytm.png" alt="Liked Songs">
+            <div class="ytm-liked-sheet-meta">
+              <h3 class="ytm-liked-sheet-title">${escapeHtml(askTitle)}</h3>
+              <p class="ytm-liked-sheet-sub">${escapeHtml(subText)}</p>
+            </div>
+          </div>
+          <div class="ytm-liked-sheet-actions">
+            <button type="button" class="btn-outline-pill ytm-liked-sheet-btn ytm-liked-sheet-btn-secondary" id="btn-close-ytm-liked-sheet">${escapeHtml(notNowLabel)}</button>
+            <button type="button" class="btn-pill-primary ytm-liked-sheet-btn ytm-liked-sheet-btn-primary" id="btn-confirm-ytm-liked-sheet">${escapeHtml(importLabel)}</button>
+          </div>
+        </div>
+      `;
+      const btnDismiss = card.querySelector('#btn-close-ytm-liked-sheet');
+      const btnConfirm = card.querySelector('#btn-confirm-ytm-liked-sheet');
+      if (btnDismiss) {
+        btnDismiss.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          closeYtmLikedBottomSheet(true);
+        });
+      }
+      if (btnConfirm) {
+        btnConfirm.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          runYtmLikedSongsImportInSheet(tracks);
+        });
+      }
+    };
+
+    var renderYtmLikedSheetResult = (titleText, statusText) => {
+      const { backdrop, card } = openYtmLikedBottomSheet();
+      if (!card) return;
+      backdrop.dataset.sheetState = 'done';
+      const doneLabel = typeof t === 'function' ? t('Done') : 'Done';
+      card.innerHTML = `
+        <div class="ytm-liked-sheet-body">
+          <div class="ytm-liked-sheet-head">
+            <img class="ytm-liked-sheet-cover" src="/assets/likedytm.png" alt="Liked Songs">
+            <div class="ytm-liked-sheet-meta">
+              <h3 class="ytm-liked-sheet-title">${escapeHtml(titleText)}</h3>
+              <p class="ytm-liked-sheet-sub">${escapeHtml(statusText)}</p>
+            </div>
+          </div>
+          <div class="ytm-liked-sheet-actions">
+            <button type="button" class="btn-pill-primary ytm-liked-sheet-btn ytm-liked-sheet-btn-primary" id="btn-close-ytm-liked-sheet">${escapeHtml(doneLabel)}</button>
+          </div>
+        </div>
+      `;
+      const btnDone = card.querySelector('#btn-close-ytm-liked-sheet');
+      if (btnDone) {
+        btnDone.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          closeYtmLikedBottomSheet(false);
+        });
+      }
+    };
+
+    var runYtmLikedSongsImportInSheet = async (cachedTracks) => {
+      const { backdrop, card } = openYtmLikedBottomSheet();
+      if (!card) return;
+      backdrop.dataset.sheetState = 'loading';
+      const askTitle = typeof t === 'function' ? t('Import YouTube Music liked songs') : 'Import YouTube Music liked songs';
+      const importingPrefix = typeof t === 'function' ? t('Importing...') : 'Importing...';
+      let rawTracks = Array.isArray(cachedTracks) && cachedTracks.length > 0 ? cachedTracks : null;
+      const initialTotal = rawTracks ? rawTracks.length : 0;
+      card.innerHTML = `
+        <div class="ytm-liked-sheet-body">
+          <div class="ytm-liked-sheet-head">
+            <img class="ytm-liked-sheet-cover" src="/assets/likedytm.png" alt="Liked Songs">
+            <div class="ytm-liked-sheet-meta">
+              <h3 class="ytm-liked-sheet-title">Liked Songs</h3>
+              <p class="ytm-liked-sheet-sub">${escapeHtml(askTitle)}</p>
+            </div>
+          </div>
+          <div class="ytm-liked-sheet-status-box">
+            <svg class="riff-g-spinner sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+            <span class="ytm-liked-sheet-status-text" id="ytm-liked-progress-text">${escapeHtml(importingPrefix)}${initialTotal > 0 ? ` (0/${initialTotal})` : ''}</span>
+          </div>
+        </div>
+      `;
+      const statusEl = card.querySelector('#ytm-liked-progress-text');
+      const setProgress = (cur, tot) => {
+        if (statusEl) {
+          statusEl.textContent = tot > 0 ? `${importingPrefix} (${cur}/${tot})` : importingPrefix;
+        }
+      };
+      try {
+        if (!rawTracks) {
+          const resp = await fetch(`http://127.0.0.1:${state.serverPort}/api/ytm-liked-songs`).then(r => r.json()).catch(() => null);
+          if (resp && resp.needAuth) {
+            const loginMsg = typeof t === 'function' ? t('Log in to YouTube first') : 'Log in to YouTube first';
+            renderYtmLikedSheetResult(askTitle, loginMsg);
+            return;
+          }
+          rawTracks = (resp && resp.success && Array.isArray(resp.tracks)) ? resp.tracks : [];
+        }
+        const total = rawTracks.length;
+        setProgress(0, total);
+        if (total === 0) {
+          localStorage.setItem('riff_ytm_liked_prompt_handled', '1');
+          const emptyMsg = typeof t === 'function' ? t('No liked songs found on YouTube Music') : 'No liked songs found on YouTube Music';
+          renderYtmLikedSheetResult(askTitle, emptyMsg);
+          return;
+        }
+        const importedTracks = [];
+        const baseNow = Date.now();
+        const stepDelay = Math.max(12, Math.min(40, Math.floor(850 / Math.max(1, total))));
+        for (let i = 0; i < total; i++) {
+          const tr = rawTracks[i];
+          if (tr) {
+            importedTracks.push(Object.assign({}, tr, {
+              addedAt: baseNow - i * 1000
+            }));
+          }
+          setProgress(i + 1, total);
+          await new Promise(r => setTimeout(r, stepDelay));
+        }
+        const plName = 'Liked Songs';
+        const ytmCoverPath = '/assets/likedytm.png';
+        const existingPl = Array.isArray(state.playlists)
+          ? state.playlists.find(p => p && (p.isYtmLikedSongs || p.cover === '/assets/likedytm.png' || p.cover === '../../assets/likedytm.png' || (p.name === 'Liked Songs' && p.importedPlatform === 'ytmusic')))
+          : null;
+        if (existingPl) {
+          existingPl.name = plName;
+          existingPl.tracks = importedTracks;
+          existingPl.cover = ytmCoverPath;
+          existingPl.customCover = ytmCoverPath;
+          existingPl.importedPlatform = 'ytmusic';
+          existingPl.importedAt = Date.now();
+          existingPl.isYtmLikedSongs = true;
+          localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
+        } else if (typeof createPlaylist === 'function') {
+          createPlaylist(plName, importedTracks, ytmCoverPath, {
+            customCover: ytmCoverPath,
+            importedPlatform: 'ytmusic',
+            importedAt: Date.now(),
+            isYtmLikedSongs: true,
+            skipOpen: true
+          });
+        }
+        localStorage.setItem('riff_ytm_liked_prompt_handled', '1');
+        if (typeof renderPlaylistsList === 'function') renderPlaylistsList();
+        if (typeof renderSidebarLibraryFeed === 'function') renderSidebarLibraryFeed();
+        if (typeof renderUnifiedLibraryView === 'function') renderUnifiedLibraryView();
+        if (typeof window.renderMobileLibraryItems === 'function') window.renderMobileLibraryItems();
+        const doneMsg = (typeof t === 'function' ? t('Playlist added to your library') : 'Playlist added to your library') + ` (${importedTracks.length})`;
+        renderYtmLikedSheetResult(plName, doneMsg);
+      } catch (_) {
+        const errMsg = typeof t === 'function' ? t('Failed to import YouTube Music liked songs') : 'Failed to import YouTube Music liked songs';
+        renderYtmLikedSheetResult(askTitle, errMsg);
+      }
+    };
+
     var maybePromptYtmLikedSongsImport = async () => {
       if (ytmLikedPromptOpen || ytmLikedPrechecking) return;
       if (localStorage.getItem('riff_ytm_liked_prompt_handled') === '1') return;
-      if (document.getElementById('ytm-liked-top-popup')) return;
+      const existingSheet = document.getElementById('ytm-liked-sheet-modal');
+      if (existingSheet && !existingSheet.classList.contains('hidden')) return;
       const alreadyImported = Array.isArray(state.playlists) && state.playlists.some(p => p && (p.isYtmLikedSongs || p.cover === '/assets/likedytm.png' || p.cover === '../../assets/likedytm.png'));
       if (alreadyImported) {
         localStorage.setItem('riff_ytm_liked_prompt_handled', '1');
@@ -12905,165 +13180,15 @@ function bindCoverHoldZoom(wrapEl) {
         return;
       }
       ytmLikedPrechecking = false;
-      if (ytmLikedPromptOpen || localStorage.getItem('riff_ytm_liked_prompt_handled') === '1' || document.getElementById('ytm-liked-top-popup')) {
+      if (ytmLikedPromptOpen || localStorage.getItem('riff_ytm_liked_prompt_handled') === '1') {
         return;
       }
-      ytmLikedPromptOpen = true;
-      const popup = document.createElement('div');
-      popup.id = 'ytm-liked-top-popup';
-      popup.className = 'ytm-liked-top-popup';
-      const askLabel = typeof t === 'function' ? t('Import YouTube Music liked songs?') : 'Import YouTube Music liked songs?';
-      const yesLabel = typeof t === 'function' ? t('Yes') : 'Yes';
-      const noLabel = typeof t === 'function' ? t('No') : 'No';
-      popup.innerHTML = `
-        <div class="ytm-liked-top-popup-inner">
-          <span class="ytm-liked-top-popup-text">${escapeHtml(askLabel)}</span>
-          <div class="ytm-liked-top-popup-actions">
-            <button type="button" class="ytm-liked-btn ytm-liked-btn-yes">${escapeHtml(yesLabel)}</button>
-            <button type="button" class="ytm-liked-btn ytm-liked-btn-no">${escapeHtml(noLabel)}</button>
-          </div>
-        </div>
-      `;
-      document.body.appendChild(popup);
-
-      const closePopup = () => {
-        if (!popup.isConnected) return;
-        popup.classList.add('is-leaving');
-        setTimeout(() => {
-          popup.remove();
-          ytmLikedPromptOpen = false;
-        }, 200);
-      };
-
-      const btnNo = popup.querySelector('.ytm-liked-btn-no');
-      const btnYes = popup.querySelector('.ytm-liked-btn-yes');
-
-      if (btnNo) {
-        btnNo.addEventListener('click', (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          localStorage.setItem('riff_ytm_liked_prompt_handled', '1');
-          closePopup();
-        });
-      }
-
-      if (btnYes) {
-        btnYes.addEventListener('click', (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          runYtmLikedSongsImportInPopup(popup, closePopup, prefetchedYtmLikedTracks);
-        });
-      }
-    };
-
-    var runYtmLikedSongsImportInPopup = async (popup, closePopup, cachedTracks) => {
-      const importingPrefix = typeof t === 'function' ? t('Importing...') : 'Importing...';
-      let rawTracks = Array.isArray(cachedTracks) && cachedTracks.length > 0 ? cachedTracks : null;
-      const initialTotal = rawTracks ? rawTracks.length : 0;
-      popup.innerHTML = `
-        <div class="ytm-liked-top-popup-inner is-importing">
-          <svg class="riff-g-spinner sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" pathLength="100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
-          <span class="ytm-liked-top-popup-text" id="ytm-liked-progress-text">${escapeHtml(importingPrefix)} (0/${initialTotal})</span>
-        </div>
-      `;
-      const statusEl = popup.querySelector('#ytm-liked-progress-text');
-      const setProgress = (cur, tot) => {
-        if (statusEl) {
-          statusEl.textContent = `${importingPrefix} (${cur}/${tot})`;
-        }
-      };
-      try {
-        if (!rawTracks) {
-          const resp = await fetch(`http://127.0.0.1:${state.serverPort}/api/ytm-liked-songs`).then(r => r.json()).catch(() => null);
-          if (resp && resp.needAuth) {
-            const loginMsg = typeof t === 'function' ? t('Log in to YouTube first') : 'Log in to YouTube first';
-            popup.innerHTML = `
-              <div class="ytm-liked-top-popup-inner is-done">
-                <span class="ytm-liked-top-popup-text">${escapeHtml(loginMsg)}</span>
-              </div>
-            `;
-            setTimeout(closePopup, 2400);
-            return;
-          }
-          rawTracks = (resp && resp.success && Array.isArray(resp.tracks)) ? resp.tracks : [];
-        }
-        const total = rawTracks.length;
-        setProgress(0, total);
-        if (total === 0) {
-          localStorage.setItem('riff_ytm_liked_prompt_handled', '1');
-          const emptyMsg = typeof t === 'function' ? t('No liked songs found on YouTube Music') : 'No liked songs found on YouTube Music';
-          popup.innerHTML = `
-            <div class="ytm-liked-top-popup-inner is-done">
-              <span class="ytm-liked-top-popup-text">${escapeHtml(emptyMsg)}</span>
-            </div>
-          `;
-          setTimeout(closePopup, 2400);
-          return;
-        }
-        const importedTracks = [];
-        const baseNow = Date.now();
-        const stepDelay = Math.max(12, Math.min(40, Math.floor(850 / Math.max(1, total))));
-        for (let i = 0; i < total; i++) {
-          const tr = rawTracks[i];
-          if (tr) {
-            importedTracks.push(Object.assign({}, tr, {
-              addedAt: baseNow - i * 1000
-            }));
-          }
-          setProgress(i + 1, total);
-          await new Promise(r => setTimeout(r, stepDelay));
-        }
-        const plName = typeof t === 'function' ? t('YouTube Music Liked Songs') : 'YouTube Music Liked Songs';
-        if (typeof createPlaylist === 'function') {
-          createPlaylist(plName, importedTracks, '/assets/likedytm.png', {
-            importedPlatform: 'ytmusic',
-            importedAt: Date.now(),
-            isYtmLikedSongs: true,
-            skipOpen: true
-          });
-        }
-        localStorage.setItem('riff_ytm_liked_prompt_handled', '1');
-        if (typeof renderPlaylistsList === 'function') renderPlaylistsList();
-        if (typeof renderSidebarLibraryFeed === 'function') renderSidebarLibraryFeed();
-        if (typeof renderUnifiedLibraryView === 'function') renderUnifiedLibraryView();
-        const doneMsg = (typeof t === 'function' ? t('Playlist added to your library') : 'Playlist added to your library') + ` (${importedTracks.length})`;
-        popup.innerHTML = `
-          <div class="ytm-liked-top-popup-inner is-done">
-            <span class="ytm-liked-top-popup-text">${escapeHtml(doneMsg)}</span>
-          </div>
-        `;
-        setTimeout(closePopup, 2400);
-      } catch (_) {
-        const errMsg = typeof t === 'function' ? t('Failed to import YouTube Music liked songs') : 'Failed to import YouTube Music liked songs';
-        popup.innerHTML = `
-          <div class="ytm-liked-top-popup-inner is-done">
-            <span class="ytm-liked-top-popup-text">${escapeHtml(errMsg)}</span>
-          </div>
-        `;
-        setTimeout(closePopup, 2400);
-      }
+      renderYtmLikedSheetPrompt(prefetchedYtmLikedTracks);
     };
 
     var triggerManualYtmLikedSongsImport = () => {
       if (!state.serverPort) return;
-      let popup = document.getElementById('ytm-liked-top-popup');
-      if (popup) {
-        popup.remove();
-      }
-      ytmLikedPromptOpen = true;
-      popup = document.createElement('div');
-      popup.id = 'ytm-liked-top-popup';
-      popup.className = 'ytm-liked-top-popup';
-      document.body.appendChild(popup);
-      const closePopup = () => {
-        if (!popup.isConnected) return;
-        popup.classList.add('is-leaving');
-        setTimeout(() => {
-          popup.remove();
-          ytmLikedPromptOpen = false;
-        }, 200);
-      };
-      runYtmLikedSongsImportInPopup(popup, closePopup, null);
+      runYtmLikedSongsImportInSheet(null);
     };
 
     var btnManualYtmLiked = document.getElementById('btn-import-ytm-liked');
