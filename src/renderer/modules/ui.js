@@ -1824,9 +1824,13 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     return ctxMenuEl;
   }
 
-  function showInAppContextMenu(e, items) {
+  function showInAppContextMenu(e, items, titleOpt) {
     if (e && typeof e.preventDefault === 'function') e.preventDefault();
     if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+    if (typeof window.openMobileActionBottomSheet === 'function' && (typeof window.isMobile !== 'function' || window.isMobile())) {
+      window.openMobileActionBottomSheet(items, typeof titleOpt === 'string' ? titleOpt : '');
+      return;
+    }
     if (ctxMenuEl && ctxMenuEl.classList.contains('open')) {
       closeTrackContextMenu();
       return;
@@ -1874,11 +1878,18 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       if (ctxMenuEl) ctxMenuEl.classList.add('open');
     });
   }
+  window.showInAppContextMenu = showInAppContextMenu;
 
 
   function openPlaylistInAppMenu(e, plId) {
     const targetPlId = plId || state.currentPlaylistId;
     if (!targetPlId) return;
+    if (typeof window.installPlaylistFolderContextMenuHook === 'function' && !window.openPlaylistInAppMenu?._riffFolderWrapped) {
+      window.installPlaylistFolderContextMenuHook();
+      if (typeof window.openPlaylistInAppMenu === 'function' && window.openPlaylistInAppMenu !== openPlaylistInAppMenu) {
+        return window.openPlaylistInAppMenu(e, targetPlId);
+      }
+    }
     const pinned = isPlaylistPinned(targetPlId);
     const items = [
       {
@@ -1887,14 +1898,6 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         label: pinned ? 'Unpin from sidebar' : 'Pin to sidebar',
         icon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="' + (pinned ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 3h6l-1 7 3 3v2H7v-2l3-3-1-7z"/></svg>',
         action: () => togglePinPlaylist(targetPlId)
-      },
-      {
-        id: 'add-local-files',
-        label: 'Add local files',
-        icon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg>',
-        action: () => {
-          if (typeof addLocalFilesToPlaylist === 'function') addLocalFilesToPlaylist(targetPlId);
-        }
       },
       {
         id: 'rescan-source',
@@ -1933,7 +1936,11 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         action: () => triggerPlaylistMenuAction('delete', targetPlId)
       }
     ];
-    showInAppContextMenu(e, items);
+    if (typeof window.showInAppContextMenu === 'function') {
+      window.showInAppContextMenu(e, items);
+    } else {
+      showInAppContextMenu(e, items);
+    }
   }
   window.openPlaylistInAppMenu = openPlaylistInAppMenu;
 
@@ -1954,7 +1961,11 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         action: () => openAddToPlaylistModal(curAlbum._tracks || [])
       }
     ];
-    showInAppContextMenu(e, items);
+    if (typeof window.showInAppContextMenu === 'function') {
+      window.showInAppContextMenu(e, items);
+    } else {
+      showInAppContextMenu(e, items);
+    }
   }
   window.openAlbumInAppMenu = openAlbumInAppMenu;
 
@@ -13792,9 +13803,73 @@ function bindCoverHoldZoom(wrapEl) {
 
       const coverWrap = document.createElement('div');
       coverWrap.className = 'hd-card-cover';
+      const seedKey = String(pl.playlistId || pl.browseId || pl.title || idx);
+      let hSeed = 2166136261 >>> 0;
+      for (let si = 0; si < seedKey.length; si++) {
+        hSeed ^= seedKey.charCodeAt(si);
+        hSeed = Math.imul(hSeed, 16777619) >>> 0;
+      }
+      const nextSpot = () => {
+        hSeed ^= hSeed << 13;
+        hSeed ^= hSeed >>> 17;
+        hSeed ^= hSeed << 5;
+        return (hSeed >>> 0) / 4294967296;
+      };
+      coverWrap.style.setProperty('--hx1', Math.round(14 + nextSpot() * 72) + '%');
+      coverWrap.style.setProperty('--hy1', Math.round(14 + nextSpot() * 72) + '%');
+      coverWrap.style.setProperty('--hx2', Math.round(14 + nextSpot() * 72) + '%');
+      coverWrap.style.setProperty('--hy2', Math.round(14 + nextSpot() * 72) + '%');
+      coverWrap.style.setProperty('--hx3', Math.round(14 + nextSpot() * 72) + '%');
+      coverWrap.style.setProperty('--hy3', Math.round(14 + nextSpot() * 72) + '%');
+
+      const isPlaceholderCover = (u) => !u || /default_playlist|no_thumbnail|empty_playlist|playlist_placeholder|s\.ytimg\.com\/yts\/img/i.test(String(u));
+      const renderFourTrackGrid = async () => {
+        let thumbs4 = Array.isArray(pl.trackThumbnails) ? pl.trackThumbnails.filter(Boolean).slice(0, 4) : [];
+        if (thumbs4.length < 4 && Array.isArray(pl.tracks) && pl.tracks.length > 0) {
+          thumbs4 = pl.tracks.map(t => t && (t.thumbnail || t.cover)).filter(Boolean).slice(0, 4);
+        }
+        if (thumbs4.length < 4 && (pl.browseId || pl.playlistId) && state.serverPort) {
+          try {
+            const resp = await fetch(`http://127.0.0.1:${state.serverPort}/api/community-playlist-tracks?id=${encodeURIComponent(pl.browseId || pl.playlistId)}`).then(r => r.json()).catch(() => null);
+            if (resp && Array.isArray(resp.tracks) && resp.tracks.length > 0) {
+              const seenT = new Set();
+              const collected = [];
+              for (const tr of resp.tracks) {
+                const tu = upgradeCommImgUrl((tr && (tr.thumbnail || tr.cover)) || '', 300);
+                if (tu && !seenT.has(tu)) {
+                  seenT.add(tu);
+                  collected.push(tu);
+                  if (collected.length >= 4) break;
+                }
+              }
+              if (collected.length > 0) {
+                while (collected.length < 4) collected.push(collected[collected.length % collected.length]);
+                thumbs4 = collected.slice(0, 4);
+                pl.trackThumbnails = thumbs4;
+              }
+            }
+          } catch (_) {}
+        }
+        coverWrap.querySelectorAll('.hd-card-img, .comm-cover-grid, .cover-placeholder').forEach(n => n.remove());
+        if (thumbs4.length >= 4) {
+          const grid = document.createElement('div');
+          grid.className = 'comm-cover-grid';
+          thumbs4.slice(0, 4).forEach(u => {
+            const gImg = document.createElement('img');
+            gImg.src = u;
+            gImg.alt = '';
+            gImg.loading = 'lazy';
+            grid.appendChild(gImg);
+          });
+          coverWrap.insertBefore(grid, coverWrap.firstChild);
+        } else {
+          showCoverPlaceholder(coverWrap);
+        }
+      };
+
       const lastThumb = Array.isArray(pl.thumbnails) && pl.thumbnails.length > 0 ? pl.thumbnails[pl.thumbnails.length - 1] : '';
       const coverSrc = upgradeCommImgUrl(pl.thumbnail || lastThumb || '', 544);
-      if (coverSrc) {
+      if (!isPlaceholderCover(coverSrc) && !(Array.isArray(pl.trackThumbnails) && pl.trackThumbnails.length >= 4 && !pl.thumbnail)) {
         const img = document.createElement('img');
         img.className = 'hd-card-img';
         img.alt = pl.title || '';
@@ -13802,12 +13877,17 @@ function bindCoverHoldZoom(wrapEl) {
         img.src = coverSrc;
         img.addEventListener('error', () => {
           img.remove();
-          showCoverPlaceholder(coverWrap);
+          renderFourTrackGrid();
         });
         coverWrap.appendChild(img);
       } else {
-        showCoverPlaceholder(coverWrap);
+        renderFourTrackGrid();
       }
+      const halftoneEl = document.createElement('div');
+      halftoneEl.className = 'comm-halftone-overlay';
+      halftoneEl.setAttribute('aria-hidden', 'true');
+      coverWrap.appendChild(halftoneEl);
+
       const avatarSrc = upgradeCommImgUrl(pl.authorAvatar || '', 120);
       if (avatarSrc) {
         const av = document.createElement('img');
