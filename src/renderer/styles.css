@@ -22182,16 +22182,18 @@ body.perf [data-tg-nav="1"] *,
   z-index: 1 !important;
   pointer-events: none !important;
   border-radius: inherit !important;
-  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.3) 1.15px, transparent 1.25px) !important;
-  background-size: 5px 5px !important;
+  background-image: radial-gradient(circle, transparent 36%, rgba(0, 0, 0, 0.88) 44%) !important;
+  background-size: 6px 6px !important;
+  backdrop-filter: brightness(1.38) contrast(1.25) saturate(1.45) !important;
+  -webkit-backdrop-filter: brightness(1.38) contrast(1.25) saturate(1.45) !important;
   -webkit-mask-image:
-    radial-gradient(circle 42px at var(--hx1, 24%) var(--hy1, 28%), #000 0%, rgba(0, 0, 0, 0.65) 48%, transparent 100%),
-    radial-gradient(circle 46px at var(--hx2, 74%) var(--hy2, 36%), #000 0%, rgba(0, 0, 0, 0.6) 45%, transparent 100%),
-    radial-gradient(circle 40px at var(--hx3, 42%) var(--hy3, 76%), #000 0%, rgba(0, 0, 0, 0.65) 48%, transparent 100%) !important;
+    radial-gradient(circle 48px at var(--hx1, 24%) var(--hy1, 28%), #000 0%, rgba(0, 0, 0, 0.82) 55%, transparent 100%),
+    radial-gradient(circle 54px at var(--hx2, 74%) var(--hy2, 36%), #000 0%, rgba(0, 0, 0, 0.8) 52%, transparent 100%),
+    radial-gradient(circle 46px at var(--hx3, 42%) var(--hy3, 76%), #000 0%, rgba(0, 0, 0, 0.82) 55%, transparent 100%) !important;
   mask-image:
-    radial-gradient(circle 42px at var(--hx1, 24%) var(--hy1, 28%), #000 0%, rgba(0, 0, 0, 0.65) 48%, transparent 100%),
-    radial-gradient(circle 46px at var(--hx2, 74%) var(--hy2, 36%), #000 0%, rgba(0, 0, 0, 0.6) 45%, transparent 100%),
-    radial-gradient(circle 40px at var(--hx3, 42%) var(--hy3, 76%), #000 0%, rgba(0, 0, 0, 0.65) 48%, transparent 100%) !important;
+    radial-gradient(circle 48px at var(--hx1, 24%) var(--hy1, 28%), #000 0%, rgba(0, 0, 0, 0.82) 55%, transparent 100%),
+    radial-gradient(circle 54px at var(--hx2, 74%) var(--hy2, 36%), #000 0%, rgba(0, 0, 0, 0.8) 52%, transparent 100%),
+    radial-gradient(circle 46px at var(--hx3, 42%) var(--hy3, 76%), #000 0%, rgba(0, 0, 0, 0.82) 55%, transparent 100%) !important;
 }
 
 .hd-card-avatar {

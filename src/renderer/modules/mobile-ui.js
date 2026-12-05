@@ -3818,7 +3818,7 @@
             if (!row.querySelector('.np-queue-drag-handle-btn')) {
               const dragBtn = document.createElement('button');
               dragBtn.type = 'button';
-              dragBtn.className = 'np-queue-drag-handle-btn';
+              dragBtn.className = 'np-queue-drag-handle-btn no-drag-scroll';
               dragBtn.setAttribute('aria-label', 'Reorder track');
               dragBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/></svg>';
               dragBtn.addEventListener('click', (ev) => {
@@ -3832,15 +3832,32 @@
           if (!qBody._queueDragBound) {
             qBody._queueDragBound = true;
             let dragRow = null;
+            let dragHandleEl = null;
+            let activePointerId = null;
             let dragSiblings = [];
             let dragMids = [];
             let dragStartIdx = -1;
             let dragTargetIdx = -1;
             let dragStartY = 0;
             let dragRowH = 54;
+            let suppressQueueRowClickUntil = 0;
 
-            qBody.addEventListener('touchstart', (ev) => {
-              if (!isMobile() || !ev.touches || ev.touches.length !== 1) return;
+            qBody.addEventListener('click', (ev) => {
+              if (Date.now() < suppressQueueRowClickUntil || ev.target.closest('.np-queue-drag-handle-btn')) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                ev.stopImmediatePropagation();
+              }
+            }, true);
+
+            qBody.addEventListener('touchmove', (ev) => {
+              if (dragRow && ev.cancelable) {
+                ev.preventDefault();
+              }
+            }, { passive: false });
+
+            qBody.addEventListener('pointerdown', (ev) => {
+              if (ev.button !== undefined && ev.button !== 0) return;
               const handleBtn = ev.target.closest('.np-queue-drag-handle-btn');
               if (!handleBtn) return;
               const row = handleBtn.closest('.np-queue-row');
@@ -3850,10 +3867,17 @@
               if (siblings.length < 2) return;
               dragStartIdx = siblings.indexOf(row);
               if (dragStartIdx === -1) return;
+              ev.preventDefault();
+              ev.stopPropagation();
               dragTargetIdx = dragStartIdx;
               dragRow = row;
+              dragHandleEl = handleBtn;
+              activePointerId = ev.pointerId;
+              try {
+                handleBtn.setPointerCapture(ev.pointerId);
+              } catch (_) {}
               dragSiblings = siblings;
-              dragStartY = ev.touches[0].clientY;
+              dragStartY = ev.clientY;
               dragRowH = row.offsetHeight || 54;
               dragMids = siblings.map(r => {
                 const rect = r.getBoundingClientRect();
@@ -3861,12 +3885,13 @@
               });
               dragRow.classList.add('is-queue-dragging');
               dragRow.style.transition = 'none';
-            }, { passive: true });
+            }, true);
 
-            qBody.addEventListener('touchmove', (ev) => {
-              if (!dragRow || !ev.touches || ev.touches.length !== 1) return;
-              if (ev.cancelable) ev.preventDefault();
-              const curY = ev.touches[0].clientY;
+            qBody.addEventListener('pointermove', (ev) => {
+              if (!dragRow || (activePointerId !== null && ev.pointerId !== activePointerId)) return;
+              ev.preventDefault();
+              ev.stopPropagation();
+              const curY = ev.clientY;
               const dy = curY - dragStartY;
               dragRow.style.transform = `translate3d(0, ${Math.round(dy)}px, 0)`;
 
@@ -3891,10 +3916,17 @@
                   sib.style.transform = '';
                 }
               });
-            }, { passive: false });
+            }, true);
 
-            const finishQueueDrag = () => {
+            const finishQueueDrag = (ev) => {
               if (!dragRow) return;
+              if (ev && activePointerId !== null && ev.pointerId !== undefined && ev.pointerId !== activePointerId) return;
+              if (dragHandleEl && activePointerId !== null) {
+                try {
+                  dragHandleEl.releasePointerCapture(activePointerId);
+                } catch (_) {}
+              }
+              suppressQueueRowClickUntil = Date.now() + 260;
               const fromV = dragStartIdx;
               const toV = dragTargetIdx;
               const siblings = dragSiblings;
@@ -3904,6 +3936,8 @@
                 sib.style.transform = '';
               });
               dragRow = null;
+              dragHandleEl = null;
+              activePointerId = null;
               dragSiblings = [];
               dragMids = [];
 

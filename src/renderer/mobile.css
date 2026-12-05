@@ -7086,6 +7086,16 @@
 
   html body footer#playbar.playbar #btn-playbar-more {
     order: 5 !important;
+    width: 28px !important;
+    min-width: 28px !important;
+    max-width: 28px !important;
+  }
+
+  html body .track-row .track-row-actions > :is(.btn-row-more, .track-more-btn, .btn-track-menu) {
+    width: 24px !important;
+    min-width: 24px !important;
+    max-width: 24px !important;
+    padding: 0 !important;
   }
 
   /* 4. Daily Mix / Album View (#view-album): Fix mouse wheel scrolling */
@@ -13793,23 +13803,29 @@ html body #view-playlist-detail.is-community-preview :is(#btn-playlist-add-local
   display: none !important;
   visibility: hidden !important;
   pointer-events: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
 }
 
 html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) #btn-save-community-playlist,
 html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) .comm-save-lib-btn {
   order: 10 !important;
-  flex: 0 1 auto !important;
+  flex: 0 0 auto !important;
   width: auto !important;
   max-width: calc(100% - 16px) !important;
   min-width: 0 !important;
-  height: 36px !important;
-  min-height: 36px !important;
+  height: 38px !important;
+  min-height: 38px !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
   gap: 7px !important;
-  margin: 6px auto 0 auto !important;
-  padding: 0 16px !important;
+  margin: 0 !important;
+  padding: 0 14px !important;
   border-radius: 10px !important;
   background: rgba(255, 255, 255, 0.08) !important;
   background-color: rgba(255, 255, 255, 0.08) !important;
@@ -14210,7 +14226,8 @@ html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) :is(
   flex-shrink: 0 !important;
 }
 
-html body #view-playlist-detail :is(#btn-playlist-add-local, #btn-download-playlist) {
+html body #view-playlist-detail :is(#btn-playlist-add-local, #btn-download-playlist),
+html body #view-playlist-detail.is-community-preview #btn-playlist-more {
   display: none !important;
   visibility: hidden !important;
   pointer-events: none !important;
@@ -14547,7 +14564,8 @@ html body #view-playlist-detail .playlist-actions:not(.mobile-search-open) :is(
   flex-shrink: 0 !important;
 }
 
-html body #view-playlist-detail :is(#btn-playlist-add-local, #btn-download-playlist) {
+html body #view-playlist-detail :is(#btn-playlist-add-local, #btn-download-playlist),
+html body #view-playlist-detail.is-community-preview #btn-playlist-more {
   display: none !important;
   visibility: hidden !important;
   pointer-events: none !important;

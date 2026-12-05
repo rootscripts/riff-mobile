@@ -4398,6 +4398,57 @@ window.HomeCache = HomeCache;
     if (btnMorePl) btnMorePl.style.display = isPreview ? 'none' : '';
     const btnDownloadPl = document.getElementById('btn-download-playlist');
     if (btnDownloadPl) btnDownloadPl.style.display = 'none';
+    const btnPlayPl = document.getElementById('btn-play-playlist');
+    if (btnPlayPl && !btnPlayPl._commPlayBound) {
+      btnPlayPl._commPlayBound = true;
+      btnPlayPl.addEventListener('click', (e) => {
+        const curPl = getPlaylistById(state.currentPlaylistId) || state.currentPlaylist;
+        if (!curPl || !Array.isArray(curPl.tracks) || curPl.tracks.length === 0) return;
+        const inSaved = (state.playlists || []).some(p => p && p.id === curPl.id);
+        if (!inSaved) {
+          e.stopImmediatePropagation();
+          const list = sortTracksFor('playlist', curPl.tracks, curPl.id);
+          state.isRadioQueue = false;
+          state.queueHistory = [];
+          if (state.isShuffle) {
+            state.isShuffle = false;
+            localStorage.setItem('riff_shuffle', '0');
+            if (el.btnShuffle) el.btnShuffle.classList.remove('active');
+            const tvkShuffle = document.getElementById('btn-tvk-shuffle');
+            if (tvkShuffle) tvkShuffle.classList.remove('active');
+          }
+          playTrack(list[0], list, 0, 'playlist');
+        }
+      }, true);
+    }
+    const btnShufflePl = document.getElementById('btn-play-playlist-shuffle');
+    if (btnShufflePl && !btnShufflePl._commShuffleBound) {
+      btnShufflePl._commShuffleBound = true;
+      btnShufflePl.addEventListener('click', (e) => {
+        const curPl = getPlaylistById(state.currentPlaylistId) || state.currentPlaylist;
+        if (!curPl || !Array.isArray(curPl.tracks) || curPl.tracks.length === 0) return;
+        const inSaved = (state.playlists || []).some(p => p && p.id === curPl.id);
+        if (!inSaved) {
+          e.stopImmediatePropagation();
+          const list = sortTracksFor('playlist', curPl.tracks, curPl.id);
+          const shuffled = [...list];
+          for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+          }
+          state.isRadioQueue = false;
+          state.queueHistory = [];
+          if (!state.isShuffle) {
+            state.isShuffle = true;
+            localStorage.setItem('riff_shuffle', '1');
+            if (el.btnShuffle) el.btnShuffle.classList.add('active');
+            const tvkShuffle = document.getElementById('btn-tvk-shuffle');
+            if (tvkShuffle) tvkShuffle.classList.add('active');
+          }
+          playTrack(shuffled[0], shuffled, 0, 'playlist');
+        }
+      }, true);
+    }
     const existingSaveCommBtn = detailRoot ? detailRoot.querySelector('#btn-save-community-playlist') : null;
     if (isPreview) {
       const shuffleBtn = detailRoot ? detailRoot.querySelector('#btn-play-playlist-shuffle') : null;
