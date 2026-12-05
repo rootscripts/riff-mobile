@@ -1866,6 +1866,26 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
       const displayVer = rawVer.endsWith('.0.0') ? ('v' + rawVer.slice(0, -4)) : (rawVer.endsWith('.0') ? ('v' + rawVer.slice(0, -2)) : ('v' + rawVer));
       if (verEl) verEl.textContent = displayVer || 'v0.7.6';
       if (timeEl) timeEl.textContent = formatRelativeReleaseTime(info?.publishedAt || info?.releaseDate || '');
+      const changelogLink = document.getElementById('update-changelog-link');
+      const releaseUrl = info?.htmlUrl || info?.url || (rawVer ? `https://github.com/rootscripts/riff-mobile/releases/tag/v${rawVer}` : 'https://github.com/rootscripts/riff-mobile/releases/latest');
+      if (changelogLink) {
+        changelogLink.href = releaseUrl;
+        changelogLink.onclick = (ev) => {
+          ev.preventDefault();
+          window.open(releaseUrl, '_blank');
+        };
+      }
+      const progWrap = document.getElementById('update-progress-wrap');
+      const progFill = document.getElementById('update-progress-fill');
+      const progLbl = document.getElementById('update-progress-label');
+      if (progWrap) progWrap.classList.add('hidden');
+      if (progFill) progFill.style.width = '0%';
+      if (progLbl) progLbl.textContent = '0%';
+      const btnNowEl = document.getElementById('btn-update-now');
+      if (btnNowEl) {
+        btnNowEl.disabled = false;
+        btnNowEl.textContent = typeof t === 'function' ? t('Update') : 'Update';
+      }
 
       const { cleanText, bannerUrl } = parseGithubReleaseBodyAndBanner(info?.releaseNotes || '');
       notesEl.innerHTML = '';
@@ -1890,8 +1910,15 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
       }
 
       sheet.classList.remove('leaving');
+      sheet.style.transform = '';
+      sheet.style.transition = '';
       if (spinnerBox) spinnerBox.classList.add('hidden');
-      modal.classList.remove('hidden');
+      if (typeof openModal === 'function') {
+        openModal(modal);
+      } else {
+        modal.classList.remove('hidden');
+        modal.classList.add('visible');
+      }
     }
 
     function restoreButton() {
@@ -1907,9 +1934,13 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
     }
 
     function isNewerVersion(latest, current) {
-      const p1 = String(latest || '').split('.').map(n => parseInt(n, 10) || 0);
-      const p2 = String(current || '').split('.').map(n => parseInt(n, 10) || 0);
+      const cleanL = String(latest || '').trim().replace(/^v/i, '');
+      const cleanC = String(current || '').trim().replace(/^v/i, '');
+      if (!cleanL || cleanL === cleanC) return false;
+      const p1 = cleanL.split('.').map(n => parseInt(n, 10) || 0);
+      const p2 = cleanC.split('.').map(n => parseInt(n, 10) || 0);
       if (p2[0] >= 40 && p1[0] < 40) return true;
+      if (p1[0] >= 40 && p2[0] < 40) return false;
       for (let i = 0; i < Math.max(p1.length, p2.length); i++) {
         const a = p1[i] || 0;
         const b = p2[i] || 0;
@@ -1919,11 +1950,11 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
       return false;
     }
 
-    async function checkDirectFromRenderer() {
+    async function checkDirectFromRenderer(silentAuto = false) {
       try {
         if (!navigator.onLine) {
           restoreButton();
-          showToast('Could not check for updates', 'error');
+          if (!silentAuto) showToast('Could not check for updates', 'error');
           return;
         }
         const res = await fetch('https://api.github.com/repos/rootscripts/riff-mobile/releases/latest', {
@@ -1931,7 +1962,7 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
         });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const json = await res.json();
-        const latestVersion = (json.tag_name || '').replace(/^v/i, '');
+        const latestVersion = (json.tag_name || '').replace(/^v/i, '').trim();
         fallbackReleaseUrl = json.html_url || 'https://github.com/rootscripts/riff-mobile/releases/latest';
         if (isNewerVersion(latestVersion, currentAppVersion)) {
           const assets = Array.isArray(json.assets) ? json.assets : [];
@@ -1949,13 +1980,19 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
           restoreButton();
         } else {
           restoreButton();
-          showToast('You are using the latest version of Riff!', 'success');
+          if (!silentAuto) showToast('You are using the latest version of Riff!', 'success');
         }
       } catch (err) {
         restoreButton();
-        showToast('Could not check for updates', 'error');
+        if (!silentAuto) showToast('Could not check for updates', 'error');
       }
     }
+
+    setTimeout(() => {
+      if (!api || !api.checkForUpdates) {
+        checkDirectFromRenderer(true);
+      }
+    }, 2500);
 
     if (btn) {
       btn.addEventListener('click', async () => {
@@ -2184,7 +2221,28 @@ function setupSortDropdown(dropdownId, triggerId, menuId, labelId, selectEl) {
   }
 
   trigger.addEventListener('click', (e) => {
+    e.preventDefault();
     e.stopPropagation();
+    if (typeof window.openMobileActionBottomSheet === 'function' && (typeof window.isMobile !== 'function' || window.isMobile())) {
+      dropdown.classList.remove('open');
+      const options = Array.from(menu.querySelectorAll('.m3-dropdown-option'));
+      const tr = (s) => (typeof t === 'function' ? t(s) : s);
+      const sheetItems = options.map((opt) => ({
+        id: opt.dataset.value || opt.textContent.trim(),
+        label: opt.textContent.trim(),
+        selected: opt.classList.contains('selected') || opt.dataset.value === selectEl.value,
+        action: () => {
+          const val = opt.dataset.value;
+          if (selectEl.value !== val) {
+            selectEl.value = val;
+            selectEl.dispatchEvent(new Event('change'));
+          }
+          syncUI();
+        }
+      }));
+      window.openMobileActionBottomSheet(sheetItems, tr('Sort by'));
+      return;
+    }
     dropdown.classList.toggle('open');
   });
 

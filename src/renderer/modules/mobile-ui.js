@@ -797,9 +797,25 @@
 
       if (sortBtn && sortDropdown && sortMenu) {
         sortBtn.addEventListener('click', (e) => {
+          e.preventDefault();
           e.stopPropagation();
           closeCreateMenu();
-          sortDropdown.classList.toggle('open');
+          sortDropdown.classList.remove('open');
+          if (typeof window.openMobileActionBottomSheet === 'function') {
+            const options = Array.from(sortMenu.querySelectorAll('.m3-dropdown-option'));
+            const tr = (s) => (typeof window.t === 'function' ? window.t(s) : s);
+            const sheetItems = options.map((opt) => ({
+              id: opt.dataset.value || opt.textContent.trim(),
+              label: opt.textContent.trim(),
+              selected: opt.classList.contains('selected') || opt.dataset.value === currentLibSort,
+              action: () => {
+                opt.click();
+              }
+            }));
+            window.openMobileActionBottomSheet(sheetItems, tr('Sort by'));
+          } else {
+            sortDropdown.classList.toggle('open');
+          }
         });
 
         sortMenu.querySelectorAll('.m3-dropdown-option').forEach(opt => {
@@ -4150,6 +4166,31 @@
     }
   }
 
+  const MOBILE_SLIDE_SUBPAGES = new Set(['favorites', 'playlist-detail', 'album', 'artist', 'local']);
+
+  function triggerMobileSubpageSlideOut(curViewName) {
+    if (!isMobile() || document.body.classList.contains('perf') || !MOBILE_SLIDE_SUBPAGES.has(curViewName)) return;
+    const viewEl = document.getElementById('view-' + curViewName);
+    if (!viewEl) return;
+    viewEl.classList.remove('m-subpage-slide-in');
+    viewEl.classList.add('m-subpage-slide-out');
+    setTimeout(() => {
+      viewEl.classList.remove('m-subpage-slide-out');
+    }, 245);
+  }
+
+  function triggerMobileSubpageSlideIn(nextViewName) {
+    if (!isMobile() || document.body.classList.contains('perf') || !MOBILE_SLIDE_SUBPAGES.has(nextViewName)) return;
+    const viewEl = document.getElementById('view-' + nextViewName);
+    if (!viewEl) return;
+    viewEl.classList.remove('m-subpage-slide-out', 'm-subpage-slide-in');
+    void viewEl.offsetWidth;
+    viewEl.classList.add('m-subpage-slide-in');
+    setTimeout(() => {
+      viewEl.classList.remove('m-subpage-slide-in');
+    }, 250);
+  }
+
   function popMobileNavHistory() {
     const curView = getCurrentMobileActiveView();
     const curKey = getCurrentMobileViewKey(curView);
@@ -4169,6 +4210,7 @@
         break;
       }
       if (isMobileNavEntryValid(candidate)) {
+        triggerMobileSubpageSlideOut(curView);
         return navigateToMobileHistoryEntry(candidate);
       }
       mobileNavStack.pop();
@@ -4176,6 +4218,7 @@
     if (curView !== 'discover') {
       mobileNavStack.length = 0;
       mobileNavStack.push({ view: 'discover' });
+      triggerMobileSubpageSlideOut(curView);
       return navigateToMobileHistoryEntry({ view: 'discover' });
     }
     return false;
@@ -4186,7 +4229,17 @@
       const origOpen = window.openMobileLibraryFolder;
       const wrappedOpen = function (folderId) {
         if (folderId) mobileLibFolderOpen = true;
-        return origOpen.apply(this, arguments);
+        const res = origOpen.apply(this, arguments);
+        if (isMobile() && !document.body.classList.contains('perf')) {
+          const folderGrid = document.getElementById('mobile-lib-folder-grid-view');
+          if (folderGrid) {
+            folderGrid.classList.remove('m-subpage-slide-out', 'm-subpage-slide-in');
+            void folderGrid.offsetWidth;
+            folderGrid.classList.add('m-subpage-slide-in');
+            setTimeout(() => folderGrid.classList.remove('m-subpage-slide-in'), 250);
+          }
+        }
+        return res;
       };
       wrappedOpen._backHooked = true;
       window.openMobileLibraryFolder = wrappedOpen;
@@ -4195,11 +4248,39 @@
       const origClose = window.closeMobileLibraryFolder;
       const wrappedClose = function () {
         mobileLibFolderOpen = false;
+        const folderGrid = document.getElementById('mobile-lib-folder-grid-view');
+        if (isMobile() && !document.body.classList.contains('perf') && folderGrid && !folderGrid.classList.contains('hidden')) {
+          folderGrid.classList.remove('m-subpage-slide-in');
+          folderGrid.classList.add('m-subpage-slide-out');
+          setTimeout(() => {
+            folderGrid.classList.remove('m-subpage-slide-out');
+            origClose.apply(this, arguments);
+          }, 220);
+          return;
+        }
         return origClose.apply(this, arguments);
       };
       wrappedClose._backHooked = true;
       window.closeMobileLibraryFolder = wrappedClose;
     }
+
+    ['btn-back-playlists', 'btn-back-album', 'btn-back-artist'].forEach((btnId) => {
+      const btnEl = document.getElementById(btnId);
+      if (btnEl && !btnEl._mobileSlideBackBound) {
+        btnEl._mobileSlideBackBound = true;
+        btnEl.addEventListener('click', (e) => {
+          if (!isMobile()) return;
+          if (btnId === 'btn-back-artist') {
+            const catDetail = document.getElementById('artist-category-detail');
+            if (catDetail && !catDetail.classList.contains('hidden')) return;
+          }
+          e.preventDefault();
+          e.stopPropagation();
+          e.stopImmediatePropagation();
+          handleMobileBack();
+        }, true);
+      }
+    });
   }
 
   function handleMobileBack() {
@@ -4497,7 +4578,11 @@
       if (typeof window.resetMobileBarsExpanded === 'function') {
         window.resetMobileBarsExpanded();
       }
+      const shouldSlideIn = !isMobileBackNavigating && MOBILE_SLIDE_SUBPAGES.has(viewName);
       originalSwitchView.call(this, viewName);
+      if (shouldSlideIn) {
+        triggerMobileSubpageSlideIn(viewName);
+      }
       if (viewName === 'playlist-detail') {
         if (window.state && window.state.currentPlaylistId) {
           pushMobileNavHistory({ view: 'playlist-detail', id: window.state.currentPlaylistId });

@@ -10577,6 +10577,158 @@ function bindCoverHoldZoom(wrapEl) {
   var cacheBusy = false;
   var cacheColors = { primary: '#6750A4', dim: '#E6E0E9', warn: '#F9A825', error: '#B3261E' };
 
+  function formatStorageBytes(bytes) {
+    const b = Math.max(0, Number(bytes) || 0);
+    if (b < 1024) return `${b} B`;
+    if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+    if (b < 1024 * 1024 * 1024) return `${(b / (1024 * 1024)).toFixed(1)} MB`;
+    return `${(b / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+  }
+
+  function measureLocalStorageBytes() {
+    let total = 0;
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i) || '';
+        const v = localStorage.getItem(k) || '';
+        total += (k.length + v.length) * 2;
+      }
+    } catch (_) {}
+    return total;
+  }
+
+  async function refreshAppleStorageBar() {
+    const card = document.getElementById('apple-storage-card');
+    if (!card) return;
+    let stats = { tracks: 0, covers: 0, other: 0, extra: 0, localData: 0 };
+    try {
+      if (window.electronAPI && typeof window.electronAPI.getCacheSize === 'function') {
+        const res = await window.electronAPI.getCacheSize();
+        if (res && typeof res === 'object') {
+          stats.tracks = Number(res.tracks !== undefined ? res.tracks : (res.audio || 0) * 0.82) || 0;
+          stats.covers = Number(res.covers !== undefined ? res.covers : (res.audio || 0) * 0.18) || 0;
+          stats.other = Number(res.other !== undefined ? res.other : (res.web || 0)) || 0;
+          stats.extra = Number(res.extra || 0) || 0;
+          stats.localData = Number(res.localData || 0) || 0;
+        }
+      }
+    } catch (_) {}
+
+    stats.localData += measureLocalStorageBytes();
+    const totalBytes = stats.tracks + stats.covers + stats.other + stats.extra + stats.localData;
+    const totalEl = document.getElementById('apple-storage-total');
+    if (totalEl) totalEl.textContent = formatStorageBytes(totalBytes);
+
+    const catMap = {
+      tracks: { bytes: stats.tracks, label: typeof t === 'function' ? t('Tracks') : 'Tracks' },
+      covers: { bytes: stats.covers, label: typeof t === 'function' ? t('Covers') : 'Covers' },
+      other: { bytes: stats.other, label: typeof t === 'function' ? t('Other') : 'Other' },
+      extra: { bytes: stats.extra, label: typeof t === 'function' ? t('Extra') : 'Extra' },
+      local: { bytes: stats.localData, label: typeof t === 'function' ? t('Local Data') : 'Local Data' }
+    };
+
+    const barEl = document.getElementById('apple-storage-bar');
+    if (barEl) {
+      Object.keys(catMap).forEach((cat) => {
+        const seg = barEl.querySelector(`.apple-storage-seg[data-cat="${cat}"]`);
+        const valEl = card.querySelector(`.apple-legend-val[data-val="${cat}"]`);
+        const info = catMap[cat];
+        const sizeStr = formatStorageBytes(info.bytes);
+        if (valEl) valEl.textContent = sizeStr;
+        if (seg) {
+          seg.dataset.sizeText = `${info.label}: ${sizeStr}`;
+          if (totalBytes <= 0 || info.bytes <= 0) {
+            seg.style.flexGrow = cat === 'local' && totalBytes === 0 ? '1' : '0';
+            seg.style.display = (info.bytes <= 0 && !(cat === 'local' && totalBytes === 0)) ? 'none' : 'block';
+          } else {
+            const pct = Math.max(0.03, info.bytes / totalBytes);
+            seg.style.display = 'block';
+            seg.style.flexGrow = String(Math.round(pct * 1000));
+          }
+        }
+      });
+    }
+  }
+  window.refreshAppleStorageBar = refreshAppleStorageBar;
+
+  function initAppleStorageBarUI() {
+    const card = document.getElementById('apple-storage-card');
+    if (!card || card._appleStorageBound) return;
+    card._appleStorageBound = true;
+
+    const wrap = document.getElementById('apple-storage-bar-wrap');
+    const bar = document.getElementById('apple-storage-bar');
+    const tooltip = document.getElementById('apple-storage-tooltip');
+    const showTipForSeg = (seg) => {
+      if (!seg || !tooltip || !wrap) return;
+      const txt = seg.dataset.sizeText || '';
+      if (!txt) return;
+      tooltip.textContent = txt;
+      tooltip.classList.remove('hidden');
+      const wrapRect = wrap.getBoundingClientRect();
+      const segRect = seg.getBoundingClientRect();
+      const center = (segRect.left - wrapRect.left) + (segRect.width / 2);
+      const clamped = Math.max(48, Math.min(wrapRect.width - 48, center));
+      tooltip.style.left = `${Math.round(clamped)}px`;
+    };
+    const hideTip = () => {
+      if (tooltip) tooltip.classList.add('hidden');
+    };
+
+    if (bar) {
+      bar.querySelectorAll('.apple-storage-seg').forEach((seg) => {
+        seg.addEventListener('mouseenter', () => showTipForSeg(seg));
+        seg.addEventListener('mousemove', () => showTipForSeg(seg));
+        seg.addEventListener('mouseleave', hideTip);
+        seg.addEventListener('click', (e) => {
+          e.stopPropagation();
+          showTipForSeg(seg);
+        });
+      });
+    }
+    document.addEventListener('click', hideTip);
+
+    const btnRefresh = document.getElementById('btn-refresh-storage-bar');
+    if (btnRefresh) {
+      btnRefresh.addEventListener('click', () => {
+        refreshAppleStorageBar();
+      });
+    }
+
+    const btnClear = document.getElementById('btn-inline-clear-cache');
+    if (btnClear) {
+      btnClear.addEventListener('click', async () => {
+        if (btnClear.disabled) return;
+        btnClear.disabled = true;
+        const progBox = document.getElementById('apple-storage-clear-progress');
+        const progFill = document.getElementById('apple-storage-clear-fill');
+        if (progBox && progFill) {
+          progBox.classList.remove('hidden');
+          progFill.style.width = '35%';
+        }
+        try {
+          if (window.electronAPI && typeof window.electronAPI.clearCache === 'function') {
+            await window.electronAPI.clearCache();
+          }
+          if (progFill) progFill.style.width = '100%';
+          await refreshAppleStorageBar();
+          if (typeof refreshCachedTrackIds === 'function') refreshCachedTrackIds();
+          showToast(typeof t === 'function' ? t('Cache cleared') : 'Cache cleared', 'success');
+        } catch (_) {
+          showToast('Failed to clear cache', 'error');
+        } finally {
+          setTimeout(() => {
+            if (progBox) progBox.classList.add('hidden');
+            if (progFill) progFill.style.width = '0%';
+            btnClear.disabled = false;
+          }, 320);
+        }
+      });
+    }
+
+    refreshAppleStorageBar();
+  }
+  setTimeout(initAppleStorageBarUI, 120);
 
   async function updateMusicFolderUI() {
     const elPath = document.getElementById('music-folder-path');

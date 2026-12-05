@@ -768,34 +768,85 @@ function runGUI() {
       ipcMain.handle('get-cache-size', async () => {
         const fs = require('fs');
         const path = require('path');
-        const os = require('os');
         const { session } = require('electron');
+        const platformPaths = require('../shared/platform');
 
         let webSize = 0;
-        try { webSize = await session.defaultSession.getCacheSize(); } catch(e) {}
+        try { webSize = await session.defaultSession.getCacheSize(); } catch (e) {}
 
-        let audioSize = 0;
-        const tracksDir = require('../shared/platform').CACHE_DIR;
-        const thumbnailsDir = require('../shared/platform').THUMBNAILS_DIR;
-        const audioExtRegex = /\.(opus|webm|m4a|mp3)$/i;
+        let tracksSize = 0;
+        let coversSize = 0;
+        let otherSize = 0;
+        let extraSize = 0;
+        let localDataSize = 0;
+
+        const tracksDir = platformPaths.CACHE_DIR;
+        const thumbnailsDir = platformPaths.THUMBNAILS_DIR;
+        const dataDir = platformPaths.DATA_DIR || path.dirname(tracksDir);
+        const audioExtRegex = /\.(opus|webm|m4a|mp3|wav|flac|ogg)$/i;
+        const imgExtRegex = /\.(jpg|jpeg|png|webp|gif|avif)$/i;
+
         try {
           if (fs.existsSync(tracksDir)) {
             for (const file of fs.readdirSync(tracksDir)) {
-              if (audioExtRegex.test(file)) {
-                try { audioSize += fs.statSync(path.join(tracksDir, file)).size; } catch(e) {}
-              }
+              try {
+                const st = fs.statSync(path.join(tracksDir, file));
+                if (!st.isFile()) continue;
+                if (audioExtRegex.test(file)) tracksSize += st.size;
+                else if (imgExtRegex.test(file)) coversSize += st.size;
+                else otherSize += st.size;
+              } catch (_) {}
             }
           }
-        } catch(e) {}
+        } catch (_) {}
+
         try {
           if (fs.existsSync(thumbnailsDir)) {
             for (const file of fs.readdirSync(thumbnailsDir)) {
-              try { audioSize += fs.statSync(path.join(thumbnailsDir, file)).size; } catch(e) {}
+              try {
+                const st = fs.statSync(path.join(thumbnailsDir, file));
+                if (st.isFile()) coversSize += st.size;
+              } catch (_) {}
             }
           }
-        } catch(e) {}
+        } catch (_) {}
 
-        return { audio: audioSize, web: webSize };
+        try {
+          if (fs.existsSync(dataDir)) {
+            for (const entry of fs.readdirSync(dataDir)) {
+              if (entry === path.basename(tracksDir) || entry === path.basename(thumbnailsDir)) continue;
+              const full = path.join(dataDir, entry);
+              try {
+                const st = fs.statSync(full);
+                if (st.isFile()) {
+                  if (/\.json$/i.test(entry)) localDataSize += st.size;
+                  else extraSize += st.size;
+                } else if (st.isDirectory()) {
+                  for (const sub of fs.readdirSync(full)) {
+                    try {
+                      const subSt = fs.statSync(path.join(full, sub));
+                      if (subSt.isFile()) {
+                        if (/i18n|lyrics|state|storage/i.test(entry)) localDataSize += subSt.size;
+                        else extraSize += subSt.size;
+                      }
+                    } catch (_) {}
+                  }
+                }
+              } catch (_) {}
+            }
+          }
+        } catch (_) {}
+
+        otherSize += webSize;
+        return {
+          audio: tracksSize + coversSize,
+          web: webSize,
+          tracks: tracksSize,
+          covers: coversSize,
+          other: otherSize,
+          extra: extraSize,
+          localData: localDataSize
+        };
       });
 
       ipcMain.handle('clear-cache', async () => {

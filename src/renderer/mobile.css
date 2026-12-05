@@ -9976,9 +9976,20 @@
     z-index: 100650 !important;
   }
 
+  html body :is(#playlist-sort-dropdown, #favorites-sort-dropdown, #local-sort-dropdown, #mobile-lib-sort-dropdown, #artist-sort-dropdown) > .m3-dropdown-menu {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  html body #mobile-action-sheet-modal,
+  #mobile-action-sheet-modal {
+    z-index: 100750 !important;
+  }
+
   html body .modal-backdrop .dialog-card.mobile-action-sheet-card,
   .modal-backdrop .dialog-card.mobile-action-sheet-card {
-    background: #181818 !important;
+    background: var(--md-sys-color-background, #141414) !important;
     background-color: #181818 !important;
     color: var(--md-sys-color-on-surface, #ffffff) !important;
     border-radius: 16px 16px 0 0 !important;
@@ -10258,11 +10269,336 @@
     pointer-events: none !important;
   }
 
-  /* Prevent any double handle from nested elements inside cards */
   .modal-backdrop > * > *::before,
   .modal-backdrop .audio-modal-layout::before {
     content: none !important;
     display: none !important;
+  }
+
+  @keyframes mobileSubpageSlideIn {
+    0% {
+      transform: translate3d(100%, 0, 0);
+    }
+    100% {
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  @keyframes mobileSubpageSlideOut {
+    0% {
+      transform: translate3d(0, 0, 0);
+    }
+    100% {
+      transform: translate3d(100%, 0, 0);
+    }
+  }
+
+  html body:not(.perf) .content-view.m-subpage-slide-in,
+  html body:not(.perf) #mobile-lib-folder-grid-view.m-subpage-slide-in {
+    animation: mobileSubpageSlideIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+    will-change: transform !important;
+  }
+
+  html body:not(.perf) .content-view.m-subpage-slide-out,
+  html body:not(.perf) #mobile-lib-folder-grid-view.m-subpage-slide-out {
+    display: block !important;
+    position: fixed !important;
+    top: 56px !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    z-index: 450 !important;
+    background: var(--md-sys-color-background, #141414) !important;
+    animation: mobileSubpageSlideOut 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+    will-change: transform !important;
+    pointer-events: none !important;
+  }
+
+  html body #update-modal.ota-update-backdrop {
+    position: fixed !important;
+    inset: 0 !important;
+    display: flex !important;
+    align-items: flex-end !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    background: rgba(0, 0, 0, 0.56) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    z-index: 100720 !important;
+  }
+
+  html body #update-modal .ota-update-sheet {
+    background: var(--md-sys-color-background, #141414) !important;
+    color: var(--md-sys-color-on-surface, #ffffff) !important;
+    border-radius: 16px 16px 0 0 !important;
+    padding: 10px 18px calc(20px + env(safe-area-inset-bottom, 0px)) 18px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 14px !important;
+    width: 100% !important;
+    max-width: 100vw !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  .ota-modal-head {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+  }
+
+  .ota-modal-title-row {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+  }
+
+  .ota-modal-title {
+    margin: 0 !important;
+    font-size: 16.5px !important;
+    font-weight: 700 !important;
+    color: inherit !important;
+  }
+
+  html body #update-modal .ota-update-version {
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    padding: 4px 8px !important;
+    border-radius: 8px !important;
+    background: rgba(255, 255, 255, 0.1) !important;
+    color: inherit !important;
+    line-height: 1.2 !important;
+  }
+
+  .ota-changelog-link {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    width: fit-content !important;
+    font-size: 13.5px !important;
+    font-weight: 500 !important;
+    color: var(--md-sys-color-primary, #ffffff) !important;
+    text-decoration: none !important;
+  }
+
+  html body #update-modal .ota-update-actions {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    width: 100% !important;
+  }
+
+  html body #update-modal :is(.ota-btn-update, .ota-btn-ignore) {
+    flex: 1 1 0 !important;
+    height: 42px !important;
+    border-radius: 10px !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+  }
+
+  .cache-limit-seg {
+    width: 100% !important;
+    min-width: 0 !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+
+  .cache-limit-btn {
+    padding: 0 4px !important;
+    font-size: calc(11.5px * var(--font-scale, 1)) !important;
+    white-space: nowrap !important;
+  }
+
+  .apple-storage-card {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 14px !important;
+    padding: 16px !important;
+  }
+
+  .apple-storage-head {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+    width: 100% !important;
+  }
+
+  .apple-storage-title-wrap {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    min-width: 0 !important;
+  }
+
+  .apple-storage-title-col {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 2px !important;
+    min-width: 0 !important;
+  }
+
+  .apple-storage-sub {
+    font-size: calc(11.5px * var(--font-scale, 1)) !important;
+    color: var(--md-sys-color-outline) !important;
+  }
+
+  .apple-storage-total {
+    font-size: calc(13px * var(--font-scale, 1)) !important;
+    font-weight: 700 !important;
+    font-variant-numeric: tabular-nums !important;
+    color: var(--md-sys-color-on-surface) !important;
+    padding: 4px 10px !important;
+    border-radius: 8px !important;
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent) !important;
+    flex-shrink: 0 !important;
+  }
+
+  .apple-storage-bar-wrap {
+    position: relative !important;
+    width: 100% !important;
+    padding-top: 4px !important;
+  }
+
+  .apple-storage-bar {
+    display: flex !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    height: 16px !important;
+    border-radius: 8px !important;
+    overflow: hidden !important;
+    gap: 2px !important;
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent) !important;
+  }
+
+  .apple-storage-seg {
+    height: 100% !important;
+    min-width: 6px !important;
+    flex: 1 1 0 !important;
+    cursor: pointer !important;
+    transition: flex-grow 240ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+
+  .apple-storage-seg.seg-tracks,
+  .apple-legend-dot.dot-tracks {
+    background: #3b82f6 !important;
+  }
+
+  .apple-storage-seg.seg-covers,
+  .apple-legend-dot.dot-covers {
+    background: #f97316 !important;
+  }
+
+  .apple-storage-seg.seg-other,
+  .apple-legend-dot.dot-other {
+    background: #ef4444 !important;
+  }
+
+  .apple-storage-seg.seg-extra,
+  .apple-legend-dot.dot-extra {
+    background: #22c55e !important;
+  }
+
+  .apple-storage-seg.seg-local,
+  .apple-legend-dot.dot-local {
+    background: #8e8e93 !important;
+  }
+
+  .apple-storage-tooltip {
+    position: absolute !important;
+    bottom: calc(100% + 6px) !important;
+    left: 50%;
+    transform: translateX(-50%) !important;
+    padding: 5px 10px !important;
+    border-radius: 8px !important;
+    background: #1e1e1e !important;
+    color: #ffffff !important;
+    font-size: calc(12px * var(--font-scale, 1)) !important;
+    font-weight: 600 !important;
+    white-space: nowrap !important;
+    pointer-events: none !important;
+    z-index: 20 !important;
+  }
+
+  .apple-storage-tooltip.hidden {
+    display: none !important;
+  }
+
+  .apple-storage-legend {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 8px 14px !important;
+    width: 100% !important;
+  }
+
+  .apple-legend-item {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    font-size: calc(12px * var(--font-scale, 1)) !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+  }
+
+  .apple-legend-dot {
+    width: 8px !important;
+    height: 8px !important;
+    border-radius: 50% !important;
+    display: inline-block !important;
+    flex-shrink: 0 !important;
+  }
+
+  .apple-legend-val {
+    font-weight: 600 !important;
+    color: var(--md-sys-color-on-surface) !important;
+    font-variant-numeric: tabular-nums !important;
+  }
+
+  .apple-storage-clear-progress {
+    width: 100% !important;
+    height: 5px !important;
+    border-radius: 8px !important;
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent) !important;
+    overflow: hidden !important;
+  }
+
+  .apple-storage-clear-progress.hidden {
+    display: none !important;
+  }
+
+  .apple-storage-clear-fill {
+    height: 100% !important;
+    width: 0%;
+    border-radius: 8px !important;
+    background: var(--md-sys-color-primary) !important;
+    transition: width 180ms ease !important;
+  }
+
+  .apple-storage-actions {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  .apple-storage-btn {
+    flex: 1 1 0 !important;
+    height: 38px !important;
+    padding: 0 12px !important;
+    border-radius: 10px !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    font-size: calc(13px * var(--font-scale, 1)) !important;
+    font-weight: 600 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
   }
 
   @keyframes mobileInlineSearchIn {

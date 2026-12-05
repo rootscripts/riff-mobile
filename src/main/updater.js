@@ -16,9 +16,13 @@ function writeIgnored(file, version) {
 }
 
 function isNewer(latest, current) {
-  const p1 = String(latest || '').split('.').map(n => parseInt(n, 10) || 0);
-  const p2 = String(current || '').split('.').map(n => parseInt(n, 10) || 0);
+  const cleanL = String(latest || '').trim().replace(/^v/i, '');
+  const cleanC = String(current || '').trim().replace(/^v/i, '');
+  if (!cleanL || cleanL === cleanC) return false;
+  const p1 = cleanL.split('.').map(n => parseInt(n, 10) || 0);
+  const p2 = cleanC.split('.').map(n => parseInt(n, 10) || 0);
   if (p2[0] >= 40 && p1[0] < 40) return true;
+  if (p1[0] >= 40 && p2[0] < 40) return false;
   for (let i = 0; i < Math.max(p1.length, p2.length); i++) {
     const a = p1[i] || 0;
     const b = p2[i] || 0;

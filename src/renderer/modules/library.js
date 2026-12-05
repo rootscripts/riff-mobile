@@ -1330,7 +1330,28 @@ window.HomeCache = HomeCache;
     }
 
     trigger.addEventListener('click', (e) => {
+      e.preventDefault();
       e.stopPropagation();
+      if (typeof window.openMobileActionBottomSheet === 'function' && (typeof window.isMobile !== 'function' || window.isMobile())) {
+        dropdown.classList.remove('open');
+        const options = Array.from(menu.querySelectorAll('.m3-dropdown-option'));
+        const tr = (s) => (typeof t === 'function' ? t(s) : s);
+        const sheetItems = options.map((opt) => ({
+          id: opt.dataset.value || opt.textContent.trim(),
+          label: opt.textContent.trim(),
+          selected: opt.classList.contains('selected') || opt.dataset.value === selectEl.value,
+          action: () => {
+            const val = opt.dataset.value;
+            if (selectEl.value !== val) {
+              selectEl.value = val;
+              selectEl.dispatchEvent(new Event('change'));
+            }
+            syncUI();
+          }
+        }));
+        window.openMobileActionBottomSheet(sheetItems, tr('Sort by'));
+        return;
+      }
       dropdown.classList.toggle('open');
     });
 
