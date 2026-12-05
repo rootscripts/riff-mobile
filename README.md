@@ -2,7 +2,7 @@
 
 <img width="200" height="52" alt="изображение" src="https://github.com/user-attachments/assets/bde48cad-f7b6-4d9e-b76c-3776cb0fe0c4" />
 
-**Riff is the best, free music player for desktop & mobile with YouTube Music, SoundCloud, and local library.**
+**The best, free, no ads & no telemetry music player for desktop & mobile with YouTube Music, SoundCloud, and local library.**
 
 [![Version](https://img.shields.io/github/v/release/rootscripts/riff-mobile?style=flat-square&label=release&labelColor=0d0d10&color=6750A4)](https://github.com/rootscripts/riff-mobile/releases) [![Downloads](https://img.shields.io/github/downloads/rootscripts/riff/total?style=flat-square&label=downloads&labelColor=0d0d10&color=4d71ff)](https://github.com/rootscripts/riff/releases) [![Platforms](https://img.shields.io/badge/platforms-Android%20·%20iOS-2ec4b6?style=flat-square&labelColor=0d0d10)](https://github.com/rootscripts/riff-mobile/releases) [![License](https://img.shields.io/badge/license-MIT-534dff?style=flat-square&labelColor=0d0d10)](./LICENSE)
 
@@ -10,7 +10,7 @@
 
 <br/>
 
-<img width="242" height="600" alt="Riff Mobile" src="./github/readme/Group 39(2).png" />
+<img width="542" height="600" alt="Riff Mobile" src="./github/readme/Group 43.png" />
 
 </div>
 
