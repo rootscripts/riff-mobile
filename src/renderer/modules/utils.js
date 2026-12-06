@@ -92,7 +92,12 @@ var EXCLUDED_PERSONAL_KEYS = new Set([
   'riff_custom_css_backup', 'riff_removed_local_paths',
   'riff_sidebar_custom_order', 'riff_rejected_lyrics', 'riff_lyrics_offsets',
   'riff_mobile_themes', 'riff_solar_hud_pos', 'riff_defaults_hash',
-  'riff_artist_profile_cache_v1', 'undefined', 'null'
+  'riff_artist_profile_cache_v1', 'riff_taste_artists', 'riff_taste_genres',
+  'riff_taste_tracks', 'riff_taste_profile', 'riff_tastes', 'riff_user_tastes',
+  'riff_onboarding_done', 'riff_taste_onboarding_done', 'riff_liked_artists',
+  'riff_disliked_artists', 'riff_liked_tracks', 'riff_disliked_tracks',
+  'riff_my_wave_seeds', 'riff_account_badges', 'isOwner', 'isDonator',
+  'undefined', 'null'
 ]);
 
 function isExcludedPersonalKey(key) {
@@ -100,17 +105,17 @@ function isExcludedPersonalKey(key) {
   const k = key.trim();
   if (!k || k === 'undefined' || k === 'null') return true;
   if (EXCLUDED_PERSONAL_KEYS.has(k)) return true;
-  if (k.startsWith('riff_cache_') || k.startsWith('riff_artist_profile_cache_') || k.startsWith('riff_trending_') || k.startsWith('riff_search_history_') || k.startsWith('riff_wave_')) return true;
+  if (k.startsWith('riff_cache_') || k.startsWith('riff_artist_profile_cache_') || k.startsWith('riff_trending_') || k.startsWith('riff_search_history_') || k.startsWith('riff_wave_') || k.startsWith('riff_taste')) return true;
   return false;
 }
 window.EXCLUDED_PERSONAL_KEYS = EXCLUDED_PERSONAL_KEYS;
 window.isExcludedPersonalKey = isExcludedPersonalKey;
 
-function applyDefaultsObject(defs, overwrite = false) {
+function applyDefaultsObject(defs) {
   if (!defs || typeof defs !== 'object') return;
   for (const [k, v] of Object.entries(defs)) {
     if (isExcludedPersonalKey(k)) continue;
-    if (overwrite || localStorage.getItem(k) === null) {
+    if (localStorage.getItem(k) === null) {
       localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
     }
   }
@@ -604,6 +609,17 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
     if (localStorage.getItem('riff_font_scale') === '95') {
       localStorage.removeItem('riff_font_scale');
     }
+  }
+
+  if (localStorage.getItem('riff_mobile_font_scale_110_v1') !== '1') {
+    localStorage.setItem('riff_mobile_font_scale_110_v1', '1');
+    const existingFontScale = localStorage.getItem('riff_font_scale');
+    if (!existingFontScale || existingFontScale === '100' || existingFontScale === '105') {
+      localStorage.setItem('riff_font_scale', '110');
+    }
+  }
+  if (!localStorage.getItem('riff_font_scale')) {
+    localStorage.setItem('riff_font_scale', '110');
   }
 
   if (localStorage.getItem('riff_defaults_v44_applied') !== '1') {

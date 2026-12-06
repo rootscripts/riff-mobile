@@ -1,9 +1,207 @@
 
 'use strict';
 
+function attachMobileDurableStorage() {
+  if (window.__riffMobileDurableAttached) return;
+  window.__riffMobileDurableAttached = true;
+
+  const origGet = Storage.prototype.getItem;
+  const origSet = Storage.prototype.setItem;
+  const origRemove = Storage.prototype.removeItem;
+  const origKey = Storage.prototype.key;
+  const SNAPSHOT_KEY = '__riff_mobile_durable_snapshot_v1__';
+  const IDB_NAME = 'riff_mobile_durable_db_v1';
+  const IDB_STORE = 'kv';
+  let idbPromise = null;
+
+  function openIdb() {
+    if (idbPromise) return idbPromise;
+    idbPromise = new Promise((resolve) => {
+      try {
+        if (typeof indexedDB === 'undefined') return resolve(null);
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          try {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+          } catch (_) {}
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch (_) {
+        resolve(null);
+      }
+    });
+    return idbPromise;
+  }
+
+  function getCapPrefs() {
+    const cap = window.Capacitor;
+    if (!cap || !cap.Plugins) return null;
+    return cap.Plugins.Preferences || cap.Plugins.Storage || null;
+  }
+
+  function collectLocalStorageSnapshot() {
+    const snap = {};
+    try {
+      const len = window.localStorage.length;
+      for (let i = 0; i < len; i++) {
+        const k = origKey.call(window.localStorage, i);
+        if (!k || k === SNAPSHOT_KEY || k === 'undefined' || k === 'null') continue;
+        const v = origGet.call(window.localStorage, k);
+        if (v !== null) snap[k] = v;
+      }
+    } catch (_) {}
+    return snap;
+  }
+
+  let saveTimer = null;
+  function flushMobileDurableNow() {
+    if (saveTimer) {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+    }
+    const snap = collectLocalStorageSnapshot();
+    if (Object.keys(snap).length === 0) return;
+    const raw = JSON.stringify(snap);
+    const prefs = getCapPrefs();
+    if (prefs && typeof prefs.set === 'function') {
+      try { prefs.set({ key: SNAPSHOT_KEY, value: raw }); } catch (_) {}
+    }
+    openIdb().then((db) => {
+      if (!db) return;
+      try {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(raw, SNAPSHOT_KEY);
+      } catch (_) {}
+    });
+  }
+
+  function scheduleMobileDurableFlush() {
+    if (saveTimer) return;
+    saveTimer = setTimeout(flushMobileDurableNow, 120);
+  }
+
+  function isNonEmptyArrayJson(str) {
+    if (!str || typeof str !== 'string') return false;
+    try {
+      const parsed = JSON.parse(str);
+      return Array.isArray(parsed) && parsed.length > 0;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function restoreSnapshotToLocalStorage(snap) {
+    if (!snap || typeof snap !== 'object') return false;
+    let restoredAny = false;
+    const arrayKeys = new Set([
+      'devsize_favorites', 'devsize_playlists', 'devsize_history',
+      'riff_local_tracks', 'devsize_local_tracks', 'riff_saved_albums',
+      'riff_favorite_artists', 'devsize_custom_presets', 'riff_pinned_playlists',
+      'riff_sidebar_pinned_tracks', 'riff_search_history_v2'
+    ]);
+    for (const [k, v] of Object.entries(snap)) {
+      if (!k || k === SNAPSHOT_KEY || k === 'undefined' || k === 'null' || typeof v !== 'string') continue;
+      const cur = origGet.call(window.localStorage, k);
+      if (arrayKeys.has(k)) {
+        if (!isNonEmptyArrayJson(cur) && isNonEmptyArrayJson(v)) {
+          origSet.call(window.localStorage, k, v);
+          restoredAny = true;
+        }
+      } else if (cur === null && v !== null) {
+        origSet.call(window.localStorage, k, v);
+        restoredAny = true;
+      }
+    }
+    if (restoredAny && window.state) {
+      try {
+        const favs = window.safeArray ? window.safeArray('devsize_favorites') : JSON.parse(origGet.call(window.localStorage, 'devsize_favorites') || '[]');
+        if (Array.isArray(favs) && favs.length > 0) window.state.favorites = favs;
+        const pls = window.safeArray ? window.safeArray('devsize_playlists') : JSON.parse(origGet.call(window.localStorage, 'devsize_playlists') || '[]');
+        if (Array.isArray(pls) && pls.length > 0) window.state.playlists = pls;
+        const hist = window.safeArray ? window.safeArray('devsize_history') : JSON.parse(origGet.call(window.localStorage, 'devsize_history') || '[]');
+        if (Array.isArray(hist) && hist.length > 0) window.state.history = hist;
+        const loc = window.safeArray ? window.safeArray('riff_local_tracks') : JSON.parse(origGet.call(window.localStorage, 'riff_local_tracks') || '[]');
+        if (Array.isArray(loc) && loc.length > 0) window.state.localTracks = loc;
+        if (typeof window.renderFavoritesView === 'function' && window.state.currentView === 'favorites') window.renderFavoritesView();
+        if (typeof window.renderPlaylistsList === 'function') window.renderPlaylistsList();
+        if (typeof window.renderSidebarLibraryFeed === 'function') window.renderSidebarLibraryFeed();
+        if (typeof window.applyThemeFromState === 'function') window.applyThemeFromState();
+      } catch (_) {}
+    }
+    return restoredAny;
+  }
+
+  (async () => {
+    let snap = null;
+    const prefs = getCapPrefs();
+    if (prefs && typeof prefs.get === 'function') {
+      try {
+        const res = await prefs.get({ key: SNAPSHOT_KEY });
+        if (res && res.value) snap = JSON.parse(res.value);
+      } catch (_) {}
+    }
+    if (!snap) {
+      const db = await openIdb();
+      if (db) {
+        snap = await new Promise((resolve) => {
+          try {
+            const tx = db.transaction(IDB_STORE, 'readonly');
+            const req = tx.objectStore(IDB_STORE).get(SNAPSHOT_KEY);
+            req.onsuccess = () => {
+              try { resolve(req.result ? JSON.parse(req.result) : null); } catch (_) { resolve(null); }
+            };
+            req.onerror = () => resolve(null);
+          } catch (_) {
+            resolve(null);
+          }
+        });
+      }
+    }
+    if (snap) restoreSnapshotToLocalStorage(snap);
+    flushMobileDurableNow();
+  })();
+
+  Storage.prototype.setItem = function(key, val) {
+    const k = String(key);
+    const v = String(val);
+    if (this === window.localStorage) {
+      const arrayKeys = k === 'devsize_favorites' || k === 'devsize_playlists';
+      if (arrayKeys && (v === '[]' || v === '') && window.__riffAllowEmptyClear !== true) {
+        const prev = origGet.call(window.localStorage, k);
+        if (isNonEmptyArrayJson(prev)) {
+          try {
+            const prevArr = JSON.parse(prev);
+            if (prevArr.length > 1) return;
+          } catch (_) {}
+        }
+      }
+    }
+    origSet.call(this, k, v);
+    if (this === window.localStorage) scheduleMobileDurableFlush();
+  };
+
+  Storage.prototype.removeItem = function(key) {
+    origRemove.call(this, key);
+    if (this === window.localStorage) scheduleMobileDurableFlush();
+  };
+
+  window.flushAsync = scheduleMobileDurableFlush;
+  window.flushSync = flushMobileDurableNow;
+  window.addEventListener('beforeunload', flushMobileDurableNow);
+  window.addEventListener('pagehide', flushMobileDurableNow);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushMobileDurableNow();
+  });
+}
+
 function attachRiffStorageDaemon() {
   if (window.__riffStorageDaemonAttached) return;
-  if (!window.electronAPI || typeof window.electronAPI.storageInitSync !== 'function') return;
+  if (!window.electronAPI || typeof window.electronAPI.storageInitSync !== 'function') {
+    attachMobileDurableStorage();
+    return;
+  }
   window.__riffStorageDaemonAttached = true;
 
   const origGet = Storage.prototype.getItem;
@@ -632,15 +830,31 @@ window.safeArray = safeArray;
   };
 
 
-state.audioSettings = state.audioSettings || { ...DEFAULT_AUDIO_SETTINGS };
-state.hqSettings = state.hqSettings || { ...DEFAULT_HQ_SETTINGS };
-state.playlists = Array.isArray(state.playlists) ? state.playlists : [];
-state.favorites = Array.isArray(state.favorites) ? state.favorites : [];
-state.localTracks = Array.isArray(state.localTracks) ? state.localTracks : [];
-state.history = Array.isArray(state.history) ? state.history : [];
+const hydratedFavorites = safeArray('devsize_favorites');
+const hydratedPlaylists = safeArray('devsize_playlists');
+const hydratedLocalTracks = safeArray('riff_local_tracks');
+const hydratedLegacyLocal = safeArray('devsize_local_tracks');
+const hydratedHistory = safeArray('devsize_history');
+const hydratedQueueState = safeJson('riff_queue_state', null);
+const hydratedVfx = safeJson('devsize_vfx', null);
+
+state.audioSettings = (savedSound && savedSound.audioSettings) ? savedSound.audioSettings : (state.audioSettings || { ...DEFAULT_AUDIO_SETTINGS });
+state.hqEnabled = Boolean(savedSound && savedSound.hqEnabled);
+state.hqSettings = (savedSound && savedSound.hqSettings) ? savedSound.hqSettings : (state.hqSettings || { ...DEFAULT_HQ_SETTINGS });
+state.volume = savedVolume;
+state.playlists = hydratedPlaylists.length > 0 ? hydratedPlaylists : (Array.isArray(state.playlists) ? state.playlists : []);
+state.favorites = hydratedFavorites.length > 0 ? hydratedFavorites : (Array.isArray(state.favorites) ? state.favorites : []);
+state.localTracks = hydratedLocalTracks.length > 0 ? hydratedLocalTracks : (hydratedLegacyLocal.length > 0 ? hydratedLegacyLocal : (Array.isArray(state.localTracks) ? state.localTracks : []));
+state.history = hydratedHistory.length > 0 ? hydratedHistory : (Array.isArray(state.history) ? state.history : []);
 state.customPresets = Array.isArray(normalizedCustomPresets) ? normalizedCustomPresets : [];
-state.vfx = state.vfx || { ...defaultVfx };
-state.queue = Array.isArray(state.queue) ? state.queue : [];
+state.vfx = (hydratedVfx && typeof hydratedVfx === 'object') ? { ...defaultVfx, ...hydratedVfx } : (state.vfx || { ...defaultVfx });
+state.queue = (hydratedQueueState && Array.isArray(hydratedQueueState.queue) && hydratedQueueState.queue.length > 0) ? hydratedQueueState.queue : (Array.isArray(state.queue) ? state.queue : []);
+if (hydratedQueueState && Number.isInteger(hydratedQueueState.queueIndex)) state.queueIndex = hydratedQueueState.queueIndex;
+state.isShuffle = localStorage.getItem('riff_shuffle') === '1';
+state.repeatMode = parseInt(localStorage.getItem('riff_repeat') || '0', 10) || 0;
+state.platform = localStorage.getItem('riff_platform') || 'ytmusic';
+state.riffFont = localStorage.getItem('riff_font') || 'sf';
+state.fontScale = parseInt(localStorage.getItem('riff_font_scale') || '110', 10) || 110;
 
 var EQ_BAND_LABELS = ['32', '64', '125', '250', '500', '1k', '2k', '4k', '8k', '16k'];
 window.EQ_BAND_LABELS = EQ_BAND_LABELS;

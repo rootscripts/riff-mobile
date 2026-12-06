@@ -45,8 +45,14 @@ window.HomeCache = HomeCache;
 
   function migrateAddedAt() {
     if (!state) return;
-    if (!Array.isArray(state.favorites)) state.favorites = [];
-    if (!Array.isArray(state.playlists)) state.playlists = [];
+    if (!Array.isArray(state.favorites) || state.favorites.length === 0) {
+      const storedFavs = typeof safeArray === 'function' ? safeArray('devsize_favorites') : [];
+      state.favorites = storedFavs.length > 0 ? storedFavs : (Array.isArray(state.favorites) ? state.favorites : []);
+    }
+    if (!Array.isArray(state.playlists) || state.playlists.length === 0) {
+      const storedPls = typeof safeArray === 'function' ? safeArray('devsize_playlists') : [];
+      state.playlists = storedPls.length > 0 ? storedPls : (Array.isArray(state.playlists) ? state.playlists : []);
+    }
     let favChanged = false;
     if (Array.isArray(state.favorites)) {
       for (const f of state.favorites) {
@@ -54,7 +60,7 @@ window.HomeCache = HomeCache;
       }
     }
     const favorites = backfillAddedAt(state.favorites, true);
-    if (favChanged || favorites !== state.favorites) {
+    if ((favChanged || favorites !== state.favorites) && favorites.length > 0) {
       state.favorites = favorites;
       localStorage.setItem('devsize_favorites', JSON.stringify(state.favorites));
     }
@@ -70,7 +76,9 @@ window.HomeCache = HomeCache;
         playlistsChanged = true;
       }
     }
-    if (playlistsChanged) localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
+    if (playlistsChanged && state.playlists.length > 0) {
+      localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
+    }
   }
 
   migrateAddedAt();

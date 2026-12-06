@@ -41,6 +41,48 @@
     }
   } catch (_) {}
 
+  function syncMobileDefaultFontScale() {
+    if (!isMobile()) return;
+    if (localStorage.getItem('riff_mobile_font_scale_110_v1') !== '1') {
+      localStorage.setItem('riff_mobile_font_scale_110_v1', '1');
+      const cur = localStorage.getItem('riff_font_scale');
+      if (!cur || cur === '100' || cur === '105') {
+        localStorage.setItem('riff_font_scale', '110');
+      }
+    }
+    const raw = parseInt(localStorage.getItem('riff_font_scale') || '110', 10);
+    const scalePct = Number.isFinite(raw) && raw >= 70 && raw <= 160 ? raw : 110;
+    if (!localStorage.getItem('riff_font_scale')) {
+      localStorage.setItem('riff_font_scale', String(scalePct));
+    }
+    const ratio = String(scalePct / 100);
+    document.documentElement.style.setProperty('--font-scale', ratio, 'important');
+    if (document.body) document.body.style.setProperty('--font-scale', ratio, 'important');
+    if (window.state) window.state.fontScale = scalePct;
+    const slider = document.getElementById('slider-font-scale');
+    const valEl = document.getElementById('val-font-scale');
+    if (slider) {
+      slider.value = String(scalePct);
+      if (!slider._mobileScaleBound) {
+        slider._mobileScaleBound = true;
+        slider.addEventListener('input', () => {
+          const nextPct = parseInt(slider.value || '110', 10) || 110;
+          const nextRatio = String(nextPct / 100);
+          localStorage.setItem('riff_font_scale', String(nextPct));
+          document.documentElement.style.setProperty('--font-scale', nextRatio, 'important');
+          if (document.body) document.body.style.setProperty('--font-scale', nextRatio, 'important');
+          if (window.state) window.state.fontScale = nextPct;
+          if (valEl) valEl.textContent = `${nextPct}%`;
+        });
+      }
+    }
+    if (valEl) valEl.textContent = `${scalePct}%`;
+  }
+  syncMobileDefaultFontScale();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', syncMobileDefaultFontScale, { once: true });
+  }
+
   function preventDesktopMiniPlayer() {
     if (isMobile() && document.body.classList.contains('mini')) {
       document.body.classList.remove('mini', 'mini-lyrics-on');
@@ -363,20 +405,32 @@
       const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
       const rect = searchBox ? searchBox.getBoundingClientRect() : null;
       const topBottom = rect && rect.bottom > 0 ? Math.ceil(rect.bottom + 12) : 84;
-      return Math.max(160, Math.min(540, Math.floor(vh - topBottom - 16)));
+      return Math.max(150, Math.min(280, Math.floor(vh * 0.4), Math.floor(vh - topBottom - 20)));
     };
 
     const syncMobileSearchBounds = () => {
       if (!isMobile() || !document.body.classList.contains('mobile-search-active')) return;
       searchWrapper.style.removeProperty('top');
       searchWrapper.style.removeProperty('transform');
-      const maxH = `${getMaxPopupH()}px`;
-      resultsPopup.style.maxHeight = maxH;
+      const popupMaxPx = getMaxPopupH();
+      const histMaxPx = Math.min(240, popupMaxPx);
+      resultsPopup.style.maxHeight = `${popupMaxPx}px`;
       const histPanel = document.getElementById('search-history-panel') || document.querySelector('.search-history-panel');
       if (histPanel) {
         histPanel.style.removeProperty('top');
         histPanel.style.removeProperty('transform');
-        histPanel.style.maxHeight = maxH;
+        histPanel.style.setProperty('max-height', `${histMaxPx}px`, 'important');
+        histPanel.style.setProperty('overflow-y', 'auto', 'important');
+        const maskGrad = 'linear-gradient(to bottom, transparent 0px, #000 14px, #000 calc(100% - 14px), transparent 100%)';
+        histPanel.style.setProperty('-webkit-mask-image', maskGrad, 'important');
+        histPanel.style.setProperty('mask-image', maskGrad, 'important');
+        const histList = histPanel.querySelector('#search-history-list, .search-history-list, .search-history-items');
+        if (histList) {
+          histList.style.setProperty('max-height', `${Math.max(120, histMaxPx - 36)}px`, 'important');
+          histList.style.setProperty('overflow-y', 'auto', 'important');
+          histList.style.setProperty('-webkit-mask-image', maskGrad, 'important');
+          histList.style.setProperty('mask-image', maskGrad, 'important');
+        }
       }
     };
 
@@ -2086,6 +2140,46 @@
       metaActions.insertBefore(lyricsToggleBtn, presetsOrderBtn);
     }
 
+    const applyTvkHeaderAndTitleLocks = () => {
+      if (header) {
+        header.style.setProperty('padding-top', 'calc(max(env(safe-area-inset-top, 24px), 24px) + 12px)', 'important');
+        header.style.setProperty('height', 'auto', 'important');
+        header.style.setProperty('max-height', 'none', 'important');
+      }
+      [closeBtn, moreBtn].forEach((btn) => {
+        if (!btn) return;
+        btn.style.setProperty('border-radius', '10px', 'important');
+        btn.style.setProperty('width', '40px', 'important');
+        btn.style.setProperty('height', '40px', 'important');
+      });
+      const isOpen = tvKaraoke.classList.contains('tvk-lyrics-open') && !tvKaraoke.classList.contains('tv-nolyrics');
+      const titleEl = document.getElementById('tv-karaoke-title') || document.getElementById('tvk-title');
+      const artistEl = document.getElementById('tv-karaoke-artist') || document.getElementById('tvk-artist');
+      if (titleEl) {
+        titleEl.style.setProperty('font-size', isOpen ? 'calc(15.5px * var(--font-scale, 1.1))' : 'calc(20px * var(--font-scale, 1.1))', 'important');
+        titleEl.style.setProperty('white-space', 'nowrap', 'important');
+        titleEl.style.setProperty('overflow', 'hidden', 'important');
+        titleEl.style.setProperty('text-overflow', 'ellipsis', 'important');
+        const inner = titleEl.querySelector('.tvk-title-inner');
+        if (inner) {
+          inner.style.setProperty('font-size', isOpen ? 'calc(15.5px * var(--font-scale, 1.1))' : 'calc(20px * var(--font-scale, 1.1))', 'important');
+          if (!titleEl.classList.contains('is-marquee')) {
+            inner.style.setProperty('max-width', '100%', 'important');
+            inner.style.setProperty('overflow', 'hidden', 'important');
+            inner.style.setProperty('text-overflow', 'ellipsis', 'important');
+            inner.style.setProperty('white-space', 'nowrap', 'important');
+          }
+        }
+      }
+      if (artistEl) {
+        artistEl.style.setProperty('font-size', isOpen ? 'calc(13px * var(--font-scale, 1.1))' : 'calc(14px * var(--font-scale, 1.1))', 'important');
+        artistEl.style.setProperty('white-space', 'nowrap', 'important');
+        artistEl.style.setProperty('overflow', 'hidden', 'important');
+        artistEl.style.setProperty('text-overflow', 'ellipsis', 'important');
+      }
+    };
+    applyTvkHeaderAndTitleLocks();
+
     const updateLyricsToggleUI = () => {
       const isOpen = tvKaraoke.classList.contains('tvk-lyrics-open') && !tvKaraoke.classList.contains('tv-nolyrics');
       if (lyricsToggleBtn) lyricsToggleBtn.classList.toggle('active', isOpen);
@@ -2094,6 +2188,7 @@
           ? (typeof t === 'function' ? t('Hide lyrics') : 'Hide lyrics')
           : (typeof t === 'function' ? t('Show lyrics') : 'Show lyrics');
       }
+      applyTvkHeaderAndTitleLocks();
     };
 
     const setTvkLyricsOpen = (nextOpen) => {
