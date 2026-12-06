@@ -1126,7 +1126,10 @@ window.HomeCache = HomeCache;
       state.favorites.unshift(stampAddedAt(track));
     }
     
+    if (state.favorites.length === 0) window.__riffAllowEmptyClear = true;
     localStorage.setItem('devsize_favorites', JSON.stringify(state.favorites));
+    window.__riffAllowEmptyClear = false;
+    if (typeof window.flushSync === 'function') window.flushSync();
     updateFavoritesBadge();
     updateFavoriteIcon();
     updateRpSaveButton();
@@ -3987,6 +3990,7 @@ window.HomeCache = HomeCache;
     }
     state.playlists.push(newPl);
     localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
+    if (typeof window.flushSync === 'function') window.flushSync();
     renderPlaylistsList();
     if (!extra || !extra.skipOpen) {
       openPlaylistDetail(newPl.id);
@@ -5020,7 +5024,10 @@ window.HomeCache = HomeCache;
     if (!state.currentPlaylistId) return;
     const deletedId = String(state.currentPlaylistId);
     state.playlists = state.playlists.filter(p => p.id !== state.currentPlaylistId);
+    if (state.playlists.length === 0) window.__riffAllowEmptyClear = true;
     localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
+    window.__riffAllowEmptyClear = false;
+    if (typeof window.flushSync === 'function') window.flushSync();
     removePlaylistFromAllFoldersSilent(deletedId);
     state.currentPlaylistId = null;
     renderPlaylistsList();
@@ -5098,6 +5105,7 @@ window.HomeCache = HomeCache;
     const stampedList = tracksToInsert.map(t => stampAddedAt(t));
     pl.tracks.push(...stampedList);
     localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
+    if (typeof window.flushSync === 'function') window.flushSync();
     renderPlaylistsList();
     if (typeof updateRpSaveButton === 'function') updateRpSaveButton();
 

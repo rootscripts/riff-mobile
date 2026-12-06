@@ -254,9 +254,9 @@ window.customThemes = customThemes;
                           hqEnabled: savedSound.hqEnabled,
                           hqSettings: savedSound.hqSettings,
                           vfx: { ...defaultVfx, ...safeJson('devsize_vfx', {}), bassPulse: false, particles: false, soundwaveRings: false, borderGlow: false, backdropBlur: false, crt: false, grain: false, lyricsSpotlight: false },
-                          favorites: safeArray('devsize_favorites'),
-                          history: safeArray('devsize_history'),
-                          playlists: safeArray('devsize_playlists'),
+                          favorites: safeArray('devsize_favorites').length > 0 ? safeArray('devsize_favorites') : (Array.isArray(state.favorites) ? state.favorites : []),
+                          history: safeArray('devsize_history').length > 0 ? safeArray('devsize_history') : (Array.isArray(state.history) ? state.history : []),
+                          playlists: safeArray('devsize_playlists').length > 0 ? safeArray('devsize_playlists') : (Array.isArray(state.playlists) ? state.playlists : []),
                           customPresets: normalizedCustomPresets,
                           localTracks: (safeArray('riff_local_tracks').length > 0 ? safeArray('riff_local_tracks') : safeArray('devsize_local_tracks')).filter(t => {
                             const b = safeJson('riff_removed_local_paths', []);
