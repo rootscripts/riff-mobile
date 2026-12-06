@@ -10042,7 +10042,6 @@
   }
 
   .home-ambient-layer,
-  .cover-bg-layer,
   .ambient-img-layer,
   .tv-bg {
     filter: none !important;
@@ -11437,7 +11436,6 @@
   }
 
   .home-ambient-layer,
-  .cover-bg-layer,
   .ambient-img-layer,
   .tv-bg {
     filter: none !important;

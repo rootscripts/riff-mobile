@@ -652,66 +652,180 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
 
   var coverBgIdx = 0;
   var activeCoverBgUrl = '';
+  var activeCoverBgBlurPx = -1;
+  var activeCoverBgImage = null;
+  var activeCoverBgImageUrl = '';
+  var pendingCoverBgUrl = '';
   var coverBgBakedCache = new Map();
+  var coverBgOffscreenCanvas = null;
+  var coverBgOffscreenCtx = null;
+  var coverBgBlurRebakeTimer = null;
+  var coverBgBlurRebakeRaf = 0;
 
-  function setCoverBg(url) {
+  function isCoverBgWindowHidden() {
+    return Boolean(
+      document.hidden ||
+      document.body.classList.contains('hidden-window') ||
+      (typeof state !== 'undefined' && state.isWindowVisible === false)
+    );
+  }
+
+  function getCoverBgBlurPx() {
+    const raw = document.documentElement.style.getPropertyValue('--cover-bg-blur') ||
+                localStorage.getItem('riff_cover_bg_blur') || '56';
+    const parsed = parseFloat(raw);
+    return Number.isFinite(parsed) ? Math.max(0, Math.min(120, Math.round(parsed))) : 56;
+  }
+
+  function bakeCoverBgTexture(img, blurPx) {
+    if (!coverBgOffscreenCanvas) {
+      coverBgOffscreenCanvas = document.createElement('canvas');
+      coverBgOffscreenCanvas.width = 64;
+      coverBgOffscreenCanvas.height = 64;
+      coverBgOffscreenCtx = coverBgOffscreenCanvas.getContext('2d', { alpha: false });
+    }
+    const ctx = coverBgOffscreenCtx;
+    if (!ctx) return '';
+    const radius = Number.isFinite(blurPx) ? blurPx : getCoverBgBlurPx();
+    const scaledRadius = Math.max(0, (radius / 640) * 64);
+    const bleed = Math.ceil(scaledRadius * 2) + 6;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'medium';
+    ctx.filter = 'none';
+    ctx.drawImage(img, 0, 0, 64, 64);
+    if (scaledRadius > 0) {
+      ctx.filter = 'blur(' + scaledRadius.toFixed(2) + 'px) saturate(1.35)';
+      ctx.drawImage(img, -bleed, -bleed, 64 + bleed * 2, 64 + bleed * 2);
+      ctx.filter = 'none';
+    }
+    return coverBgOffscreenCanvas.toDataURL('image/jpeg', 0.85);
+  }
+
+  function setCoverBg(url, forceRebake = false) {
     const enabled = getAdv('cover_bg', false);
     const layers = document.querySelectorAll('#cover-bg .cover-bg-layer');
     if (!enabled || !url) {
       activeCoverBgUrl = '';
+      activeCoverBgBlurPx = -1;
+      pendingCoverBgUrl = '';
       document.body.classList.remove('cover-bg-on');
       layers.forEach(l => l.classList.remove('on'));
       return;
     }
 
-    if (activeCoverBgUrl === url && document.body.classList.contains('cover-bg-on')) return;
+    const blurPx = getCoverBgBlurPx();
+    if (!forceRebake && activeCoverBgUrl === url && activeCoverBgBlurPx === blurPx && document.body.classList.contains('cover-bg-on')) {
+      pendingCoverBgUrl = '';
+      return;
+    }
+
+    if (isCoverBgWindowHidden()) {
+      pendingCoverBgUrl = url;
+      return;
+    }
+
+    const isSameUrlRebake = forceRebake && activeCoverBgUrl === url && document.body.classList.contains('cover-bg-on');
+    pendingCoverBgUrl = '';
     activeCoverBgUrl = url;
+    activeCoverBgBlurPx = blurPx;
     document.body.classList.add('cover-bg-on');
 
-    const applyBakedUrl = (texUrl) => {
+    const applyBakedUrl = (texUrl, inPlace) => {
       if (activeCoverBgUrl !== url || layers.length < 2) return;
+      const cssUrl = `url(${JSON.stringify(texUrl)})`;
+      const curLayer = layers[coverBgIdx];
+      if (inPlace && curLayer && curLayer.classList.contains('on')) {
+        if (!curLayer.querySelector('.cover-bg-blob')) {
+          curLayer.innerHTML = '<div class="cover-bg-blob b1"></div><div class="cover-bg-blob b2"></div><div class="cover-bg-blob b3"></div><div class="cover-bg-blob b4"></div>';
+        }
+        curLayer.style.backgroundImage = cssUrl;
+        curLayer.style.removeProperty('filter');
+        curLayer.querySelectorAll('.cover-bg-blob').forEach(b => { b.style.backgroundImage = cssUrl; });
+        return;
+      }
       const nextIdx = 1 - coverBgIdx;
       const nextLayer = layers[nextIdx];
       const prevLayer = layers[coverBgIdx];
       if (!nextLayer.querySelector('.cover-bg-blob')) {
         nextLayer.innerHTML = '<div class="cover-bg-blob b1"></div><div class="cover-bg-blob b2"></div><div class="cover-bg-blob b3"></div><div class="cover-bg-blob b4"></div>';
       }
-      const cssUrl = `url(${JSON.stringify(texUrl)})`;
-      nextLayer.style.backgroundImage = 'none';
+      nextLayer.style.backgroundImage = cssUrl;
+      nextLayer.style.removeProperty('filter');
       nextLayer.querySelectorAll('.cover-bg-blob').forEach(b => { b.style.backgroundImage = cssUrl; });
       nextLayer.classList.add('on');
       prevLayer.classList.remove('on');
       coverBgIdx = nextIdx;
     };
 
-    if (coverBgBakedCache.has(url)) {
-      applyBakedUrl(coverBgBakedCache.get(url));
+    const cacheKey = `${url}|${blurPx}`;
+    if (coverBgBakedCache.has(cacheKey)) {
+      applyBakedUrl(coverBgBakedCache.get(cacheKey), isSameUrlRebake);
+      return;
+    }
+
+    if (activeCoverBgImage && activeCoverBgImageUrl === url) {
+      let baked = url;
+      try {
+        const downscaled = bakeCoverBgTexture(activeCoverBgImage, blurPx);
+        if (downscaled) {
+          baked = downscaled;
+          coverBgBakedCache.set(cacheKey, baked);
+          if (coverBgBakedCache.size > 48) coverBgBakedCache.delete(coverBgBakedCache.keys().next().value);
+        }
+      } catch (_) {}
+      applyBakedUrl(baked, isSameUrlRebake);
       return;
     }
 
     const img = new Image();
+    img.decoding = 'async';
     img.crossOrigin = 'Anonymous';
     img.onload = () => {
+      activeCoverBgImage = img;
+      activeCoverBgImageUrl = url;
       if (activeCoverBgUrl !== url) return;
+      const curBlur = getCoverBgBlurPx();
+      const curKey = `${url}|${curBlur}`;
       let baked = url;
       try {
-        const c = document.createElement('canvas');
-        c.width = 96;
-        c.height = 96;
-        const ctx = c.getContext('2d');
-        ctx.filter = 'blur(4px) saturate(1.25)';
-        ctx.drawImage(img, -6, -6, 108, 108);
-        baked = c.toDataURL('image/jpeg', 0.82);
-        coverBgBakedCache.set(url, baked);
-        if (coverBgBakedCache.size > 30) coverBgBakedCache.delete(coverBgBakedCache.keys().next().value);
+        const downscaled = bakeCoverBgTexture(img, curBlur);
+        if (downscaled) {
+          baked = downscaled;
+          coverBgBakedCache.set(curKey, baked);
+          if (coverBgBakedCache.size > 48) coverBgBakedCache.delete(coverBgBakedCache.keys().next().value);
+        }
       } catch (_) {}
-      applyBakedUrl(baked);
+      applyBakedUrl(baked, isSameUrlRebake);
     };
     img.onerror = () => {
       if (img.crossOrigin) { img.crossOrigin = null; img.src = url; }
     };
     img.src = url;
   }
+
+  function scheduleCoverBgBlurRebake() {
+    if (!activeCoverBgUrl || !document.body.classList.contains('cover-bg-on')) return;
+    if (coverBgBlurRebakeTimer) return;
+    coverBgBlurRebakeTimer = setTimeout(() => {
+      coverBgBlurRebakeTimer = null;
+      if (coverBgBlurRebakeRaf) cancelAnimationFrame(coverBgBlurRebakeRaf);
+      coverBgBlurRebakeRaf = requestAnimationFrame(() => {
+        coverBgBlurRebakeRaf = 0;
+        if (activeCoverBgUrl && document.body.classList.contains('cover-bg-on')) {
+          setCoverBg(activeCoverBgUrl, true);
+        }
+      });
+    }, 35);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    document.body.classList.toggle('doc-hidden', Boolean(document.hidden));
+    if (!isCoverBgWindowHidden() && pendingCoverBgUrl) {
+      const deferredUrl = pendingCoverBgUrl;
+      pendingCoverBgUrl = '';
+      setCoverBg(deferredUrl);
+    }
+  });
 
   function updateActiveCoverBg() {
     const enabled = getAdv('cover_bg', false);
@@ -1684,16 +1798,38 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     if (valCoverBgBrightness) valCoverBgBrightness.textContent = `${savedBrightness}%`;
     document.documentElement.style.setProperty('--cover-bg-brightness', (savedBrightness / 100).toString());
 
-    sliderCoverBgBrightness.addEventListener('input', (e) => {
-      const v = parseInt(e.target.value, 10);
-      if (valCoverBgBrightness) valCoverBgBrightness.textContent = `${v}%`;
-    });
-    sliderCoverBgBrightness.addEventListener('change', (e) => {
+    const onCoverBrightness = (e) => {
       const v = parseInt(e.target.value, 10);
       if (valCoverBgBrightness) valCoverBgBrightness.textContent = `${v}%`;
       localStorage.setItem('riff_cover_bg_brightness', String(v));
       document.documentElement.style.setProperty('--cover-bg-brightness', (v / 100).toString());
-    });
+    };
+    sliderCoverBgBrightness.addEventListener('input', onCoverBrightness);
+    sliderCoverBgBrightness.addEventListener('change', onCoverBrightness);
+  }
+
+  var savedCoverBgBlur = parseInt(localStorage.getItem('riff_cover_bg_blur') ?? '56', 10);
+  if (!Number.isFinite(savedCoverBgBlur)) savedCoverBgBlur = 56;
+  savedCoverBgBlur = Math.min(120, Math.max(20, savedCoverBgBlur));
+  document.documentElement.style.setProperty('--cover-bg-blur', `${savedCoverBgBlur}px`);
+
+  var sliderCoverBgBlur = document.getElementById('slider-cover-bg-blur');
+  var valCoverBgBlur = document.getElementById('val-cover-bg-blur');
+  if (sliderCoverBgBlur) {
+    sliderCoverBgBlur.value = String(savedCoverBgBlur);
+    if (valCoverBgBlur) valCoverBgBlur.textContent = `${savedCoverBgBlur}px`;
+
+    const onCoverBlur = (e) => {
+      let v = parseInt(e.target.value, 10);
+      if (!Number.isFinite(v)) v = 56;
+      v = Math.min(120, Math.max(20, v));
+      if (valCoverBgBlur) valCoverBgBlur.textContent = `${v}px`;
+      localStorage.setItem('riff_cover_bg_blur', String(v));
+      document.documentElement.style.setProperty('--cover-bg-blur', `${v}px`);
+      scheduleCoverBgBlurRebake();
+    };
+    sliderCoverBgBlur.addEventListener('input', onCoverBlur);
+    sliderCoverBgBlur.addEventListener('change', onCoverBlur);
   }
 
   var savedCoverDrift = localStorage.getItem('riff_cover_bg_drift') !== 'false';
@@ -1703,7 +1839,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
 
   function ensureCoverBgSettingsDOM() {
     if (document.getElementById('setting-cover-bg-drift')) return;
-    const refInput = document.getElementById('slider-cover-bg-brightness');
+    const refInput = document.getElementById('slider-cover-bg-blur') || document.getElementById('slider-cover-bg-brightness');
     const refItem = refInput ? refInput.closest('.setting-item') : null;
     if (!refItem || !refItem.parentNode) return;
 
