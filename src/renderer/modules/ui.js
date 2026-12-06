@@ -4926,6 +4926,9 @@ function bindCoverHoldZoom(wrapEl) {
         void paneImport.offsetWidth;
         paneImport.classList.add('cpmSlideIn');
       }
+      if (typeof window.prepareCpmImportPane === 'function') window.prepareCpmImportPane();
+      const cpmImportUrl = document.getElementById('cpm-import-url');
+      if (cpmImportUrl) setTimeout(() => cpmImportUrl.focus(), 20);
     }
   }
 

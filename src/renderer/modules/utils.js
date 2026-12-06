@@ -466,6 +466,58 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
   var activeToastRows = [];
   var MAX_TOAST_ROWS = 4;
 
+  function animateToastWidth(toastEl, updateFn) {
+    if (!toastEl || !toastEl.isConnected || document.body.classList.contains('perf')) {
+      if (typeof updateFn === 'function') updateFn();
+      if (toastEl) {
+        if (toastEl._widthTimer) {
+          clearTimeout(toastEl._widthTimer);
+          toastEl._widthTimer = null;
+        }
+        toastEl.style.width = '';
+        toastEl.style.height = '';
+      }
+      return;
+    }
+    const prevRect = toastEl.getBoundingClientRect();
+    const prevWidth = prevRect.width;
+    const prevHeight = prevRect.height;
+    if (toastEl._widthTimer) {
+      clearTimeout(toastEl._widthTimer);
+      toastEl._widthTimer = null;
+    }
+    if (typeof updateFn === 'function') updateFn();
+    toastEl.style.transition = 'none';
+    toastEl.style.width = 'auto';
+    toastEl.style.height = 'auto';
+    void toastEl.offsetWidth;
+    const nextRect = toastEl.getBoundingClientRect();
+    const nextWidth = nextRect.width;
+    const nextHeight = nextRect.height;
+    const widthChanged = prevWidth > 0 && Math.abs(nextWidth - prevWidth) >= 1;
+    const heightChanged = prevHeight > 0 && Math.abs(nextHeight - prevHeight) >= 1;
+    if (widthChanged || heightChanged) {
+      if (widthChanged) toastEl.style.width = `${prevWidth}px`;
+      if (heightChanged) toastEl.style.height = `${prevHeight}px`;
+      void toastEl.offsetWidth;
+      toastEl.style.transition = 'width 0.22s cubic-bezier(0.16, 1, 0.3, 1), height 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s ease-out';
+      if (widthChanged) toastEl.style.width = `${nextWidth}px`;
+      if (heightChanged) toastEl.style.height = `${nextHeight}px`;
+      toastEl._widthTimer = setTimeout(() => {
+        toastEl._widthTimer = null;
+        toastEl.style.width = '';
+        toastEl.style.height = '';
+        toastEl.style.transition = '';
+      }, 230);
+    } else {
+      toastEl.style.width = '';
+      toastEl.style.height = '';
+      toastEl.style.transition = '';
+    }
+  }
+  window.animateToastWidth = animateToastWidth;
+  window.animateToastSize = animateToastWidth;
+
   function showToast(message, type = 'info', duration = null) {
     if (!message) return;
     if (typeof message === 'string') {
