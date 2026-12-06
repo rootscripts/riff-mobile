@@ -342,6 +342,89 @@ window.customThemes = customThemes;
   document.body.classList.toggle('np-align-left', npAlignInit === 'left');
   document.body.classList.toggle('np-align-center', npAlignInit === 'center');
   document.body.classList.toggle('track-rows-compact', localStorage.getItem('riff_track_row_style') === 'compact');
+  document.body.classList.toggle('show-scrollbars', localStorage.getItem('riff_show_scrollbars') === '1');
+
+  (function initShowScrollbarsToggle() {
+    const isOn = localStorage.getItem('riff_show_scrollbars') === '1';
+    document.body.classList.toggle('show-scrollbars', isOn);
+    const oldBroken = document.getElementById('toggle-show-scrollbars');
+    if (oldBroken && oldBroken.closest('.setting-item') && oldBroken.closest('.setting-item').querySelector('.m3-slider')) {
+      oldBroken.closest('.setting-item').remove();
+    }
+    let toggle = document.getElementById('toggle-show-scrollbars');
+    if (!toggle) {
+      const candidateIds = [
+        'toggle-classic-track-rows',
+        'toggle-show-source-logo',
+        'toggle-art-font',
+        'toggle-sp-table-cols',
+        'toggle-lyrics-fullscreen-only'
+      ];
+      let refInput = null;
+      for (const cid of candidateIds) {
+        const elFound = document.getElementById(cid);
+        if (elFound && elFound.type === 'checkbox') {
+          refInput = elFound;
+          break;
+        }
+      }
+      if (!refInput) {
+        refInput = document.querySelector('#view-settings input[type="checkbox"]');
+      }
+      const refRow = refInput ? (refInput.closest('.setting-item, .settings-item, .setting-row, .settings-row') || refInput.parentElement?.parentElement) : null;
+      if (refRow && refRow.parentNode) {
+        const item = refRow.cloneNode(true);
+        item.removeAttribute('id');
+        const clonedInput = item.querySelector('input[type="checkbox"]');
+        if (clonedInput) {
+          clonedInput.id = 'toggle-show-scrollbars';
+          clonedInput.checked = isOn;
+          const lbl = item.querySelector(`label[for="${refInput.id}"]`);
+          if (lbl) lbl.setAttribute('for', 'toggle-show-scrollbars');
+        }
+        const switchWrap = clonedInput ? (clonedInput.closest('label, .switch, .toggle-switch, .m3-switch') || clonedInput.parentElement) : null;
+        const infoContainer = Array.from(item.children).find(ch => ch !== switchWrap && (!clonedInput || !ch.contains(clonedInput))) || item;
+        const textNodes = Array.from(infoContainer.children).filter(ch => ch !== switchWrap && (!clonedInput || !ch.contains(clonedInput)));
+        const titleText = typeof t === 'function' ? t('Show scrollbars') : 'Show scrollbars';
+        const descText = typeof t === 'function' ? t('Display thin scrollbars in lists and pages for easier dragging') : 'Display thin scrollbars in lists and pages for easier dragging';
+        if (textNodes.length >= 2) {
+          textNodes[0].textContent = titleText;
+          textNodes[0].setAttribute('data-i18n', '');
+          textNodes[1].textContent = descText;
+          textNodes[1].setAttribute('data-i18n', '');
+        } else if (textNodes.length === 1) {
+          textNodes[0].textContent = titleText;
+          textNodes[0].setAttribute('data-i18n', '');
+          const sampleSub = refRow.parentNode.querySelector('.setting-desc, .setting-sub, .setting-subtitle, .setting-info > span:nth-child(2), .setting-info > p, .setting-text > span:nth-child(2)');
+          const subEl = sampleSub ? sampleSub.cloneNode(false) : document.createElement('span');
+          if (!sampleSub) {
+            subEl.className = 'setting-desc';
+            subEl.style.cssText = 'display:block;font-size:calc(12px * var(--font-scale, 1));color:var(--md-sys-color-on-surface-variant);margin-top:2px;';
+          }
+          subEl.textContent = descText;
+          subEl.setAttribute('data-i18n', '');
+          infoContainer.appendChild(subEl);
+        } else {
+          infoContainer.textContent = titleText;
+        }
+        if (refRow.nextSibling) {
+          refRow.parentNode.insertBefore(item, refRow.nextSibling);
+        } else {
+          refRow.parentNode.appendChild(item);
+        }
+        toggle = clonedInput;
+      }
+    }
+    if (toggle && !toggle._scrollbarsBound) {
+      toggle._scrollbarsBound = true;
+      toggle.checked = isOn;
+      toggle.addEventListener('change', () => {
+        const enabled = Boolean(toggle.checked);
+        localStorage.setItem('riff_show_scrollbars', enabled ? '1' : '0');
+        document.body.classList.toggle('show-scrollbars', enabled);
+      });
+    }
+  })();
 
 
   var titlebarRevealHideTimer = null;
@@ -11548,7 +11631,7 @@ function bindCoverHoldZoom(wrapEl) {
     }
   }
 
-  var DEFAULT_HOME_ORDER = ['sp-made-sec', 'sp-quick-sec', 'sp-trend-sec', 'sp-artists-sec'];
+  var DEFAULT_HOME_ORDER = ['sp-quick-sec', 'sp-made-sec', 'sp-trend-sec', 'sp-artists-sec'];
 
   var HOME_SECTION_DEFS = {
     'sp-made-sec': { name: 'For you', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M19.2021 2.4873C20.0211 2.27862 20.8163 2.2453 21.5234 2.71582L21.5322 2.72168C21.5733 2.74929 21.6132 2.77817 21.6514 2.80762C21.8555 2.96498 22.0193 3.14846 22.1514 3.35156C22.4154 3.75783 22.5524 4.24417 22.6299 4.76562C22.6447 4.86568 22.6586 4.9732 22.6699 5.08105C22.7504 5.84471 22.75 6.80345 22.75 7.94629V17.5C22.75 19.2949 21.2949 20.75 19.5 20.75C17.7051 20.75 16.25 19.2949 16.25 17.5C16.25 15.7051 17.7051 14.25 19.5 14.25C20.1443 14.25 20.7449 14.4374 21.25 14.7607V9.1084L12.75 12.5078V19.5C12.75 21.2949 11.2949 22.75 9.5 22.75C7.70507 22.75 6.25 21.2949 6.25 19.5C6.25 17.7051 7.70507 16.25 9.5 16.25C10.1443 16.25 10.7449 16.4374 11.25 16.7607V8.80859C11.25 8.19672 11.2496 7.67822 11.2959 7.25195C11.3452 6.79843 11.453 6.38079 11.7109 5.99316C11.9689 5.60562 12.3126 5.34552 12.7119 5.125C13.0872 4.91773 13.5655 4.71764 14.1299 4.48145L16.2236 3.60449C17.4278 3.10046 18.4101 2.68915 19.2021 2.4873Z"/><path fill="currentColor" d="M7 1.25C7.41421 1.25 7.75 1.58579 7.75 2C7.75 2.79785 8.07852 3.34048 8.51172 3.69824C8.96643 4.07376 9.54565 4.25 10 4.25C10.4142 4.25 10.75 4.58579 10.75 5C10.75 5.41421 10.4142 5.75 10 5.75C9.27961 5.75 8.44848 5.50942 7.75 5.00488V10.5C7.75 12.2949 6.29493 13.75 4.5 13.75C2.70507 13.75 1.25 12.2949 1.25 10.5C1.25 8.70507 2.70507 7.25 4.5 7.25C5.14429 7.25 5.74487 7.43736 6.25 7.76074V2C6.25 1.58579 6.58579 1.25 7 1.25Z"/></svg>' },
@@ -11651,14 +11734,23 @@ function bindCoverHoldZoom(wrapEl) {
         container.appendChild(secEl);
       }
     });
+    const quickSec = document.getElementById('sp-quick-sec');
+    const chartSec = document.getElementById('sp-chart-sec');
     const commSec = document.getElementById('sp-community-sec');
+    const madeSec = document.getElementById('sp-made-sec');
     const newSec = document.getElementById('sp-something-new-sec');
     const simSec = document.getElementById('sp-similar-artists-sec');
-    const madeSec = document.getElementById('sp-made-sec');
-    const trendSec = document.getElementById('sp-trend-sec');
-    const chartSec = document.getElementById('sp-chart-sec');
-    if (commSec && madeSec && madeSec.parentNode === container) {
-      container.insertBefore(commSec, madeSec);
+    const firstSec = container.querySelector('.sp-section');
+    if (quickSec && quickSec.parentNode === container && firstSec && firstSec !== quickSec) {
+      container.insertBefore(quickSec, firstSec);
+    }
+    if (chartSec && quickSec && quickSec.parentNode === container) {
+      container.insertBefore(chartSec, quickSec.nextSibling);
+    }
+    if (commSec && chartSec && chartSec.parentNode === container) {
+      container.insertBefore(commSec, chartSec.nextSibling);
+    } else if (commSec && quickSec && quickSec.parentNode === container) {
+      container.insertBefore(commSec, quickSec.nextSibling);
     }
     if (newSec && madeSec && madeSec.parentNode === container) {
       container.insertBefore(newSec, madeSec.nextSibling);
@@ -11667,9 +11759,6 @@ function bindCoverHoldZoom(wrapEl) {
       container.insertBefore(simSec, newSec.nextSibling);
     } else if (simSec && madeSec && madeSec.parentNode === container) {
       container.insertBefore(simSec, madeSec.nextSibling);
-    }
-    if (chartSec && trendSec && trendSec.parentNode === container) {
-      container.insertBefore(chartSec, trendSec.nextSibling);
     }
   }
   window.shuffleHomeSections = shuffleHomeSections;
@@ -13754,6 +13843,7 @@ function bindCoverHoldZoom(wrapEl) {
 
     var chartLoadToken = 0;
     var chartLoadInFlight = false;
+    var chartRetryCount = 0;
     var loadCountryChart = async (force = false) => {
       const row = document.getElementById('sp-chart');
       if (!row) return;
@@ -13769,14 +13859,17 @@ function bindCoverHoldZoom(wrapEl) {
       if (chartLoadInFlight && !force) return;
       chartLoadInFlight = true;
       const myToken = ++chartLoadToken;
-      row._lastHomeSig = '';
-      renderHomeCompactSkeleton(row, 5);
+      if (row.children.length === 0 || force) {
+        row._lastHomeSig = '';
+        renderHomeCompactSkeleton(row, 5);
+      }
       try {
         const res = await fetch(`http://127.0.0.1:${port}/api/top-chart${force ? '?force=1' : ''}`, {
-          signal: AbortSignal.timeout(22000)
+          signal: AbortSignal.timeout(12000)
         }).then(r => r.json());
         if (myToken !== chartLoadToken) return;
         if (res && res.success && Array.isArray(res.tracks) && res.tracks.length > 0) {
+          chartRetryCount = 0;
           currentTopChartTracks = res.tracks;
           if (window.HomeCache) window.HomeCache.set(cacheKey, res.tracks);
           row._lastHomeSig = '';
@@ -13786,14 +13879,22 @@ function bindCoverHoldZoom(wrapEl) {
         throw new Error('Empty chart');
       } catch (_) {
         if (myToken !== chartLoadToken) return;
+        if (chartRetryCount < 3) {
+          chartRetryCount++;
+          setTimeout(() => loadCountryChart(false), 1500);
+          return;
+        }
         row.innerHTML = '<div class="my-wave-retry-container" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 10px;color:var(--md-sys-color-on-surface-variant);font-size:13px;"><span>Could not load chart</span><button type="button" class="btn-outline-pill" id="btn-retry-top-chart" style="height:30px;padding:0 12px;font-size:12px;border-radius:8px;">Retry</button></div>';
-        row.querySelector('#btn-retry-top-chart')?.addEventListener('click', () => loadCountryChart(true));
+        row.querySelector('#btn-retry-top-chart')?.addEventListener('click', () => {
+          chartRetryCount = 0;
+          loadCountryChart(true);
+        });
       } finally {
         if (myToken === chartLoadToken) chartLoadInFlight = false;
       }
     };
     window.loadCountryChart = loadCountryChart;
-    setTimeout(() => loadCountryChart(false), 300);
+    loadCountryChart(false);
 
     var COMM_TTL_MS = 18 * 60 * 60 * 1000;
     var commLoadToken = 0;
@@ -13905,6 +14006,10 @@ function bindCoverHoldZoom(wrapEl) {
           vibes.push(rule.tag);
           if (vibes.length >= 3) break;
         }
+      }
+
+      if (topArtists.length === 0 && vibes.length === 0) {
+        topArtists.push('ONDA ANDAR', '2hollis', 'урал гайсин');
       }
 
       const tasteKey = [
@@ -14461,11 +14566,13 @@ function bindCoverHoldZoom(wrapEl) {
         .sort((a, b) => parseCommViewsCount(b.viewCount || b.views) - parseCommViewsCount(a.viewCount || a.views));
       if (list.length === 0) {
         sec.hidden = true;
+        sec.style.display = 'none';
         row.innerHTML = '';
         row._lastHomeSig = '';
         return;
       }
       sec.hidden = false;
+      sec.style.display = '';
       const sig = list.map(p => p.playlistId || p.browseId).join(',');
       if (row._lastHomeSig === sig && row.children.length > 0) {
         updateDiscoveryRowArrows('sp-community', 'btn-comm-prev', 'btn-comm-next');
@@ -14544,11 +14651,13 @@ function bindCoverHoldZoom(wrapEl) {
       });
       if (list.length === 0) {
         sec.hidden = true;
+        sec.style.display = 'none';
         row.innerHTML = '';
         row._lastHomeSig = '';
         return;
       }
       sec.hidden = false;
+      sec.style.display = '';
       const sig = list.map(tr => tr.id || (tr.artist + ':' + tr.title)).join(',');
       if (row._lastHomeSig === sig && row.children.length > 0) {
         syncHdTrackCardPlayButtons();
