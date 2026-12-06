@@ -8218,6 +8218,258 @@ function bindCoverHoldZoom(wrapEl) {
   }
   window.mktApply = mktApply;
 
+  var RECAP_REMOTE_HTML_URL = 'https://raw.githubusercontent.com/rootscripts/riffrecap/main/index.html';
+  var recapPrevMutedState = false;
+  var recapActivePeriod = 'monthly';
+
+  function buildFallbackRecapHtml() {
+    return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Riff Recap</title><style>*{box-sizing:border-box;margin:0;padding:0;user-select:none}body{background:#0f0f0f;color:#fff;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;overflow:hidden;width:100vw;height:100vh;display:flex;align-items:center;justify-content:center}.wrap{position:relative;width:100%;height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:24px 20px;background:#121212}.top{display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:2}.bars{display:flex;gap:5px;flex:1}.bar{flex:1;height:4px;background:rgba(255,255,255,0.18);border-radius:4px;overflow:hidden}.bar-fill{height:100%;width:0%;background:#fff;transition:width .25s linear}.btns{display:flex;gap:6px}.ibtn{background:rgba(255,255,255,0.1);color:#fff;border:none;border-radius:999px;padding:8px 13px;font-weight:600;font-size:12px;cursor:pointer}.slide{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px;z-index:2}.kicker{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#a89cff}.big{font-size:40px;font-weight:800;line-height:1.05;letter-spacing:-.03em}.sub{font-size:15px;color:rgba(255,255,255,0.72);max-width:340px}.list{display:flex;flex-direction:column;gap:8px;width:100%;max-width:360px;margin-top:6px}.row{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,0.06);padding:9px 12px;border-radius:14px;text-align:left}.cov{width:42px;height:42px;border-radius:10px;object-fit:cover;background:#222;flex-shrink:0}.meta{flex:1;min-width:0}.t{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.a{font-size:12px;color:rgba(255,255,255,0.65);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nav{display:flex;justify-content:center;gap:12px;z-index:2}</style></head><body><div class="wrap"><div class="top"><div class="bars" id="bars"></div><div class="btns"><button class="ibtn" id="muteBtn">Mute</button><button class="ibtn" id="closeBtn">Close</button></div></div><div class="slide" id="slide"></div><div class="nav"><button class="ibtn" id="prevBtn">Prev</button><button class="ibtn" id="nextBtn">Next</button></div></div><script>let stats=null,idx=0,muted=false;const slides=[()=>{return '<span class="kicker">'+(stats.periodLabel||'RIFF RECAP')+'</span><div class="big">'+stats.minutes+' min</div><div class="sub">You listened to '+stats.hours+' hours of music in Riff.</div>';},()=>{return '<span class="kicker">FAVORITE VIBE</span><div class="big">'+(stats.topPreset?.name||'Normal')+'</div><div class="sub">Active in '+(stats.topPreset?.pct||100)+'% of your listening sessions.</div>';},()=>{const rows=(stats.topArtists||[]).map((x,i)=>'<div class="row"><img class="cov" src="'+(x.cover||'')+'"><div class="meta"><div class="t">#'+(i+1)+' '+x.name+'</div><div class="a">'+x.plays+' plays</div></div></div>').join('');return '<span class="kicker">TOP ARTISTS</span><div class="big">Your Icons</div><div class="list">'+rows+'</div>';},()=>{const rows=(stats.topTracks||[]).map((x,i)=>'<div class="row"><img class="cov" src="'+(x.cover||'')+'"><div class="meta"><div class="t">#'+(i+1)+' '+x.title+'</div><div class="a">'+x.artist+'</div></div></div>').join('');return '<span class="kicker">TOP TRACKS</span><div class="big">On Repeat</div><div class="list">'+rows+'</div>';}];function render(){if(!stats)return;const b=document.getElementById('bars');b.innerHTML=slides.map((_,i)=>'<div class="bar"><div class="bar-fill" style="width:'+(i<=idx?'100%':'0%')+'"></div></div>').join('');document.getElementById('slide').innerHTML=slides[idx]();const tr=(stats.topTracks||[])[idx%(Math.max(1,(stats.topTracks||[]).length))];if(tr)parent.postMessage({type:'riff-recap-play',track:tr},'*');}document.getElementById('prevBtn').onclick=()=>{if(idx>0){idx--;render();}};document.getElementById('nextBtn').onclick=()=>{if(idx<slides.length-1){idx++;render();}else parent.postMessage({type:'riff-recap-close'},'*');};document.getElementById('muteBtn').onclick=()=>{muted=!muted;document.getElementById('muteBtn').textContent=muted?'Unmute':'Mute';parent.postMessage({type:'riff-recap-mute',muted},'*');};document.getElementById('closeBtn').onclick=()=>parent.postMessage({type:'riff-recap-close'},'*');window.addEventListener('message',e=>{if(e.data&&e.data.type==='riff-recap-data'){stats=e.data.payload||{minutes:0,hours:0,topTracks:[],topArtists:[]};idx=0;render();}});parent.postMessage({type:'riff-recap-ready'},'*');</script></body></html>`;
+  }
+
+  function ensureRecapMobileSheet() {
+    let backdrop = document.getElementById('riff-recap-mobile-backdrop');
+    if (backdrop) return backdrop;
+    backdrop = document.createElement('div');
+    backdrop.id = 'riff-recap-mobile-backdrop';
+    backdrop.className = 'riff-recap-mobile-backdrop hidden';
+    backdrop.innerHTML = `
+      <div class="riff-recap-mobile-sheet" id="riff-recap-mobile-sheet">
+        <div class="riff-recap-halftone-bg" aria-hidden="true">
+          <span class="riff-recap-dot dot-1"></span>
+          <span class="riff-recap-dot dot-2"></span>
+          <span class="riff-recap-dot dot-3"></span>
+          <span class="riff-recap-halftone-pattern"></span>
+        </div>
+        <div class="riff-recap-drag-zone" id="riff-recap-drag-zone">
+          <div class="riff-recap-drag-handle"></div>
+        </div>
+        <div class="riff-recap-mobile-body">
+          <div class="riff-recap-logo-box">
+            <span class="riff-recap-svg-logo" aria-hidden="true"></span>
+          </div>
+          <span class="riff-recap-badge" id="riff-recap-mob-period">RECAP</span>
+          <h3 class="riff-recap-title" data-i18n>Your Riff Recap is here</h3>
+          <p class="riff-recap-sub" id="riff-recap-mob-sub">Discover your top tracks, artists, and favorite audio presets.</p>
+          <div class="riff-recap-mobile-actions">
+            <button type="button" class="riff-recap-btn-later" id="btn-recap-mob-later" data-i18n>Later</button>
+            <button type="button" class="riff-recap-btn-watch" id="btn-recap-mob-watch" data-i18n>Watch</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(backdrop);
+
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) dismissRecapInvite(true);
+    });
+    backdrop.querySelector('#btn-recap-mob-later').addEventListener('click', () => {
+      dismissRecapInvite(true);
+    });
+    backdrop.querySelector('#btn-recap-mob-watch').addEventListener('click', () => {
+      dismissRecapInvite(false);
+      openRiffRecapStory(recapActivePeriod);
+    });
+
+    const sheet = backdrop.querySelector('#riff-recap-mobile-sheet');
+    const dragZone = backdrop.querySelector('#riff-recap-drag-zone');
+    let startY = 0;
+    let deltaY = 0;
+    let dragging = false;
+    if (dragZone && sheet) {
+      dragZone.addEventListener('touchstart', (e) => {
+        if (!e.touches || !e.touches[0]) return;
+        dragging = true;
+        startY = e.touches[0].clientY;
+        deltaY = 0;
+        sheet.style.transition = 'none';
+      }, { passive: true });
+      dragZone.addEventListener('touchmove', (e) => {
+        if (!dragging || !e.touches || !e.touches[0]) return;
+        deltaY = Math.max(0, e.touches[0].clientY - startY);
+        sheet.style.transform = `translate3d(0, ${deltaY}px, 0)`;
+      }, { passive: true });
+      const endTouch = () => {
+        if (!dragging) return;
+        dragging = false;
+        sheet.style.transition = '';
+        if (deltaY > 75) {
+          sheet.style.transform = '';
+          dismissRecapInvite(true);
+        } else {
+          sheet.style.transform = '';
+        }
+      };
+      dragZone.addEventListener('touchend', endTouch);
+      dragZone.addEventListener('touchcancel', endTouch);
+    }
+    return backdrop;
+  }
+
+  function showRecapInvite(period = 'monthly') {
+    recapActivePeriod = period === 'yearly' ? 'yearly' : 'monthly';
+    const stats = typeof window.computeRecapStats === 'function' ? window.computeRecapStats(recapActivePeriod) : null;
+    const backdrop = ensureRecapMobileSheet();
+    const periodEl = backdrop.querySelector('#riff-recap-mob-period');
+    const subEl = backdrop.querySelector('#riff-recap-mob-sub');
+    if (periodEl && stats && stats.periodLabel) {
+      periodEl.textContent = stats.periodLabel.toUpperCase();
+    }
+    if (subEl && stats) {
+      subEl.textContent = `${stats.minutes} min listened • Top preset: ${(stats.topPreset && stats.topPreset.name) || 'Normal'}`;
+    }
+    backdrop.classList.remove('hidden');
+    requestAnimationFrame(() => backdrop.classList.add('visible'));
+  }
+  window.showRecapInvite = showRecapInvite;
+
+  function dismissRecapInvite(markSeen = true) {
+    const backdrop = document.getElementById('riff-recap-mobile-backdrop');
+    if (backdrop) {
+      backdrop.classList.remove('visible');
+      setTimeout(() => backdrop.classList.add('hidden'), 240);
+    }
+    if (markSeen) {
+      const now = new Date();
+      const key = recapActivePeriod === 'yearly'
+        ? `riff_recap_seen_year_${now.getFullYear()}`
+        : `riff_recap_seen_month_${now.getFullYear()}_${now.getMonth()}`;
+      try { localStorage.setItem(key, '1'); } catch (_) {}
+    }
+  }
+
+  function closeRiffRecapStory() {
+    const overlay = document.getElementById('riff-recap-story-overlay');
+    if (overlay) overlay.remove();
+    if (el.nativeAudio) {
+      el.nativeAudio.muted = Boolean(recapPrevMutedState);
+    }
+  }
+  window.closeRiffRecapStory = closeRiffRecapStory;
+
+  async function openRiffRecapStory(period = 'monthly') {
+    closeRiffRecapStory();
+    recapPrevMutedState = el.nativeAudio ? Boolean(el.nativeAudio.muted) : false;
+    const stats = typeof window.computeRecapStats === 'function'
+      ? window.computeRecapStats(period)
+      : { periodLabel: 'Riff Recap', minutes: 0, hours: 0, timeOfDay: [25, 25, 25, 25], topPreset: { name: 'Normal', count: 1, pct: 100 }, topArtists: [], topTracks: [] };
+
+    const overlay = document.createElement('div');
+    overlay.id = 'riff-recap-story-overlay';
+    overlay.className = 'riff-recap-story-overlay';
+
+    let htmlDoc = '';
+    try {
+      const rawText = await mktFetchText(RECAP_REMOTE_HTML_URL);
+      if (rawText && rawText.includes('<html')) htmlDoc = rawText;
+    } catch (_) {}
+    if (!htmlDoc) htmlDoc = buildFallbackRecapHtml();
+
+    const iframe = document.createElement('iframe');
+    iframe.id = 'riff-recap-iframe';
+    iframe.className = 'riff-recap-iframe';
+    iframe.setAttribute('allow', 'autoplay');
+    iframe.srcdoc = htmlDoc;
+    overlay.appendChild(iframe);
+    document.body.appendChild(overlay);
+
+    const sendPayload = () => {
+      try {
+        if (iframe.contentWindow) {
+          iframe.contentWindow.postMessage({ type: 'riff-recap-data', payload: stats }, '*');
+        }
+      } catch (_) {}
+    };
+    iframe.addEventListener('load', () => {
+      sendPayload();
+      setTimeout(sendPayload, 250);
+    });
+  }
+  window.openRiffRecapStory = openRiffRecapStory;
+
+  window.addEventListener('message', (e) => {
+    const data = e && e.data;
+    if (!data || typeof data !== 'object' || typeof data.type !== 'string') return;
+    if (data.type === 'riff-recap-ready') {
+      const iframe = document.getElementById('riff-recap-iframe');
+      const stats = typeof window.computeRecapStats === 'function' ? window.computeRecapStats(recapActivePeriod) : null;
+      if (iframe && iframe.contentWindow && stats) {
+        iframe.contentWindow.postMessage({ type: 'riff-recap-data', payload: stats }, '*');
+      }
+    } else if (data.type === 'riff-recap-play') {
+      const tr = data.track;
+      if (tr && typeof window.playTrack === 'function') {
+        const matchFromHist = (state.history || []).find(h => h && ((tr.id && h.id === tr.id) || (h.title === tr.title && h.artist === tr.artist)));
+        const target = matchFromHist || {
+          id: tr.id || '',
+          title: tr.title || 'Untitled',
+          artist: tr.artist || '',
+          thumbnail: tr.cover || tr.thumbnail || '',
+          cover: tr.cover || tr.thumbnail || '',
+          url: tr.url || '',
+          platform: tr.platform || state.platform || 'ytmusic'
+        };
+        if (!state.currentTrack || !isSameTrack(state.currentTrack, target)) {
+          window.playTrack(target, [target], 0, 'recap');
+        } else if (el.nativeAudio && el.nativeAudio.paused && typeof window.playSmooth === 'function') {
+          window.playSmooth();
+        }
+      }
+    } else if (data.type === 'riff-recap-mute') {
+      if (el.nativeAudio) {
+        el.nativeAudio.muted = Boolean(data.muted);
+      }
+    } else if (data.type === 'riff-recap-close') {
+      closeRiffRecapStory();
+    }
+  });
+
+  function initRecapDevTriggerAndAutoCheck() {
+    let clickCount = 0;
+    let firstClickTs = 0;
+    const bindVersionEl = (node) => {
+      if (!node || node._recapDevBound) return;
+      node._recapDevBound = true;
+      node.style.cursor = 'pointer';
+      node.addEventListener('click', () => {
+        const now = Date.now();
+        if (now - firstClickTs > 2500) {
+          clickCount = 0;
+          firstClickTs = now;
+        }
+        if (clickCount === 0) firstClickTs = now;
+        clickCount++;
+        if (clickCount >= 5) {
+          clickCount = 0;
+          firstClickTs = 0;
+          if (typeof closeSettingsModal === 'function') closeSettingsModal();
+          showRecapInvite('monthly');
+        }
+      });
+    };
+    ['about-version', 'about-banner-version'].forEach(id => bindVersionEl(document.getElementById(id)));
+    document.querySelectorAll('.settings-version-tag, .riff-hero-banner-version').forEach(bindVersionEl);
+
+    setTimeout(() => {
+      const now = new Date();
+      const hasData = (Array.isArray(state.history) && state.history.length >= 3) || Boolean(localStorage.getItem('riff_recap_log'));
+      if (!hasData) return;
+      if (now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 10)) {
+        const yKey = `riff_recap_seen_year_${now.getFullYear()}`;
+        if (!localStorage.getItem(yKey)) {
+          showRecapInvite('yearly');
+          return;
+        }
+      }
+      if (now.getDate() <= 5) {
+        const mKey = `riff_recap_seen_month_${now.getFullYear()}_${now.getMonth()}`;
+        if (!localStorage.getItem(mKey)) {
+          showRecapInvite('monthly');
+        }
+      }
+    }, 3500);
+  }
+  initRecapDevTriggerAndAutoCheck();
+
   function mktBindNav() {
     const seg = document.getElementById('mkt-seg');
     if (seg && !seg._mktBound) {
