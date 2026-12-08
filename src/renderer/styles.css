@@ -4581,21 +4581,26 @@ body.perf .playbar .time-label { transition: none !important; }
 
 .settings-credits {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 8px 12px;
   padding: 24px 8px 12px 8px;
   margin-top: 16px;
-  opacity: 0.5;
+  opacity: 0.72;
   transition: opacity var(--transition-fast);
 }
 .settings-credits:hover {
-  opacity: 0.9;
+  opacity: 0.95;
 }
 .settings-credits-text {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  font-size: calc(11px * var(--font-scale, 1));
+  gap: 4px 6px;
+  min-width: 0;
+  font-size: calc(11.5px * var(--font-scale, 1));
+  line-height: 1.4;
   color: var(--md-sys-color-outline);
 }
 .settings-credits-text a {
@@ -11328,7 +11333,8 @@ body.hide-explicit-badges .explicit-badge {
 #settings-section-about .riff-hero-banner {
   position: relative !important;
   width: 100% !important;
-  height: 148px !important;
+  min-height: 148px !important;
+  height: auto !important;
   border-radius: 12px !important;
   overflow: hidden !important;
   background:
@@ -11352,8 +11358,12 @@ body.hide-explicit-badges .explicit-badge {
 .riff-hero-banner-corner,
 #settings-section-about .riff-hero-banner-corner {
   position: relative !important;
+  top: auto !important;
   right: auto !important;
   bottom: auto !important;
+  left: auto !important;
+  margin: 0 !important;
+  width: 100% !important;
   display: flex !important;
   flex-direction: row !important;
   align-items: center !important;
@@ -11382,6 +11392,7 @@ body.hide-explicit-badges .explicit-badge {
   align-items: flex-start !important;
   justify-content: center !important;
   gap: 6px !important;
+  flex: 1 1 auto !important;
   min-width: 0 !important;
 }
 .riff-hero-banner-wordmark,
@@ -11389,7 +11400,7 @@ body.hide-explicit-badges .explicit-badge {
   font-size: calc(30px * var(--font-scale, 1)) !important;
   font-weight: 800 !important;
   font-variation-settings: 'wght' 800 !important;
-  line-height: 1.05 !important;
+  line-height: 1.15 !important;
   letter-spacing: -0.02em !important;
   color: var(--md-sys-color-on-surface, #ffffff) !important;
   text-shadow: none !important;
