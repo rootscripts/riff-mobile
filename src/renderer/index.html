@@ -2262,11 +2262,13 @@ body.no-track #playbar {
               </div>
             </div>
 
-            <div class="setting-item" id="setting-blocked-manager">
-              <div class="setting-item-top" style="align-items: flex-start; flex-direction: column; gap: 4px; width: 100%;">
-                <span class="setting-name">Blocked artists & tracks</span>
-                <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Blocked items are hidden from recommendations and auto-skipped</span>
-                <div id="blocked-items-list" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;width:100%;"></div>
+            <div class="setting-item setting-blocked-manager" id="setting-blocked-manager">
+              <div class="setting-item-top setting-blocked-top">
+                <div class="setting-blocked-header">
+                  <span class="setting-name">Blocked artists & tracks</span>
+                  <span class="setting-blocked-desc">Blocked items are hidden from recommendations and auto-skipped</span>
+                </div>
+                <div id="blocked-items-list" class="blocked-items-list"></div>
               </div>
             </div>
 

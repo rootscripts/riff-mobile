@@ -245,14 +245,14 @@
     overflow-x: hidden !important;
     -webkit-overflow-scrolling: touch !important;
     touch-action: pan-y !important;
-    padding: 0 10px calc(152px + env(safe-area-inset-bottom, 0px)) 10px !important;
+    padding: 0 10px calc(var(--mobile-nav-height, 68px) + var(--playbar-height, 68px) + 22px + env(safe-area-inset-bottom, 0px)) 10px !important;
   }
 
   body.no-track .main-content,
   body:not(.has-track) .main-content,
   html body.no-track .main-content,
   html body:not(.has-track) .main-content {
-    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: calc(var(--mobile-nav-height, 68px) + 22px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   /* Slide down and fade playbar smoothly behind bottom-nav when no track is playing */
@@ -2050,8 +2050,8 @@
     max-width: 100% !important;
     height: auto !important;
     max-height: none !important;
-    min-height: calc(100vh - 56px - 112px) !important;
-    padding: 10px 4px 120px 4px !important;
+    min-height: 0 !important;
+    padding: 10px 4px 0 4px !important;
     margin: 0 !important;
     border-radius: 0 !important;
     background: transparent !important;
@@ -6276,7 +6276,7 @@
     min-height: 0 !important;
     max-height: none !important;
     overflow: visible !important;
-    padding-bottom: 48px !important;
+    padding-bottom: 0 !important;
   }
 
   /* 11. View Transitions & Tactile Feedback */
@@ -6397,7 +6397,7 @@
     margin: 0 !important;
     border-radius: 0 !important;
     background: transparent !important;
-    padding: env(safe-area-inset-top, 0px) 10px calc(196px + env(safe-area-inset-bottom, 0px)) 10px !important;
+    padding: env(safe-area-inset-top, 0px) 10px calc(var(--mobile-nav-height, 68px) + var(--playbar-height, 68px) + 22px + env(safe-area-inset-bottom, 0px)) 10px !important;
     scrollbar-width: none !important;
     -ms-overflow-style: none !important;
     -webkit-overflow-scrolling: touch !important;
@@ -6411,7 +6411,7 @@
   html body.no-track #main-content,
   html body:not(.has-track) .main-content,
   html body:not(.has-track) #main-content {
-    padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: calc(var(--mobile-nav-height, 68px) + 22px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   html body .main-content::-webkit-scrollbar,
@@ -6435,7 +6435,7 @@
   }
 
   html body .sp-home {
-    padding: 8px 4px calc(44px + env(safe-area-inset-bottom, 0px)) 4px !important;
+    padding: 8px 4px 0 4px !important;
     gap: 18px !important;
   }
 
@@ -6629,12 +6629,12 @@
     overscroll-behavior: auto !important;
     -webkit-mask-image: none !important;
     mask-image: none !important;
-    padding: 8px 4px calc(136px + env(safe-area-inset-bottom, 0px)) 4px !important;
+    padding: 8px 4px 0 4px !important;
   }
 
   html body.no-track #view-library.active,
   html body:not(.has-track) #view-library.active {
-    padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: 0 !important;
   }
 
   html body:not(.classic-sidebar):not(.mini) .top-nav,
@@ -7308,7 +7308,7 @@
     min-height: 0 !important;
     max-height: none !important;
     overflow: visible !important;
-    padding-bottom: 16px !important;
+    padding-bottom: 0 !important;
   }
 
   /* 5. Settings: Smooth Slide Animations (Open/Close Settings & Subpages),
@@ -7398,7 +7398,7 @@
   html body #view-settings:not(.mobile-settings-subpage) .settings-nav {
     display: flex !important;
     flex-direction: column !important;
-    padding: 2px 0 calc(196px + env(safe-area-inset-bottom, 0px)) 0 !important;
+    padding: 2px 0 0 0 !important;
     gap: 0 !important;
     background: transparent !important;
     background-color: transparent !important;
@@ -7406,7 +7406,7 @@
 
   html body.no-track #view-settings:not(.mobile-settings-subpage) .settings-nav,
   html body:not(.has-track) #view-settings:not(.mobile-settings-subpage) .settings-nav {
-    padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: 0 !important;
   }
 
   html body #view-settings .mobile-settings-nav-header {
@@ -7463,7 +7463,7 @@
 
   html body #view-settings.mobile-settings-subpage .settings-pane {
     display: block !important;
-    padding: 0 0 calc(196px + env(safe-area-inset-bottom, 0px)) 0 !important;
+    padding: 0 !important;
     background: transparent !important;
     background-color: transparent !important;
     animation: mobileSettingsSlideInRight 220ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
@@ -7471,7 +7471,7 @@
 
   html body.no-track #view-settings.mobile-settings-subpage .settings-pane,
   html body:not(.has-track) #view-settings.mobile-settings-subpage .settings-pane {
-    padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: 0 !important;
   }
 
   html body #view-settings.mobile-settings-subpage.m-subpage-closing .settings-pane {
@@ -7672,13 +7672,13 @@
 
   html body #view-settings.mobile-settings-searching .settings-pane {
     display: block !important;
-    padding: 4px 0 calc(196px + env(safe-area-inset-bottom, 0px)) 0 !important;
+    padding: 4px 0 0 0 !important;
     animation: none !important;
   }
 
   html body.no-track #view-settings.mobile-settings-searching .settings-pane,
   html body:not(.has-track) #view-settings.mobile-settings-searching .settings-pane {
-    padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: 0 !important;
   }
 
   html body #view-settings.mobile-settings-searching .mobile-settings-subpage-header {
@@ -7958,6 +7958,129 @@
   html body:is(.theme-light, .light, [data-theme="light"]) #view-settings .btn-outline-pill {
     background: var(--md-sys-color-surface-container-high-solid, #e8e8ee) !important;
     color: var(--md-sys-color-on-surface, #111111) !important;
+  }
+
+  html body #view-settings #setting-blocked-manager,
+  html body #view-settings .setting-blocked-manager {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+  }
+
+  html body #view-settings #setting-blocked-manager .setting-item-top,
+  html body #view-settings .setting-blocked-manager .setting-blocked-top {
+    display: flex !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 12px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  html body #view-settings #setting-blocked-manager .setting-blocked-header,
+  html body #view-settings #setting-blocked-manager .setting-item-top > span.setting-name,
+  html body #view-settings #setting-blocked-manager .setting-item-top > span {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 4px !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    white-space: normal !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
+    text-align: left !important;
+  }
+
+  html body #view-settings #setting-blocked-manager .setting-name {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    white-space: normal !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
+    text-align: left !important;
+  }
+
+  html body #view-settings #setting-blocked-manager .setting-blocked-desc {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    font-size: calc(12px * var(--font-scale, 1)) !important;
+    line-height: 1.38 !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+    opacity: 0.78 !important;
+    white-space: normal !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
+    text-align: left !important;
+  }
+
+  html body #view-settings #blocked-items-list,
+  html body #view-settings .blocked-items-list {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin-top: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  html body #view-settings #blocked-items-list > .blocked-item-pill,
+  html body #view-settings #blocked-items-list > button,
+  html body #view-settings #blocked-items-list > div {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    padding: 10px 12px !important;
+    border-radius: 12px !important;
+    background: var(--md-sys-color-surface-container-high-solid, #242424) !important;
+    color: var(--md-sys-color-on-surface) !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+    text-align: left !important;
+  }
+
+  html body:is(.theme-light, .light, [data-theme="light"]) #view-settings #blocked-items-list > .blocked-item-pill,
+  html body:is(.theme-light, .light, [data-theme="light"]) #view-settings #blocked-items-list > button,
+  html body:is(.theme-light, .light, [data-theme="light"]) #view-settings #blocked-items-list > div {
+    background: var(--md-sys-color-surface-container-high-solid, #e8e8ee) !important;
+    color: var(--md-sys-color-on-surface, #111111) !important;
+  }
+
+  html body #view-settings #blocked-items-list .blocked-item-pill > :not(.pill-del) {
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+    text-align: left !important;
+    white-space: normal !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
+  }
+
+  html body #view-settings #blocked-items-list .blocked-item-pill .pill-del {
+    flex: 0 0 auto !important;
+    flex-shrink: 0 !important;
+    margin-left: auto !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 24px !important;
+    min-height: 24px !important;
   }
 
   html body #view-settings .theme-toggle-indicator {
@@ -12315,7 +12438,7 @@
   html body #view-history,
   html body #view-queue,
   html body #view-albums {
-    padding-bottom: calc(44px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: 0 !important;
   }
 
   html body #mobile-swipe-add-backdrop {
@@ -13421,7 +13544,7 @@ html body #view-settings #settings-nav-account.settings-account-nav-btn {
 
 html body #view-settings.active,
 main.main-content #view-settings.active {
-  padding: 8px 14px calc(max(var(--mobile-nav-height, 72px), 72px) + max(var(--playbar-height, 76px), 76px) + 72px + env(safe-area-inset-bottom, 0px)) 14px !important;
+  padding: 8px 14px 0 14px !important;
 }
 
 html body #view-settings:not(.mobile-settings-subpage) .settings-nav,
@@ -13433,22 +13556,22 @@ html body:not(.has-track) #view-settings.mobile-settings-subpage .settings-pane,
 html body #view-settings.mobile-settings-searching .settings-pane,
 html body.no-track #view-settings.mobile-settings-searching .settings-pane,
 html body:not(.has-track) #view-settings.mobile-settings-searching .settings-pane {
-  padding-bottom: calc(max(var(--mobile-nav-height, 72px), 72px) + max(var(--playbar-height, 76px), 76px) + 72px + env(safe-area-inset-bottom, 0px)) !important;
+  padding-bottom: 0 !important;
 }
 
 html body #view-settings:not(.mobile-settings-subpage) .settings-nav::after,
 html body #view-settings.mobile-settings-subpage .settings-pane::after {
-  content: "" !important;
-  display: block !important;
-  width: 100% !important;
-  flex: 0 0 calc(max(var(--mobile-nav-height, 72px), 72px) + max(var(--playbar-height, 76px), 76px) + 72px + env(safe-area-inset-bottom, 0px)) !important;
-  height: calc(max(var(--mobile-nav-height, 72px), 72px) + max(var(--playbar-height, 76px), 76px) + 72px + env(safe-area-inset-bottom, 0px)) !important;
+  content: none !important;
+  display: none !important;
+  width: 0 !important;
+  flex: 0 0 0 !important;
+  height: 0 !important;
   pointer-events: none !important;
 }
 
 html body #view-settings.mobile-settings-subpage .settings-section:not(.cat-hidden),
 html body #view-settings.mobile-settings-subpage .settings-section.active {
-  padding-bottom: 16px !important;
+  padding-bottom: 0 !important;
 }
 
 html body #view-settings .settings-credits {
