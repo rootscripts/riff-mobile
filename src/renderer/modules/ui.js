@@ -347,82 +347,32 @@ window.customThemes = customThemes;
   (function initShowScrollbarsToggle() {
     const isOn = localStorage.getItem('riff_show_scrollbars') === '1';
     document.body.classList.toggle('show-scrollbars', isOn);
-    const oldBroken = document.getElementById('toggle-show-scrollbars');
-    if (oldBroken && oldBroken.closest('.setting-item') && oldBroken.closest('.setting-item').querySelector('.m3-slider')) {
-      oldBroken.closest('.setting-item').remove();
-    }
-    let toggle = document.getElementById('toggle-show-scrollbars');
-    if (!toggle) {
-      const candidateIds = [
-        'toggle-classic-track-rows',
-        'toggle-show-source-logo',
-        'toggle-art-font',
-        'toggle-sp-table-cols',
-        'toggle-lyrics-fullscreen-only'
-      ];
-      let refInput = null;
-      for (const cid of candidateIds) {
-        const elFound = document.getElementById(cid);
-        if (elFound && elFound.type === 'checkbox') {
-          refInput = elFound;
-          break;
-        }
-      }
-      if (!refInput) {
-        refInput = document.querySelector('#view-settings input[type="checkbox"]');
-      }
-      const refRow = refInput ? (refInput.closest('.setting-item, .settings-item, .setting-row, .settings-row') || refInput.parentElement?.parentElement) : null;
-      if (refRow && refRow.parentNode) {
-        const item = refRow.cloneNode(true);
-        item.removeAttribute('id');
-        const clonedInput = item.querySelector('input[type="checkbox"]');
-        if (clonedInput) {
-          clonedInput.id = 'toggle-show-scrollbars';
-          clonedInput.checked = isOn;
-          const lbl = item.querySelector(`label[for="${refInput.id}"]`);
-          if (lbl) lbl.setAttribute('for', 'toggle-show-scrollbars');
-        }
-        const switchWrap = clonedInput ? (clonedInput.closest('label, .switch, .toggle-switch, .m3-switch') || clonedInput.parentElement) : null;
-        const infoContainer = Array.from(item.children).find(ch => ch !== switchWrap && (!clonedInput || !ch.contains(clonedInput))) || item;
-        const textNodes = Array.from(infoContainer.children).filter(ch => ch !== switchWrap && (!clonedInput || !ch.contains(clonedInput)));
-        const titleText = typeof t === 'function' ? t('Show scrollbars') : 'Show scrollbars';
-        const descText = typeof t === 'function' ? t('Display thin scrollbars in lists and pages for easier dragging') : 'Display thin scrollbars in lists and pages for easier dragging';
-        if (textNodes.length >= 2) {
-          textNodes[0].textContent = titleText;
-          textNodes[0].setAttribute('data-i18n', '');
-          textNodes[1].textContent = descText;
-          textNodes[1].setAttribute('data-i18n', '');
-        } else if (textNodes.length === 1) {
-          textNodes[0].textContent = titleText;
-          textNodes[0].setAttribute('data-i18n', '');
-          const sampleSub = refRow.parentNode.querySelector('.setting-desc, .setting-sub, .setting-subtitle, .setting-info > span:nth-child(2), .setting-info > p, .setting-text > span:nth-child(2)');
-          const subEl = sampleSub ? sampleSub.cloneNode(false) : document.createElement('span');
-          if (!sampleSub) {
-            subEl.className = 'setting-desc';
-            subEl.style.cssText = 'display:block;font-size:calc(12px * var(--font-scale, 1));color:var(--md-sys-color-on-surface-variant);margin-top:2px;';
-          }
-          subEl.textContent = descText;
-          subEl.setAttribute('data-i18n', '');
-          infoContainer.appendChild(subEl);
-        } else {
-          infoContainer.textContent = titleText;
-        }
-        if (refRow.nextSibling) {
-          refRow.parentNode.insertBefore(item, refRow.nextSibling);
-        } else {
-          refRow.parentNode.appendChild(item);
-        }
-        toggle = clonedInput;
-      }
-    }
+    const toggle = document.getElementById('toggle-show-scrollbars');
     if (toggle && !toggle._scrollbarsBound) {
       toggle._scrollbarsBound = true;
-      toggle.checked = isOn;
-      toggle.addEventListener('change', () => {
-        const enabled = Boolean(toggle.checked);
-        localStorage.setItem('riff_show_scrollbars', enabled ? '1' : '0');
-        document.body.classList.toggle('show-scrollbars', enabled);
-      });
+      const syncState = (enabled) => {
+        if (toggle.type === 'checkbox') {
+          toggle.checked = enabled;
+        } else {
+          toggle.classList.toggle('active', enabled);
+          toggle.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+        }
+      };
+      syncState(isOn);
+      if (toggle.type === 'checkbox') {
+        toggle.addEventListener('change', () => {
+          const enabled = Boolean(toggle.checked);
+          localStorage.setItem('riff_show_scrollbars', enabled ? '1' : '0');
+          document.body.classList.toggle('show-scrollbars', enabled);
+        });
+      } else {
+        toggle.addEventListener('click', () => {
+          const enabled = !toggle.classList.contains('active');
+          syncState(enabled);
+          localStorage.setItem('riff_show_scrollbars', enabled ? '1' : '0');
+          document.body.classList.toggle('show-scrollbars', enabled);
+        });
+      }
     }
   })();
 
@@ -8780,7 +8730,8 @@ function bindCoverHoldZoom(wrapEl) {
         if (typeof onBackgroundChanged === 'function') onBackgroundChanged('custom', true);
       }
     }
-    if (d.discord !== undefined) setSwitch(document.getElementById('btn-discord-rpc'), d.discord);
+    const discordRpcBtn = document.getElementById('btn-discord-rpc');
+    if (d.discord !== undefined && discordRpcBtn) setSwitch(discordRpcBtn, d.discord);
     if (d.spotify && d.spotify.url) {
       const btnOpen = document.getElementById('btn-open-spotify-import');
       if (btnOpen) btnOpen.click();
@@ -11902,6 +11853,18 @@ function bindCoverHoldZoom(wrapEl) {
       if (window.electronAPI && typeof window.electronAPI.getDiagnostics === 'function') {
         navigator.clipboard.writeText(await window.electronAPI.getDiagnostics());
         showToast('Diagnostics copied. Paste it into your report', 'info');
+      } else {
+        const diag = [
+          'App: Riff Mobile 0.1.0',
+          `Platform: ${navigator.platform || 'unknown'}`,
+          `User-Agent: ${navigator.userAgent || ''}`,
+          `Viewport: ${window.innerWidth}x${window.innerHeight}`,
+          `Online: ${navigator.onLine}`
+        ].join('\n');
+        try {
+          await navigator.clipboard.writeText(diag);
+          showToast('Diagnostics copied. Paste it into your report', 'info');
+        } catch (_) {}
       }
     });
   }

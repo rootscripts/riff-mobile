@@ -2477,7 +2477,6 @@
     text-overflow: ellipsis !important;
   }
 
-  /* Setting Items & Controls inside sub-pages */
   .setting-item,
   #audio-settings-modal .setting-item,
   #audio-settings-modal .ruler-slider-card {
@@ -2514,7 +2513,7 @@
     width: 100% !important;
     height: auto !important;
     min-height: 0 !important;
-    gap: 10px 14px !important;
+    gap: 12px !important;
     text-align: left !important;
   }
 
@@ -2528,11 +2527,26 @@
   }
 
   html body .setting-info,
-  .setting-info {
-    flex: 1 1 0% !important;
+  .setting-info,
+  html body .setting-item-top > div:first-child {
+    flex: 1 1 140px !important;
     min-width: 0 !important;
     max-width: 100% !important;
     text-align: left !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
+  }
+
+  html body .setting-item-top > button,
+  html body .setting-item-top > .effect-switch-btn,
+  html body .setting-item-top > .m3-switch,
+  html body .setting-item-top > .btn-pill-primary,
+  html body .setting-item-top > .btn-outline-pill,
+  html body .setting-item-top > .setting-value,
+  html body .setting-item-top > .setting-val,
+  html body .setting-item-top > input,
+  html body .setting-item-top > select {
+    flex-shrink: 0 !important;
   }
 
   html body .setting-name,
@@ -7750,13 +7764,13 @@
     flex-wrap: wrap !important;
     align-items: center !important;
     justify-content: space-between !important;
-    gap: 10px 14px !important;
+    gap: 12px !important;
     width: 100% !important;
   }
 
   html body #view-settings .setting-item-top > div:first-child,
   html body #view-settings .setting-item-top > span.setting-name:first-child {
-    flex: 1 1 0% !important;
+    flex: 1 1 140px !important;
     min-width: 0 !important;
     max-width: 100% !important;
     white-space: normal !important;
@@ -7764,17 +7778,11 @@
     overflow-wrap: break-word !important;
   }
 
-  html body #view-settings .setting-item-top > div:first-child > div:first-child:not(:last-child) {
-    flex: 0 0 24px !important;
-    width: 24px !important;
-    min-width: 24px !important;
-    max-width: 24px !important;
-    flex-shrink: 0 !important;
-  }
-
-  html body #view-settings .setting-item-top > div:first-child > div:last-child {
-    flex: 1 1 0% !important;
+  html body #view-settings .setting-item-top > div:first-child > div,
+  html body #view-settings .setting-item-top > div:first-child > span {
     min-width: 0 !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
   }
 
   html body #view-settings .setting-item-top > .effect-switch-btn,
@@ -7783,6 +7791,8 @@
   html body #view-settings .setting-item-top > .btn-outline-pill,
   html body #view-settings .setting-item-top > .setting-value,
   html body #view-settings .setting-item-top > .setting-val,
+  html body #view-settings .setting-item-top > select,
+  html body #view-settings .setting-item-top > input,
   html body #view-settings .setting-item-top > div:last-child:not(:first-child) {
     flex: 0 0 auto !important;
     flex-shrink: 0 !important;
@@ -7905,13 +7915,14 @@
   }
 
   html body #view-settings .riff-hero-banner-wrap {
-    margin-bottom: 12px !important;
-    gap: 8px !important;
+    margin-bottom: 14px !important;
+    gap: 0 !important;
   }
 
   html body #view-settings .riff-hero-banner {
-    height: 110px !important;
-    border-radius: 16px !important;
+    height: 124px !important;
+    border-radius: 12px !important;
+    padding: 18px 20px !important;
   }
 
   html body #view-settings .support-me-card {
