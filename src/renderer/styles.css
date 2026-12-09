@@ -12809,27 +12809,27 @@ body.perf .ota-btn-ignore {
   height: 34px;
   padding: 0 14px;
   border-radius: 10px;
-  background: var(--md-sys-color-surface-container);
+  background: rgba(255, 255, 255, 0.08);
   color: var(--md-sys-color-on-surface-variant);
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
-  font-size: 13px;
+  font-size: inherit;
   font-weight: 500;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   user-select: none;
-  transition: background 150ms ease, color 150ms ease;
+  transition: background-color 150ms ease, color 150ms ease;
 }
-.search-chip:hover {
-  background: var(--md-sys-color-surface-container-high);
+.search-chip:hover:not(.active) {
+  background: rgba(255, 255, 255, 0.14);
   color: var(--md-sys-color-on-surface);
 }
 .search-chip.active {
-  background: var(--md-sys-color-primary-container);
-  color: var(--md-sys-color-on-primary-container);
+  background: #ffffff;
+  color: #000000;
   font-weight: 600;
 }
 .search-platform-chips {
@@ -12850,13 +12850,51 @@ body.perf .ota-btn-ignore {
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  flex-shrink: 0;
+  transition: background-color 150ms ease, color 150ms ease;
 }
-.search-plat-img {
-  width: 14px;
-  height: 14px;
-  object-fit: contain;
+.search-platform-chip:hover:not(.active) {
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--md-sys-color-on-surface);
+}
+.search-platform-chip.active {
+  background: #ffffff;
+  color: #000000;
+}
+body:is(.light, .theme-light, [data-theme="light"]) .search-chip,
+body:is(.light, .theme-light, [data-theme="light"]) .search-platform-chip {
+  background: rgba(0, 0, 0, 0.06);
+  color: rgba(0, 0, 0, 0.72);
+}
+body:is(.light, .theme-light, [data-theme="light"]) .search-chip:hover:not(.active),
+body:is(.light, .theme-light, [data-theme="light"]) .search-platform-chip:hover:not(.active) {
+  background: rgba(0, 0, 0, 0.11);
+  color: #111111;
+}
+body:is(.light, .theme-light, [data-theme="light"]) .search-chip.active,
+body:is(.light, .theme-light, [data-theme="light"]) .search-platform-chip.active {
+  background: #111111;
+  color: #ffffff;
+}
+.search-plat-svg,
+.search-plat-icon {
+  width: 16px;
+  height: 16px;
   display: block;
   flex-shrink: 0;
+}
+.search-plat-icon-riff {
+  background-color: currentColor;
+  -webkit-mask: url('../../assets/rifflibrary.svg') no-repeat center / contain;
+  mask: url('../../assets/rifflibrary.svg') no-repeat center / contain;
 }
 
 :root {

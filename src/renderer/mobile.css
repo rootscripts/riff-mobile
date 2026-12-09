@@ -5403,6 +5403,13 @@
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
+    font-size: inherit !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+  }
+  #search-filter-chips .search-chip.active {
+    background: #ffffff !important;
+    color: #000000 !important;
   }
   #search-filter-chips .search-platform-chips {
     display: inline-flex !important;
@@ -5416,14 +5423,38 @@
   }
   #search-filter-chips .search-platform-chip {
     height: 32px !important;
-    padding: 0 9px !important;
+    padding: 0 10px !important;
     border-radius: 10px !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    font-size: inherit !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
   }
-  #search-filter-chips .search-plat-img {
-    width: 14px !important;
-    height: 14px !important;
-    object-fit: contain !important;
+  #search-filter-chips .search-platform-chip.active {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  body:is(.light, .theme-light, [data-theme="light"]) #search-filter-chips .search-chip,
+  body:is(.light, .theme-light, [data-theme="light"]) #search-filter-chips .search-platform-chip {
+    background: rgba(0, 0, 0, 0.06) !important;
+    color: rgba(0, 0, 0, 0.72) !important;
+  }
+  body:is(.light, .theme-light, [data-theme="light"]) #search-filter-chips .search-chip.active,
+  body:is(.light, .theme-light, [data-theme="light"]) #search-filter-chips .search-platform-chip.active {
+    background: #111111 !important;
+    color: #ffffff !important;
+  }
+  #search-filter-chips .search-plat-svg,
+  #search-filter-chips .search-plat-icon {
+    width: 16px !important;
+    height: 16px !important;
     display: block !important;
+    flex-shrink: 0 !important;
   }
   #search-tracks-list .track-row .track-row-title {
     font-size: calc(14px * var(--font-scale, 1)) !important;

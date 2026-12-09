@@ -1663,7 +1663,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         }
         return;
       }
-      const searchPlat = getActiveSearchPlatform();
+      const searchPlat = getSearchApiPlatform();
       const searchUrl = `http://127.0.0.1:${state.serverPort}/api/search?q=${encodeURIComponent(query)}&platform=${searchPlat}&limit=12&offset=0`;
       const res = await fetch(searchUrl);
       const data = await res.json();
@@ -1674,7 +1674,8 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         throw new Error(data.error || 'Failed to load search results');
       }
 
-      const rawTracks = searchPlat === 'rifflibrary' ? data.tracks : data.tracks.filter(tr => tr && tr.platform === searchPlat);
+      const filteredTracks = searchPlat === 'rifflibrary' ? data.tracks : data.tracks.filter(tr => tr && tr.platform === searchPlat);
+      const rawTracks = filteredTracks.length ? filteredTracks : data.tracks;
       data.tracks = rankSearchTracks(query, rawTracks);
       state.searchResults = data.tracks;
       state.searchOffset = data.tracks.length;
@@ -1710,13 +1711,14 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
           if (state.searchHasMore && !state.searchLoadingMore && state.searchQuery) {
             state.searchLoadingMore = true;
             try {
-              const searchPlat = getActiveSearchPlatform();
+              const searchPlat = getSearchApiPlatform();
               const reqToken = state.searchToken;
               const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/search?q=${encodeURIComponent(state.searchQuery)}&platform=${searchPlat}&limit=12&offset=${state.searchOffset}`);
               const moreData = await res.json();
               if (state.searchToken !== reqToken) return;
               if (moreData && moreData.success && Array.isArray(moreData.tracks) && moreData.tracks.length > 0) {
-                const moreTracks = searchPlat === 'rifflibrary' ? moreData.tracks : moreData.tracks.filter(tr => tr && tr.platform === searchPlat);
+                const filteredMore = searchPlat === 'rifflibrary' ? moreData.tracks : moreData.tracks.filter(tr => tr && tr.platform === searchPlat);
+                const moreTracks = filteredMore.length ? filteredMore : moreData.tracks;
                 const currentCanonicalId = state.currentTrack ? getTrackCanonicalId(state.currentTrack) : '';
                 const startIdx = (state.searchResults || []).length;
                 state.searchResults = (state.searchResults || []).concat(moreTracks);
@@ -12185,7 +12187,7 @@ function bindCoverHoldZoom(wrapEl) {
 
   function applySearchFilter(filter) {
     if (filter) currentSearchFilter = filter;
-    const chips = document.querySelectorAll('#search-filter-chips .search-chip');
+    const chips = document.querySelectorAll('#search-filter-chips .search-chip[data-filter]');
     chips.forEach(chip => {
       chip.classList.toggle('active', chip.getAttribute('data-filter') === currentSearchFilter);
     });
@@ -12283,10 +12285,40 @@ function bindCoverHoldZoom(wrapEl) {
   function getActiveSearchPlatform() {
     try {
       const saved = localStorage.getItem('riff_search_platform') || 'all';
-      return ['all', 'spotify', 'ytmusic', 'soundcloud'].includes(saved) ? saved : 'all';
+      return ['all', 'soundcloud', 'youtube', 'ytmusic'].includes(saved) ? saved : 'all';
     } catch (_) {
       return 'all';
     }
+  }
+
+  function getSearchApiPlatform() {
+    const plat = getActiveSearchPlatform();
+    return plat === 'all' ? 'rifflibrary' : plat;
+  }
+
+  function getSearchPlatformDefs() {
+    return [
+      {
+        key: 'all',
+        label: 'Riff Library',
+        iconHtml: '<span class="search-plat-icon search-plat-icon-riff" aria-hidden="true"></span>'
+      },
+      {
+        key: 'soundcloud',
+        label: 'SoundCloud',
+        iconHtml: '<svg class="search-plat-svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M1.2 13c.33 0 .6.27.6.6v3.3a.6.6 0 0 1-1.2 0v-3.3c0-.33.27-.6.6-.6zm2.2-1.6c.33 0 .6.27.6.6v4.9a.6.6 0 0 1-1.2 0V12c0-.33.27-.6.6-.6zm2.2-2c.33 0 .6.27.6.6v6.9a.6.6 0 0 1-1.2 0V10c0-.33.27-.6.6-.6zm2.2.6c.33 0 .6.27.6.6v6.3a.6.6 0 0 1-1.2 0v-6.3c0-.33.27-.6.6-.6zm2.2-1.2c.33 0 .6.27.6.6v7.5a.6.6 0 0 1-1.2 0V9.4c0-.33.27-.6.6-.6zm2.2 8.7H20.5A3 3 0 1 0 19.3 11.75A4.51 4.51 0 0 0 11.8 8.65V17.1a.4.4 0 0 0 .4.4z"/></svg>'
+      },
+      {
+        key: 'youtube',
+        label: 'YouTube',
+        iconHtml: '<svg class="search-plat-svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>'
+      },
+      {
+        key: 'ytmusic',
+        label: 'YouTube Music',
+        iconHtml: '<svg class="search-plat-svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 0C5.376 0 0 5.376 0 12s5.376 12 12 12 12-5.376 12-12S18.624 0 12 0zm0 19.104c-3.924 0-7.104-3.18-7.104-7.104S8.076 4.896 12 4.896s7.104 3.18 7.104 7.104-3.18 7.104-7.104 7.104zm0-13.332c-3.432 0-6.228 2.796-6.228 6.228S8.568 18.228 12 18.228s6.228-2.796 6.228-6.228S15.432 5.772 12 5.772zM9.684 15.54V8.46L15.816 12l-6.132 3.54z"/></svg>'
+      }
+    ];
   }
 
   function initSearchFilterChips() {
@@ -12304,28 +12336,18 @@ function bindCoverHoldZoom(wrapEl) {
       const platGroup = document.createElement('div');
       platGroup.className = 'search-platform-chips';
       const activePlat = getActiveSearchPlatform();
-      const plats = [
-        { key: 'all', label: 'All' },
-        { key: 'spotify', label: 'Spotify', icon: 'assets/platforms/spotify.png' },
-        { key: 'ytmusic', label: 'YouTube Music', icon: 'assets/platforms/ytmusic.png' },
-        { key: 'soundcloud', label: 'SoundCloud', icon: 'assets/platforms/soundcloud.png' }
-      ];
-      plats.forEach((p) => {
+      getSearchPlatformDefs().forEach((p) => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'search-platform-chip' + (activePlat === p.key ? ' active' : '');
         btn.setAttribute('data-platform', p.key);
-        if (p.icon) {
-          const img = document.createElement('img');
-          img.src = p.icon;
-          img.alt = p.label;
-          img.className = 'search-plat-img';
-          btn.appendChild(img);
-        } else {
-          btn.textContent = typeof t === 'function' ? t(p.label) : p.label;
-        }
-        btn.title = typeof t === 'function' ? t(p.label) : p.label;
-        btn.addEventListener('click', () => {
+        btn.innerHTML = p.iconHtml;
+        const lbl = typeof t === 'function' ? t(p.label) : p.label;
+        btn.title = lbl;
+        btn.setAttribute('aria-label', lbl);
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
           try { localStorage.setItem('riff_search_platform', p.key); } catch (_) {}
           platGroup.querySelectorAll('.search-platform-chip').forEach((b) => {
             b.classList.toggle('active', b.getAttribute('data-platform') === p.key);
