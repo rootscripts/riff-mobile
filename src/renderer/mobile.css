@@ -13806,6 +13806,18 @@ main.main-content #view-settings.active {
   padding: 8px 14px 0 14px !important;
 }
 
+html body #view-settings.active:not(.mobile-settings-subpage):not(.mobile-settings-searching),
+main.main-content #view-settings.active:not(.mobile-settings-subpage):not(.mobile-settings-searching) {
+  padding-bottom: calc(var(--mobile-nav-height, 68px) + var(--playbar-height, 68px) + 28px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+html body.no-track #view-settings.active:not(.mobile-settings-subpage):not(.mobile-settings-searching),
+html body:not(.has-track) #view-settings.active:not(.mobile-settings-subpage):not(.mobile-settings-searching),
+html body.no-track main.main-content #view-settings.active:not(.mobile-settings-subpage):not(.mobile-settings-searching),
+html body:not(.has-track) main.main-content #view-settings.active:not(.mobile-settings-subpage):not(.mobile-settings-searching) {
+  padding-bottom: calc(var(--mobile-nav-height, 68px) + 28px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
 html body #view-settings.mobile-settings-subpage .settings-pane,
 html body.no-track #view-settings.mobile-settings-subpage .settings-pane,
 html body:not(.has-track) #view-settings.mobile-settings-subpage .settings-pane,
