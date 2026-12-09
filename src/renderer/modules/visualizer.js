@@ -268,7 +268,22 @@ window.scrubProgress = scrubProgress;
   var smoothPhase = 0;
   var scrubPhase = 0;
   var scrubProgress = 0;
+  var scrubBuffered = 0;
   var scrubPrevKnobX = null;
+
+  window.onAudioBufferUpdated = function(ratio, immediate) {
+    if (immediate) {
+      scrubBuffered = Number.isFinite(ratio) ? Math.max(0, Math.min(1, ratio)) : 0;
+      window.__riffBufferedImmediate = false;
+    }
+    hasDrawnPausedFrame = false;
+    if (state && state.isTvKaraokeOpen && typeof drawTvkScrubberNow === 'function') {
+      drawTvkScrubberNow();
+    }
+    if (!animationFrameId && state && state.isWindowVisible && !document.hidden) {
+      startVisualizers();
+    }
+  };
   var scrubKnobAnim = 0;
   var scrubThicknessAnim = 0;
   var tvkThicknessAnim = 0;
@@ -1143,6 +1158,18 @@ window.scrubProgress = scrubProgress;
           ? getTopMoment(state.currentTrack)
           : null;
 
+        const targetBuffered = Number.isFinite(window.__riffBufferedRatio)
+          ? Math.max(0, Math.min(1, window.__riffBufferedRatio))
+          : 0;
+        if (window.__riffBufferedImmediate || targetBuffered === 0) {
+          scrubBuffered = targetBuffered;
+          window.__riffBufferedImmediate = false;
+        } else {
+          scrubBuffered += (targetBuffered - scrubBuffered) * Math.min(1, dt * 12);
+          if (Math.abs(targetBuffered - scrubBuffered) <= 0.002) scrubBuffered = targetBuffered;
+        }
+        scrubBuffered = Math.max(0, Math.min(1, Number.isFinite(scrubBuffered) ? scrubBuffered : 0));
+
         if (!isTvkOpen && sCtx) {
           if (momentTime !== null && sw > 0) {
             const pin1 = (cachedTopMomentPin && cachedTopMomentPin.isConnected) ? cachedTopMomentPin : (cachedTopMomentPin = document.getElementById('top-moment-pin'));
@@ -1216,6 +1243,24 @@ window.scrubProgress = scrubProgress;
             sCtx.lineTo(bgEndX, centerY);
             sCtx.stroke();
             sCtx.restore();
+          }
+
+          if (scrubBuffered > 0 && padLeft < bgEndX - 1) {
+            const bufEndX = Math.max(padLeft, Math.min(bgEndX, padLeft + scrubBuffered * trackWidth));
+            if (bufEndX > padLeft + 0.5) {
+              sCtx.save();
+              sCtx.shadowBlur = 0;
+              sCtx.shadowColor = 'transparent';
+              sCtx.globalAlpha = 0.22;
+              sCtx.beginPath();
+              sCtx.lineWidth = currentLineWidth;
+              sCtx.lineCap = 'round';
+              sCtx.strokeStyle = '#ffffff';
+              sCtx.moveTo(padLeft, centerY);
+              sCtx.lineTo(bufEndX, centerY);
+              sCtx.stroke();
+              sCtx.restore();
+            }
           }
 
           if (waveEnd > waveStart) {
@@ -1327,6 +1372,24 @@ window.scrubProgress = scrubProgress;
           tCtx.lineTo(bgEndX, centerY);
           tCtx.stroke();
           tCtx.restore();
+
+          if (scrubBuffered > 0 && padLeft < bgEndX - 1) {
+            const tvkBufEndX = Math.max(padLeft, Math.min(bgEndX, padLeft + scrubBuffered * trackWidth));
+            if (tvkBufEndX > padLeft + 0.5) {
+              tCtx.save();
+              tCtx.shadowBlur = 0;
+              tCtx.shadowColor = 'transparent';
+              tCtx.globalAlpha = 0.22;
+              tCtx.beginPath();
+              tCtx.lineWidth = currentTvkLineWidth;
+              tCtx.lineCap = 'round';
+              tCtx.strokeStyle = '#ffffff';
+              tCtx.moveTo(padLeft, centerY);
+              tCtx.lineTo(tvkBufEndX, centerY);
+              tCtx.stroke();
+              tCtx.restore();
+            }
+          }
 
           if (waveEnd > waveStart) {
             tCtx.save();
@@ -1470,6 +1533,26 @@ window.scrubProgress = scrubProgress;
     tCtx.lineTo(tw - padRight, centerY);
     tCtx.stroke();
     tCtx.restore();
+
+    const bufNowRatio = Number.isFinite(window.__riffBufferedRatio) ? Math.max(0, Math.min(1, window.__riffBufferedRatio)) : 0;
+    scrubBuffered = bufNowRatio;
+    if (bufNowRatio > 0 && trackWidth > 1) {
+      const bufNowEndX = Math.max(padLeft, Math.min(tw - padRight, padLeft + bufNowRatio * trackWidth));
+      if (bufNowEndX > padLeft + 0.5) {
+        tCtx.save();
+        tCtx.shadowBlur = 0;
+        tCtx.shadowColor = 'transparent';
+        tCtx.globalAlpha = 0.22;
+        tCtx.beginPath();
+        tCtx.lineWidth = currentTvkLineWidth;
+        tCtx.lineCap = 'round';
+        tCtx.strokeStyle = '#ffffff';
+        tCtx.moveTo(padLeft, centerY);
+        tCtx.lineTo(bufNowEndX, centerY);
+        tCtx.stroke();
+        tCtx.restore();
+      }
+    }
 
     if (knobCenterX > padLeft) {
       tCtx.save();

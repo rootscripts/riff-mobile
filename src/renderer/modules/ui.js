@@ -8997,6 +8997,17 @@ function bindCoverHoldZoom(wrapEl) {
     }
     const playbarFill = document.querySelector('#playbar > .mobile-playbar-progress-fill');
     if (playbarFill) playbarFill.style.transform = 'scaleX(0)';
+    const playbarBuffered = document.querySelector('#playbar > .mobile-playbar-buffered-fill');
+    if (playbarBuffered) {
+      playbarBuffered.style.transition = 'none';
+      playbarBuffered.style.transform = 'scaleX(0)';
+    }
+    const tvkProgBuffered = document.getElementById('tvk-mobile-prog-buffered');
+    if (tvkProgBuffered) {
+      tvkProgBuffered.style.transition = 'none';
+      tvkProgBuffered.style.transform = 'scaleX(0)';
+    }
+    if (typeof window.resetAudioBufferUI === 'function') window.resetAudioBufferUI();
     if ('mediaSession' in navigator) {
       try {
         navigator.mediaSession.playbackState = 'none';

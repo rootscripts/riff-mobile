@@ -28,6 +28,7 @@
   #btn-tvk-lyrics-toggle,
   #tvk-mobile-volume,
   #tvk-mobile-prog-rail,
+  .mobile-playbar-buffered-fill,
   .mobile-inline-search-close,
   #mobile-lib-folder-bar,
   #mobile-lib-folder-grid-view,
@@ -7190,6 +7191,30 @@
     content: none !important;
   }
 
+  html body footer#playbar.playbar > .mobile-playbar-buffered-fill {
+    display: block !important;
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    background: rgba(255, 255, 255, 0.12) !important;
+    transform: scaleX(0);
+    transform-origin: left center !important;
+    transition: transform 180ms linear;
+    will-change: transform !important;
+    contain: strict !important;
+    pointer-events: none !important;
+    user-select: none !important;
+    z-index: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: inherit !important;
+  }
+
+  html body.perf footer#playbar.playbar > .mobile-playbar-buffered-fill {
+    transition: none !important;
+  }
+
   html body footer#playbar.playbar > .mobile-playbar-progress-fill {
     display: block !important;
     position: absolute !important;
@@ -7212,6 +7237,10 @@
   html body footer#playbar.playbar::before {
     content: none !important;
     display: none !important;
+  }
+
+  html body:is(.theme-light, .light, [data-theme="light"]) footer#playbar.playbar > .mobile-playbar-buffered-fill {
+    background: rgba(0, 0, 0, 0.08) !important;
   }
 
   html body:is(.theme-light, .light, [data-theme="light"]) footer#playbar.playbar > .mobile-playbar-progress-fill,
@@ -9003,8 +9032,33 @@
     background: linear-gradient(to right, #ffffff var(--fill-pct, 0%), rgba(255, 255, 255, 0.28) var(--fill-pct, 0%)) !important;
   }
 
+  html body .tv-karaoke #tvk-progress-row #tvk-mobile-prog-buffered,
+  html body .tv-karaoke #tvk-mobile-prog-buffered,
+  #tvk-mobile-prog-buffered {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    border-radius: inherit !important;
+    background: rgba(255, 255, 255, 0.24) !important;
+    transform: scaleX(0);
+    transform-origin: left center !important;
+    transition: transform 180ms linear;
+    will-change: transform !important;
+    pointer-events: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    z-index: 1 !important;
+  }
+
+  html body.perf .tv-karaoke #tvk-mobile-prog-buffered,
+  html body.perf #tvk-mobile-prog-buffered {
+    transition: none !important;
+  }
+
   html body .tv-karaoke #tvk-progress-row #tvk-mobile-prog-fill,
-  html body .tv-karaoke #tvk-mobile-prog-fill,
+  html body .tvk-karaoke #tvk-mobile-prog-fill,
   #tvk-mobile-prog-fill {
     position: absolute !important;
     left: 0 !important;
@@ -9016,6 +9070,7 @@
     pointer-events: none !important;
     border: none !important;
     box-shadow: none !important;
+    z-index: 2 !important;
   }
 
   html body .tv-karaoke #tvk-progress-row #tvk-time-current,

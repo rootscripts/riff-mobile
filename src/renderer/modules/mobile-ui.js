@@ -1859,6 +1859,16 @@
       playbar.insertBefore(cachedProgressFill, playbar.firstChild);
     }
 
+    let cachedBufferedFill = playbar.querySelector(':scope > .mobile-playbar-buffered-fill');
+    if (!cachedBufferedFill) {
+      cachedBufferedFill = document.createElement('div');
+      cachedBufferedFill.className = 'mobile-playbar-buffered-fill progress-buffered';
+      cachedBufferedFill.setAttribute('aria-hidden', 'true');
+      playbar.insertBefore(cachedBufferedFill, cachedProgressFill);
+    } else if (cachedBufferedFill.nextSibling !== cachedProgressFill) {
+      playbar.insertBefore(cachedBufferedFill, cachedProgressFill);
+    }
+
     // Hide desktop-only setting items directly once DOM is ready without costly CSS :has()
     const hideDesktopSettings = () => {
       const desktopIds = [
@@ -1959,6 +1969,7 @@
     window.updateMiniPlaybarVisibility = updatePlaybarVisibility;
 
     let lastPlaybarRatio = -1;
+    let lastPlaybarBufferedRatio = -1;
 
     const updatePlaybarProgress = () => {
       if (!playbar || !cachedProgressFill || !cachedProgressFill.isConnected) return;
@@ -1974,8 +1985,29 @@
       cachedProgressFill.style.transform = `scaleX(${ratio.toFixed(4)})`;
     };
 
+    const updatePlaybarBuffered = (forceImmediate = false) => {
+      if (!playbar || !cachedBufferedFill || !cachedBufferedFill.isConnected) return;
+      const ratio = typeof window.computeAudioBufferedRatio === 'function'
+        ? window.computeAudioBufferedRatio(audio)
+        : (Number.isFinite(window.__riffBufferedRatio) ? window.__riffBufferedRatio : 0);
+      const clamped = Math.max(0, Math.min(1, ratio || 0));
+      if (!forceImmediate && Math.abs(clamped - lastPlaybarBufferedRatio) < 0.002) return;
+      lastPlaybarBufferedRatio = clamped;
+      if (forceImmediate || clamped === 0) {
+        cachedBufferedFill.style.transition = 'none';
+        cachedBufferedFill.style.transform = `scaleX(${clamped.toFixed(4)})`;
+      } else {
+        if (cachedBufferedFill.style.transition === 'none') {
+          cachedBufferedFill.style.transition = '';
+        }
+        cachedBufferedFill.style.transform = `scaleX(${clamped.toFixed(4)})`;
+      }
+    };
+    window.syncMobilePlaybarBuffered = updatePlaybarBuffered;
+
     const startProgressLoop = () => {
       updatePlaybarProgress();
+      updatePlaybarBuffered();
       updatePlaybarVisibility();
     };
 
@@ -1985,6 +2017,7 @@
         rafId = null;
       }
       updatePlaybarProgress();
+      updatePlaybarBuffered();
       updatePlaybarVisibility();
     };
 
@@ -2005,10 +2038,16 @@
       audio.addEventListener('playing', startProgressLoop, { passive: true });
       audio.addEventListener('pause', stopProgressLoop, { passive: true });
       audio.addEventListener('ended', stopProgressLoop, { passive: true });
-      audio.addEventListener('timeupdate', updatePlaybarProgress, { passive: true });
-      ['seeking', 'seeked', 'loadedmetadata', 'durationchange', 'emptied'].forEach(ev => {
+      audio.addEventListener('timeupdate', () => {
+        updatePlaybarProgress();
+        updatePlaybarBuffered();
+      }, { passive: true });
+      audio.addEventListener('progress', () => updatePlaybarBuffered(), { passive: true });
+      audio.addEventListener('canplay', () => updatePlaybarBuffered(), { passive: true });
+      ['seeking', 'seeked', 'loadedmetadata', 'durationchange', 'emptied', 'loadstart'].forEach(ev => {
         audio.addEventListener(ev, () => {
           updatePlaybarProgress();
+          updatePlaybarBuffered(ev === 'emptied' || ev === 'loadstart');
           updatePlaybarVisibility();
         }, { passive: true });
       });
@@ -2746,6 +2785,7 @@
     }
     (function initTvkMobileProgress() {
       const progFill = document.getElementById('tvk-mobile-prog-fill');
+      const progBuffered = document.getElementById('tvk-mobile-prog-buffered');
       const audio = (typeof el !== 'undefined' && el.nativeAudio) || document.getElementById('native-audio') || document.querySelector('audio');
       if (!progFill || !audio || progFill._progInitialized) return;
       progFill._progInitialized = true;
@@ -2760,14 +2800,39 @@
           progFill.style.width = pct;
         }
       }
-      audio.addEventListener('timeupdate', syncProgUI);
-      audio.addEventListener('loadedmetadata', syncProgUI);
-      audio.addEventListener('durationchange', syncProgUI);
-      audio.addEventListener('seeked', syncProgUI);
-      audio.addEventListener('play', syncProgUI);
-      audio.addEventListener('pause', syncProgUI);
-      audio.addEventListener('emptied', syncProgUI);
+      function syncBufferedUI(forceImmediate = false) {
+        if (!progBuffered) return;
+        const ratio = typeof window.computeAudioBufferedRatio === 'function'
+          ? window.computeAudioBufferedRatio(audio)
+          : (Number.isFinite(window.__riffBufferedRatio) ? window.__riffBufferedRatio : 0);
+        const clamped = Math.max(0, Math.min(1, ratio || 0));
+        const scaleVal = clamped.toFixed(4);
+        if (!forceImmediate && progBuffered._lastB === scaleVal) return;
+        progBuffered._lastB = scaleVal;
+        if (forceImmediate || clamped === 0) {
+          progBuffered.style.transition = 'none';
+          progBuffered.style.transform = `scaleX(${scaleVal})`;
+        } else {
+          if (progBuffered.style.transition === 'none') {
+            progBuffered.style.transition = '';
+          }
+          progBuffered.style.transform = `scaleX(${scaleVal})`;
+        }
+      }
+      window.syncTvkMobileBuffered = syncBufferedUI;
+      audio.addEventListener('timeupdate', () => { syncProgUI(); syncBufferedUI(); });
+      audio.addEventListener('progress', () => syncBufferedUI());
+      audio.addEventListener('canplay', () => syncBufferedUI());
+      audio.addEventListener('playing', () => { syncProgUI(); syncBufferedUI(); });
+      audio.addEventListener('loadedmetadata', () => { syncProgUI(); syncBufferedUI(); });
+      audio.addEventListener('durationchange', () => { syncProgUI(); syncBufferedUI(); });
+      audio.addEventListener('seeked', () => { syncProgUI(); syncBufferedUI(); });
+      audio.addEventListener('play', () => { syncProgUI(); syncBufferedUI(); });
+      audio.addEventListener('pause', () => { syncProgUI(); syncBufferedUI(); });
+      audio.addEventListener('loadstart', () => { syncProgUI(); syncBufferedUI(true); });
+      audio.addEventListener('emptied', () => { syncProgUI(); syncBufferedUI(true); });
       syncProgUI();
+      syncBufferedUI(true);
     })();
     if (bottomControls) {
       bottomControls.remove();
