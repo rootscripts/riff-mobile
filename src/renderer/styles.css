@@ -19683,6 +19683,87 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         display: none !important;
       }
 
+      html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control > input[type="range"],
+      html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control > .pill-range,
+      html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control > .sl:not(.hue-seg),
+      html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control > .setting-hints,
+      html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control > .slider-ticks,
+      html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control .seg-range-hidden {
+        display: none !important;
+        height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+      }
+
+      html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control > .setting-item-top .setting-value,
+      html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control > .setting-item-top .setting-val {
+        display: none !important;
+      }
+
+      html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 16px !important;
+        flex-wrap: nowrap !important;
+      }
+
+      html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control > .setting-item-top {
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        width: auto !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 10px !important;
+        margin: 0 !important;
+      }
+
+      html body #view-settings .setting-seg-wrap {
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 6px !important;
+        width: auto !important;
+        max-width: 100% !important;
+        flex: 0 0 auto !important;
+        margin-top: 0 !important;
+        box-sizing: border-box !important;
+      }
+
+      html body #view-settings .setting-seg-wrap .setting-seg-track {
+        flex: 0 0 auto !important;
+        width: calc(var(--seg-count, 4) * 58px + 6px) !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        padding: 3px !important;
+        border-radius: 10px !important;
+      }
+
+      html body #view-settings .setting-seg-wrap .setting-seg-btn {
+        height: 30px !important;
+        padding: 0 6px !important;
+        border-radius: 8px !important;
+        font: inherit !important;
+        font-weight: 600 !important;
+      }
+
+      html body #view-settings .setting-seg-wrap .setting-seg-custom {
+        height: 36px !important;
+        min-width: 68px !important;
+        padding: 0 8px !important;
+        border-radius: 10px !important;
+        font: inherit !important;
+        font-weight: 600 !important;
+      }
+
+      html body #view-settings .setting-seg-wrap .setting-seg-input {
+        width: 38px !important;
+        font: inherit !important;
+        font-weight: 600 !important;
+      }
+
       
       #bar-viz-pos-group {
         display: inline-flex !important;
