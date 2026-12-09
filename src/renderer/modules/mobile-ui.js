@@ -157,8 +157,8 @@
     };
 
     const findScrollable = (target) => {
-      if (!target || isLibDragging) return null;
-      if (target.closest('.track-row, .customizer-drag-row, .playlist-item, .sb-lib-row, [draggable="true"], input[type="range"], .sl, .no-drag-scroll')) {
+      if (!target || isLibDragging || isQueueDragging) return null;
+      if (target.closest('.track-row, .customizer-drag-row, .playlist-item, .sb-lib-row, .np-queue-drag-handle-btn, [draggable="true"], input[type="range"], .sl, .no-drag-scroll')) {
         return null;
       }
       return target.closest('.main-content, .np-queue-body, .settings-pane, #audio-settings-modal .audio-menu-card, #tvk-lyrics-container, .lyrics-container, #lyrics-container, .tv-karaoke-content, .tv-karaoke-layout, #view-settings, .settings-nav, .mts-action-list');
@@ -186,7 +186,7 @@
 
     window.addEventListener('pointermove', (e) => {
       if (!activeContainer || e.pointerType !== 'mouse' || (e.buttons & 1) !== 1) return;
-      if (isLibDragging) {
+      if (isLibDragging || isQueueDragging) {
         activeContainer = null;
         isDragging = false;
         return;
@@ -752,6 +752,8 @@
   let currentLibSort = 'Recents';
   const libSortModes = ['Recents', 'Alphabetical', 'Recently Added'];
   let isLibDragging = false;
+  let isQueueDragging = false;
+  let queueSuppressOutsideClickUntil = 0;
   let libDragCard = null;
   let libDragCandidate = null;
   let libDragInputType = '';
@@ -3939,8 +3941,11 @@
               if (oldBadge) oldBadge.remove();
             }
 
-            if (!row.querySelector('.np-queue-drag-handle-btn')) {
-              const dragBtn = document.createElement('button');
+            const rowCard = row.closest('.np-queue-card') || qBody;
+            const canReorderRow = rowCard.querySelectorAll('.np-queue-row').length >= 2;
+            let dragBtn = row.querySelector('.np-queue-drag-handle-btn');
+            if (!dragBtn) {
+              dragBtn = document.createElement('button');
               dragBtn.type = 'button';
               dragBtn.className = 'np-queue-drag-handle-btn no-drag-scroll';
               dragBtn.setAttribute('aria-label', 'Reorder track');
@@ -3951,26 +3956,296 @@
               });
               row.appendChild(dragBtn);
             }
+            dragBtn.style.display = canReorderRow ? '' : 'none';
           });
 
           if (!qBody._queueDragBound) {
             qBody._queueDragBound = true;
             let dragRow = null;
-            let dragHandleEl = null;
+            let dragContainer = null;
+            let dragCaptureEl = null;
             let activePointerId = null;
             let dragSiblings = [];
             let dragMids = [];
             let dragStartIdx = -1;
             let dragTargetIdx = -1;
             let dragStartY = 0;
-            let dragRowH = 54;
+            let dragLastY = 0;
+            let dragCurrentDy = 0;
+            let dragStartScrollTop = 0;
+            let dragRowStride = 54;
+            let dragInitCenter = 0;
+            let dragMoveRaf = 0;
+            let dragAutoScrollRaf = 0;
+            let dragHoldTimer = 0;
+            let dragPendingRow = null;
+            let dragPendingPointerId = null;
+            let dragPendingStartX = 0;
+            let dragPendingStartY = 0;
+            let dragSettleTimer = 0;
+            let dragSettleCleanup = null;
             let suppressQueueRowClickUntil = 0;
+
+            const cancelPendingHold = () => {
+              if (dragHoldTimer) {
+                clearTimeout(dragHoldTimer);
+                dragHoldTimer = 0;
+              }
+              dragPendingRow = null;
+              dragPendingPointerId = null;
+            };
+
+            const applyQueueDragPosition = () => {
+              if (!dragRow) return;
+              const scrollDelta = qBody.scrollTop - dragStartScrollTop;
+              const rawDy = (dragLastY - dragStartY) + scrollDelta;
+              const minDy = -(dragStartIdx * dragRowStride) - 18;
+              const maxDy = ((dragSiblings.length - 1 - dragStartIdx) * dragRowStride) + 18;
+              const dy = Math.max(minDy, Math.min(maxDy, rawDy));
+              dragCurrentDy = dy;
+              dragRow.style.transition = 'none';
+              dragRow.style.transform = `translate3d(0, ${dy.toFixed(1)}px, 0) scale(1.02)`;
+
+              const curCenter = dragInitCenter + dy;
+              let newTarget = dragStartIdx;
+              for (let i = 0; i < dragMids.length; i++) {
+                if (dy > 0 && i > dragStartIdx && curCenter > dragMids[i]) {
+                  newTarget = i;
+                } else if (dy < 0 && i < dragStartIdx && curCenter < dragMids[i]) {
+                  newTarget = i;
+                  break;
+                }
+              }
+              if (newTarget !== dragTargetIdx) {
+                dragTargetIdx = newTarget;
+                try {
+                  if (navigator.vibrate) navigator.vibrate(8);
+                } catch (_) {}
+                dragSiblings.forEach((sib, idx) => {
+                  if (sib === dragRow) return;
+                  if (dragStartIdx < dragTargetIdx && idx > dragStartIdx && idx <= dragTargetIdx) {
+                    sib.style.transform = `translate3d(0, -${dragRowStride}px, 0)`;
+                  } else if (dragStartIdx > dragTargetIdx && idx >= dragTargetIdx && idx < dragStartIdx) {
+                    sib.style.transform = `translate3d(0, ${dragRowStride}px, 0)`;
+                  } else {
+                    sib.style.transform = 'translate3d(0, 0px, 0)';
+                  }
+                });
+              }
+            };
+
+            const stepAutoScroll = () => {
+              dragAutoScrollRaf = 0;
+              if (!dragRow) return;
+              const qRect = qBody.getBoundingClientRect();
+              const edge = 48;
+              let speed = 0;
+              if (dragLastY < qRect.top + edge) {
+                const r = Math.min(1, (qRect.top + edge - dragLastY) / edge);
+                speed = -Math.max(2, Math.round(r * r * 12));
+              } else if (dragLastY > qRect.bottom - edge) {
+                const r = Math.min(1, (dragLastY - (qRect.bottom - edge)) / edge);
+                speed = Math.max(2, Math.round(r * r * 12));
+              }
+              if (speed !== 0) {
+                const prevScroll = qBody.scrollTop;
+                qBody.scrollTop = prevScroll + speed;
+                if (qBody.scrollTop !== prevScroll) {
+                  applyQueueDragPosition();
+                  dragAutoScrollRaf = requestAnimationFrame(stepAutoScroll);
+                }
+              }
+            };
+
+            const beginQueueDrag = (row, captureEl, pointerId, clientY) => {
+              if (!row || !row.isConnected) return;
+              if (dragSettleCleanup) dragSettleCleanup();
+              const container = row.closest('.np-queue-card') || qBody;
+              const siblings = Array.from(container.querySelectorAll('.np-queue-row')).filter(r => r.dataset.queueIdx !== undefined);
+              if (siblings.length < 2) return;
+              const startIdx = siblings.indexOf(row);
+              if (startIdx === -1) return;
+
+              dragStartIdx = startIdx;
+              dragTargetIdx = startIdx;
+              dragRow = row;
+              dragContainer = container;
+              dragCaptureEl = captureEl;
+              activePointerId = pointerId;
+              isQueueDragging = true;
+              window._mobileQueueDragging = true;
+              dragSiblings = siblings;
+              dragStartY = clientY;
+              dragLastY = clientY;
+              dragCurrentDy = 0;
+              dragStartScrollTop = qBody.scrollTop;
+
+              const measuredStride = siblings.length >= 2 ? (siblings[1].offsetTop - siblings[0].offsetTop) : 0;
+              dragRowStride = (measuredStride > 24 && measuredStride < 160) ? measuredStride : (row.offsetHeight || 54);
+
+              const qBodyRect = qBody.getBoundingClientRect();
+              dragMids = siblings.map((r) => {
+                const rect = r.getBoundingClientRect();
+                return (rect.top - qBodyRect.top) + dragStartScrollTop + rect.height / 2;
+              });
+              dragInitCenter = dragMids[dragStartIdx];
+
+              if (captureEl && pointerId !== null && pointerId !== undefined) {
+                try {
+                  captureEl.setPointerCapture(pointerId);
+                } catch (_) {}
+              }
+
+              qBody.classList.add('is-queue-dragging');
+              if (dragContainer) dragContainer.classList.add('has-queue-dragging');
+              dragSiblings.forEach((sib) => {
+                if (sib !== dragRow) {
+                  sib.classList.add('is-queue-shifting');
+                  sib.style.transform = 'translate3d(0, 0px, 0)';
+                }
+              });
+              dragRow.classList.add('is-queue-dragging');
+              dragRow.style.transition = 'transform 140ms cubic-bezier(0.2, 0, 0, 1), background-color 140ms ease, opacity 140ms ease';
+              dragRow.style.transform = 'translate3d(0, 0px, 0) scale(1.02)';
+              try {
+                if (navigator.vibrate) navigator.vibrate(14);
+              } catch (_) {}
+            };
+
+            const finishQueueDrag = (ev, cancelled = false) => {
+              cancelPendingHold();
+              if (!dragRow) return;
+              if (ev && activePointerId !== null && ev.pointerId !== undefined && ev.pointerId !== activePointerId) return;
+
+              if (dragMoveRaf) {
+                cancelAnimationFrame(dragMoveRaf);
+                dragMoveRaf = 0;
+              }
+              if (dragAutoScrollRaf) {
+                cancelAnimationFrame(dragAutoScrollRaf);
+                dragAutoScrollRaf = 0;
+              }
+
+              const rowRef = dragRow;
+              const containerRef = dragContainer;
+              const captureRef = dragCaptureEl;
+              const pidRef = activePointerId;
+              const siblingsRef = dragSiblings;
+              const fromV = dragStartIdx;
+              const toV = cancelled ? fromV : dragTargetIdx;
+              const strideRef = dragRowStride;
+              const finalDy = dragCurrentDy;
+
+              dragRow = null;
+              dragContainer = null;
+              dragCaptureEl = null;
+              activePointerId = null;
+              dragSiblings = [];
+              dragMids = [];
+              dragStartIdx = -1;
+              dragTargetIdx = -1;
+              dragCurrentDy = 0;
+              isQueueDragging = false;
+              window._mobileQueueDragging = false;
+              suppressQueueRowClickUntil = Date.now() + 320;
+              queueSuppressOutsideClickUntil = Date.now() + 320;
+
+              if (captureRef && pidRef !== null && pidRef !== undefined) {
+                try {
+                  captureRef.releasePointerCapture(pidRef);
+                } catch (_) {}
+              }
+
+              let cleaned = false;
+              const commitAndCleanup = () => {
+                if (cleaned) return;
+                cleaned = true;
+                if (dragSettleTimer) {
+                  clearTimeout(dragSettleTimer);
+                  dragSettleTimer = 0;
+                }
+                if (dragSettleCleanup === commitAndCleanup) {
+                  dragSettleCleanup = null;
+                }
+                qBody.classList.remove('is-queue-dragging');
+                if (containerRef) containerRef.classList.remove('has-queue-dragging');
+                rowRef.classList.remove('is-queue-dragging', 'is-queue-settling');
+                rowRef.style.transition = '';
+                rowRef.style.transform = '';
+                siblingsRef.forEach((sib) => {
+                  sib.classList.remove('is-queue-shifting', 'is-queue-dragging', 'is-queue-settling');
+                  sib.style.transition = '';
+                  sib.style.transform = '';
+                });
+
+                if (fromV !== toV && fromV >= 0 && toV >= 0 && siblingsRef[fromV] && siblingsRef[toV]) {
+                  const fromQ = parseInt(siblingsRef[fromV].dataset.queueIdx, 10);
+                  const toQ = parseInt(siblingsRef[toV].dataset.queueIdx, 10);
+                  const st = window.state;
+                  if (st && Array.isArray(st.queue) && Number.isFinite(fromQ) && Number.isFinite(toQ) && fromQ !== toQ && fromQ >= 0 && fromQ < st.queue.length && toQ >= 0 && toQ < st.queue.length) {
+                    const [movedTrack] = st.queue.splice(fromQ, 1);
+                    st.queue.splice(toQ, 0, movedTrack);
+                    if (typeof st.queueIndex === 'number' && st.queueIndex >= 0) {
+                      if (st.queueIndex === fromQ) {
+                        st.queueIndex = toQ;
+                      } else if (fromQ < st.queueIndex && toQ >= st.queueIndex) {
+                        st.queueIndex--;
+                      } else if (fromQ > st.queueIndex && toQ <= st.queueIndex) {
+                        st.queueIndex++;
+                      }
+                    }
+                    const movedNode = siblingsRef[fromV];
+                    const targetNode = siblingsRef[toV];
+                    if (movedNode && targetNode && movedNode.parentNode === targetNode.parentNode) {
+                      if (fromV < toV) {
+                        targetNode.parentNode.insertBefore(movedNode, targetNode.nextSibling);
+                      } else {
+                        targetNode.parentNode.insertBefore(movedNode, targetNode);
+                      }
+                    }
+                    panel.classList.add('no-q-enter-anim');
+                    if (typeof window.renderQueueView === 'function') window.renderQueueView();
+                    if (typeof window.refreshQueuePanel === 'function') window.refreshQueuePanel();
+                    else safeDecorateQueue();
+                    setTimeout(() => {
+                      if (panel) panel.classList.remove('no-q-enter-anim');
+                    }, 80);
+                  }
+                }
+              };
+
+              if (cancelled || document.body.classList.contains('perf')) {
+                commitAndCleanup();
+                return;
+              }
+
+              const targetSlotDy = (toV - fromV) * strideRef;
+              dragSettleCleanup = commitAndCleanup;
+              rowRef.classList.add('is-queue-settling');
+              rowRef.style.transition = 'transform 180ms cubic-bezier(0.2, 0, 0, 1), background-color 180ms ease, opacity 180ms ease';
+              rowRef.style.transform = `translate3d(0, ${Math.round(targetSlotDy)}px, 0) scale(1)`;
+              if (Math.abs(targetSlotDy - finalDy) < 1) {
+                dragSettleTimer = setTimeout(commitAndCleanup, 120);
+              } else {
+                rowRef.addEventListener('transitionend', (tev) => {
+                  if (tev.target === rowRef && tev.propertyName === 'transform') commitAndCleanup();
+                }, { once: true });
+                dragSettleTimer = setTimeout(commitAndCleanup, 200);
+              }
+            };
 
             qBody.addEventListener('click', (ev) => {
               if (Date.now() < suppressQueueRowClickUntil || ev.target.closest('.np-queue-drag-handle-btn')) {
                 ev.preventDefault();
                 ev.stopPropagation();
                 ev.stopImmediatePropagation();
+              }
+            }, true);
+
+            qBody.addEventListener('contextmenu', (ev) => {
+              if (dragRow || dragHoldTimer || Date.now() < suppressQueueRowClickUntil) {
+                ev.preventDefault();
+                ev.stopPropagation();
               }
             }, true);
 
@@ -3981,122 +4256,73 @@
             }, { passive: false });
 
             qBody.addEventListener('pointerdown', (ev) => {
-              if (ev.button !== undefined && ev.button !== 0) return;
+              if (ev.pointerType === 'mouse' && ev.button !== 0) return;
               const handleBtn = ev.target.closest('.np-queue-drag-handle-btn');
-              if (!handleBtn) return;
-              const row = handleBtn.closest('.np-queue-row');
+              const row = ev.target.closest('.np-queue-row');
               if (!row) return;
+              if (!handleBtn && ev.target.closest('button, a, input')) return;
+              if (dragSettleCleanup) dragSettleCleanup();
               const container = row.closest('.np-queue-card') || qBody;
               const siblings = Array.from(container.querySelectorAll('.np-queue-row')).filter(r => r.dataset.queueIdx !== undefined);
               if (siblings.length < 2) return;
-              dragStartIdx = siblings.indexOf(row);
-              if (dragStartIdx === -1) return;
-              ev.preventDefault();
-              ev.stopPropagation();
-              dragTargetIdx = dragStartIdx;
-              dragRow = row;
-              dragHandleEl = handleBtn;
-              activePointerId = ev.pointerId;
-              try {
-                handleBtn.setPointerCapture(ev.pointerId);
-              } catch (_) {}
-              dragSiblings = siblings;
-              dragStartY = ev.clientY;
-              dragRowH = row.offsetHeight || 54;
-              dragMids = siblings.map(r => {
-                const rect = r.getBoundingClientRect();
-                return rect.top + rect.height / 2;
-              });
-              dragRow.classList.add('is-queue-dragging');
-              dragRow.style.transition = 'none';
+              if (handleBtn) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                beginQueueDrag(row, handleBtn, ev.pointerId, ev.clientY);
+                return;
+              }
+              cancelPendingHold();
+              dragPendingRow = row;
+              dragPendingPointerId = ev.pointerId;
+              dragPendingStartX = ev.clientX;
+              dragPendingStartY = ev.clientY;
+              dragHoldTimer = setTimeout(() => {
+                dragHoldTimer = 0;
+                const targetRow = dragPendingRow;
+                const pid = dragPendingPointerId;
+                const sy = dragPendingStartY;
+                dragPendingRow = null;
+                dragPendingPointerId = null;
+                if (!targetRow || !targetRow.isConnected || !panel.classList.contains('open')) return;
+                if (window.getSelection) {
+                  try { window.getSelection().removeAllRanges(); } catch (_) {}
+                }
+                beginQueueDrag(targetRow, targetRow, pid, sy);
+              }, 260);
             }, true);
 
-            qBody.addEventListener('pointermove', (ev) => {
+            window.addEventListener('pointermove', (ev) => {
+              if (dragPendingRow && ev.pointerId === dragPendingPointerId) {
+                if (Math.hypot(ev.clientX - dragPendingStartX, ev.clientY - dragPendingStartY) > 8) {
+                  cancelPendingHold();
+                }
+                return;
+              }
               if (!dragRow || (activePointerId !== null && ev.pointerId !== activePointerId)) return;
-              ev.preventDefault();
-              ev.stopPropagation();
-              const curY = ev.clientY;
-              const dy = curY - dragStartY;
-              dragRow.style.transform = `translate3d(0, ${Math.round(dy)}px, 0)`;
-
-              let newTarget = dragStartIdx;
-              for (let i = 0; i < dragMids.length; i++) {
-                if (dy > 0 && i > dragStartIdx && curY > dragMids[i]) {
-                  newTarget = i;
-                } else if (dy < 0 && i < dragStartIdx && curY < dragMids[i]) {
-                  newTarget = i;
-                  break;
-                }
+              if (ev.cancelable) ev.preventDefault();
+              dragLastY = ev.clientY;
+              if (!dragMoveRaf) {
+                dragMoveRaf = requestAnimationFrame(() => {
+                  dragMoveRaf = 0;
+                  applyQueueDragPosition();
+                });
               }
-              dragTargetIdx = newTarget;
-              dragSiblings.forEach((sib, idx) => {
-                if (sib === dragRow) return;
-                sib.style.transition = 'transform 160ms cubic-bezier(0.2, 0, 0, 1)';
-                if (dragStartIdx < dragTargetIdx && idx > dragStartIdx && idx <= dragTargetIdx) {
-                  sib.style.transform = `translate3d(0, -${dragRowH}px, 0)`;
-                } else if (dragStartIdx > dragTargetIdx && idx >= dragTargetIdx && idx < dragStartIdx) {
-                  sib.style.transform = `translate3d(0, ${dragRowH}px, 0)`;
-                } else {
-                  sib.style.transform = '';
-                }
-              });
-            }, true);
-
-            const finishQueueDrag = (ev) => {
-              if (!dragRow) return;
-              if (ev && activePointerId !== null && ev.pointerId !== undefined && ev.pointerId !== activePointerId) return;
-              if (dragHandleEl && activePointerId !== null) {
-                try {
-                  dragHandleEl.releasePointerCapture(activePointerId);
-                } catch (_) {}
+              const qRect = qBody.getBoundingClientRect();
+              if ((dragLastY < qRect.top + 48 || dragLastY > qRect.bottom - 48) && !dragAutoScrollRaf) {
+                dragAutoScrollRaf = requestAnimationFrame(stepAutoScroll);
               }
-              suppressQueueRowClickUntil = Date.now() + 260;
-              const fromV = dragStartIdx;
-              const toV = dragTargetIdx;
-              const siblings = dragSiblings;
-              dragRow.classList.remove('is-queue-dragging');
-              siblings.forEach(sib => {
-                sib.style.transition = '';
-                sib.style.transform = '';
-              });
-              dragRow = null;
-              dragHandleEl = null;
-              activePointerId = null;
-              dragSiblings = [];
-              dragMids = [];
+            }, { passive: false });
 
-              if (fromV !== toV && fromV >= 0 && toV >= 0 && siblings[fromV] && siblings[toV]) {
-                const fromQ = parseInt(siblings[fromV].dataset.queueIdx, 10);
-                const toQ = parseInt(siblings[toV].dataset.queueIdx, 10);
-                const st = window.state;
-                if (st && Array.isArray(st.queue) && Number.isFinite(fromQ) && Number.isFinite(toQ) && fromQ !== toQ && fromQ >= 0 && fromQ < st.queue.length && toQ >= 0 && toQ < st.queue.length) {
-                  const [movedTrack] = st.queue.splice(fromQ, 1);
-                  st.queue.splice(toQ, 0, movedTrack);
-                  if (typeof st.queueIndex === 'number' && st.queueIndex >= 0) {
-                    if (st.queueIndex === fromQ) {
-                      st.queueIndex = toQ;
-                    } else if (fromQ < st.queueIndex && toQ >= st.queueIndex) {
-                      st.queueIndex--;
-                    } else if (fromQ > st.queueIndex && toQ <= st.queueIndex) {
-                      st.queueIndex++;
-                    }
-                  }
-                  if (typeof window.renderQueueView === 'function') window.renderQueueView();
-                  if (typeof window.refreshQueuePanel === 'function') window.refreshQueuePanel();
-                  else ensureYtmQueueLayout();
-                }
-              }
-            };
-
-            qBody.addEventListener('touchend', finishQueueDrag, { passive: true });
-            qBody.addEventListener('touchcancel', finishQueueDrag, { passive: true });
+            window.addEventListener('pointerup', (ev) => finishQueueDrag(ev, false), { passive: true });
+            window.addEventListener('pointercancel', (ev) => finishQueueDrag(ev, true), { passive: true });
+            qBody.addEventListener('lostpointercapture', (ev) => finishQueueDrag(ev, false), { passive: true });
           }
         }
       };
 
       let isDecoratingQueue = false;
       const safeDecorateQueue = () => {
-        if (isDecoratingQueue) return;
+        if (isDecoratingQueue || isQueueDragging) return;
         isDecoratingQueue = true;
         try {
           ensureYtmQueueLayout();
@@ -4129,7 +4355,7 @@
       const qBodyEl = panel.querySelector('.np-queue-body');
       if (qBodyEl) {
         const bodyMutObs = new MutationObserver(() => {
-          if (!isDecoratingQueue) safeDecorateQueue();
+          if (!isDecoratingQueue && !isQueueDragging) safeDecorateQueue();
         });
         bodyMutObs.observe(qBodyEl, { childList: true, subtree: true });
       }
@@ -4137,6 +4363,7 @@
 
       document.addEventListener('click', (e) => {
         if (!isMobile() || !panel.classList.contains('open')) return;
+        if (isQueueDragging || Date.now() < queueSuppressOutsideClickUntil) return;
         if (panel.contains(e.target)) return;
         if (e.target.closest('#btn-toggle-queue-panel, #btn-mobile-nav-queue, #btn-tvk-queue')) return;
         closeNativeQueuePanel();

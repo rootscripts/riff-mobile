@@ -1830,6 +1830,18 @@
     flex-direction: column !important;
     gap: 0 !important;
     box-sizing: border-box !important;
+    touch-action: pan-y !important;
+  }
+
+  html body #np-queue-panel .np-queue-body.is-queue-dragging {
+    user-select: none !important;
+    -webkit-user-select: none !important;
+    touch-action: none !important;
+    overscroll-behavior: contain !important;
+  }
+
+  html body #np-queue-panel .np-queue-card.has-queue-dragging {
+    overflow: visible !important;
   }
 
   html body #np-queue-panel .np-queue-heading,
@@ -1935,18 +1947,63 @@
     justify-content: center !important;
     flex-shrink: 0 !important;
     touch-action: none !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
     cursor: grab !important;
   }
 
-  .np-queue-row.is-queue-dragging {
-    background: #282828 !important;
-    border-radius: 10px !important;
-    z-index: 30 !important;
-    position: relative !important;
+  html body:not(.perf) #np-queue-panel.open.no-q-enter-anim .np-queue-row,
+  html body:not(.perf) #np-queue-panel.open .np-queue-body.is-queue-dragging .np-queue-row,
+  html body:not(.perf) #np-queue-panel.open .np-queue-row.is-queue-dragging,
+  html body:not(.perf) #np-queue-panel.open .np-queue-row.is-queue-shifting,
+  html body:not(.perf) #np-queue-panel.open .np-queue-row.is-queue-settling,
+  html body #np-queue-panel.no-q-enter-anim .np-queue-row,
+  html body #np-queue-panel .np-queue-body.is-queue-dragging .np-queue-row,
+  html body #np-queue-panel .np-queue-row.is-queue-dragging,
+  html body #np-queue-panel .np-queue-row.is-queue-shifting,
+  html body #np-queue-panel .np-queue-row.is-queue-settling {
+    animation: none !important;
   }
 
-  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) .np-queue-row.is-queue-dragging {
-    background: #e6e6e6 !important;
+  html body #np-queue-panel .np-queue-row.is-queue-shifting {
+    transition: transform 180ms cubic-bezier(0.2, 0, 0, 1) !important;
+    will-change: transform !important;
+    pointer-events: none !important;
+  }
+
+  html body #np-queue-panel .np-queue-row.is-queue-dragging,
+  html body #np-queue-panel .np-queue-row.playing.is-queue-dragging {
+    background: rgba(255, 255, 255, 0.12) !important;
+    background-color: rgba(255, 255, 255, 0.12) !important;
+    border-radius: 10px !important;
+    z-index: 50 !important;
+    opacity: 0.96 !important;
+    position: relative !important;
+    will-change: transform !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+    touch-action: none !important;
+    cursor: grabbing !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  html body #np-queue-panel .np-queue-row.is-queue-settling {
+    z-index: 45 !important;
+    opacity: 1 !important;
+    pointer-events: none !important;
+  }
+
+  html body #np-queue-panel .np-queue-body.is-queue-dragging .np-queue-drag-handle-btn {
+    cursor: grabbing !important;
+    color: var(--md-sys-color-on-surface) !important;
+  }
+
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #np-queue-panel .np-queue-row.is-queue-dragging,
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #np-queue-panel .np-queue-row.playing.is-queue-dragging {
+    background: rgba(0, 0, 0, 0.09) !important;
+    background-color: rgba(0, 0, 0, 0.09) !important;
   }
 
   html body #np-queue-panel .np-queue-art,
