@@ -15958,6 +15958,8 @@ html body :is(#create-playlist-modal, #link-import-modal, #spotify-import-modal,
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
+  font-size: calc(14px * var(--font-scale, 1)) !important;
+  font-weight: 400 !important;
 }
 
 html body:is(.theme-light, .light, [data-theme="light"]) :is(#create-playlist-modal, #link-import-modal, #spotify-import-modal, #apple-import-modal) .dialog-card {
@@ -15965,24 +15967,43 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#create-playlist-mo
   color: #141414 !important;
 }
 
+html body #cpm-tabs.sp-modes {
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  width: fit-content !important;
+  max-width: 100% !important;
+  padding: 4px !important;
+  gap: 4px !important;
+  border-radius: 12px !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  margin-bottom: 16px !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html body:is(.theme-light, .light, [data-theme="light"]) #cpm-tabs.sp-modes {
+  background: rgba(0, 0, 0, 0.06) !important;
+}
+
 html body :is(#cpm-tabs, #link-modes, #sp-modes, #apple-modes).sp-modes button {
   position: relative !important;
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
-  font-size: inherit !important;
+  font-size: calc(13px * var(--font-scale, 1)) !important;
+  font-weight: 400 !important;
 }
 
-html body :is(#cpm-tabs, #link-modes, #sp-modes, #apple-modes).sp-modes button::before {
+html body :is(#cpm-tabs, #link-modes, #sp-modes, #apple-modes).sp-modes button.active {
+  font-weight: 500 !important;
+}
+
+html body :is(#cpm-tabs, #link-modes, #sp-modes, #apple-modes).sp-modes button::before,
+html body :is(#cpm-tabs, #link-modes, #sp-modes, #apple-modes).sp-modes button::after {
   content: none !important;
   display: none !important;
-}
-
-html body :is(#cpm-tabs, #link-modes, #sp-modes, #apple-modes).sp-modes button::after {
-  top: auto !important;
-  bottom: 0 !important;
-  left: 0 !important;
-  right: 0 !important;
 }
 
 html body :is(#create-playlist-modal, #link-import-modal, #spotify-import-modal, #apple-import-modal) .import-url-input-wrap {
@@ -15991,7 +16012,7 @@ html body :is(#create-playlist-modal, #link-import-modal, #spotify-import-modal,
   gap: 8px !important;
   width: 100% !important;
   min-height: 44px !important;
-  padding: 0 8px 0 12px !important;
+  padding: 0 10px 0 12px !important;
   border-radius: 12px !important;
   background: #242424 !important;
   border: none !important;
@@ -16013,26 +16034,36 @@ html body :is(#create-playlist-modal, #link-import-modal, #spotify-import-modal,
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
-  font-size: inherit !important;
-  padding: 10px 4px !important;
+  font-size: calc(14px * var(--font-scale, 1)) !important;
+  font-weight: 400 !important;
+  padding: 10px 8px !important;
 }
 
-html body :is(#create-playlist-modal, #link-import-modal, #spotify-import-modal, #apple-import-modal) .import-detected-badge {
-  position: static !important;
-  top: auto !important;
-  right: auto !important;
-  transform: none !important;
-  flex-shrink: 0 !important;
-  background: #1a1a1a !important;
-  font-size: inherit !important;
+html body :is(#create-playlist-modal, #link-import-modal, #spotify-import-modal, #apple-import-modal) .cpm-target-trigger {
+  background: #242424 !important;
+  color: #ffffff !important;
+  font-size: calc(14px * var(--font-scale, 1)) !important;
+  font-weight: 400 !important;
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
 }
 
-html body:is(.theme-light, .light, [data-theme="light"]) :is(#create-playlist-modal, #link-import-modal, #spotify-import-modal, #apple-import-modal) .import-detected-badge {
-  background: #dcdcdc !important;
+html body:is(.theme-light, .light, [data-theme="light"]) :is(#create-playlist-modal, #link-import-modal, #spotify-import-modal, #apple-import-modal) .cpm-target-trigger {
+  background: #ececec !important;
   color: #141414 !important;
+}
+
+html body :is(#create-playlist-modal, #link-import-modal, #spotify-import-modal, #apple-import-modal) .cpm-target-list {
+  background: #1f1f1f !important;
+  max-height: 210px !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html body:is(.theme-light, .light, [data-theme="light"]) :is(#create-playlist-modal, #link-import-modal, #spotify-import-modal, #apple-import-modal) .cpm-target-list {
+  background: #f4f4f4 !important;
 }
 
 html body :is(#cpm-target-dropdown, #link-target-dropdown, #google-target-dropdown, #spotify-target-dropdown, #apple-target-dropdown).open {
