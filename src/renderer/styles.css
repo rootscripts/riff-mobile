@@ -216,21 +216,7 @@ button:not(.btn-play-pause):not(.nav-item):not(.settings-nav-btn):active, .chip-
   display: block;
 }
 
-::-webkit-scrollbar { width: 5px; height: 5px; background: transparent; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: transparent; border-radius: 999px; }
-.is-scrolling::-webkit-scrollbar-thumb, ::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--md-sys-color-on-surface) 28%, transparent); }
-.settings-card::-webkit-scrollbar,
-.modal-card::-webkit-scrollbar,
-.dialog-card::-webkit-scrollbar,
-.custom-lyrics-textarea::-webkit-scrollbar,
-.sync-mode-lyrics::-webkit-scrollbar {
-  display: none;
-}
-.settings-card, .dialog-card, .modal-card, .custom-lyrics-textarea, .sync-mode-lyrics {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
+
 
 .titlebar {
   height: 40px;
@@ -1939,14 +1925,6 @@ body.perf .artist-link-part { transition: none !important; }
 #view-artist {
   text-transform: none;
   padding-bottom: 40px;
-  scrollbar-width: none !important;
-  -ms-overflow-style: none !important;
-}
-#view-artist::-webkit-scrollbar,
-#view-artist *::-webkit-scrollbar {
-  display: none !important;
-  width: 0 !important;
-  height: 0 !important;
 }
 .artist-hero {
   position: relative;
@@ -10062,14 +10040,6 @@ body.perf .cpm-target-accordion {
   outline: none !important;
   box-shadow: none !important;
   box-sizing: border-box !important;
-  scrollbar-width: none !important;
-  -ms-overflow-style: none !important;
-}
-
-.cpm-target-list::-webkit-scrollbar {
-  display: none !important;
-  width: 0 !important;
-  height: 0 !important;
 }
 
 body:is(.theme-light, .light, [data-theme="light"]) .cpm-target-list {
@@ -10404,8 +10374,7 @@ body.perf .home-out, body.perf .home-in {
 .m3-dropdown-search-wrap { padding: 6px 8px; position: sticky; top: 0; background: transparent; z-index: 2; border-bottom: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 30%, transparent); box-sizing: border-box; }
 .m3-dropdown-search { width: 100%; box-sizing: border-box; padding: 7px 10px; border-radius: var(--md-shape-corner-s, 8px); border: none !important; outline: none !important; box-shadow: none !important; background: var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface); font-size: calc(12px * var(--font-scale, 1)); }
 .m3-dropdown-search:focus, .m3-dropdown-search:focus-visible { outline: none !important; border: none !important; box-shadow: none !important; background: var(--md-sys-color-surface-container-highest); }
-.m3-dropdown-list { overflow-y: auto; max-height: 230px; flex: 1; scrollbar-width: none; -ms-overflow-style: none; }
-.m3-dropdown-list::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+.m3-dropdown-list { overflow-y: auto; max-height: 230px; flex: 1; }
 
 #cover-bg {
   position: fixed;
@@ -11087,8 +11056,6 @@ body.cover-bg-on[data-theme="light"] .cover-bg-layer.on {
   flex-direction: column;
   gap: 14px;
   box-sizing: border-box;
-  scrollbar-width: none !important;
-  -ms-overflow-style: none !important;
   -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 36px), transparent 100%);
   mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 36px), transparent 100%);
   transform: translateY(-6px);
@@ -11096,11 +11063,6 @@ body.cover-bg-on[data-theme="light"] .cover-bg-layer.on {
 }
 .tv-karaoke .tvk-panel.open .tvk-panel-inner {
   transform: translateY(0) !important;
-}
-.tvk-panel-inner::-webkit-scrollbar {
-  display: none !important;
-  width: 0 !important;
-  height: 0 !important;
 }
 body.theme-light .tv-karaoke .tvk-panel, body.light .tv-karaoke .tvk-panel,
 .tv-karaoke .tvk-panel {
@@ -18759,11 +18721,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         padding: 4px 0 12px 0 !important;
         overflow-y: auto !important;
         overflow-x: hidden !important;
-        scrollbar-width: none !important;
         width: 100% !important;
-      }
-      body:not(.sidebar-expanded) #sidebar-library-feed::-webkit-scrollbar {
-        display: none !important;
       }
       body:not(.sidebar-expanded) :is(.sb-your-lib-header, .sb-horiz-tabs, .sb-import-promo-card, .sb-lib-toolbar, .sb-bottom-icon-bar, .sb-lib-row .sb-lib-info, .sb-lib-row .sb-lib-row-action, .sb-lib-section-label, .sb-lib-autoplay-bar, .empty-hint) {
         display: none !important;
