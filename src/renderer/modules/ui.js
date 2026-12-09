@@ -3977,7 +3977,8 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       el.discoverHome.style.display = 'contents';
     }
 
-    const isSpotify = (localStorage.getItem('riff_home_layout') || 'spotify') === 'spotify';
+    const isMobHome = (typeof window.isMobile === 'function' && window.isMobile()) || window.innerWidth <= 768 || Boolean(window.Capacitor) || !window.electronAPI;
+    const isSpotify = isMobHome || (localStorage.getItem('riff_home_layout') || 'spotify') === 'spotify';
     document.body.classList.toggle('home-spotify', isSpotify);
     const spHome = document.getElementById('sp-home');
     const homeHero = document.getElementById('home-hero');
@@ -10557,6 +10558,11 @@ function bindCoverHoldZoom(wrapEl) {
   }
 
   function initHomeHero() {
+    if (document.body && document.body.classList.contains('home-spotify')) {
+      const hero = document.getElementById('home-hero');
+      if (hero) hero.style.display = 'none';
+      return;
+    }
     const avail = availableModes();
     const hero = document.getElementById('home-hero') || document.querySelector('#view-discover .discover-content');
     const dots = document.getElementById('home-hero-dots');
@@ -11597,7 +11603,8 @@ function bindCoverHoldZoom(wrapEl) {
 
 
   function applyHomeLayout() {
-    const isRiff = (localStorage.getItem('riff_home_layout') || 'spotify') === 'riff';
+    const isMobHome = (typeof window.isMobile === 'function' && window.isMobile()) || window.innerWidth <= 768 || Boolean(window.Capacitor) || !window.electronAPI;
+    const isRiff = !isMobHome && (localStorage.getItem('riff_home_layout') || 'spotify') === 'riff';
     const sp = !isRiff;
     document.body.classList.toggle('home-spotify', sp);
     const btnToggle = document.getElementById('btn-toggle-riff-home');
@@ -11613,6 +11620,13 @@ function bindCoverHoldZoom(wrapEl) {
     const descEl = document.querySelector('#setting-home-layout div[style*="margin-top"]');
     if (descEl) descEl.style.display = 'none';
     if (sp) {
+      const spHome = document.getElementById('sp-home');
+      const homeHero = document.getElementById('home-hero');
+      if (homeHero) homeHero.style.display = 'none';
+      if (spHome) {
+        spHome.classList.remove('hidden');
+        spHome.style.display = '';
+      }
       renderSpotifyHome();
     } else {
       const spHome = document.getElementById('sp-home');
@@ -13913,7 +13927,6 @@ function bindCoverHoldZoom(wrapEl) {
 
 
   cleanSidebarNavIcons();
-  initHomeHero();
   applyHomeLayout();
   requestAnimationFrame(() => {
     document.body?.classList.remove('app-skeleton-boot');

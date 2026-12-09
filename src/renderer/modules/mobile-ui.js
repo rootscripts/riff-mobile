@@ -21,6 +21,19 @@
   }
   window.isMobile = isMobile;
 
+  function ensureMobileHomeBootState() {
+    if (!isMobile() || !document.body) return;
+    document.body.classList.add('home-spotify');
+    const hero = document.getElementById('home-hero');
+    if (hero) hero.style.display = 'none';
+    const spHome = document.getElementById('sp-home');
+    if (spHome) {
+      spHome.classList.remove('hidden');
+      spHome.style.display = '';
+    }
+  }
+  ensureMobileHomeBootState();
+
   // Ensure all image elements across the app use no-referrer so CDNs (YouTube/Google) do not reject mobile requests
   try {
     const origSrcDesc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
