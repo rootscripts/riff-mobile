@@ -13827,7 +13827,23 @@ html body:not(.has-track) #view-settings.mobile-settings-searching .settings-pan
   padding-bottom: 0 !important;
 }
 
-html body #view-settings:not(.mobile-settings-subpage) .settings-nav::after,
+html body #view-settings:not(.mobile-settings-subpage):not(.mobile-settings-searching) .settings-nav::after,
+html body #view-settings:not(.mobile-settings-subpage):not(.mobile-settings-searching) #settings-nav::after {
+  content: "" !important;
+  display: block !important;
+  width: 100% !important;
+  flex: 0 0 auto !important;
+  height: calc(var(--mobile-nav-height, 68px) + var(--playbar-height, 68px) + 28px + env(safe-area-inset-bottom, 0px)) !important;
+  pointer-events: none !important;
+}
+
+html body.no-track #view-settings:not(.mobile-settings-subpage):not(.mobile-settings-searching) .settings-nav::after,
+html body:not(.has-track) #view-settings:not(.mobile-settings-subpage):not(.mobile-settings-searching) .settings-nav::after,
+html body.no-track #view-settings:not(.mobile-settings-subpage):not(.mobile-settings-searching) #settings-nav::after,
+html body:not(.has-track) #view-settings:not(.mobile-settings-subpage):not(.mobile-settings-searching) #settings-nav::after {
+  height: calc(var(--mobile-nav-height, 68px) + 28px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
 html body #view-settings.mobile-settings-subpage .settings-pane::after {
   content: none !important;
   display: none !important;
