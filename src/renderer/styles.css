@@ -19734,33 +19734,36 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
 
       html body #view-settings .setting-seg-wrap .setting-seg-track {
         flex: 0 0 auto !important;
-        width: calc(var(--seg-count, 4) * 58px + 6px) !important;
+        width: calc(var(--seg-count, 4) * 46px + 4px) !important;
         max-width: 100% !important;
         min-width: 0 !important;
-        padding: 3px !important;
-        border-radius: 10px !important;
+        padding: 2px !important;
+        border-radius: 8px !important;
       }
 
       html body #view-settings .setting-seg-wrap .setting-seg-btn {
-        height: 30px !important;
-        padding: 0 6px !important;
-        border-radius: 8px !important;
-        font: inherit !important;
+        height: 24px !important;
+        padding: 0 4px !important;
+        border-radius: 6px !important;
+        font-size: 12px !important;
+        line-height: 1 !important;
         font-weight: 600 !important;
       }
 
       html body #view-settings .setting-seg-wrap .setting-seg-custom {
-        height: 36px !important;
-        min-width: 68px !important;
-        padding: 0 8px !important;
-        border-radius: 10px !important;
-        font: inherit !important;
+        height: 28px !important;
+        min-width: 56px !important;
+        padding: 0 6px !important;
+        border-radius: 8px !important;
+        font-size: 12px !important;
+        line-height: 1 !important;
         font-weight: 600 !important;
       }
 
       html body #view-settings .setting-seg-wrap .setting-seg-input {
-        width: 38px !important;
-        font: inherit !important;
+        width: 32px !important;
+        font-size: 12px !important;
+        line-height: 1 !important;
         font-weight: 600 !important;
       }
 
