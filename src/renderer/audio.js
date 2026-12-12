@@ -69,13 +69,18 @@
 
 
     _createReverbImpulse(ctx) {
+      const isIos = typeof window !== 'undefined' && window.Capacitor && typeof window.Capacitor.getPlatform === 'function' && window.Capacitor.getPlatform() === 'ios';
       const rate = ctx.sampleRate;
-      const len = Math.floor(rate * 0.6);
+      const dur = isIos ? 0.28 : 0.6;
+      const decaySec = isIos ? 0.08 : 0.15;
+      const len = Math.floor(rate * dur);
+      const fadeInSamples = Math.min(len, Math.floor(rate * 0.01));
       const impulse = ctx.createBuffer(2, len, rate);
       const left = impulse.getChannelData(0);
       const right = impulse.getChannelData(1);
       for (let i = 0; i < len; i++) {
-        const decay = Math.exp(-i / (rate * 0.15));
+        const fade = i < fadeInSamples ? (i / fadeInSamples) : 1;
+        const decay = fade * Math.exp(-i / (rate * decaySec));
         left[i] = (Math.random() * 2 - 1) * decay;
         right[i] = (Math.random() * 2 - 1) * decay;
       }
@@ -196,13 +201,14 @@
           this.analyserNode.fftSize = 128;
           this.analyserNode.smoothingTimeConstant = 0.8;
 
+          const isIos = typeof window !== 'undefined' && window.Capacitor && typeof window.Capacitor.getPlatform === 'function' && window.Capacitor.getPlatform() === 'ios';
           this.normGain = this.ctx.createGain();
           this.normLimiter = this.ctx.createDynamicsCompressor();
-          this.normLimiter.threshold.value = -2;
-          this.normLimiter.knee.value = 0;
-          this.normLimiter.ratio.value = 20;
-          this.normLimiter.attack.value = 0.003;
-          this.normLimiter.release.value = 0.1;
+          this.normLimiter.threshold.value = isIos ? -0.5 : -2;
+          this.normLimiter.knee.value = isIos ? 6 : 0;
+          this.normLimiter.ratio.value = isIos ? 4 : 20;
+          this.normLimiter.attack.value = isIos ? 0.015 : 0.003;
+          this.normLimiter.release.value = isIos ? 0.25 : 0.1;
           this.levelAnalyser = this.ctx.createAnalyser();
           this.levelAnalyser.fftSize = 2048;
           this.levelBuf = new Float32Array(this.levelAnalyser.fftSize);
