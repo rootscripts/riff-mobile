@@ -114,4 +114,6 @@ Contributing is not welcome and we will never open pull request tab, the app is 
 
 ## License
 
-Distributed under the [MIT License](./LICENSE).
+Distributed under the [AGPL 3.0 License](./LICENSE).
+
+<img width="179" height="101" alt="изображение" src="https://github.com/user-attachments/assets/741eb271-0b64-40da-9829-fe9bf1a6c2d9" />
