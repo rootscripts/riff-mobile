@@ -22,7 +22,7 @@
   --sidebar-w: 288px;
   --engine-w: 435px;
   --engine-gap: 16px;
-  --font-scale: 1.1875;
+  --font-scale: 1.2;
   --banner-blur: 3px;
   --banner-opacity: 1;
   --banner-fade-base: 100%;
@@ -126,7 +126,7 @@ html {
 }
 
 body {
-  background: var(--md-sys-color-background) !important;
+  background: var(--md-sys-color-background-solid, #121214) !important;
   color: var(--md-sys-color-on-surface);
   position: absolute;
   inset: 0;
@@ -8593,7 +8593,8 @@ body.mini.mini-lyrics-on #btn-mini-lyrics {
   fill: currentColor;
 }
 .settings-pane { flex: 1; min-width: 0; }
-.settings-section.cat-hidden { display: none; }
+.settings-section.cat-hidden,
+#view-settings .settings-search-hidden { display: none !important; }
 .settings-section:not(.cat-hidden) { animation: settingsIn .2s ease; }
 @keyframes settingsIn { from { opacity: 0; transform: translateY(6px); } }
 @media (max-width: 760px) { .settings-layout { flex-direction: column; } .settings-nav { position: static; flex-direction: row; flex: none; width: 100%; overflow-x: auto; scrollbar-width: none; } .settings-nav-btn { flex: 0 0 auto; padding: 0 calc(14px * var(--font-scale, 1)); } .settings-nav-btn span { display: none; } .settings-nav-btn.active span { display: inline; } }
@@ -10574,7 +10575,9 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav) {
   backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
   -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
 }
-body.perf #cover-bg { display: none; }
+@media (min-width: 769px) {
+  body.perf #cover-bg { display: none; }
+}
 body.perf #playlist-hero-fx,
 body.perf #album-hero-fx {
   filter: brightness(0.4) !important;
@@ -12603,7 +12606,7 @@ body[data-icon-pack="solar"] svg:not(.play-pause-morph):not(.riff-heart-icon):no
   stroke-width: 0 !important;
 }
 
-/* Custom self-filling Heart Icon across Playbar, Track rows, Albums & Menus */
+
 svg.riff-heart-icon,
 #fav-icon.riff-heart-icon {
   fill: none !important;
@@ -12627,7 +12630,7 @@ svg.riff-heart-icon.is-liked path,
   stroke: var(--md-sys-color-primary, currentColor) !important;
 }
 
-/* Strictly preserve playbar playback controls morphology, rounding and stroke */
+
 .play-pause-morph path,
 .btn-play-pause svg:not(.solar) path {
   stroke: currentColor !important;
@@ -22166,7 +22169,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         display: none !important;
       }
 
-/* Restart Required Bottom Drawer */
+
 .restart-drawer-backdrop {
   position: fixed;
   inset: 0;

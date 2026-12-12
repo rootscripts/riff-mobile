@@ -95,7 +95,7 @@
           producers = (credits && credits.producers) || [];
           performers = (credits && credits.performers && credits.performers.length) ? credits.performers : (track.artist ? [track.artist] : []);
         } catch (_) {
-          // Graceful fallback on network failure or mobile environment
+          
           credits = null;
           performers = track.artist ? [track.artist] : [];
         }

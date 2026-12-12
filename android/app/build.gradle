@@ -7,27 +7,33 @@ android {
         applicationId "io.github.rootscripts.riff"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode((System.getenv("RIFF_VERSION_CODE") ?: "1").toInteger())
-        versionName System.getenv("RIFF_VERSION_NAME") ?: "0.7.6"
+        versionCode((System.getenv("RIFF_VERSION_CODE") ?: "2").toInteger())
+        versionName System.getenv("RIFF_VERSION_NAME") ?: "0.1.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
     signingConfigs {
-        shared {
-            storeFile file('riff.keystore')
-            storePassword 'riff123456'
-            keyAlias 'riff'
-            keyPassword 'riff123456'
+        if (file('riff.keystore').exists()) {
+            shared {
+                storeFile file('riff.keystore')
+                storePassword 'riff123456'
+                keyAlias 'riff'
+                keyPassword 'riff123456'
+            }
         }
     }
     buildTypes {
         debug {
-            signingConfig signingConfigs.shared
+            if (file('riff.keystore').exists()) {
+                signingConfig signingConfigs.shared
+            }
         }
         release {
-            signingConfig signingConfigs.shared
+            if (file('riff.keystore').exists()) {
+                signingConfig signingConfigs.shared
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

@@ -1,16 +1,5 @@
-/**
- * Riff Mobile UI Module (mobile-ui.js)
- * Mobile adaptation of Riff desktop music player (v0.7.6):
- * 1. Native Queue & Recently Played panel (#np-queue-panel) with sliding tab indicator
- * 2. Dedicated Native "Your Library" view with Liked Songs, user playlists, tracks & albums
- * 3. Mini-Playbar with [Cover] [Title/Artist] [Heart] [Prev] [Play/Pause] [Next] [3-dots] (28-30px)
- * 4. Fullscreen Player / Karaoke Lyrics (#tv-karaoke) full-width & centered top actions
- * 5. Top Search Bar 56px height, 44x44 tap target, and constrained search history dropdown
- * 6. Non-clipping Track Rows with visible 3-dots button and clean typography
- * 7. Pure neutral monochrome dark glass (zero blue tint)
- *
- * All styling lives in mobile.css. This file only wires behaviour/DOM (no runtime <style>, no wheel hijack).
- */
+
+
 
 'use strict';
 
@@ -34,7 +23,7 @@
   }
   ensureMobileHomeBootState();
 
-  // Ensure all image elements across the app use no-referrer so CDNs (YouTube/Google) do not reject mobile requests
+  
   try {
     const origSrcDesc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
     if (origSrcDesc && origSrcDesc.set) {
@@ -54,17 +43,45 @@
     }
   } catch (_) {}
 
-  function syncMobileDefaultFontScale() {
+  function syncMobileDefaultM3Cover() {
     if (!isMobile()) return;
-    if (localStorage.getItem('riff_mobile_font_scale_110_v1') !== '1') {
-      localStorage.setItem('riff_mobile_font_scale_110_v1', '1');
-      const cur = localStorage.getItem('riff_font_scale');
-      if (!cur || cur === '100' || cur === '105') {
-        localStorage.setItem('riff_font_scale', '110');
+    if (localStorage.getItem('riff_mobile_m3_cover_off_v1') !== '1') {
+      localStorage.setItem('riff_mobile_m3_cover_off_v1', '1');
+      if (localStorage.getItem('riff_m3_cover_user_set') !== '1') {
+        localStorage.setItem('riff_m3_cover', '0');
       }
     }
-    const raw = parseInt(localStorage.getItem('riff_font_scale') || '110', 10);
-    const scalePct = Number.isFinite(raw) && raw >= 70 && raw <= 160 ? raw : 110;
+    const isOn = localStorage.getItem('riff_m3_cover') === '1';
+    if (document.body) {
+      document.body.classList.toggle('m3-cover-on', isOn);
+    }
+    const btn = document.getElementById('toggle-m3-cover');
+    if (btn) {
+      btn.classList.toggle('active', isOn);
+      if (!btn._mobileUserTrackBound) {
+        btn._mobileUserTrackBound = true;
+        btn.addEventListener('click', () => {
+          localStorage.setItem('riff_m3_cover_user_set', '1');
+        });
+      }
+    }
+    if (typeof window.applyM3Cover === 'function') {
+      try { window.applyM3Cover(); } catch (_) {}
+    }
+  }
+
+  function syncMobileDefaultFontScale() {
+    if (!isMobile()) return;
+    syncMobileDefaultM3Cover();
+    if (localStorage.getItem('riff_mobile_font_scale_120_v1') !== '1') {
+      localStorage.setItem('riff_mobile_font_scale_120_v1', '1');
+      const cur = localStorage.getItem('riff_font_scale');
+      if (!cur || cur === '100' || cur === '105' || cur === '110') {
+        localStorage.setItem('riff_font_scale', '120');
+      }
+    }
+    const raw = parseInt(localStorage.getItem('riff_font_scale') || '120', 10);
+    const scalePct = Number.isFinite(raw) && raw >= 70 && raw <= 160 ? raw : 120;
     if (!localStorage.getItem('riff_font_scale')) {
       localStorage.setItem('riff_font_scale', String(scalePct));
     }
@@ -76,17 +93,24 @@
     const valEl = document.getElementById('val-font-scale');
     if (slider) {
       slider.value = String(scalePct);
+      const item = slider.closest('.setting-item');
+      const stepInput = item ? item.querySelector('.setting-stepper-input') : null;
+      if (stepInput && document.activeElement !== stepInput) {
+        stepInput.value = String(scalePct);
+      }
       if (!slider._mobileScaleBound) {
         slider._mobileScaleBound = true;
-        slider.addEventListener('input', () => {
-          const nextPct = parseInt(slider.value || '110', 10) || 110;
+        const onFontSlide = () => {
+          const nextPct = parseInt(slider.value || '120', 10) || 120;
           const nextRatio = String(nextPct / 100);
           localStorage.setItem('riff_font_scale', String(nextPct));
           document.documentElement.style.setProperty('--font-scale', nextRatio, 'important');
           if (document.body) document.body.style.setProperty('--font-scale', nextRatio, 'important');
           if (window.state) window.state.fontScale = nextPct;
           if (valEl) valEl.textContent = `${nextPct}%`;
-        });
+        };
+        slider.addEventListener('input', onFontSlide);
+        slider.addEventListener('change', onFontSlide);
       }
     }
     if (valEl) valEl.textContent = `${scalePct}%`;
@@ -133,14 +157,14 @@
     };
   }
 
-  // Legacy cleanup: older builds injected a runtime <style id="riff-mobile-override-last">.
-  // All mobile styling now lives in mobile.css only.
+  
+  
   function removeLegacyRuntimeStyles() {
     const legacy = document.getElementById('riff-mobile-override-last');
     if (legacy) legacy.remove();
   }
 
-  // --- 5. Mouse Drag-to-Scroll Emulation & Horizontal Shelf Scrolling for PC Testing ---
+  
   function initMouseDragToScroll() {
     let activeContainer = null;
     let isHorizontal = false;
@@ -329,7 +353,7 @@
     }
   }
 
-  // --- Touch Swipe Helper ---
+  
   function addSwipeGestures(el, onSwipeLeft, onSwipeRight) {
     if (!el) return;
     let startX = 0;
@@ -406,8 +430,46 @@
       resultsPopup = document.createElement('div');
       resultsPopup.id = 'mobile-search-results-popup';
       resultsPopup.className = 'mobile-search-results-popup';
-      resultsPopup.innerHTML = '<div class="msp-inner" id="msp-inner"></div>';
+      resultsPopup.innerHTML = '<div class="msp-scroll" id="msp-scroll"><div class="msp-inner" id="msp-inner"></div></div><div class="msp-scroll-chevron" id="msp-scroll-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></div>';
       searchWrapper.appendChild(resultsPopup);
+    }
+
+    const scrollHost = resultsPopup.querySelector('#msp-scroll');
+    const chevronEl = resultsPopup.querySelector('#msp-scroll-chevron');
+
+    const updateMspScrollHint = () => {
+      if (!scrollHost || !chevronEl) return;
+      if (!resultsPopup.classList.contains('open')) {
+        scrollHost.classList.remove('is-scrollable', 'has-mask-bottom');
+        chevronEl.classList.remove('visible');
+        chevronEl.style.removeProperty('opacity');
+        return;
+      }
+      const maxScroll = Math.max(0, scrollHost.scrollHeight - scrollHost.clientHeight);
+      const remaining = Math.max(0, scrollHost.scrollHeight - scrollHost.scrollTop - scrollHost.clientHeight);
+      const scrollable = maxScroll > 6;
+      const canScrollDown = remaining > 6;
+      scrollHost.classList.toggle('is-scrollable', scrollable);
+      scrollHost.classList.toggle('has-mask-bottom', canScrollDown);
+      chevronEl.classList.toggle('visible', canScrollDown);
+      if (canScrollDown && remaining < 36) {
+        chevronEl.style.setProperty('opacity', (remaining / 36).toFixed(3), 'important');
+      } else {
+        chevronEl.style.removeProperty('opacity');
+      }
+    };
+
+    if (scrollHost && !scrollHost._mspScrollBound) {
+      scrollHost._mspScrollBound = true;
+      scrollHost.addEventListener('scroll', updateMspScrollHint, { passive: true });
+      if (typeof ResizeObserver === 'function') {
+        const ro = new ResizeObserver(() => {
+          updateMspScrollHint();
+        });
+        ro.observe(scrollHost);
+        const innerNode = scrollHost.querySelector('#msp-inner');
+        if (innerNode) ro.observe(innerNode);
+      }
     }
 
     let popupToken = 0;
@@ -416,10 +478,13 @@
     let popupHeightTimer = null;
 
     const getMaxPopupH = () => {
-      const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      const fullH = window.innerHeight || 800;
+      const vh = window.visualViewport ? window.visualViewport.height : fullH;
       const rect = searchBox ? searchBox.getBoundingClientRect() : null;
       const topBottom = rect && rect.bottom > 0 ? Math.ceil(rect.bottom + 12) : 84;
-      return Math.max(150, Math.min(280, Math.floor(vh * 0.4), Math.floor(vh - topBottom - 20)));
+      const defaultCap = Math.min(Math.floor(fullH * 0.64), Math.max(200, fullH - 190));
+      const vpCap = Math.max(160, Math.floor(vh - topBottom - 16));
+      return Math.max(160, Math.min(defaultCap, vpCap));
     };
 
     const syncMobileSearchBounds = () => {
@@ -428,7 +493,15 @@
       searchWrapper.style.removeProperty('transform');
       const popupMaxPx = getMaxPopupH();
       const histMaxPx = Math.min(240, popupMaxPx);
-      resultsPopup.style.maxHeight = `${popupMaxPx}px`;
+      resultsPopup.style.setProperty('--msp-max-h', `${popupMaxPx}px`);
+      if (resultsPopup.classList.contains('open')) {
+        const inner = resultsPopup.querySelector('#msp-inner');
+        if (inner) {
+          const nextTargetH = Math.min(Math.ceil(inner.scrollHeight), popupMaxPx);
+          resultsPopup.style.height = `${Math.max(72, nextTargetH)}px`;
+        }
+        updateMspScrollHint();
+      }
       const histPanel = document.getElementById('search-history-panel') || document.querySelector('.search-history-panel');
       if (histPanel) {
         histPanel.style.removeProperty('top');
@@ -462,21 +535,27 @@
         if (curH <= 0) {
           resultsPopup.classList.remove('open');
           resultsPopup.style.height = '0px';
+          updateMspScrollHint();
           return;
         }
         resultsPopup.style.height = `${curH}px`;
         void resultsPopup.offsetHeight;
         resultsPopup.classList.remove('open');
         resultsPopup.style.height = '0px';
+        updateMspScrollHint();
         return;
       }
+      const maxH = getMaxPopupH();
+      resultsPopup.style.setProperty('--msp-max-h', `${maxH}px`);
       resultsPopup.classList.add('open');
-      const targetH = Math.min(Math.ceil(inner.scrollHeight), getMaxPopupH());
+      const targetH = Math.min(Math.ceil(inner.scrollHeight), maxH);
       resultsPopup.style.height = `${curH}px`;
       void resultsPopup.offsetHeight;
       requestAnimationFrame(() => {
         resultsPopup.style.height = `${Math.max(72, targetH)}px`;
+        updateMspScrollHint();
       });
+      popupHeightTimer = setTimeout(updateMspScrollHint, 280);
     };
 
     const toggleHistoryForPopup = (hideHist) => {
@@ -497,7 +576,9 @@
       }
       const inner = resultsPopup.querySelector('#msp-inner');
       if (inner) inner.innerHTML = '';
+      if (scrollHost) scrollHost.scrollTop = 0;
       animatePopupHeight(false);
+      updateMspScrollHint();
       toggleHistoryForPopup(!keepHistory);
     };
 
@@ -505,8 +586,10 @@
       const inner = resultsPopup.querySelector('#msp-inner');
       if (!inner) return;
       inner.innerHTML = '<div class="msp-loading"><svg class="riff-g-spinner g-spinner" viewBox="25 25 50 50" aria-label="Searching"><circle cx="50" cy="50" r="20"/></svg></div>';
+      if (scrollHost) scrollHost.scrollTop = 0;
       toggleHistoryForPopup(true);
       animatePopupHeight(true);
+      updateMspScrollHint();
     };
 
     const renderPopupTracks = (tracks, query) => {
@@ -521,7 +604,9 @@
       if (!Array.isArray(tracks) || tracks.length === 0) {
         const emptyText = typeof window.t === 'function' ? window.t('No results found') : 'No results found';
         inner.innerHTML = `<div class="msp-empty">${esc(emptyText)}</div>`;
+        if (scrollHost) scrollHost.scrollTop = 0;
         animatePopupHeight(true);
+        updateMspScrollHint();
         return;
       }
 
@@ -590,8 +675,9 @@
       });
       frag.appendChild(listEl);
       inner.appendChild(frag);
-      resultsPopup.scrollTop = 0;
+      if (scrollHost) scrollHost.scrollTop = 0;
       animatePopupHeight(true);
+      updateMspScrollHint();
     };
 
     const runMobilePopupSearch = async (rawQuery) => {
@@ -749,7 +835,7 @@
     });
   }
 
-  // --- 2. Dedicated Native "Your Library" View (2-Column Square Card Grid) ---
+  
   let currentLibSort = 'Recents';
   const libSortModes = ['Recents', 'Alphabetical', 'Recently Added'];
   let isLibDragging = false;
@@ -954,7 +1040,7 @@
       }
     }
 
-    // Live sync hooks with Riff state
+    
     if (!window._mobileLibSyncBound) {
       window._mobileLibSyncBound = true;
       const origRenderSidebar = window.renderSidebarLibraryFeed;
@@ -1681,7 +1767,7 @@
       });
     });
 
-    // Pinned tracks from sidebar
+    
     const pinnedTracks = typeof window.getSidebarPinnedTracks === 'function' ? window.getSidebarPinnedTracks() : [];
     pinnedTracks.forEach(tr => {
       if (query && !String(tr.title || '').toLowerCase().includes(query) && !String(tr.artist || '').toLowerCase().includes(query)) return;
@@ -1696,7 +1782,7 @@
       });
     });
 
-    // Library tracks
+    
     const libTracks = typeof window.getSidebarLibraryTracks === 'function' ? window.getSidebarLibraryTracks().filter(tr => {
       const cid = typeof window.getTrackCanonicalId === 'function' ? window.getTrackCanonicalId(tr) : tr.id;
       return !pinnedTracks.some(p => (cid && (typeof window.getTrackCanonicalId === 'function' ? window.getTrackCanonicalId(p) : p.id) === cid) || (typeof window.isSameTrack === 'function' && window.isSameTrack(p, tr)));
@@ -1714,7 +1800,7 @@
       });
     });
 
-    // Saved Albums
+    
     const savedAlbums = typeof window.getSavedAlbums === 'function' ? window.getSavedAlbums() : ((window.state && window.state.savedAlbums) || []);
     savedAlbums.forEach(alb => {
       if (query && !String(alb.title || '').toLowerCase().includes(query) && !(alb.artist && String(alb.artist).toLowerCase().includes(query))) return;
@@ -1729,13 +1815,13 @@
       });
     });
 
-    // --- Order Custom Items ---
+    
     if (currentLibSort === 'Alphabetical') {
       customItems.sort((a, b) => a.title.localeCompare(b.title));
     } else if (currentLibSort === 'Recently Added') {
       customItems.sort((a, b) => (b.time || 0) - (a.time || 0));
     } else {
-      // Default: Persisted order from localStorage
+      
       let savedOrder = [];
       try {
         const raw = localStorage.getItem('riff_mobile_library_order');
@@ -1870,7 +1956,7 @@
       playbar.insertBefore(cachedBufferedFill, cachedProgressFill);
     }
 
-    // Hide desktop-only setting items directly once DOM is ready without costly CSS :has()
+    
     const hideDesktopSettings = () => {
       const desktopIds = [
         '#btn-hide-titlebar', '#btn-classic-sidebar', '#btn-tray-on-close',
@@ -1891,7 +1977,7 @@
       hideDesktopSettings();
     }
 
-    // Lightweight observers to replace dynamic :has()
+    
     const tvk = document.getElementById('tv-karaoke');
     const railDrawer = document.getElementById('rail-drawer');
     if (tvk) {
@@ -1916,7 +2002,7 @@
       syncCoverState();
     }
 
-    // Sync search boxes state to replace :has(.view-search-box.open)
+    
     const observeSearchBoxes = () => {
       const searchBoxes = document.querySelectorAll('.view-search-box');
       searchBoxes.forEach(sb => {
@@ -2112,7 +2198,7 @@
     });
   }
 
-  // --- 4. Fullscreen Player / Lyrics (#tv-karaoke) Header, Controls & Swipes ---
+  
   function initTvKaraokeMobile() {
     const tvKaraoke = document.getElementById('tv-karaoke');
     const tvLayout = document.querySelector('.tv-karaoke-layout');
@@ -2839,7 +2925,7 @@
       bottomControls.remove();
     }
 
-    // CRITICAL: Only close #tv-karaoke when clicking #btn-close-tv-karaoke (or Escape key)
+    
     if (closeBtn) {
       closeBtn.onclick = (e) => {
         e.preventDefault();
@@ -2863,7 +2949,7 @@
       };
     }
 
-    // Stop propagation on clicks inside tvLayout to prevent outside document/backdrop listeners from closing tv-karaoke
+    
     if (tvLayout) {
       tvLayout.onclick = (e) => {
         if (!e.target.closest('#btn-close-tv-karaoke')) {
@@ -2872,7 +2958,7 @@
       };
     }
 
-    // Swipe gestures on fullscreen player cover ONLY (not layout)
+    
     const tvCover = document.getElementById('tv-cover');
     if (tvCover) {
       addSwipeGestures(tvCover, () => {
@@ -3410,7 +3496,7 @@
       }
     }
 
-    // Intercept openSettingsModal
+    
     if (!originalOpenSettings && typeof window.openSettingsModal === 'function') {
       originalOpenSettings = window.openSettingsModal;
     }
@@ -3480,7 +3566,7 @@
       const visible = [];
       items.forEach(item => {
         item.classList.remove(...cornerClasses);
-        if (item.classList.contains('m-desktop-only') || item.classList.contains('hidden')) return;
+        if (item.classList.contains('m-desktop-only') || item.classList.contains('hidden') || item.classList.contains('settings-search-hidden')) return;
         if (item.style.display === 'none') return;
         visible.push(item);
       });
@@ -5232,7 +5318,7 @@
     }
   }
 
-  // --- 7. Floating Presets Sheet Sync & Outside Click ---
+  
   function observePresetsDrawer() {
     const railDrawer = document.getElementById('rail-drawer');
     if (!railDrawer) return;
@@ -5285,9 +5371,9 @@
     });
   }
 
-  // --- Virtual Keyboard (visualViewport) Safe Layout ---
+  
   function initKeyboardSafeLayout() {
-    // Sliders (type=range), checkboxes, buttons etc. must NEVER trigger keyboard-open.
+    
     const TEXT_TYPES = ['text', 'search', 'password', 'email', 'url', 'number'];
     const isTextInput = (el) => !!el && (
       (el.tagName === 'INPUT' && TEXT_TYPES.includes((el.getAttribute('type') || 'text').toLowerCase())) ||
@@ -5701,14 +5787,14 @@
                 const btnRect = btnMore ? btnMore.getBoundingClientRect() : null;
                 const playbarRect = playbarEl ? playbarEl.getBoundingClientRect() : null;
 
-                // The upper boundary of the playbar / button hitbox to NEVER touch or overlap
+                
                 const avoidTop = Math.min(
                   btnRect && btnRect.top > 0 ? btnRect.top : window.innerHeight,
                   playbarRect && playbarRect.top > 0 ? playbarRect.top : window.innerHeight
                 );
 
-                const gap = 10; // Clean 10px spacing above the 3-dots button and playbar
-                const topSafe = 52 + 10; // Clearance under the 52px top-nav bar
+                const gap = 10; 
+                const topSafe = 52 + 10; 
                 const bottomDist = Math.max(0, window.innerHeight - (avoidTop - gap));
                 const availableHeight = Math.max(160, (avoidTop - gap) - topSafe);
 
@@ -5786,7 +5872,7 @@
       };
     }
 
-    // Dismiss context menu immediately on outside pointerdown
+    
     document.addEventListener('pointerdown', (e) => {
       if (!isMobile()) return;
       const menu = document.getElementById('riff-context-menu') || document.querySelector('.riff-ctx-menu');
@@ -5805,7 +5891,7 @@
     }, { capture: true });
   }
 
-  // --- Universal Mobile Bottom-Sheet Modal Dismiss (Backdrop Tap & Swipe Down) ---
+  
   function initAudioEditorModalDismiss() {
     document.addEventListener('click', (e) => {
       if (!isMobile()) return;
@@ -8286,6 +8372,8 @@
       bodyObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
     } catch (_) {}
 
+    syncMobileDefaultM3Cover();
+    syncMobileDefaultFontScale();
     initBottomNav();
     initMobileSearch();
     initMobileInlineSearch();
@@ -8348,7 +8436,7 @@
       themeObsRef.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'] });
     } catch (_) {}
 
-    // Hook renderSidebarLibraryFeed to automatically keep mobile library in sync
+    
     const origRenderSidebar = window.renderSidebarLibraryFeed;
     window.renderSidebarLibraryFeed = function (forceAnim) {
       if (typeof origRenderSidebar === 'function') {

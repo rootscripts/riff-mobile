@@ -10467,7 +10467,7 @@ async function handleLyricsCandidates(req, res, query) {
 
   const tasks = [];
 
-  // LRCLIB search queries
+  
   const lrclibQueries = [
     `track_name=${encodeURIComponent(cleanTitle)}&artist_name=${encodeURIComponent(cleanArtist)}`,
     `q=${encodeURIComponent(`${cleanArtist} ${cleanTitle}`.trim())}`
@@ -10503,7 +10503,7 @@ async function handleLyricsCandidates(req, res, query) {
     })());
   }
 
-  // LRCLIB direct get
+  
   tasks.push((async () => {
     try {
       const u = `https://lrclib.net/api/get?track_name=${encodeURIComponent(cleanTitle)}&artist_name=${encodeURIComponent(cleanArtist)}`;
@@ -10524,7 +10524,7 @@ async function handleLyricsCandidates(req, res, query) {
     } catch (_) {}
   })());
 
-  // Genius search
+  
   tasks.push((async () => {
     try {
       const gCands = await fetchGeniusCandidates(title, artist, duration);
@@ -10544,7 +10544,7 @@ async function handleLyricsCandidates(req, res, query) {
     } catch (_) {}
   })());
 
-  // Musixmatch search
+  
   tasks.push((async () => {
     try {
       const mm = await fetchMusixmatchLyrics(cleanTitle, cleanArtist);

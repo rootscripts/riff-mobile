@@ -1509,9 +1509,9 @@ body.home-spotify #home-hero {
             <div class="setting-item">
               <div class="setting-item-top">
                 <span class="setting-name">Font scale</span>
-                <span class="setting-value" id="val-font-scale">100%</span>
+                <span class="setting-value" id="val-font-scale">120%</span>
               </div>
-              <input type="range" class="pill-range" id="slider-font-scale" min="80" max="130" step="5" value="100">
+              <input type="range" class="pill-range" id="slider-font-scale" min="80" max="130" step="5" value="120">
               <div class="setting-hints"><span>Small</span><span>Default</span><span>Large</span></div>
             </div>
 
@@ -1604,7 +1604,7 @@ body.home-spotify #home-hero {
                   <span class="setting-name">Shaped cover in the bottom bar</span>
                   <span style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Morphing Material 3 shape with a wavy progress ring around the cover</span>
                 </div>
-                <button class="effect-switch-btn active" id="toggle-m3-cover"><span class="thumb"></span></button>
+                <button class="effect-switch-btn" id="toggle-m3-cover"><span class="thumb"></span></button>
               </div>
             </div>
 
@@ -2510,27 +2510,25 @@ body.home-spotify #home-hero {
             <span class="settings-section-title">Integrations</span>
 
             <div class="m3-group">
-            <div class="setting-item m-setting-stack" id="card-lastfm">
-              <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
-                <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
-                  <span style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #d51007;">
+            <div class="setting-item m-integration-card lastfm-integration-card" id="card-lastfm">
+              <div class="lastfm-card-top">
+                <div class="lastfm-card-brand">
+                  <span class="lastfm-card-ico">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
                       <path d="M10.584 17.21l-.88-2.392s-1.43 1.594-3.573 1.594c-1.897 0-3.244-1.649-3.244-4.288 0-3.382 1.704-4.591 3.381-4.591 2.42 0 3.189 1.567 3.849 3.574l.88 2.749c.88 2.666 2.529 4.81 7.285 4.81 3.409 0 5.718-1.045 5.718-3.793 0-2.227-1.265-3.381-3.63-3.931l-1.758-.385c-1.21-.275-1.567-.77-1.567-1.595 0-.934.742-1.484 1.952-1.484 1.32 0 2.034.495 2.144 1.677l2.749-.33c-.22-2.474-1.924-3.492-4.729-3.492-2.474 0-4.893.935-4.893 3.932 0 1.87.907 3.051 3.189 3.601l1.87.44c1.402.33 1.869.907 1.869 1.704 0 1.017-.99 1.43-2.86 1.43-2.776 0-3.93-1.457-4.59-3.464l-.907-2.749c-1.155-3.573-2.997-4.893-6.653-4.893C2.144 5.334 0 7.89 0 12.233c0 4.18 2.144 6.434 5.993 6.434 3.106 0 4.591-1.457 4.591-1.457z"/>
                     </svg>
                   </span>
-                  <div style="display: flex; flex-direction: column; min-width: 0;">
-                    <span class="setting-name" data-i18n>Last.fm Scrobbling</span>
-                    <span id="lastfm-status-label" style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Not connected</span>
-                  </div>
+                  <span class="setting-name lastfm-card-title" data-i18n>Last.fm Scrobbling</span>
                 </div>
-                <div style="display: flex; align-items: center; gap: 10px; flex-shrink: 0;">
-                  <button type="button" class="btn-outline-pill" id="btn-lastfm-open-modal" style="padding: 4px 14px; font-size: calc(12px * var(--font-scale, 1)); height: 32px;" data-i18n>Configure</button>
-                  <button type="button" class="effect-switch-btn" id="btn-lastfm-toggle" title="Enable Last.fm Scrobbling"><span class="thumb"></span></button>
-                </div>
+                <button type="button" class="effect-switch-btn" id="btn-lastfm-toggle" title="Enable Last.fm Scrobbling"><span class="thumb"></span></button>
+              </div>
+              <div class="lastfm-card-bottom">
+                <span id="lastfm-status-label" class="lastfm-card-status">Not connected</span>
+                <button type="button" class="btn-outline-pill lastfm-account-btn" id="btn-lastfm-open-modal" data-i18n>Account</button>
               </div>
             </div>
 
-            <div class="setting-item m-setting-stack" id="card-spotify-import">
+            <div class="setting-item m-integration-card" id="card-spotify-import">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
                   <img class="brand-icon-img" src="https://cdn.simpleicons.org/spotify/1ED760" alt="Spotify" width="24" height="24" />
@@ -2540,7 +2538,7 @@ body.home-spotify #home-hero {
               </div>
             </div>
 
-            <div class="setting-item m-setting-stack" id="card-yt-import">
+            <div class="setting-item m-integration-card" id="card-yt-import">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
                   <img class="brand-icon-img" src="https://cdn.simpleicons.org/youtube/FF0000" alt="YouTube" width="24" height="24" />
@@ -2550,7 +2548,7 @@ body.home-spotify #home-hero {
               </div>
             </div>
 
-            <div class="setting-item m-setting-stack" id="card-ytm-import">
+            <div class="setting-item m-integration-card" id="card-ytm-import">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
                   <img class="brand-icon-img" src="https://cdn.simpleicons.org/youtubemusic/FF0000" alt="YouTube Music" width="24" height="24" />
@@ -2560,7 +2558,7 @@ body.home-spotify #home-hero {
               </div>
             </div>
 
-            <div class="setting-item m-setting-stack" id="card-sc-import">
+            <div class="setting-item m-integration-card" id="card-sc-import">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
                   <img class="brand-icon-img" src="https://cdn.simpleicons.org/soundcloud/FF5500" alt="SoundCloud" width="24" height="24" />
@@ -2570,7 +2568,7 @@ body.home-spotify #home-hero {
               </div>
             </div>
 
-            <div class="setting-item m-setting-stack" id="card-apple-import">
+            <div class="setting-item m-integration-card" id="card-apple-import">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
                   <img class="brand-icon-img" src="https://cdn.simpleicons.org/applemusic/FA243C" alt="Apple Music" width="24" height="24" />
@@ -2580,7 +2578,7 @@ body.home-spotify #home-hero {
               </div>
             </div>
 
-            <div class="setting-item m-setting-stack" id="card-deezer-import">
+            <div class="setting-item m-integration-card" id="card-deezer-import">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
                   <img class="brand-icon-img" src="https://cdn.simpleicons.org/deezer/A238FF" alt="Deezer" width="24" height="24" />
@@ -2590,7 +2588,7 @@ body.home-spotify #home-hero {
               </div>
             </div>
 
-            <div class="setting-item m-setting-stack" id="card-yandex-import">
+            <div class="setting-item m-integration-card" id="card-yandex-import">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
                   <img class="brand-icon-img" src="https://www.vectorlogo.zone/logos/yandex/yandex-icon.svg" alt="Yandex Music" width="24" height="24" />
@@ -2600,7 +2598,7 @@ body.home-spotify #home-hero {
               </div>
             </div>
 
-            <div class="setting-item m-setting-stack" id="card-tiktok-import">
+            <div class="setting-item m-integration-card" id="card-tiktok-import">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
@@ -2612,7 +2610,7 @@ body.home-spotify #home-hero {
               </div>
             </div>
 
-            <div class="setting-item m-setting-stack" id="card-vk-import">
+            <div class="setting-item m-integration-card" id="card-vk-import">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="#0077FF">
@@ -2624,7 +2622,7 @@ body.home-spotify #home-hero {
               </div>
             </div>
 
-            <div class="setting-item m-setting-stack" id="card-json-import">
+            <div class="setting-item m-integration-card" id="card-json-import">
               <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
                 <div style="display: flex; align-items: center; gap: 12px;">
                   <img class="brand-icon-img" src="https://cdn.simpleicons.org/json/9E9AA8" alt="JSON" width="24" height="24" />
@@ -3181,7 +3179,7 @@ body.home-spotify #home-hero {
                   <img class="riff-hero-banner-logo" src="../../assets/riff.svg" alt="Riff" draggable="false">
                   <div class="riff-hero-banner-brand">
                     <span class="riff-hero-banner-wordmark" data-i18n-fixed>Riff</span>
-                    <span class="riff-hero-banner-version" id="about-banner-version" data-i18n-fixed>v0.1.0</span>
+                    <span class="riff-hero-banner-version" id="about-banner-version" data-i18n-fixed>v0.1.1</span>
                   </div>
                 </div>
               </div>
@@ -3193,7 +3191,7 @@ body.home-spotify #home-hero {
                   <img src="../../assets/riff.svg" alt="Riff" style="width: 36px; height: 36px; object-fit: contain; border-radius: 0; background: transparent;">
                   <div style="display: flex; flex-direction: column;">
                     <span class="setting-name">Riff</span>
-                    <span id="about-version" style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Version 0.1.0</span>
+                    <span id="about-version" style="font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-outline);">Version 0.1.1</span>
                   </div>
                 </div>
                 <button class="btn-pill-primary" id="btn-check-updates" style="padding: 6px 14px; font-size: calc(12px * var(--font-scale, 1));">Check for updates</button>
@@ -3230,7 +3228,7 @@ body.home-spotify #home-hero {
               </svg>
               Riff made by rootless, support me: <a href="https://t.me/riffplayer" target="_blank" rel="noopener">t.me/riffplayer</a>
             </span>
-            <span class="settings-version-tag">v0.1.0</span>
+            <span class="settings-version-tag">v0.1.1</span>
           </div>
             </div>
           </div>
@@ -4563,7 +4561,7 @@ body.home-spotify #home-hero {
       <div class="ota-modal-head">
         <div class="ota-modal-title-row">
           <h3 class="ota-modal-title" data-i18n>New version available</h3>
-          <span class="ota-update-version" id="update-version-badge">v0.1.0</span>
+          <span class="ota-update-version" id="update-version-badge">v0.1.1</span>
         </div>
         <span class="ota-update-time hidden" id="update-release-time">Just now</span>
       </div>

@@ -114,7 +114,7 @@ module.exports = function createElectronAPI({ ready, port, fs, fileUrlFor }) {
     getPlatformInfo: async () => ({ platform, arch: 'arm64', isMobile: true }),
     restartApp: () => location.reload(),
     quitApp: noop,
-    getAppVersion: async () => '0.7.6',
+    getAppVersion: async () => '0.1.1',
     openExternal: async (url) => {
       if (url && /^https?:\/\//i.test(url)) window.open(url, '_blank', 'noopener');
       return true;
@@ -377,7 +377,7 @@ module.exports = function createElectronAPI({ ready, port, fs, fileUrlFor }) {
         : 'N/A';
       const lines = [
         `=== Riff Mobile Diagnostics ===`,
-        `App Version: 0.7.6 (Mobile build)`,
+        `App Version: 0.1.1 (Mobile build)`,
         `Platform: ${platform} (${Capacitor.isNativePlatform() ? 'Native' : 'Web'})`,
         `User-Agent: ${nav.userAgent}`,
         `Screen: ${w.innerWidth || 0}x${w.innerHeight || 0} (DPR: ${w.devicePixelRatio || 1})`,

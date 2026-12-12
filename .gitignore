@@ -13,9 +13,21 @@ riff_storage.json
 *.rfacc
 *.enc
 *.tmp
+*.bak
+*.orig
+*.rej
 yt-cookies.txt
 .yt-logged-out
 *.log
+.env.*
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+AGENTS.md
+GEMINI.md
+CLAUDE.md
+.cursorrules
 .DS_Store
 
 src/renderer/assets/

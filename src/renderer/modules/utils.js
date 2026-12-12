@@ -1848,8 +1848,8 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
   (function initUpdateUI() {
     const api = window.electronAPI;
     const $ = (id) => document.getElementById(id);
-    let currentAppVersion = '0.7.6';
-    const formatDisplayVer = (v) => (!v || v.startsWith('44.')) ? '0.7.6' : v;
+    let currentAppVersion = '0.1.1';
+    const formatDisplayVer = (v) => (!v || v.startsWith('44.')) ? '0.1.1' : v;
     if (api && api.getAppVersion) {
       api.getAppVersion().then((v) => {
         if (v) {
@@ -1932,7 +1932,7 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
       if (!manualUpdateCheck && rawVer && ignoredVer === rawVer) return;
 
       const displayVer = rawVer.endsWith('.0.0') ? ('v' + rawVer.slice(0, -4)) : (rawVer.endsWith('.0') ? ('v' + rawVer.slice(0, -2)) : ('v' + rawVer));
-      if (verEl) verEl.textContent = displayVer || 'v0.7.6';
+      if (verEl) verEl.textContent = displayVer || 'v0.1.1';
       if (timeEl) timeEl.textContent = formatRelativeReleaseTime(info?.publishedAt || info?.releaseDate || '');
       const changelogLink = document.getElementById('update-changelog-link');
       const releaseUrl = info?.htmlUrl || info?.url || (rawVer ? `https://github.com/rootscripts/riff-mobile/releases/tag/v${rawVer}` : 'https://github.com/rootscripts/riff-mobile/releases/latest');

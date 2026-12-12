@@ -2071,6 +2071,9 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     if (state.currentView === 'history') renderHistoryView();
 
     updateNowPlayingUI(track);
+    if (typeof window.updateActiveCoverBg === 'function') {
+      window.updateActiveCoverBg();
+    }
     updatePlayPauseButton(false, true);
 
     if (!track.thumbnail && track.platform !== 'local') {

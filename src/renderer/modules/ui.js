@@ -116,11 +116,12 @@ window.customThemes = customThemes;
     if (window.electronAPI && window.electronAPI.setZoomFactor && !window.Capacitor) {
       window.electronAPI.setZoomFactor(factor * 0.90);
     } else {
-      const isMob = window.innerWidth <= 768 || Boolean(window.Capacitor);
+      const isMob = window.innerWidth <= 768 || Boolean(window.Capacitor) || !window.electronAPI;
       if (isMob) {
-        const curFontScale = parseInt(localStorage.getItem('riff_font_scale') || '100', 10);
-        const effectiveFontScale = (curFontScale / 100) * factor;
-        document.documentElement.style.setProperty('--font-scale', effectiveFontScale.toString());
+        const curFontScale = parseInt(localStorage.getItem('riff_font_scale') || '120', 10) || 120;
+        const effectiveFontScale = (curFontScale / 100);
+        document.documentElement.style.setProperty('--font-scale', effectiveFontScale.toString(), 'important');
+        if (document.body) document.body.style.setProperty('--font-scale', effectiveFontScale.toString(), 'important');
       } else {
         document.body.style.zoom = factor * 0.90;
       }
@@ -312,11 +313,20 @@ window.customThemes = customThemes;
 
 
 
-  var savedFontScale = localStorage.getItem('riff_font_scale') || '100';
-  var fontVal = parseInt(savedFontScale, 10) || 100;
+  const isMobDefaultFont = window.innerWidth <= 768 || Boolean(window.Capacitor) || !window.electronAPI;
+  if (isMobDefaultFont && localStorage.getItem('riff_mobile_font_scale_120_v1') !== '1') {
+    localStorage.setItem('riff_mobile_font_scale_120_v1', '1');
+    const prevFs = localStorage.getItem('riff_font_scale');
+    if (!prevFs || prevFs === '100' || prevFs === '105' || prevFs === '110') {
+      localStorage.setItem('riff_font_scale', '120');
+    }
+  }
+  var savedFontScale = localStorage.getItem('riff_font_scale') || (isMobDefaultFont ? '120' : '100');
+  var fontVal = parseInt(savedFontScale, 10) || (isMobDefaultFont ? 120 : 100);
   if (el.sliderFontScale) el.sliderFontScale.value = fontVal.toString();
   if (el.valFontScale) el.valFontScale.textContent = `${fontVal}%`;
-  document.documentElement.style.setProperty('--font-scale', (fontVal / 100).toString());
+  document.documentElement.style.setProperty('--font-scale', (fontVal / 100).toString(), 'important');
+  if (document.body) document.body.style.setProperty('--font-scale', (fontVal / 100).toString(), 'important');
 
   var savedRadius = localStorage.getItem('riff_corner_radius') || '16';
   if (el.sliderCornerRadius) el.sliderCornerRadius.value = savedRadius;
@@ -7199,13 +7209,20 @@ function bindCoverHoldZoom(wrapEl) {
   }
 
   if (el.sliderUiAlpha) {
-    el.sliderUiAlpha.addEventListener('input', (e) => {
+    const handleUiAlphaUpdate = (e) => {
       const val = Math.max(20, Math.min(100, parseInt(e.target.value, 10) || 100));
       if (el.valUiAlpha) el.valUiAlpha.textContent = `${val}%`;
       document.documentElement.style.setProperty('--ui-alpha', `${val}%`);
+      document.documentElement.style.setProperty('--surface-opacity', (val / 100).toFixed(2));
+      if (document.body) {
+        document.body.style.setProperty('--ui-alpha', `${val}%`);
+        document.body.style.setProperty('--surface-opacity', (val / 100).toFixed(2));
+      }
       localStorage.setItem('riff_ui_alpha', val.toString());
-    });
-    el.sliderUiAlpha.addEventListener('change', () => {
+    };
+    el.sliderUiAlpha.addEventListener('input', handleUiAlphaUpdate);
+    el.sliderUiAlpha.addEventListener('change', (e) => {
+      handleUiAlphaUpdate(e);
       refreshCachedThemeColors(true);
     });
   }
@@ -7213,9 +7230,18 @@ function bindCoverHoldZoom(wrapEl) {
   if (el.btnResetUiAlpha) {
     el.btnResetUiAlpha.addEventListener('click', () => {
       const val = 100;
-      if (el.sliderUiAlpha) el.sliderUiAlpha.value = val;
+      if (el.sliderUiAlpha) {
+        el.sliderUiAlpha.value = val;
+        el.sliderUiAlpha.dispatchEvent(new Event('input', { bubbles: true }));
+        el.sliderUiAlpha.dispatchEvent(new Event('change', { bubbles: true }));
+      }
       if (el.valUiAlpha) el.valUiAlpha.textContent = `${val}%`;
       document.documentElement.style.setProperty('--ui-alpha', `${val}%`);
+      document.documentElement.style.setProperty('--surface-opacity', '1');
+      if (document.body) {
+        document.body.style.setProperty('--ui-alpha', `${val}%`);
+        document.body.style.setProperty('--surface-opacity', '1');
+      }
       localStorage.setItem('riff_ui_alpha', val.toString());
       refreshCachedThemeColors(true);
     });
@@ -7696,7 +7722,7 @@ function bindCoverHoldZoom(wrapEl) {
       });
     }
 
-    // Swipe down to dismiss
+    
     drawer.addEventListener('touchstart', (e) => {
       if (e.touches.length !== 1) return;
       startY = e.touches[0].clientY;
@@ -7936,12 +7962,12 @@ function bindCoverHoldZoom(wrapEl) {
     const input = document.getElementById('settings-search-input');
     const clearBtn = document.getElementById('settings-search-clear');
     const viewSettings = document.getElementById('view-settings');
-    if (input && input.value) {
+    if (viewSettings) {
+      viewSettings.classList.remove('mobile-settings-searching', 'searching');
+    }
+    if (input) {
       input.value = '';
       input.dispatchEvent(new Event('input'));
-    } else if (viewSettings && (viewSettings.classList.contains('mobile-settings-searching') || viewSettings.classList.contains('searching'))) {
-      viewSettings.classList.remove('mobile-settings-searching', 'searching');
-      if (input) input.dispatchEvent(new Event('input'));
     }
     if (clearBtn) clearBtn.classList.add('hidden');
   }
@@ -7975,14 +8001,18 @@ function bindCoverHoldZoom(wrapEl) {
         if (emptyEl) emptyEl.classList.add('hidden');
         sections.forEach(sec => {
           const isActiveSec = sec.dataset.cat === activeCat;
-          sec.style.display = '';
+          sec.classList.remove('settings-search-hidden');
+          sec.style.removeProperty('display');
           sec.classList.toggle('active', isActiveSec);
           sec.classList.toggle('cat-hidden', !isActiveSec);
           sec.querySelectorAll('.setting-item, .m3-group, .settings-section-title, details, .ct-head, .ct-list, .about-hero').forEach(elNode => {
+            elNode.classList.remove('settings-search-hidden');
             if (isMob && elNode.classList && elNode.classList.contains('m-desktop-only')) {
               elNode.style.setProperty('display', 'none', 'important');
+            } else if (elNode.id === 'setting-default-studio' && elNode.classList.contains('hidden')) {
+              elNode.style.setProperty('display', 'none', 'important');
             } else {
-              elNode.style.display = '';
+              elNode.style.removeProperty('display');
             }
           });
         });
@@ -7997,8 +8027,8 @@ function bindCoverHoldZoom(wrapEl) {
       sections.forEach(sec => {
         if (isMob && sec.dataset.cat === 'plugins') {
           sec.classList.remove('active');
-          sec.classList.add('cat-hidden');
-          sec.style.display = 'none';
+          sec.classList.add('cat-hidden', 'settings-search-hidden');
+          sec.style.setProperty('display', 'none', 'important');
           return;
         }
         const items = Array.from(sec.querySelectorAll('.setting-item'));
@@ -8006,41 +8036,53 @@ function bindCoverHoldZoom(wrapEl) {
 
         items.forEach(item => {
           if (isMob && item.classList.contains('m-desktop-only')) {
+            item.classList.add('settings-search-hidden');
             item.style.setProperty('display', 'none', 'important');
             return;
           }
           if (item.id === 'setting-default-studio' && item.classList.contains('hidden')) {
+            item.classList.add('settings-search-hidden');
             item.style.setProperty('display', 'none', 'important');
             return;
           }
-          const nameText = (item.querySelector('.setting-name')?.textContent || item.textContent || '').toLowerCase();
-          const hintText = (item.querySelector('.setting-hint')?.textContent || '').toLowerCase();
-          const matched = nameText.includes(q) || hintText.includes(q);
-          item.style.display = matched ? '' : 'none';
+          const nameText = (item.querySelector('.setting-name')?.textContent || '').toLowerCase();
+          const descSpans = Array.from(item.querySelectorAll('.setting-hint, .setting-blocked-desc, .apple-storage-sub, .setting-item-top span')).map(s => s.textContent || '').join(' ').toLowerCase();
+          const fallbackText = !nameText ? (item.textContent || '').toLowerCase() : '';
+          const matched = nameText.includes(q) || descSpans.includes(q) || fallbackText.includes(q);
+          item.classList.toggle('settings-search-hidden', !matched);
           if (matched) {
+            item.style.removeProperty('display');
             sectionMatchCount++;
             totalMatchCount++;
+          } else {
+            item.style.setProperty('display', 'none', 'important');
           }
         });
 
         sec.querySelectorAll('.m3-group, details').forEach(grp => {
-          const visibleInGrp = Array.from(grp.querySelectorAll('.setting-item')).some(it => it.style.display !== 'none' && (!isMob || !it.classList.contains('m-desktop-only')));
-          grp.style.display = visibleInGrp ? '' : 'none';
-          if (visibleInGrp && grp.tagName === 'DETAILS') grp.open = true;
+          const visibleInGrp = Array.from(grp.querySelectorAll('.setting-item')).some(it => !it.classList.contains('settings-search-hidden') && (!isMob || !it.classList.contains('m-desktop-only')));
+          grp.classList.toggle('settings-search-hidden', !visibleInGrp);
+          if (visibleInGrp) {
+            grp.style.removeProperty('display');
+            if (grp.tagName === 'DETAILS') grp.open = true;
+          } else {
+            grp.style.setProperty('display', 'none', 'important');
+          }
         });
 
-        sec.querySelectorAll('.settings-section-title, .ct-head, .ct-list, .about-hero').forEach(extra => {
-          extra.style.display = 'none';
+        sec.querySelectorAll('.settings-section-title, .ct-head, .about-hero').forEach(extra => {
+          extra.classList.add('settings-search-hidden');
+          extra.style.setProperty('display', 'none', 'important');
         });
 
         if (sectionMatchCount > 0) {
-          sec.classList.remove('cat-hidden');
+          sec.classList.remove('cat-hidden', 'settings-search-hidden');
           sec.classList.add('active');
-          sec.style.display = 'block';
+          sec.style.setProperty('display', 'block', 'important');
         } else {
           sec.classList.remove('active');
-          sec.classList.add('cat-hidden');
-          sec.style.display = 'none';
+          sec.classList.add('cat-hidden', 'settings-search-hidden');
+          sec.style.setProperty('display', 'none', 'important');
         }
       });
 
@@ -12931,7 +12973,7 @@ function bindCoverHoldZoom(wrapEl) {
         showToast('Diagnostics copied. Paste it into your report', 'info');
       } else {
         const diag = [
-          'App: Riff Mobile 0.1.0',
+          'App: Riff Mobile 0.1.1',
           `Platform: ${navigator.platform || 'unknown'}`,
           `User-Agent: ${navigator.userAgent || ''}`,
           `Viewport: ${window.innerWidth}x${window.innerHeight}`,

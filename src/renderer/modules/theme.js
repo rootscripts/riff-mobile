@@ -694,10 +694,69 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     return '';
   }
 
+  function applyMobileCoverGradientAccent(accentHex, accent2Hex) {
+    const root = document.documentElement;
+    if (!root) return;
+    let c1 = hexToRgb(accentHex || '#5247d1');
+    if (!c1) c1 = { r: 82, g: 71, b: 209 };
+    const lum = 0.2126 * c1.r + 0.7152 * c1.g + 0.0722 * c1.b;
+    if (lum < 28) {
+      c1 = {
+        r: Math.min(255, c1.r + 48),
+        g: Math.min(255, c1.g + 48),
+        b: Math.min(255, c1.b + 58)
+      };
+    }
+    let c2 = accent2Hex ? hexToRgb(accent2Hex) : null;
+    if (!c2) {
+      c2 = {
+        r: Math.round(c1.r * 0.65),
+        g: Math.round(c1.g * 0.65),
+        b: Math.round(c1.b * 0.65)
+      };
+    }
+    root.style.setProperty('--cover-bg-accent', `rgba(${c1.r}, ${c1.g}, ${c1.b}, 1)`);
+    root.style.setProperty('--cover-bg-accent2', `rgba(${c2.r}, ${c2.g}, ${c2.b}, 0.65)`);
+  }
+
   function setCoverBg(url) {
     const enabled = getAdv('cover_bg', false);
     const layers = document.querySelectorAll('#cover-bg .cover-bg-layer');
-    if (!enabled || !url) {
+    const isMob = (typeof window.isMobile === 'function' && window.isMobile()) || window.innerWidth <= 768 || Boolean(window.Capacitor) || !window.electronAPI;
+
+    if (!enabled) {
+      activeCoverBgUrl = '';
+      pendingCoverBgUrl = '';
+      document.body.classList.remove('cover-bg-on');
+      layers.forEach(l => l.classList.remove('on'));
+      return;
+    }
+
+    if (isMob) {
+      document.body.classList.add('cover-bg-on');
+      layers.forEach(l => l.classList.remove('on'));
+      if (!url) {
+        activeCoverBgUrl = '';
+        pendingCoverBgUrl = '';
+        const fallbackAcc = (state && state.themeAccent) || '#5247d1';
+        applyMobileCoverGradientAccent(fallbackAcc, null);
+        return;
+      }
+      if (activeCoverBgUrl === url) return;
+      activeCoverBgUrl = url;
+      pendingCoverBgUrl = '';
+      analyzeCover(url).then((analysis) => {
+        if (activeCoverBgUrl !== url) return;
+        const acc1 = (analysis && analysis.accent) || (state && state.themeAccent) || '#5247d1';
+        const acc2 = (analysis && analysis.accent2) || null;
+        applyMobileCoverGradientAccent(acc1, acc2);
+      }).catch(() => {
+        applyMobileCoverGradientAccent((state && state.themeAccent) || '#5247d1', null);
+      });
+      return;
+    }
+
+    if (!url) {
       activeCoverBgUrl = '';
       pendingCoverBgUrl = '';
       document.body.classList.remove('cover-bg-on');
@@ -789,28 +848,40 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       setCoverBg('');
       return;
     }
+    const isMob = (typeof window.isMobile === 'function' && window.isMobile()) || window.innerWidth <= 768 || Boolean(window.Capacitor) || !window.electronAPI;
     const view = (typeof state !== 'undefined' && state.currentView) ? state.currentView : '';
     let coverUrl = '';
 
-    if (view === 'playlist-detail') {
-      const pl = state.currentPlaylist || (state.playlists && state.playlists.find(p => p.id === state.currentPlaylistId));
-      if (pl) {
-        coverUrl = pl.cover || (pl.tracks && pl.tracks[0] && (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(pl.tracks[0]) : (pl.tracks[0].thumbnail || pl.tracks[0].cover))) || '';
-      }
-    } else if (view === 'album') {
-      const album = state.currentAlbum;
-      if (album) {
-        coverUrl = album.cover || album.thumbnail || (album.gridCovers && album.gridCovers[0]) || '';
-      }
-    } else if (view === 'artist') {
-      const heroImg = el.artistHeroImg || document.getElementById('artist-hero-img');
-      const heroSrc = heroImg && heroImg.src ? heroImg.src : '';
-      const artistData = state.currentArtistData;
-      coverUrl = (artistData && (artistData.banner || artistData.avatar)) || heroSrc || '';
+    if (isMob && state && state.currentTrack) {
+      coverUrl = (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(state.currentTrack) : '') || state.currentTrack.thumbnail || state.currentTrack.cover || '';
     }
 
-    if (!coverUrl && state.currentTrack) {
+    if (!coverUrl) {
+      if (view === 'playlist-detail') {
+        const pl = state.currentPlaylist || (state.playlists && state.playlists.find(p => p.id === state.currentPlaylistId));
+        if (pl) {
+          coverUrl = pl.cover || (pl.tracks && pl.tracks[0] && (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(pl.tracks[0]) : (pl.tracks[0].thumbnail || pl.tracks[0].cover))) || '';
+        }
+      } else if (view === 'album') {
+        const album = state.currentAlbum;
+        if (album) {
+          coverUrl = album.cover || album.thumbnail || (album.gridCovers && album.gridCovers[0]) || '';
+        }
+      } else if (view === 'artist') {
+        const heroImg = el.artistHeroImg || document.getElementById('artist-hero-img');
+        const heroSrc = heroImg && heroImg.src ? heroImg.src : '';
+        const artistData = state.currentArtistData;
+        coverUrl = (artistData && (artistData.banner || artistData.avatar)) || heroSrc || '';
+      }
+    }
+
+    if (!coverUrl && state && state.currentTrack) {
       coverUrl = (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(state.currentTrack) : '') || state.currentTrack.thumbnail || state.currentTrack.cover || '';
+    }
+
+    if (!coverUrl && state && Array.isArray(state.history) && state.history[0]) {
+      const h0 = state.history[0];
+      coverUrl = (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(h0) : '') || h0.thumbnail || h0.cover || '';
     }
 
     setCoverBg(coverUrl);
@@ -1363,7 +1434,12 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     const uiAlpha = Math.max(20, Math.min(100, isNaN(rawUi) ? 100 : rawUi));
 
     document.documentElement.style.setProperty('--ui-alpha', `${uiAlpha}%`);
+    document.documentElement.style.setProperty('--surface-opacity', (uiAlpha / 100).toFixed(2));
     document.documentElement.style.setProperty('--text-alpha', `100%`);
+    if (document.body) {
+      document.body.style.setProperty('--ui-alpha', `${uiAlpha}%`);
+      document.body.style.setProperty('--surface-opacity', (uiAlpha / 100).toFixed(2));
+    }
 
     if (el.sliderUiAlpha) el.sliderUiAlpha.value = uiAlpha;
     if (el.valUiAlpha) el.valUiAlpha.textContent = `${uiAlpha}%`;
@@ -1490,13 +1566,18 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
   }
 
   if (el.sliderFontScale) {
-    el.sliderFontScale.addEventListener('input', (e) => {
-      const val = parseInt(e.target.value, 10);
+    const onFontScaleChange = (e) => {
+      const val = parseInt(e.target.value, 10) || 120;
       if (el.valFontScale) el.valFontScale.textContent = `${val}%`;
-      document.documentElement.style.setProperty('--font-scale', ((val / 100) * 0.95 * 1.25).toString());
+      const isMob = (typeof window.isMobile === 'function' && window.isMobile()) || window.innerWidth <= 768 || Boolean(window.Capacitor) || !window.electronAPI;
+      const ratio = isMob ? (val / 100).toString() : ((val / 100) * 0.95 * 1.25).toString();
+      document.documentElement.style.setProperty('--font-scale', ratio, 'important');
+      if (document.body) document.body.style.setProperty('--font-scale', ratio, 'important');
       localStorage.setItem('riff_font_scale', val.toString());
       requestAnimationFrame(updateEngineWidthVar);
-    });
+    };
+    el.sliderFontScale.addEventListener('input', onFontScaleChange);
+    el.sliderFontScale.addEventListener('change', onFontScaleChange);
   }
 
   var fontOptGoogle = document.getElementById('font-opt-google');

@@ -1,11 +1,7 @@
-/* ==========================================================================
-   Riff Mobile Stylesheet (mobile.css)
-   Scoped strictly to mobile viewports (<= 768px)
-   Native Riff theme variables, flat surfaces, 0 borders, 0 shadows, 0 glows
-   ========================================================================== */
 
-/* --- Desktop Isolation (> 768px) ---
-   Guarantee that mobile navigation elements never appear on desktop */
+
+
+
 @media (min-width: 769px) {
   #mobile-bottom-nav,
   #mobile-bottom-scrim,
@@ -64,9 +60,9 @@
   #tvk-controls #btn-tvk-repeat { order: 5; }
 }
 
-/* --- Mobile Viewports (<= 768px) --- */
+
 @media (max-width: 768px) {
-  /* Complete Tap Highlight Reset Across the entire application */
+  
   *, *::before, *::after, button, a, input, select, textarea, div, span, img, svg {
     -webkit-tap-highlight-color: transparent !important;
     -webkit-tap-highlight-color: rgba(0, 0, 0, 0) !important;
@@ -75,20 +71,67 @@
 
 
 
-  /* Preserve app icon picker active ring on mobile */
+  
   html body .app-icon-option.active .app-icon-option-box,
   .app-icon-option.active .app-icon-option-box {
     outline: 2.5px solid var(--md-sys-color-primary, #ffffff) !important;
     outline-offset: 3px !important;
   }
 
-  /* Desktop-only elements hidden completely on mobile */
+  
   .m-desktop-only {
     display: none !important;
   }
 
   :root, html, body {
-    --font-scale: 1.1;
+    --font-scale: 1.2;
+  }
+
+  @property --cover-bg-accent {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: #5247d1;
+  }
+
+  @property --cover-bg-accent2 {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: transparent;
+  }
+
+  html body.cover-bg-on #cover-bg {
+    display: block !important;
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100vw !important;
+    height: 62dvh !important;
+    z-index: 0 !important;
+    pointer-events: none !important;
+    overflow: hidden !important;
+    opacity: var(--cover-bg-brightness, 1) !important;
+    background:
+      linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.22) 60%, var(--md-sys-color-background-solid, #121214) 100%),
+      linear-gradient(to bottom, var(--cover-bg-accent, var(--playbar-cover-tint, var(--md-sys-color-primary, #5247d1))) 0%, var(--cover-bg-accent2, transparent) 78%, transparent 100%) !important;
+    filter: none !important;
+    -webkit-filter: none !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+    transition: --cover-bg-accent 650ms ease, --cover-bg-accent2 650ms ease, opacity 350ms ease !important;
+  }
+
+  html body.cover-bg-on:is(.theme-light, .light, .light-theme, [data-theme="light"]) #cover-bg {
+    background:
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.68) 45%, var(--md-sys-color-background-solid, #f5f5f5) 100%),
+      linear-gradient(to bottom, var(--cover-bg-accent, var(--playbar-cover-tint, var(--md-sys-color-primary, #5247d1))) 0%, var(--cover-bg-accent2, transparent) 58%, transparent 100%) !important;
+  }
+
+  html body #cover-bg .cover-bg-layer,
+  html body #cover-bg .cover-bg-blob {
+    display: none !important;
+    filter: none !important;
+    animation: none !important;
   }
 
   html, body {
@@ -111,7 +154,7 @@
     flex-direction: column !important;
   }
 
-  /* Fix unclickable top search button & top-nav overlap */
+  
   body.hide-titlebar::before,
   body::before {
     display: none !important;
@@ -120,18 +163,18 @@
     height: 0 !important;
   }
 
-  /* Hide Electron window titlebar on mobile screens */
+  
   #titlebar {
     display: none !important;
   }
 
-  /* Never show required tools modal on mobile */
+  
   #tools-install-modal {
     display: none !important;
   }
 
-  /* Desktop sidebar is visually and layout-wise hidden on mobile.
-     The container is kept 0x0 so the existing #rail-drawer inside it functions. */
+  
+
   aside#sidebar.sidebar,
   body #sidebar,
   body.classic-sidebar #sidebar,
@@ -194,7 +237,7 @@
     transition: none !important;
   }
 
-  /* When no track is loaded, collapse playbar margin and expand page container to bottom-nav */
+  
   html body.no-track .app-layout,
   html body:not(.has-track) .app-layout,
   html body.no-track:not(.classic-sidebar):not(.mini) .app-layout,
@@ -240,7 +283,7 @@
     padding-bottom: calc(var(--mobile-nav-height, 68px) + 22px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
-  /* Slide down and fade playbar smoothly behind bottom-nav when no track is playing */
+  
   html body.no-track #playbar,
   html body.no-track footer#playbar,
   html body.no-track footer#playbar.playbar,
@@ -267,7 +310,7 @@
     transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease, visibility 0s linear 240ms !important;
   }
 
-  /* Hide desktop right panel on mobile */
+  
   .right-panel {
     display: none !important;
   }
@@ -467,7 +510,7 @@
     transform: scale(0.99) !important;
   }
 
-  /* 5. Top Header & Search Bar */
+  
   html body .top-nav,
   html body:not(.classic-sidebar):not(.mini) .top-nav,
   html body.classic-sidebar:not(.mini) .top-nav,
@@ -540,14 +583,14 @@
     display: block !important;
   }
 
-  /* Desktop platform switcher and profile actions hidden on mobile top bar */
+  
   .platform-switch-container,
   #top-nav-profile-actions,
   #btn-top-search-home {
     display: none !important;
   }
 
-  /* Search bar container on mobile (Collapsed Icon Mode - 40x40 centered tap target) */
+  
   html body .top-nav .search-box-wrapper:not(.mobile-search-open),
   body .top-nav .search-box-wrapper:not(.mobile-search-open) {
     position: relative !important;
@@ -626,7 +669,7 @@
     display: none !important;
   }
 
-  /* Expanded Search Bar on Mobile */
+  
   body .top-nav .search-box-wrapper.mobile-search-open {
     position: absolute !important;
     left: 8px !important;
@@ -787,7 +830,7 @@
     min-height: 56px !important;
     max-height: 56px !important;
     z-index: 9000 !important;
-    background: var(--md-sys-color-surface-container-high-solid, #1e1e1e) !important;
+    background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #1e1e1e) var(--ui-alpha, 100%), transparent) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     border: none !important;
@@ -905,7 +948,7 @@
     transition: transform 100ms ease-out !important;
   }
 
-  /* 3. Mini-Playbar: [Cover] [Title/Artist] [Heart] [Prev] [Play/Pause] [Next] [3-dots] (28-30px controls) */
+  
   html body footer#playbar.playbar,
   html body #playbar,
   body footer#playbar.playbar,
@@ -938,12 +981,12 @@
     overflow: hidden !important;
   }
 
-  /* Flatten playbar-left so children participate directly in flex ordering */
+  
   .playbar .playbar-left {
     display: contents !important;
   }
 
-  /* Order 1: Cover */
+  
   html body .playbar .artwork-wrapper,
   .playbar .artwork-wrapper {
     width: 44px !important;
@@ -1052,7 +1095,7 @@
     display: block !important;
   }
 
-  /* Order 2: Track Title Marquee + Artist (flex 1 1 0) */
+  
   .playbar .track-meta {
     order: 2 !important;
     display: flex !important;
@@ -1104,7 +1147,7 @@
     mask-image: none !important;
   }
 
-  /* Order 3: Favorite (Heart) Button (28px) */
+  
   .playbar #btn-toggle-fav {
     order: 3 !important;
     display: flex !important;
@@ -1136,7 +1179,7 @@
     fill: var(--md-sys-color-primary) !important;
   }
 
-  /* Order 4: Playback Controls: [Prev] [Play/Pause] [Next] (28-30px buttons) */
+  
   .playbar .playbar-center {
     order: 4 !important;
     display: flex !important;
@@ -1201,7 +1244,7 @@
     height: 18px !important;
   }
 
-  /* Order 5: Restored 3-Dots Button (#btn-playbar-more) (28px) */
+  
   .playbar #btn-playbar-more {
     order: 5 !important;
     display: flex !important;
@@ -1227,7 +1270,7 @@
     height: 17px !important;
   }
 
-  /* Hide unused desktop buttons on mini-playbar */
+  
   .playbar #btn-edit-current-track,
   .playbar #btn-playbar-share,
   .playbar .playback-controls #btn-shuffle,
@@ -1238,7 +1281,7 @@
     display: none !important;
   }
 
-  /* Global Cover border-radius: 6px across cards, carousels, search results, and playbar (Spotify-style subtle rounding) */
+  
   .track-artwork,
   .artwork-wrapper,
   .artwork-fallback,
@@ -2079,7 +2122,7 @@
     color: var(--md-sys-color-on-surface-variant) !important;
   }
 
-  /* 2. Settings View as Normal In-Page View Inside .main-content */
+  
   #view-settings,
   #view-settings.active,
   #view-settings.modal-open,
@@ -2126,7 +2169,7 @@
     pointer-events: auto !important;
   }
 
-  /* Settings View container inside #view-settings */
+  
   #view-settings .settings-view,
   #view-settings.active .settings-view,
   #view-settings.active.modal-open .settings-view {
@@ -2167,7 +2210,7 @@
     align-items: stretch !important;
   }
 
-  /* Level 1: Category list */
+  
   html body #view-settings .settings-nav,
   html body .settings-nav,
   #view-settings:not(.mobile-settings-subpage) .settings-nav {
@@ -2191,7 +2234,7 @@
     display: none !important;
   }
 
-  /* Level 2: Sub-page */
+  
   #view-settings.mobile-settings-subpage .settings-nav {
     display: none !important;
   }
@@ -2209,7 +2252,7 @@
     background: transparent !important;
   }
 
-  /* Sub-page active section */
+  
   #view-settings.mobile-settings-subpage .settings-section:not(.cat-hidden),
   #view-settings.mobile-settings-subpage .settings-section.active {
     display: block !important;
@@ -2227,7 +2270,7 @@
     display: none !important;
   }
 
-  /* Settings Top Header at Level 1 */
+  
   .mobile-settings-nav-header {
     display: flex !important;
     align-items: center !important;
@@ -2248,7 +2291,7 @@
     line-height: 1.2 !important;
   }
 
-  /* Settings Top Header at Level 2 with Back button */
+  
   .mobile-settings-subpage-header {
     display: flex !important;
     align-items: center !important;
@@ -2362,8 +2405,8 @@
     padding: 11px 14px !important;
     margin: 0 0 2px 0 !important;
     border-radius: 16px !important;
-    background: var(--md-sys-color-surface-container-solid, #181818) !important;
-    background-color: var(--md-sys-color-surface-container-solid, #181818) !important;
+    background: var(--md-sys-color-surface-container, #181818) !important;
+    background-color: var(--md-sys-color-surface-container, #181818) !important;
     color: var(--md-sys-color-on-surface) !important;
     font-family: var(--font-family) !important;
     border: none !important;
@@ -2434,8 +2477,8 @@
     gap: 14px !important;
     padding: 12px 14px !important;
     border-radius: 16px !important;
-    background: var(--md-sys-color-surface-container-solid, #181818) !important;
-    background-color: var(--md-sys-color-surface-container-solid, #181818) !important;
+    background: var(--md-sys-color-surface-container, #181818) !important;
+    background-color: var(--md-sys-color-surface-container, #181818) !important;
     color: var(--md-sys-color-on-surface) !important;
     opacity: 1 !important;
     visibility: visible !important;
@@ -2544,7 +2587,7 @@
     box-sizing: border-box !important;
     border: none !important;
     box-shadow: none !important;
-    background: var(--md-sys-color-surface-container-solid, #181818) !important;
+    background: var(--md-sys-color-surface-container, #181818) !important;
     overflow: visible !important;
     margin-bottom: 0 !important;
   }
@@ -2760,7 +2803,7 @@
     box-sizing: border-box !important;
   }
 
-  /* Account hero on mobile */
+  
   #tg-account-hero.tg-account-hero {
     width: 100% !important;
     max-width: 100% !important;
@@ -2778,7 +2821,7 @@
     margin: 0 auto !important;
   }
 
-  /* Desktop-only settings hidden on mobile */
+  
   #setting-desktop-shortcut,
   #setting-win-media-keys,
   #setting-search-pos-row,
@@ -3297,7 +3340,7 @@
     display: none !important;
   }
 
-  /* Local Files & Favorites Toolbar */
+  
   html body #view-local .favorites-actions-toolbar,
   html body #view-favorites .favorites-actions-toolbar,
   html body .favorites-actions-toolbar,
@@ -3863,7 +3906,7 @@
     color: var(--md-sys-color-primary) !important;
   }
 
-  /* 4. Fullscreen Player / Lyrics (#tv-karaoke) */
+  
   html body #tv-karaoke,
   html body .tv-karaoke,
   .tv-karaoke {
@@ -3897,7 +3940,7 @@
     border: none !important;
   }
 
-  /* Completely Disable Desktop Top Hover Zone on Mobile */
+  
   #tvk-top-hover-zone,
   .tvk-top-hover-zone {
     display: none !important;
@@ -3909,7 +3952,7 @@
     z-index: -1 !important;
   }
 
-  /* Top Action Header Row (Always Visible, 44px buttons, separate hitboxes) */
+  
   html body .tvk-mobile-header,
   .tvk-mobile-header,
   #tvk-mobile-header {
@@ -4072,7 +4115,7 @@
     min-height: 20px !important;
   }
 
-  /* Explicitly hide legacy text action buttons on mobile - they are moved into #tvk-more-menu */
+  
   #btn-tvk-edit-lyrics,
   #btn-tvk-sync-lyrics,
   #btn-tvk-settings,
@@ -4098,7 +4141,7 @@
     opacity: 0 !important;
   }
 
-  /* TVK More Menu Context Menu (3-dots popup) */
+  
   html body #tvk-more-menu,
   #tvk-more-menu {
     position: fixed !important;
@@ -4266,7 +4309,7 @@
     display: none !important;
   }
 
-  /* 100% Solid Opaque TVK Settings Bottom Sheet */
+  
   #tvk-panel-backdrop,
   .tvk-panel-backdrop {
     position: fixed !important;
@@ -4389,7 +4432,7 @@
     max-height: calc(75dvh - 80px) !important;
   }
 
-  /* Upper section (.tv-side) with cover art and marquee title */
+  
   html body .tv-side,
   .tv-side {
     position: static !important;
@@ -4810,7 +4853,7 @@
     min-height: 36px !important;
   }
 
-  /* Middle section: Lyrics fill available space */
+  
   html body .tv-karaoke-content,
   .tv-karaoke-content {
     width: 100% !important;
@@ -5363,24 +5406,18 @@
     box-sizing: border-box !important;
   }
 
-  /* 7. Spotify Import Modal (#spotify-import-modal) */
-  #spotify-import-modal #sp-modes button[data-mode="file"],
-  #spotify-import-modal #sp-modes button[data-mode="login"],
-  #spotify-import-modal .sp-modes button[data-mode="file"],
-  #spotify-import-modal .sp-modes button[data-mode="login"],
-  #spotify-import-modal #sp-tab-file,
-  #spotify-import-modal #sp-tab-login {
+  html body #spotify-import-modal #sp-modes,
+  html body #spotify-import-modal .sp-modes,
+  html body #apple-import-modal #apple-modes,
+  html body #apple-import-modal .sp-modes,
+  html body #link-import-modal #link-modes,
+  html body #link-import-modal .sp-modes {
     display: none !important;
   }
 
-  #spotify-import-modal #sp-modes button[data-mode="link"],
-  #spotify-import-modal .sp-modes button[data-mode="link"] {
-    white-space: nowrap !important;
-    width: 100% !important;
-    text-align: center !important;
-  }
-
-  #spotify-import-modal .dialog-card {
+  #spotify-import-modal .dialog-card,
+  #apple-import-modal .dialog-card,
+  #link-import-modal .dialog-card {
     width: 100% !important;
     max-width: 100vw !important;
     margin: 0 !important;
@@ -5388,7 +5425,161 @@
     border-radius: 20px 20px 0 0 !important;
   }
 
-  /* Search Results Cards Scaling & Typography */
+  html body #view-settings.mobile-settings-subpage .settings-section[data-cat="integrations"] {
+    padding-bottom: 145px !important;
+  }
+
+  html body #view-settings .settings-section[data-cat="integrations"] .setting-item:not(#card-lastfm),
+  html body #view-settings .settings-section[data-cat="integrations"] .m-integration-card:not(#card-lastfm) {
+    padding: 12px 14px !important;
+    min-height: 56px !important;
+  }
+
+  html body #view-settings .settings-section[data-cat="integrations"] .setting-item:not(#card-lastfm) .setting-item-top,
+  html body #view-settings .settings-section[data-cat="integrations"] .m-integration-card:not(#card-lastfm) .setting-item-top {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    width: 100% !important;
+  }
+
+  html body #view-settings .settings-section[data-cat="integrations"] .setting-item:not(#card-lastfm) .setting-item-top > div:first-child {
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+  }
+
+  html body #view-settings .settings-section[data-cat="integrations"] .setting-item:not(#card-lastfm) .setting-item-top > button,
+  html body #view-settings .settings-section[data-cat="integrations"] .setting-item:not(#card-lastfm) .setting-item-top > .btn-pill-primary,
+  html body #view-settings .settings-section[data-cat="integrations"] .setting-item:not(#card-lastfm) .setting-item-top > .btn-outline-pill,
+  html body #view-settings .settings-section[data-cat="integrations"] .setting-item:not(#card-lastfm) .setting-item-top > div:last-child:not(:first-child) {
+    flex: 0 0 auto !important;
+    flex-shrink: 0 !important;
+    align-self: center !important;
+    margin-left: auto !important;
+    width: auto !important;
+  }
+
+  html body #view-settings .settings-section[data-cat="integrations"] .setting-item:not(#card-lastfm) .btn-pill-primary,
+  html body #view-settings .settings-section[data-cat="integrations"] .setting-item:not(#card-lastfm) .btn-outline-pill {
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 14px !important;
+    border-radius: 10px !important;
+    font-size: calc(13px * var(--font-scale, 1)) !important;
+    font-weight: 600 !important;
+    width: auto !important;
+  }
+
+  html body #view-settings .settings-section[data-cat="integrations"] #card-lastfm,
+  html body #view-settings #card-lastfm.lastfm-integration-card {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+    padding: 14px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  html body #view-settings #card-lastfm .lastfm-card-top {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    width: 100% !important;
+  }
+
+  html body #view-settings #card-lastfm .lastfm-card-brand {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 10px !important;
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+  }
+
+  html body #view-settings #card-lastfm .lastfm-card-ico {
+    width: 24px !important;
+    height: 24px !important;
+    min-width: 24px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+    color: #d51007 !important;
+  }
+
+  html body #view-settings #card-lastfm .lastfm-card-title {
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  html body #view-settings #card-lastfm #btn-lastfm-toggle {
+    flex-shrink: 0 !important;
+    margin-left: auto !important;
+  }
+
+  html body #view-settings #card-lastfm .lastfm-card-bottom {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    width: 100% !important;
+  }
+
+  html body #view-settings #card-lastfm #lastfm-status-label,
+  html body #view-settings #card-lastfm .lastfm-card-status {
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+    font-size: calc(12.5px * var(--font-scale, 1)) !important;
+    line-height: 1.35 !important;
+    color: var(--md-sys-color-on-surface) !important;
+    opacity: 0.72 !important;
+    white-space: normal !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
+  }
+
+  html body #view-settings #card-lastfm #btn-lastfm-open-modal,
+  html body #view-settings #card-lastfm .lastfm-account-btn {
+    padding: 7px 14px !important;
+    height: auto !important;
+    min-height: 34px !important;
+    border-radius: 10px !important;
+    background: rgba(255, 255, 255, 0.11) !important;
+    color: var(--text-main, var(--md-sys-color-on-surface)) !important;
+    font-size: calc(13px * var(--font-scale, 1)) !important;
+    font-weight: 600 !important;
+    line-height: 1.2 !important;
+    flex-shrink: 0 !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  html body:is(.theme-light, .light, [data-theme="light"]) #view-settings #card-lastfm #btn-lastfm-open-modal,
+  html body:is(.theme-light, .light, [data-theme="light"]) #view-settings #card-lastfm .lastfm-account-btn {
+    background: rgba(0, 0, 0, 0.08) !important;
+    color: var(--text-main, var(--md-sys-color-on-surface, #141414)) !important;
+  }
+
+  
   .search-top-result-card,
   .top-result-card {
     padding: 12px !important;
@@ -5825,7 +6016,7 @@
     margin-top: 2px !important;
   }
 
-  /* Mobile Keyboard Safe Layout */
+  
   body.keyboard-open #mobile-bottom-nav,
   body.keyboard-open nav#mobile-bottom-nav,
   body.keyboard-open #playbar,
@@ -5841,7 +6032,7 @@
     margin-bottom: 0 !important;
   }
 
-  /* Edge-to-Edge Carousels with Smooth Horizontal Edge Fade Mask */
+  
   :is(#app, #main-content, #view-discover, #view-home, #view-search, #view-artist, body) :is(.sp-row, .my-wave-tracks-row, .search-albums-row, .search-playlists-row, .fav-artists-row, .horizontal-scroll, .shelf-row),
   html body .sp-row,
   html body .my-wave-tracks-row,
@@ -5870,7 +6061,7 @@
     mask-image: linear-gradient(to right, transparent 0%, black 16px, black calc(100% - 16px), transparent 100%) !important;
   }
 
-  /* Section padding in Liked Songs, Playlists, Artist tracks */
+  
   html body #favorites-main-content,
   html body #playlist-main-content,
   html body #local-main-content,
@@ -5886,7 +6077,7 @@
     box-sizing: border-box !important;
   }
 
-  /* Artist Page Search & Sort Toolbar Alignment */
+  
   html body #view-artist .artist-tracks-toolbar,
   html body .artist-tracks-toolbar,
   #view-artist .artist-tracks-toolbar,
@@ -5938,7 +6129,7 @@
     flex: 0 0 auto !important;
   }
 
-  /* 6. Track Rows on Mobile Touchscreens: No Hover Dependency, Max Width for Title/Artist, 3-Dots ALWAYS Visible */
+  
   html body #view-favorites .sp-tracks-table-head,
   html body #view-playlist-detail .sp-tracks-table-head,
   html body #view-local .sp-tracks-table-head,
@@ -5958,7 +6149,7 @@
     opacity: 0 !important;
   }
 
-  /* Completely remove row number, index, and playing bars so cover is flush on left */
+  
   html body .track-row-num,
   html body .track-row-index,
   html body .sp-playing-bars,
@@ -6094,7 +6285,7 @@
     color: var(--md-sys-color-on-surface-variant) !important;
   }
 
-  /* Action Buttons ALWAYS visible on mobile */
+  
   html body .track-row .track-row-actions,
   html body .track-row-actions,
   .track-row .track-row-actions {
@@ -6148,7 +6339,7 @@
     cursor: pointer !important;
   }
 
-  /* 9. Liked Songs (#view-favorites) - Left-aligned header, meta and rows */
+  
   #view-favorites .playlist-detail-header {
     flex-direction: column !important;
     align-items: flex-start !important;
@@ -6183,7 +6374,7 @@
     text-align: left !important;
   }
 
-  /* Playlists, Album Headers */
+  
   .playlist-detail-header,
   #view-local .playlist-detail-header,
   .artist-header {
@@ -6236,7 +6427,7 @@
     border: none !important;
   }
 
-  /* Grid layouts fit 2 columns on mobile */
+  
   .sp-grid,
   .artist-albums-grid,
   .search-albums-row,
@@ -6249,7 +6440,7 @@
     border: none !important;
   }
 
-  /* Home Page (#view-discover / #sp-home) Spacing & Cards */
+  
   .sp-home {
     gap: 20px !important;
     padding: 8px 4px 32px 4px !important;
@@ -6392,7 +6583,7 @@
     padding-bottom: 0 !important;
   }
 
-  /* 11. View Transitions & Tactile Feedback */
+  
   @keyframes mobilePageIn {
     from {
       opacity: 0;
@@ -6434,9 +6625,8 @@
     background-color: transparent !important;
   }
 
-  /* ==========================================================================
-     AUTHORITATIVE MOBILE LAYOUT FIXES
-     ========================================================================== */
+  
+
 
   html body .app-layout.app-layout.app-layout.app-layout.app-layout,
   html body.hide-titlebar .app-layout,
@@ -6554,7 +6744,7 @@
     gap: 18px !important;
   }
 
-  /* Fix Daily Mixes (#sp-made) and horizontal shelves so all 5 cards scroll smoothly */
+  
   html body .sp-row,
   html body #sp-made,
   html body #sp-artists,
@@ -6805,7 +6995,7 @@
     overflow: visible !important;
   }
 
-  /* Backdrop sits at z-index 9400 (above page/playbar/bottom-nav, strictly BELOW .top-nav 9500) */
+  
   #mobile-search-backdrop {
     position: fixed !important;
     inset: 0 !important;
@@ -6949,12 +7139,13 @@
     transform: none !important;
     width: 100% !important;
     height: 0px;
-    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 96px) !important;
+    max-height: var(--msp-max-h, min(64vh, calc(100dvh - 190px))) !important;
+    display: flex !important;
+    flex-direction: column !important;
     flex: 0 1 auto !important;
     margin-top: 0px !important;
     opacity: 0 !important;
-    overflow-y: auto !important;
-    overflow-x: hidden !important;
+    overflow: hidden !important;
     pointer-events: none !important;
     border-radius: 12px !important;
     background: var(--md-sys-color-surface-container-high-solid, #181818) !important;
@@ -6964,13 +7155,61 @@
     box-sizing: border-box !important;
     transition: height 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease, margin-top 220ms ease !important;
     z-index: 100066 !important;
-    -webkit-overflow-scrolling: touch !important;
   }
 
   html body #mobile-search-results-popup.open {
     margin-top: 8px !important;
     opacity: 1 !important;
     pointer-events: auto !important;
+  }
+
+  html body #mobile-search-results-popup .msp-scroll {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    max-height: var(--msp-max-h, min(64vh, calc(100dvh - 190px))) !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior: contain !important;
+    scrollbar-width: none !important;
+  }
+
+  html body #mobile-search-results-popup .msp-scroll::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  html body #mobile-search-results-popup .msp-scroll.is-scrollable .msp-inner {
+    padding-bottom: 24px !important;
+  }
+
+  html body #mobile-search-results-popup .msp-scroll.has-mask-bottom {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 34px), transparent 100%) !important;
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 34px), transparent 100%) !important;
+  }
+
+  html body #mobile-search-results-popup .msp-scroll-chevron {
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    height: 34px !important;
+    z-index: 3 !important;
+    pointer-events: none !important;
+    display: flex !important;
+    align-items: flex-end !important;
+    justify-content: center !important;
+    padding-bottom: 5px !important;
+    background: linear-gradient(to bottom, transparent 0%, var(--md-sys-color-surface-container-high-solid, #181818) 65%, var(--md-sys-color-surface-container-high-solid, #181818) 100%) !important;
+    color: var(--md-sys-color-on-surface, #ffffff) !important;
+    opacity: 0 !important;
+    transform: translateY(4px) !important;
+    transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1), transform 320ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+
+  html body #mobile-search-results-popup .msp-scroll-chevron.visible {
+    opacity: 1 !important;
+    transform: translateY(0) !important;
   }
 
   html body #mobile-search-results-popup .msp-inner {
@@ -7132,7 +7371,7 @@
     align-items: center !important;
     gap: 6px !important;
     overflow: hidden !important;
-    background: color-mix(in srgb, var(--playbar-cover-tint, var(--md-sys-color-surface-container-solid, #181818)) 18%, var(--md-sys-color-surface-container-solid, #161618)) !important;
+    background: color-mix(in srgb, color-mix(in srgb, var(--playbar-cover-tint, var(--md-sys-color-surface-container-solid, #181818)) 18%, var(--md-sys-color-surface-container-solid, #161618)) var(--ui-alpha, 100%), transparent) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     contain: layout style !important;
@@ -7316,7 +7555,7 @@
     gap: 2px !important;
   }
 
-  /* Hide Prev, Next, Shuffle, Repeat in Mini-Playbar (available when opening Fullscreen TVK) */
+  
   html body footer#playbar.playbar .playback-controls #btn-prev,
   html body footer#playbar.playbar .playback-controls #btn-next,
   html body footer#playbar.playbar .playback-controls #btn-shuffle,
@@ -7424,7 +7663,7 @@
     padding: 0 !important;
   }
 
-  /* 4. Daily Mix / Album View (#view-album): Fix mouse wheel scrolling */
+  
   html body #view-album.active {
     display: block !important;
     height: auto !important;
@@ -7454,8 +7693,8 @@
     padding-bottom: 0 !important;
   }
 
-  /* 5. Settings: Smooth Slide Animations (Open/Close Settings & Subpages),
-        No Active Dark Icon, Fix Vertical 1-Char Text Squeezed Dropdown Rows */
+  
+
   @keyframes mobileSettingsSlideInRight {
     from {
       opacity: 0;
@@ -7631,7 +7870,7 @@
   }
 
   html body #view-settings .settings-nav .settings-nav-btn:not(#settings-nav-account),
-  html body #view-settings .settings-nav .settings-nav-btn.active:not(#settings-nav-account) {
+  html body .settings-nav .settings-nav-btn.active:not(#settings-nav-account) {
     width: 100% !important;
     max-width: 100% !important;
     height: auto !important;
@@ -7640,8 +7879,8 @@
     padding: 11px 14px !important;
     margin: 0 0 2px 0 !important;
     border-radius: 16px !important;
-    background: var(--md-sys-color-surface-container-solid, #181818) !important;
-    background-color: var(--md-sys-color-surface-container-solid, #181818) !important;
+    background: var(--md-sys-color-surface-container, #181818) !important;
+    background-color: var(--md-sys-color-surface-container, #181818) !important;
     color: var(--md-sys-color-on-surface) !important;
     border: none !important;
     outline: none !important;
@@ -7858,6 +8097,15 @@
     display: block !important;
   }
 
+  html body #view-settings :is(.settings-section, .m3-group, .setting-item, .setting-subitem, .settings-section-title, details, .ct-head, .about-hero).settings-search-hidden,
+  html body #view-settings .settings-section[data-cat="integrations"] .setting-item.settings-search-hidden,
+  html body #view-settings #card-lastfm.settings-search-hidden,
+  html body #view-settings #setting-blocked-manager.settings-search-hidden,
+  html body #view-settings #setting-account-lan-sync.settings-search-hidden,
+  html body #view-settings #apple-storage-card.settings-search-hidden {
+    display: none !important;
+  }
+
   html body #view-settings .settings-search-empty {
     padding: 36px 16px !important;
     text-align: center !important;
@@ -8052,8 +8300,8 @@
 
   html body #view-settings .setting-item,
   html body #view-settings .m3-group > .setting-item {
-    background: var(--md-sys-color-surface-container-solid, #181818) !important;
-    background-color: var(--md-sys-color-surface-container-solid, #181818) !important;
+    background: var(--md-sys-color-surface-container, #181818) !important;
+    background-color: var(--md-sys-color-surface-container, #181818) !important;
     color: var(--md-sys-color-on-surface) !important;
     border-radius: 14px !important;
     border: none !important;
@@ -8084,8 +8332,8 @@
     margin: 0 !important;
     gap: 10px !important;
     border-radius: 4px !important;
-    background: var(--md-sys-color-surface-container-solid, #181818) !important;
-    background-color: var(--md-sys-color-surface-container-solid, #181818) !important;
+    background: var(--md-sys-color-surface-container, #181818) !important;
+    background-color: var(--md-sys-color-surface-container, #181818) !important;
     color: var(--md-sys-color-on-surface) !important;
     width: 100% !important;
     box-sizing: border-box !important;
@@ -8261,8 +8509,8 @@
 
   html body:is(.theme-light, .light, [data-theme="light"]) #view-settings .setting-item,
   html body:is(.theme-light, .light, [data-theme="light"]) #view-settings .m3-group > .setting-item {
-    background: var(--md-sys-color-surface-container-solid, #f2f2f5) !important;
-    background-color: var(--md-sys-color-surface-container-solid, #f2f2f5) !important;
+    background: var(--md-sys-color-surface-container, #f2f2f5) !important;
+    background-color: var(--md-sys-color-surface-container, #f2f2f5) !important;
     color: var(--md-sys-color-on-surface, #111111) !important;
   }
 
@@ -9850,7 +10098,7 @@
     height: 0 !important;
   }
 
-  /* TVK Visualizer: HIDE completely when no lyrics OR when visualizer is turned OFF */
+  
   html body .tv-karaoke.tv-nolyrics .tvk-visualizer,
   html body .tv-karaoke.tv-nolyrics #tvk-visualizer,
   html body .tv-karaoke.tv-nolyrics #tvk-visualizer-canvas,
@@ -9864,7 +10112,7 @@
     display: none !important;
   }
 
-  /* TVK Visualizer: Only show across bottom when BOTH lyrics visualizer is ENABLED and visualizer is ON */
+  
   html body .tv-karaoke:not(.tv-nolyrics):not(.no-tvk-visualizer).tvk-show-lyrics-visualizer .tvk-visualizer,
   html body.viz-swift .tv-karaoke:not(.tv-nolyrics):not(.no-tvk-visualizer).tvk-show-lyrics-visualizer .tvk-visualizer {
     position: absolute !important;
@@ -9926,7 +10174,7 @@
     box-sizing: border-box !important;
   }
 
-  /* Ensure controls & meta stay strictly above any ambient / visualizer effects */
+  
   html body .tv-karaoke #tvk-controls,
   html body .tv-karaoke.tv-nolyrics:not(.hidden) #tvk-controls,
   html body .tv-karaoke #tvk-progress-row,
@@ -9937,7 +10185,7 @@
     z-index: 15 !important;
   }
 
-  /* 7. Liked Songs, Playlists & My Files Header: Centered Cover, Title & Meta + Unified Single-Row Actions & Search/Sort */
+  
   html body #view-favorites .playlist-detail-header,
   html body #view-playlist-detail .playlist-detail-header,
   html body #view-local .playlist-detail-header {
@@ -10060,7 +10308,7 @@
     display: block !important;
   }
 
-  /* Single row combining [Play] [Shuffle] [...] on left and [Search] [Sort] on right */
+  
   html body #view-favorites .playlist-actions,
   html body #view-favorites .favorites-actions-toolbar,
   html body #view-playlist-detail .playlist-actions,
@@ -10174,7 +10422,7 @@
     display: none !important;
   }
 
-  /* 8. Track Rows: Flush Left Alignment, Tight Artist Hitbox, Always-Visible Actions */
+  
   html body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list, #artist-tracks-list, #artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, .tracks-table-list) .track-row,
   html body.hide-track-numbers:not(.track-selection-mode):not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list, #artist-tracks-list, #artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, .tracks-table-list) .track-row,
   html body:not(.hide-track-numbers) #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) .track-row,
@@ -10302,7 +10550,7 @@
     display: none !important;
   }
 
-  /* Smooth Sliding Active Track Highlight Pill + Gliding 4-Bar Equalizer */
+  
   html body .tracks-list,
   html body .search-top-songs-list {
     display: flex !important;
@@ -10478,7 +10726,7 @@
     transform: scaleY(0.3) !important;
   }
 
-  /* 9. Mobile Lyrics Sync Mode Overlay & Big "Next line" Button */
+  
   html body #sync-mode-overlay .sync-mode-card {
     width: calc(100vw - 20px) !important;
     max-width: 440px !important;
@@ -10519,7 +10767,7 @@
     transform: none !important;
   }
 
-  /* Modal Overlays above Fullscreen TVK (z-index: 100100) */
+  
   html body #custom-lyrics-modal,
   html body #sync-mode-overlay {
     position: fixed !important;
@@ -10591,7 +10839,7 @@
     box-shadow: none !important;
   }
 
-  /* Restart Required Bottom Drawer (Compact Mobile Sheet) */
+  
   html body .restart-drawer-backdrop {
     z-index: 100500 !important;
   }
@@ -10616,8 +10864,8 @@
     color: var(--md-sys-color-on-surface) !important;
   }
 
-  /* --- Universal Mobile Performance Optimizations (Smooth 90Hz / 120Hz on all devices) --- */
-  /* 1. Eliminate heavy background mesh animations and GPU-killing 42px blurs */
+  
+  
   .bg-mesh-layer,
   #bg-mesh-a,
   #bg-mesh-b {
@@ -10691,9 +10939,8 @@
     will-change: auto !important;
   }
 
-  /* ==========================================================================
-     UNIVERSAL MOBILE BOTTOM-SHEET MODALS WITH TOP GRAB HANDLE
-     ========================================================================== */
+  
+
   html body .modal-backdrop,
   .modal-backdrop {
     position: fixed !important;
@@ -12184,7 +12431,7 @@
     flex-shrink: 0 !important;
   }
 
-  /* --- Universal Mobile Performance Optimizations (Smooth 90Hz / 120Hz on all devices) --- */
+  
   .bg-mesh-layer,
   #bg-mesh-a,
   #bg-mesh-b,
@@ -14146,7 +14393,7 @@ html body #view-settings.mobile-settings-subpage .settings-pane::after {
 
 html body #view-settings.mobile-settings-subpage .settings-section:not(.cat-hidden),
 html body #view-settings.mobile-settings-subpage .settings-section.active {
-  padding-bottom: 0 !important;
+  padding-bottom: 145px !important;
 }
 
 html body #view-settings .settings-credits {
@@ -14928,7 +15175,7 @@ html body #sp-home #sp-chart {
   padding: 8px !important;
   gap: 0 !important;
   border-radius: 12px !important;
-  background: #141414 !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-solid, #181818) var(--ui-alpha, 100%), transparent) !important;
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
@@ -15580,7 +15827,7 @@ html body :is(
   #sp-home #sp-trend,
   #sp-home #sp-chart
 ) {
-  background: rgba(255, 255, 255, 0.04) !important;
+  background: color-mix(in srgb, rgba(255, 255, 255, 0.05) var(--ui-alpha, 100%), transparent) !important;
   border-radius: 12px !important;
   padding: 6px !important;
   gap: 0 !important;
@@ -16003,7 +16250,7 @@ html body #sp-home :is(#sp-community, #sp-something-new, #sp-similar-artists, #s
   margin-right: 0 !important;
   padding: 10px !important;
   border-radius: 12px !important;
-  background: rgba(255, 255, 255, 0.04) !important;
+  background: color-mix(in srgb, rgba(255, 255, 255, 0.05) var(--ui-alpha, 100%), transparent) !important;
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
@@ -16342,7 +16589,7 @@ html body #sp-home :is(#sp-community, #sp-something-new, #sp-similar-artists, #s
   margin-right: 0 !important;
   padding: 10px !important;
   border-radius: 12px !important;
-  background: rgba(255, 255, 255, 0.04) !important;
+  background: color-mix(in srgb, rgba(255, 255, 255, 0.05) var(--ui-alpha, 100%), transparent) !important;
   border: none !important;
   outline: none !important;
   box-shadow: none !important;

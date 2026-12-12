@@ -262,7 +262,7 @@
       chip.addEventListener('click', (e) => {
         if (e.target.closest('.btn-delete-p') || e.target.closest('.btn-rename-p')) return;
         applyPreset(p);
-        // Automatically close presets modal when tapped
+        
         const closeBtn = document.getElementById('btn-close-rail-drawer');
         if (closeBtn) {
           closeBtn.click();
