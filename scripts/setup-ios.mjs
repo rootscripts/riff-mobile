@@ -87,5 +87,18 @@ if (bootstrap) {
   }
 }
 
+function patchInfoPlist(plistPath) {
+  if (!existsSync(plistPath)) return;
+  let txt = readFileSync(plistPath, 'utf8');
+  if (!txt.includes('<key>UIBackgroundModes</key>')) {
+    txt = txt.replace(
+      /<\/dict>\s*<\/plist>/,
+      `\t<key>UIBackgroundModes</key>\n\t<array>\n\t\t<string>audio</string>\n\t</array>\n</dict>\n</plist>`
+    );
+    writeFileSync(plistPath, txt);
+  }
+}
+
 patchPodfile(join(appDir, 'Podfile'));
 patchPbxproj(join(appDir, 'App.xcodeproj', 'project.pbxproj'));
+patchInfoPlist(join(appSrcDir, 'Info.plist'));

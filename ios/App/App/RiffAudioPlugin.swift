@@ -51,7 +51,7 @@ public class RiffAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     private func activateAudioSession() {
         let session = AVAudioSession.sharedInstance()
         do {
-            try session.setCategory(.playback, mode: .default, options: [])
+            try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
             try session.setActive(true)
         } catch {}
     }

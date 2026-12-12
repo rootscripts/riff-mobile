@@ -584,6 +584,7 @@
 
     _stopIosBufferSource() {
       if (this._iosBufferSource) {
+        this._iosBufferSource._manualStop = true;
         try {
           this._iosBufferSource.stop();
           this._iosBufferSource.disconnect();
@@ -599,6 +600,7 @@
         this.ctx.resume().catch(() => {});
       }
       const src = this.ctx.createBufferSource();
+      src._manualStop = false;
       src.buffer = this._iosDecodedBuffer;
       const s = this.audioSettings;
       let rate = s.speed || 1.0;
@@ -691,7 +693,7 @@
       if (this._attachedElement) {
         try {
           const muteElForIosDsp = this._isIos() && this._iosDspActive;
-          this._attachedElement.volume = muteElForIosDsp ? 0 : vol;
+          this._attachedElement.volume = muteElForIosDsp ? 0.0001 : vol;
           this._attachedElement.muted = (this.graphInitialized && !this._isIos()) ? false : (muteElForIosDsp ? false : !!this.isMuted);
         } catch (_) {}
       }
