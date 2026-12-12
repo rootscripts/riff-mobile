@@ -7896,6 +7896,15 @@ function bindCoverHoldZoom(wrapEl) {
     if (cat === 'custom-themes') loadThemes().then(() => renderThemeCards());
     if (cat === 'plugins') reloadPluginsList();
     if (cat === 'marketplace') mktLoad();
+    if (cat === 'account') {
+      if (typeof syncLocalAccountUI === 'function') syncLocalAccountUI();
+      if (typeof renderAccountRecapsArchive === 'function') renderAccountRecapsArchive();
+      if (typeof backfillMissedRecapsToArchive === 'function') {
+        backfillMissedRecapsToArchive().then(() => {
+          if (typeof renderAccountRecapsArchive === 'function') renderAccountRecapsArchive();
+        }).catch(() => {});
+      }
+    }
     fixSettingsTopbar();
     requestAnimationFrame(fixSettingsTopbar);
     if (typeof syncLocalAccountUI === 'function') syncLocalAccountUI();
@@ -7909,12 +7918,30 @@ function bindCoverHoldZoom(wrapEl) {
   var settingsSearchInput = document.getElementById('settings-search-input');
   var settingsSearchClear = document.getElementById('settings-search-clear');
 
+  function ensureSettingsSearchEmptyEl() {
+    const pane = document.querySelector('#view-settings .settings-pane');
+    if (!pane) return null;
+    let emptyEl = document.getElementById('settings-search-empty');
+    if (!emptyEl) {
+      emptyEl = document.createElement('div');
+      emptyEl.id = 'settings-search-empty';
+      emptyEl.className = 'settings-search-empty hidden';
+      pane.insertBefore(emptyEl, pane.firstChild);
+    }
+    emptyEl.textContent = typeof t === 'function' ? t('No matching settings found') : 'No matching settings found';
+    return emptyEl;
+  }
+
   function resetSettingsSearch() {
     const input = document.getElementById('settings-search-input');
     const clearBtn = document.getElementById('settings-search-clear');
+    const viewSettings = document.getElementById('view-settings');
     if (input && input.value) {
       input.value = '';
       input.dispatchEvent(new Event('input'));
+    } else if (viewSettings && (viewSettings.classList.contains('mobile-settings-searching') || viewSettings.classList.contains('searching'))) {
+      viewSettings.classList.remove('mobile-settings-searching', 'searching');
+      if (input) input.dispatchEvent(new Event('input'));
     }
     if (clearBtn) clearBtn.classList.add('hidden');
   }
@@ -7926,35 +7953,78 @@ function bindCoverHoldZoom(wrapEl) {
       const clearBtn = document.getElementById('settings-search-clear');
       if (clearBtn) clearBtn.classList.toggle('hidden', !q);
 
+      const viewSettings = document.getElementById('view-settings');
+      const isMob = typeof window.isMobile === 'function' && window.isMobile();
+      if (viewSettings) {
+        if (isMob) {
+          if (q) viewSettings.classList.remove('mobile-settings-subpage');
+          viewSettings.classList.toggle('mobile-settings-searching', Boolean(q));
+          viewSettings.classList.toggle('searching', Boolean(q));
+        } else {
+          viewSettings.classList.remove('mobile-settings-searching');
+          viewSettings.classList.toggle('searching', Boolean(q));
+        }
+      }
+
+      const emptyEl = ensureSettingsSearchEmptyEl();
       const sections = document.querySelectorAll('#view-settings .settings-section');
       const activeNavBtn = document.querySelector('#view-settings .settings-nav-btn.active');
-      const activeCat = activeNavBtn ? activeNavBtn.dataset.cat : 'interface';
+      const activeCat = (viewSettings && viewSettings._activeCat) || (activeNavBtn ? activeNavBtn.dataset.cat : 'interface') || 'interface';
 
       if (!q) {
+        if (emptyEl) emptyEl.classList.add('hidden');
         sections.forEach(sec => {
+          const isActiveSec = sec.dataset.cat === activeCat;
           sec.style.display = '';
-          sec.classList.toggle('active', sec.dataset.cat === activeCat);
+          sec.classList.toggle('active', isActiveSec);
+          sec.classList.toggle('cat-hidden', !isActiveSec);
           sec.querySelectorAll('.setting-item, .m3-group, .settings-section-title, details, .ct-head, .ct-list, .about-hero').forEach(elNode => {
-            elNode.style.display = '';
+            if (isMob && elNode.classList && elNode.classList.contains('m-desktop-only')) {
+              elNode.style.setProperty('display', 'none', 'important');
+            } else {
+              elNode.style.display = '';
+            }
           });
         });
+        if (isMob && typeof window.applyMobileSettingsGroupCorners === 'function') {
+          window.applyMobileSettingsGroupCorners();
+        }
         return;
       }
 
+      let totalMatchCount = 0;
+
       sections.forEach(sec => {
+        if (isMob && sec.dataset.cat === 'plugins') {
+          sec.classList.remove('active');
+          sec.classList.add('cat-hidden');
+          sec.style.display = 'none';
+          return;
+        }
         const items = Array.from(sec.querySelectorAll('.setting-item'));
         let sectionMatchCount = 0;
 
         items.forEach(item => {
+          if (isMob && item.classList.contains('m-desktop-only')) {
+            item.style.setProperty('display', 'none', 'important');
+            return;
+          }
+          if (item.id === 'setting-default-studio' && item.classList.contains('hidden')) {
+            item.style.setProperty('display', 'none', 'important');
+            return;
+          }
           const nameText = (item.querySelector('.setting-name')?.textContent || item.textContent || '').toLowerCase();
           const hintText = (item.querySelector('.setting-hint')?.textContent || '').toLowerCase();
           const matched = nameText.includes(q) || hintText.includes(q);
           item.style.display = matched ? '' : 'none';
-          if (matched) sectionMatchCount++;
+          if (matched) {
+            sectionMatchCount++;
+            totalMatchCount++;
+          }
         });
 
         sec.querySelectorAll('.m3-group, details').forEach(grp => {
-          const visibleInGrp = Array.from(grp.querySelectorAll('.setting-item')).some(it => it.style.display !== 'none');
+          const visibleInGrp = Array.from(grp.querySelectorAll('.setting-item')).some(it => it.style.display !== 'none' && (!isMob || !it.classList.contains('m-desktop-only')));
           grp.style.display = visibleInGrp ? '' : 'none';
           if (visibleInGrp && grp.tagName === 'DETAILS') grp.open = true;
         });
@@ -7964,13 +8034,22 @@ function bindCoverHoldZoom(wrapEl) {
         });
 
         if (sectionMatchCount > 0) {
+          sec.classList.remove('cat-hidden');
           sec.classList.add('active');
           sec.style.display = 'block';
         } else {
           sec.classList.remove('active');
+          sec.classList.add('cat-hidden');
           sec.style.display = 'none';
         }
       });
+
+      if (emptyEl) {
+        emptyEl.classList.toggle('hidden', totalMatchCount > 0);
+      }
+      if (isMob && typeof window.applyMobileSettingsGroupCorners === 'function') {
+        window.applyMobileSettingsGroupCorners();
+      }
     });
   }
 
@@ -8835,23 +8914,239 @@ function bindCoverHoldZoom(wrapEl) {
   window.mktApply = mktApply;
 
   var RECAP_REMOTE_HTML_URL = 'https://raw.githubusercontent.com/rootscripts/riffrecap/main/index.html';
-
+  var RECAP_ARCHIVE_KEY = 'devsize_recap_archive';
+  var RECAP_HTML_TEMPLATE_KEY = 'devsize_recap_html_template';
   var recapActivePeriod = 'monthly';
+  var recapActiveStatsPayload = null;
+  var _recapTemplateFetchPromise = null;
+
+  function getRecapArchiveMap() {
+    try {
+      const raw = localStorage.getItem(RECAP_ARCHIVE_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveRecapArchiveMap(map) {
+    if (!map || typeof map !== 'object') return;
+    try {
+      const serialized = JSON.stringify(map);
+      localStorage.setItem(RECAP_ARCHIVE_KEY, serialized);
+      if (window.__RIFF_STORAGE_MAP__ && typeof window.__RIFF_STORAGE_MAP__ === 'object') {
+        window.__RIFF_STORAGE_MAP__[RECAP_ARCHIVE_KEY] = serialized;
+      }
+      if (window.electronAPI && window.electronAPI.storageSaveBatch && window.__RIFF_STORAGE_MAP__) {
+        window.electronAPI.storageSaveBatch(window.__RIFF_STORAGE_MAP__);
+      } else if (typeof window.flushStorage === 'function') {
+        window.flushStorage();
+      }
+    } catch (_) {}
+  }
+
+  async function fetchOrGetCachedRecapHtmlTemplate() {
+    if (_recapTemplateFetchPromise) return _recapTemplateFetchPromise;
+    _recapTemplateFetchPromise = (async () => {
+      try {
+        const txt = await mktFetchText(RECAP_REMOTE_HTML_URL);
+        if (txt && txt.includes('<html')) {
+          try { localStorage.setItem(RECAP_HTML_TEMPLATE_KEY, txt); } catch (_) {}
+          return txt;
+        }
+      } catch (_) {}
+      try {
+        const cached = localStorage.getItem(RECAP_HTML_TEMPLATE_KEY);
+        if (cached && cached.includes('<html')) return cached;
+      } catch (_) {}
+      const archive = getRecapArchiveMap();
+      for (const k of Object.keys(archive)) {
+        if (archive[k] && typeof archive[k].html === 'string' && archive[k].html.includes('<html')) {
+          return archive[k].html;
+        }
+      }
+      return '';
+    })().finally(() => {
+      _recapTemplateFetchPromise = null;
+    });
+    return _recapTemplateFetchPromise;
+  }
+
+  function buildRenderedRecapHtmlSnapshot(templateHtml, stats) {
+    if (!templateHtml || typeof templateHtml !== 'string') return '';
+    if (!stats || typeof stats !== 'object') return templateHtml;
+    const safeJsonPayload = JSON.stringify(stats).replace(/<\//g, '<\\/');
+    const bootstrapScript = `<script>(function(){var d=${safeJsonPayload};window.__RIFF_RECAP_DATA__=d;function s(){try{window.postMessage({type:'riff-recap-data',payload:d},'*');}catch(_){}}if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',function(){s();setTimeout(s,120);});}else{s();setTimeout(s,120);}window.addEventListener('load',function(){s();setTimeout(s,200);});})();</script>`;
+    const cleaned = templateHtml.replace(/<script>\(function\(\)\{var d=[\s\S]*?window\.__RIFF_RECAP_DATA__=[\s\S]*?<\/script>/g, '');
+    if (cleaned.includes('</body>')) {
+      return cleaned.replace('</body>', `${bootstrapScript}</body>`);
+    }
+    return cleaned + bootstrapScript;
+  }
+
+  function persistRecapToArchive(stats, templateHtml) {
+    if (!stats || !stats.isEligible || !(stats.playedTrackCount >= 15)) return null;
+    const periodId = String(stats.periodId || '');
+    if (!periodId) return null;
+    const archive = getRecapArchiveMap();
+    const existing = archive[periodId] || {};
+    const baseHtml = templateHtml || existing.html || localStorage.getItem(RECAP_HTML_TEMPLATE_KEY) || '';
+    const renderedHtml = baseHtml ? buildRenderedRecapHtmlSnapshot(baseHtml, stats) : '';
+    const cover = stats.cover
+      || (stats.topTracks && stats.topTracks[0] && stats.topTracks[0].cover)
+      || (stats.topArtists && stats.topArtists[0] && stats.topArtists[0].cover)
+      || existing.cover
+      || '';
+    const entry = {
+      id: periodId,
+      period: stats.period || (/^\d{4}$/.test(periodId) ? 'yearly' : 'monthly'),
+      cardTitle: stats.cardTitle || (/^\d{4}$/.test(periodId) ? `RECAP ${periodId}` : periodId),
+      periodLabel: stats.periodLabel || '',
+      cover,
+      savedAt: existing.savedAt || Date.now(),
+      updatedAt: Date.now(),
+      data: stats,
+      html: renderedHtml
+    };
+    archive[periodId] = entry;
+    saveRecapArchiveMap(archive);
+    return entry;
+  }
+
+  async function backfillMissedRecapsToArchive() {
+    if (typeof window.getEligibleRecapPeriodIds !== 'function') return;
+    const archive = getRecapArchiveMap();
+    let changed = false;
+    Object.keys(archive).forEach(k => {
+      const item = archive[k];
+      const count = Number(item && item.data && (item.data.playedTrackCount || item.data.totalPlayEvents || (Array.isArray(item.data.topTracks) ? item.data.topTracks.length : 0))) || 0;
+      if (count < 15 && (!item || !item.data || !item.data.isEligible)) {
+        delete archive[k];
+        changed = true;
+      }
+    });
+    if (changed) saveRecapArchiveMap(archive);
+
+    const eligibleStatsList = window.getEligibleRecapPeriodIds();
+    if (!Array.isArray(eligibleStatsList) || eligibleStatsList.length === 0) return;
+
+    const needsTemplate = eligibleStatsList.some(st => {
+      const ex = archive[st.periodId];
+      return !ex || !ex.html || !ex.html.includes('<html');
+    });
+    const templateHtml = needsTemplate ? await fetchOrGetCachedRecapHtmlTemplate() : (localStorage.getItem(RECAP_HTML_TEMPLATE_KEY) || '');
+
+    for (const st of eligibleStatsList) {
+      if (!st || !st.periodId || !st.isEligible || !(st.playedTrackCount >= 15)) continue;
+      const existing = archive[st.periodId];
+      if (!existing || !existing.data || !existing.html) {
+        persistRecapToArchive(st, templateHtml);
+      }
+    }
+  }
+  window.backfillMissedRecapsToArchive = backfillMissedRecapsToArchive;
+
+  function closeSettingsCleanlyForRecap() {
+    if (typeof resetSettingsSearch === 'function') resetSettingsSearch();
+    const vs = el.viewSettings || document.getElementById('view-settings');
+    const isMob = typeof window.isMobile === 'function' && window.isMobile();
+    if (vs && vs.classList.contains('active')) {
+      vs.classList.remove('active', 'modal-open', 'mobile-settings-subpage', 'mobile-settings-searching', 'searching', 'm-settings-enter', 'm-settings-exit');
+      if (isMob) {
+        const prev = (state && state.previousView && state.previousView !== 'settings') ? state.previousView : 'discover';
+        if (typeof window.switchView === 'function') window.switchView(prev);
+        else if (typeof goHome === 'function') goHome();
+      } else if (typeof closeSettingsModal === 'function') {
+        closeSettingsModal();
+      }
+    }
+  }
+
+  function renderAccountRecapsArchive() {
+    const section = document.getElementById('account-recaps-section');
+    const grid = document.getElementById('account-recaps-grid');
+    if (!section || !grid) return;
+    const archive = getRecapArchiveMap();
+    const entries = Object.values(archive).filter(item => {
+      if (!item || !item.id || !item.data) return false;
+      const d = item.data;
+      const eligible = Boolean(d.isEligible || (Number(d.playedTrackCount) >= 15));
+      return eligible && Array.isArray(d.topTracks) && d.topTracks.length > 0;
+    });
+
+    if (entries.length === 0) {
+      grid.innerHTML = '';
+      section.classList.add('hidden');
+      return;
+    }
+
+    entries.sort((a, b) => {
+      const aYearly = /^\d{4}$/.test(String(a.id));
+      const bYearly = /^\d{4}$/.test(String(b.id));
+      if (aYearly !== bYearly) return aYearly ? -1 : 1;
+      return String(b.id).localeCompare(String(a.id));
+    });
+
+    section.classList.remove('hidden');
+    grid.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    const watchText = typeof t === 'function' ? t('Click to watch') : 'Click to watch';
+
+    entries.forEach(item => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'account-recap-card';
+      card.dataset.recapId = String(item.id);
+      const cover = String(item.cover || (item.data && item.data.cover) || (item.data && item.data.topTracks && item.data.topTracks[0] && item.data.topTracks[0].cover) || '').trim();
+      const rawTitle = String(item.cardTitle || (item.data && item.data.cardTitle) || item.id).toUpperCase();
+      card.innerHTML = `
+        <div class="account-recap-card-bg">
+          ${cover ? `<img class="account-recap-card-img" src="${escapeHtml(cover)}" alt="" loading="lazy" draggable="false">` : ''}
+        </div>
+        <div class="account-recap-card-shade"></div>
+        <div class="account-recap-card-hover">
+          <span class="account-recap-card-watch">${escapeHtml(watchText)}</span>
+        </div>
+        <span class="account-recap-card-title">${escapeHtml(rawTitle)}</span>
+      `;
+      const img = card.querySelector('.account-recap-card-img');
+      if (img) {
+        img.addEventListener('error', () => { img.remove(); });
+      }
+      card.addEventListener('click', () => {
+        closeSettingsCleanlyForRecap();
+        openRiffRecapStory(item.id);
+      });
+      frag.appendChild(card);
+    });
+    grid.appendChild(frag);
+  }
+  window.renderAccountRecapsArchive = renderAccountRecapsArchive;
 
   function getRecapSeenStorageKey(period) {
+    if (typeof window.resolveRecapPeriodSpec === 'function') {
+      const spec = window.resolveRecapPeriodSpec(period);
+      if (spec && spec.periodId) {
+        return `riff_recap_seen_${spec.periodId}`;
+      }
+    }
     const now = new Date();
     const isYearly = period === 'yearly' || now.getMonth() === 11;
     if (isYearly) {
-      return 'riff_recap_seen_yearly_2026';
+      return `riff_recap_seen_yearly_${now.getFullYear()}`;
     }
     return `riff_recap_seen_monthly_${now.getFullYear()}_${now.getMonth()}`;
   }
 
   function markRecapPeriodSeen(period) {
     try {
-      localStorage.setItem(getRecapSeenStorageKey(period), '1');
+      const key = getRecapSeenStorageKey(period);
+      localStorage.setItem(key, '1');
+      if (window.__RIFF_STORAGE_MAP__ && typeof window.__RIFF_STORAGE_MAP__ === 'object') {
+        window.__RIFF_STORAGE_MAP__[key] = '1';
+      }
       if (window.electronAPI && window.electronAPI.storageSaveBatch && window.__RIFF_STORAGE_MAP__) {
-        window.__RIFF_STORAGE_MAP__[getRecapSeenStorageKey(period)] = '1';
         window.electronAPI.storageSaveBatch(window.__RIFF_STORAGE_MAP__);
       }
     } catch (_) {}
@@ -8935,21 +9230,34 @@ function bindCoverHoldZoom(wrapEl) {
   }
 
   function showRecapInvite(period = 'monthly') {
-    const now = new Date();
-    const isYearly = period === 'yearly' || now.getMonth() === 11;
-    recapActivePeriod = isYearly ? 'yearly' : 'monthly';
+    const spec = typeof window.resolveRecapPeriodSpec === 'function'
+      ? window.resolveRecapPeriodSpec(period)
+      : { period: (period === 'yearly' || new Date().getMonth() === 11) ? 'yearly' : 'monthly', periodId: period, periodLabel: period === 'yearly' ? '2026 Yearly Recap' : 'Monthly Recap' };
+    const stats = typeof window.computeRecapStats === 'function' ? window.computeRecapStats(spec.periodId || period) : null;
+    if (!stats || !stats.isEligible || !(stats.playedTrackCount >= 15)) {
+      return false;
+    }
+    recapActivePeriod = spec.periodId || spec.period;
+    recapActiveStatsPayload = stats;
     markRecapPeriodSeen(recapActivePeriod);
+    fetchOrGetCachedRecapHtmlTemplate().then(tpl => {
+      if (tpl) {
+        persistRecapToArchive(stats, tpl);
+        renderAccountRecapsArchive();
+      }
+    }).catch(() => {});
     const backdrop = ensureRecapMobileSheet();
     const periodEl = backdrop.querySelector('#riff-recap-mob-period');
     const subEl = backdrop.querySelector('#riff-recap-mob-sub');
     if (periodEl) {
-      periodEl.textContent = isYearly ? '2026 Yearly Recap' : 'Monthly Recap';
+      periodEl.textContent = stats.periodLabel || (spec.period === 'yearly' ? '2026 Yearly Recap' : 'Monthly Recap');
     }
     if (subEl) {
       subEl.textContent = typeof t === 'function' ? t('See your top tracks, artists, and presets.') : 'See your top tracks, artists, and presets.';
     }
     backdrop.classList.remove('hidden');
     requestAnimationFrame(() => backdrop.classList.add('visible'));
+    return true;
   }
   window.showRecapInvite = showRecapInvite;
 
@@ -9020,20 +9328,51 @@ function bindCoverHoldZoom(wrapEl) {
   async function openRiffRecapStory(period = 'monthly') {
     const existing = document.getElementById('riff-recap-story-overlay');
     if (existing) existing.remove();
-    markRecapPeriodSeen(period);
-    const stats = typeof window.computeRecapStats === 'function'
-      ? window.computeRecapStats(period)
-      : { periodLabel: period === 'yearly' ? '2026 Yearly Recap' : 'Monthly Recap', minutes: 0, hours: 0, timeOfDay: [25, 25, 25, 25], topPreset: { name: 'Normal', count: 1, pct: 100 }, topArtists: [], topTracks: [] };
+
+    const archive = getRecapArchiveMap();
+    const spec = typeof window.resolveRecapPeriodSpec === 'function'
+      ? window.resolveRecapPeriodSpec(period)
+      : { periodId: String(period || 'monthly'), period };
+    const periodId = String(spec.periodId || period || '');
+    const archivedEntry = archive[periodId] || archive[String(period)] || null;
+
+    let stats = typeof window.computeRecapStats === 'function'
+      ? window.computeRecapStats(periodId || period)
+      : null;
+
+    if ((!stats || !stats.isEligible || !(stats.playedTrackCount >= 15)) && archivedEntry && archivedEntry.data) {
+      stats = archivedEntry.data;
+    }
+
+    if (!stats || !stats.isEligible || !(stats.playedTrackCount >= 15)) {
+      return false;
+    }
+
+    closeSettingsCleanlyForRecap();
+
+    recapActivePeriod = periodId || period;
+    recapActiveStatsPayload = stats;
+    markRecapPeriodSeen(recapActivePeriod);
 
     const overlay = document.createElement('div');
     overlay.id = 'riff-recap-story-overlay';
     overlay.className = 'riff-recap-story-overlay';
 
-    let htmlDoc = '';
-    try {
-      const rawText = await mktFetchText(RECAP_REMOTE_HTML_URL);
-      if (rawText && rawText.includes('<html')) htmlDoc = rawText;
-    } catch (_) {}
+    let htmlDoc = (archivedEntry && typeof archivedEntry.html === 'string' && archivedEntry.html.includes('<html'))
+      ? archivedEntry.html
+      : '';
+
+    if (!htmlDoc) {
+      const templateHtml = await fetchOrGetCachedRecapHtmlTemplate();
+      if (templateHtml) {
+        const saved = persistRecapToArchive(stats, templateHtml);
+        htmlDoc = (saved && saved.html) ? saved.html : buildRenderedRecapHtmlSnapshot(templateHtml, stats);
+        renderAccountRecapsArchive();
+      }
+    } else {
+      persistRecapToArchive(stats, htmlDoc);
+      renderAccountRecapsArchive();
+    }
 
     if (!htmlDoc) {
       overlay.innerHTML = `
@@ -9046,7 +9385,7 @@ function bindCoverHoldZoom(wrapEl) {
       `;
       document.body.appendChild(overlay);
       overlay.querySelector('#btn-recap-error-close').addEventListener('click', () => closeRiffRecapStory());
-      return;
+      return false;
     }
 
     const iframe = document.createElement('iframe');
@@ -9068,6 +9407,7 @@ function bindCoverHoldZoom(wrapEl) {
       sendPayload();
       setTimeout(sendPayload, 250);
     });
+    return true;
   }
   window.openRiffRecapStory = openRiffRecapStory;
 
@@ -9082,7 +9422,7 @@ function bindCoverHoldZoom(wrapEl) {
     if (!data || typeof data !== 'object' || typeof data.type !== 'string') return;
     if (data.type === 'riff-recap-ready') {
       const iframe = document.getElementById('riff-recap-iframe');
-      const stats = typeof window.computeRecapStats === 'function' ? window.computeRecapStats(recapActivePeriod) : null;
+      const stats = recapActiveStatsPayload || (typeof window.computeRecapStats === 'function' ? window.computeRecapStats(recapActivePeriod) : null);
       if (iframe && iframe.contentWindow && stats) {
         iframe.contentWindow.postMessage({ type: 'riff-recap-data', payload: stats }, '*');
       }
@@ -9099,10 +9439,44 @@ function bindCoverHoldZoom(wrapEl) {
           url: tr.url || '',
           platform: tr.platform || state.platform || 'ytmusic'
         };
+        const audio = el.nativeAudio;
+        const seekRatio = (typeof data.progress === 'number' && data.progress > 0 && data.progress < 1) ? data.progress : 0.45;
+        const wantsMidSeek = data.seekMiddle !== false;
+        const bindRecapMidSeek = () => {
+          if (!audio) return;
+          if (audio._recapSeekHandler) {
+            audio.removeEventListener('loadedmetadata', audio._recapSeekHandler);
+            audio.removeEventListener('canplay', audio._recapSeekHandler);
+            audio._recapSeekHandler = null;
+          }
+          const onReady = () => {
+            if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+            audio.currentTime = Math.floor(audio.duration * seekRatio);
+            if (audio._recapSeekHandler) {
+              audio.removeEventListener('loadedmetadata', audio._recapSeekHandler);
+              audio.removeEventListener('canplay', audio._recapSeekHandler);
+              audio._recapSeekHandler = null;
+            }
+          };
+          audio._recapSeekHandler = onReady;
+          audio.addEventListener('loadedmetadata', onReady);
+          audio.addEventListener('canplay', onReady);
+        };
+
         if (!state.currentTrack || !isSameTrack(state.currentTrack, target)) {
+          if (wantsMidSeek) bindRecapMidSeek();
           window.playTrack(target, [target], 0, 'recap');
-        } else if (el.nativeAudio && el.nativeAudio.paused && typeof window.playSmooth === 'function') {
-          window.playSmooth();
+        } else {
+          if ((data.seekMiddle || typeof data.progress === 'number') && audio) {
+            if (Number.isFinite(audio.duration) && audio.duration > 0) {
+              audio.currentTime = Math.floor(audio.duration * seekRatio);
+            } else {
+              bindRecapMidSeek();
+            }
+          }
+          if (audio && audio.paused && typeof window.playSmooth === 'function') {
+            window.playSmooth();
+          }
         }
       }
     } else if (data.type === 'riff-recap-mute') {
@@ -9132,30 +9506,44 @@ function bindCoverHoldZoom(wrapEl) {
         if (clickCount >= 5) {
           clickCount = 0;
           firstClickTs = 0;
-          if (typeof closeSettingsModal === 'function') closeSettingsModal();
           const curMonth = new Date().getMonth();
-          showRecapInvite(curMonth === 11 ? 'yearly' : 'monthly');
+          const targetPeriod = curMonth === 11 ? 'yearly' : 'monthly';
+          if (typeof window.isRecapPeriodEligible === 'function' && !window.isRecapPeriodEligible(targetPeriod)) {
+            if (typeof showToast === 'function') {
+              showToast(typeof t === 'function' ? t('Listen to at least 15 tracks to unlock Recap') : 'Listen to at least 15 tracks to unlock Recap');
+            }
+            return;
+          }
+          closeSettingsCleanlyForRecap();
+          showRecapInvite(targetPeriod);
         }
       });
     };
     ['about-version', 'about-banner-version'].forEach(id => bindVersionEl(document.getElementById(id)));
     document.querySelectorAll('.settings-version-tag, .riff-hero-banner-version').forEach(bindVersionEl);
 
-    setTimeout(() => {
+    setTimeout(async () => {
+      await backfillMissedRecapsToArchive();
+      renderAccountRecapsArchive();
       const now = new Date();
-      const hasData = (Array.isArray(state.history) && state.history.length >= 3) || Boolean(localStorage.getItem('riff_recap_log'));
-      if (!hasData) return;
       if (now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 10)) {
-        const yKey = getRecapSeenStorageKey('yearly');
-        if (!localStorage.getItem(yKey) && !localStorage.getItem(`riff_recap_seen_year_${now.getFullYear()}`)) {
-          showRecapInvite('yearly');
+        const yPeriod = now.getMonth() === 0 ? String(now.getFullYear() - 1) : String(now.getFullYear());
+        if (typeof window.isRecapPeriodEligible === 'function' && window.isRecapPeriodEligible(yPeriod)) {
+          const yKey = getRecapSeenStorageKey(yPeriod);
+          if (!localStorage.getItem(yKey) && !localStorage.getItem('riff_recap_seen_yearly_2026') && !localStorage.getItem(`riff_recap_seen_year_${yPeriod}`)) {
+            showRecapInvite(yPeriod);
+          }
         }
         return;
       }
       if (now.getDate() <= 5) {
-        const mKey = getRecapSeenStorageKey('monthly');
-        if (!localStorage.getItem(mKey) && !localStorage.getItem(`riff_recap_seen_month_${now.getFullYear()}_${now.getMonth()}`)) {
-          showRecapInvite('monthly');
+        const prevMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+        const mPeriod = `${prevMonthDate.getFullYear()}-${String(prevMonthDate.getMonth() + 1).padStart(2, '0')}`;
+        if (typeof window.isRecapPeriodEligible === 'function' && window.isRecapPeriodEligible(mPeriod)) {
+          const mKey = getRecapSeenStorageKey(mPeriod);
+          if (!localStorage.getItem(mKey) && !localStorage.getItem(`riff_recap_seen_month_${now.getFullYear()}_${now.getMonth()}`)) {
+            showRecapInvite(mPeriod);
+          }
         }
       }
     }, 3500);

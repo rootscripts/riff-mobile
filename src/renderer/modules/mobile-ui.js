@@ -234,12 +234,13 @@
   }
 
   function leaveSettingsToPreviousView() {
+    if (typeof window.resetSettingsSearch === 'function') window.resetSettingsSearch();
     const viewSettings = document.getElementById('view-settings');
     if (viewSettings && isMobile() && viewSettings.classList.contains('active')) {
-      viewSettings.classList.remove('m-settings-enter', 'm-slide-forward', 'm-slide-back');
+      viewSettings.classList.remove('m-settings-enter', 'm-slide-forward', 'm-slide-back', 'mobile-settings-searching', 'searching');
       viewSettings.classList.add('m-settings-exit');
       setTimeout(() => {
-        viewSettings.classList.remove('active', 'mobile-settings-subpage', 'm-settings-exit');
+        viewSettings.classList.remove('active', 'mobile-settings-subpage', 'mobile-settings-searching', 'searching', 'm-settings-exit');
         if (typeof window.closeSettingsModal === 'function') {
           try { window.closeSettingsModal(); } catch (_) {}
         }
@@ -2957,13 +2958,14 @@
     hydrateMobileAccountUI();
 
     if (isMobile()) {
+      if (typeof window.resetSettingsSearch === 'function') window.resetSettingsSearch();
       stripDesktopSettings();
       enhanceMobileSettingsNav();
       syncMobileAccountSubtitle();
       document.querySelectorAll('.content-view').forEach(v => {
         if (v !== viewSettings) v.classList.remove('active');
       });
-      viewSettings.classList.remove('hidden', 'm-settings-exit');
+      viewSettings.classList.remove('hidden', 'm-settings-exit', 'mobile-settings-searching', 'searching');
       viewSettings.classList.add('active', 'm-settings-enter');
       setTimeout(() => viewSettings.classList.remove('m-settings-enter'), 260);
       viewSettings.classList.remove('modal-open');
@@ -2978,7 +2980,7 @@
       }
 
       if (cat) {
-        viewSettings.classList.remove('m-slide-back');
+        viewSettings.classList.remove('m-slide-back', 'mobile-settings-searching', 'searching');
         viewSettings.classList.add('mobile-settings-subpage', 'm-slide-forward');
         setTimeout(() => viewSettings.classList.remove('m-slide-forward'), 260);
         const targetCat = (cat === 'appearance' || cat === 'overview' || cat === 'home') ? 'interface' : cat;
@@ -2998,6 +3000,14 @@
         if (typeof window.showSettingsCategory === 'function') {
           window.showSettingsCategory(targetCat);
         }
+        if (targetCat === 'account') {
+          if (typeof window.renderAccountRecapsArchive === 'function') window.renderAccountRecapsArchive();
+          if (typeof window.backfillMissedRecapsToArchive === 'function') {
+            window.backfillMissedRecapsToArchive().then(() => {
+              if (typeof window.renderAccountRecapsArchive === 'function') window.renderAccountRecapsArchive();
+            }).catch(() => {});
+          }
+        }
         document.querySelectorAll('#view-settings .settings-section').forEach(s => {
           const isMatch = s.dataset.cat === targetCat;
           s.classList.toggle('cat-hidden', !isMatch);
@@ -3006,7 +3016,7 @@
         stripDesktopSettings();
         enhanceMobileSettingsNav();
       } else {
-        viewSettings.classList.remove('mobile-settings-subpage');
+        viewSettings.classList.remove('mobile-settings-subpage', 'mobile-settings-searching', 'searching');
         viewSettings._activeCat = null;
         if (typeof window.showSettingsCategory === 'function') {
           window.showSettingsCategory('interface');
@@ -3354,6 +3364,14 @@
         if (typeof window.showSettingsCategory === 'function') {
           window.showSettingsCategory(cat);
         }
+        if (cat === 'account') {
+          if (typeof window.renderAccountRecapsArchive === 'function') window.renderAccountRecapsArchive();
+          if (typeof window.backfillMissedRecapsToArchive === 'function') {
+            window.backfillMissedRecapsToArchive().then(() => {
+              if (typeof window.renderAccountRecapsArchive === 'function') window.renderAccountRecapsArchive();
+            }).catch(() => {});
+          }
+        }
         document.querySelectorAll('#view-settings .settings-section').forEach(s => {
           const isMatch = s.dataset.cat === cat;
           s.classList.toggle('cat-hidden', !isMatch);
@@ -3368,19 +3386,21 @@
       }
     });
 
-    // Mobile search input: keep input focused in-place and show matching settings below it
     const searchInput = document.getElementById('settings-search-input');
     const searchClear = document.getElementById('settings-search-clear');
     if (searchInput && !searchInput._mobileBound) {
       searchInput._mobileBound = true;
       const syncSettingsSearchState = () => {
         if (!isMobile()) {
-          viewSettings.classList.remove('mobile-settings-searching');
+          viewSettings.classList.remove('mobile-settings-searching', 'searching');
           return;
         }
         const hasQuery = Boolean(searchInput.value && searchInput.value.trim());
-        viewSettings.classList.remove('mobile-settings-subpage');
+        if (hasQuery) {
+          viewSettings.classList.remove('mobile-settings-subpage');
+        }
         viewSettings.classList.toggle('mobile-settings-searching', hasQuery);
+        viewSettings.classList.toggle('searching', hasQuery);
       };
       searchInput.addEventListener('input', syncSettingsSearchState);
       if (searchClear) {
@@ -3472,6 +3492,7 @@
       });
     });
   }
+  window.applyMobileSettingsGroupCorners = applyMobileSettingsGroupCorners;
 
   function closeNativeQueuePanel() {
     const panel = document.getElementById('np-queue-panel') || document.getElementById('queue-panel');
@@ -4967,9 +4988,27 @@
       return true;
     }
 
+    const recapStoryOverlay = document.getElementById('riff-recap-story-overlay');
+    if (recapStoryOverlay) {
+      if (typeof window.closeRiffRecapStory === 'function') window.closeRiffRecapStory();
+      else recapStoryOverlay.remove();
+      return true;
+    }
+
+    const recapInviteBackdrop = document.getElementById('riff-recap-mobile-backdrop');
+    if (isBackLayerVisible(recapInviteBackdrop)) {
+      const laterBtn = document.getElementById('btn-recap-mob-later');
+      if (laterBtn) laterBtn.click();
+      else recapInviteBackdrop.classList.add('hidden');
+      return true;
+    }
+
     const viewSettings = document.getElementById('view-settings');
     if (viewSettings && viewSettings.classList.contains('active')) {
-      if (viewSettings.classList.contains('mobile-settings-subpage')) {
+      if (viewSettings.classList.contains('mobile-settings-searching') || viewSettings.classList.contains('searching')) {
+        if (typeof window.resetSettingsSearch === 'function') window.resetSettingsSearch();
+        else viewSettings.classList.remove('mobile-settings-searching', 'searching');
+      } else if (viewSettings.classList.contains('mobile-settings-subpage')) {
         const back = document.getElementById('btn-mobile-settings-back');
         if (back) back.click();
         else viewSettings.classList.remove('mobile-settings-subpage');
