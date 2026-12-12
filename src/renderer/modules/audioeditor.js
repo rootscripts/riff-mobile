@@ -376,7 +376,8 @@
       localStorage.setItem('riff_link_speed_pitch', '0');
     }
     if (activeTweenRaf) { cancelAnimationFrame(activeTweenRaf); activeTweenRaf = null; }
-    if (localStorage.getItem('riff_smooth_presets') === 'false') {
+    const isMobilePlatform = typeof window !== 'undefined' && (document.documentElement.classList.contains('is-mobile') || Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()));
+    if (isMobilePlatform || localStorage.getItem('riff_smooth_presets') === 'false') {
       state.audioSettings = { ...normalized.settings };
       syncSettingsSlidersToState();
       applyAudioSettings();

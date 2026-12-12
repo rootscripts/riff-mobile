@@ -286,8 +286,13 @@
       }
       this._routingState = stateKey;
 
+      if (!this._mediaSourceWired) {
+        this._mediaSourceWired = true;
+        this.mediaSource.connect(this.stdInput);
+        this.mediaSource.connect(this.hqInput);
+      }
+
       try {
-        this.mediaSource.disconnect();
         this.stdInput.disconnect();
         this.hqLimiter.disconnect();
         this.bus.disconnect();
@@ -302,12 +307,9 @@
         this.reverbGain.disconnect();
       } catch (e) {}
 
+      this.stdInput.gain.value = isHqOn ? 0 : 1;
+      this.hqInput.gain.value = isHqOn ? 1 : 0;
       const inputNode = isHqOn ? this.hqLimiter : this.stdInput;
-      if (isHqOn) {
-        this.mediaSource.connect(this.hqInput);
-      } else {
-        this.mediaSource.connect(this.stdInput);
-      }
 
       if (isEqOn) {
         inputNode.connect(this.eqLow);
@@ -479,17 +481,20 @@
       const s = this.audioSettings;
 
       if (audioElement) {
+        let wantPreserve = true;
+        let wantRate = s.speed;
         if (s.speedPitch !== 1.0 || s.pitch !== 0) {
-          audioElement.preservesPitch = false;
-          audioElement.webkitPreservesPitch = false;
-          audioElement.mozPreservesPitch = false;
+          wantPreserve = false;
           const pitchMultiplier = Math.pow(2, s.pitch / 12);
-          audioElement.playbackRate = s.speedPitch * pitchMultiplier;
-        } else {
-          audioElement.preservesPitch = true;
-          audioElement.webkitPreservesPitch = true;
-          audioElement.mozPreservesPitch = true;
-          audioElement.playbackRate = s.speed;
+          wantRate = s.speedPitch * pitchMultiplier;
+        }
+        if (audioElement.preservesPitch !== wantPreserve) {
+          audioElement.preservesPitch = wantPreserve;
+          audioElement.webkitPreservesPitch = wantPreserve;
+          audioElement.mozPreservesPitch = wantPreserve;
+        }
+        if (Math.abs((audioElement.playbackRate || 1) - wantRate) > 0.002) {
+          audioElement.playbackRate = wantRate;
         }
       }
 
