@@ -69,10 +69,9 @@
 
 
     _createReverbImpulse(ctx) {
-      const isIos = typeof window !== 'undefined' && window.Capacitor && typeof window.Capacitor.getPlatform === 'function' && window.Capacitor.getPlatform() === 'ios';
       const rate = ctx.sampleRate;
-      const dur = isIos ? 0.28 : 0.6;
-      const decaySec = isIos ? 0.08 : 0.15;
+      const dur = 1.8;
+      const decaySec = 0.55;
       const len = Math.floor(rate * dur);
       const fadeInSamples = Math.min(len, Math.floor(rate * 0.01));
       const impulse = ctx.createBuffer(2, len, rate);
@@ -118,17 +117,42 @@
       if (!audioElement) return;
 
       if (this.ctx) {
-        if (!audioElement.paused && this.ctx.state === 'suspended') {
+        if (!audioElement.paused && this.ctx.state !== 'running') {
           this.ctx.resume().catch(() => {});
         }
       } else {
         const AC = window.AudioContext || window.webkitAudioContext;
         this.ctx = new AC({ latencyHint: 'playback' });
+        this.ctx.onstatechange = () => {
+          if (this.ctx && this.ctx.state !== 'running' && this._attachedElement && !this._attachedElement.paused) {
+            this.ctx.resume().catch(() => {});
+          }
+        };
+      }
+
+      if (!this._touchResumeBound && typeof document !== 'undefined') {
+        this._touchResumeBound = true;
+        document.addEventListener('touchstart', () => {
+          if (this.ctx && this.ctx.state !== 'running') {
+            this.ctx.resume().catch(() => {});
+          }
+        }, { passive: true });
       }
 
       if (this._attachedElement !== audioElement) {
         this._attachedElement = audioElement;
-        audioElement.addEventListener('play', () => this.resumeAudioContext());
+        const syncPreserve = () => {
+          const wp = this._wantPreserve !== undefined ? this._wantPreserve : true;
+          if (audioElement.preservesPitch !== wp) {
+            audioElement.preservesPitch = wp;
+            audioElement.webkitPreservesPitch = wp;
+            audioElement.mozPreservesPitch = wp;
+          }
+        };
+        audioElement.addEventListener('play', () => { syncPreserve(); this.resumeAudioContext(); });
+        audioElement.addEventListener('playing', () => { syncPreserve(); this.resumeAudioContext(); });
+        audioElement.addEventListener('loadedmetadata', syncPreserve);
+        audioElement.addEventListener('ratechange', syncPreserve);
         audioElement.addEventListener('pause', () => this.suspendAudioContextDebounced(5000));
         audioElement.addEventListener('ended', () => this.suspendAudioContextDebounced(5000));
       }
@@ -481,13 +505,18 @@
       const s = this.audioSettings;
 
       if (audioElement) {
+        const isIos = typeof window !== 'undefined' && window.Capacitor && typeof window.Capacitor.getPlatform === 'function' && window.Capacitor.getPlatform() === 'ios';
+        const linkPitch = typeof localStorage !== 'undefined' ? localStorage.getItem('riff_link_speed_pitch') !== '0' : true;
         let wantPreserve = true;
         let wantRate = s.speed;
         if (s.speedPitch !== 1.0 || s.pitch !== 0) {
           wantPreserve = false;
           const pitchMultiplier = Math.pow(2, s.pitch / 12);
           wantRate = s.speedPitch * pitchMultiplier;
+        } else if ((linkPitch || isIos) && Math.abs((s.speed || 1.0) - 1.0) > 0.002) {
+          wantPreserve = false;
         }
+        this._wantPreserve = wantPreserve;
         if (audioElement.preservesPitch !== wantPreserve) {
           audioElement.preservesPitch = wantPreserve;
           audioElement.webkitPreservesPitch = wantPreserve;

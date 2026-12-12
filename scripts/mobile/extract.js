@@ -475,12 +475,16 @@ async function nativeIosResolve(target) {
 }
 
 async function youtubeAudio(id) {
+  const isIos = typeof window !== 'undefined' && window.Capacitor && typeof window.Capacitor.getPlatform === 'function' && window.Capacitor.getPlatform() === 'ios';
   const nativeRes = await nativeIosResolve(`https://www.youtube.com/watch?v=${id}`);
   if (nativeRes) return nativeRes;
+  if (isIos) {
+    const directIos = await rawYoutubeDirectAudio(id);
+    if (directIos) return directIos;
+  }
   try { return await youtubeHlsAudio(id); } catch (e) { console.warn('[riff-mobile] HLS route failed, trying direct', e.message); }
   const direct = await rawYoutubeDirectAudio(id);
   if (direct) return direct;
-  const isIos = typeof window !== 'undefined' && window.Capacitor && typeof window.Capacitor.getPlatform === 'function' && window.Capacitor.getPlatform() === 'ios';
   const y = await yt();
   let lastErr = null;
   for (const client of ['IOS', 'MWEB', 'TV']) {
