@@ -3,11 +3,15 @@ name: Build Mobile APK & IPA
 on:
   push:
     branches:
-      - feat/merge
+      - main
     tags:
       - '0.1.0'
       - 'v*'
   workflow_dispatch:
+
+concurrency:
+  group: build-mobile-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write
@@ -57,6 +61,7 @@ jobs:
           path: android/app/build/outputs/apk/debug/*.apk
 
       - name: Publish APK to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -129,6 +134,7 @@ jobs:
           path: ios/App/Riff-unsigned.ipa
 
       - name: Publish IPA to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

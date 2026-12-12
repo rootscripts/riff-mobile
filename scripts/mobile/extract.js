@@ -414,9 +414,12 @@ async function rawYoutubeDirectAudio(id) {
     const adaptive = (j.streamingData && j.streamingData.adaptiveFormats) || [];
     const muxed = (j.streamingData && j.streamingData.formats) || [];
     const formats = [...adaptive, ...muxed].filter((f) => f && f.url && !f.signatureCipher && !f.cipher && typeof f.mimeType === 'string' && f.mimeType.startsWith('audio/'));
-    let pick = formats.filter((f) => /mp4|m4a/i.test(f.mimeType)).sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0]
-      || formats.filter((f) => /webm|opus/i.test(f.mimeType)).sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0]
-      || formats.sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0];
+    const isIos = typeof window !== 'undefined' && window.Capacitor && typeof window.Capacitor.getPlatform === 'function' && window.Capacitor.getPlatform() === 'ios';
+    let pick = formats.filter((f) => /mp4|m4a/i.test(f.mimeType)).sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0];
+    if (!pick && !isIos) {
+      pick = formats.filter((f) => /webm|opus/i.test(f.mimeType)).sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0]
+        || formats.sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0];
+    }
     if (!pick) {
       pick = muxed.find((f) => f && f.itag === 18 && f.url && !f.signatureCipher && !f.cipher) || null;
     }
@@ -477,13 +480,15 @@ async function youtubeAudio(id) {
   try { return await youtubeHlsAudio(id); } catch (e) { console.warn('[riff-mobile] HLS route failed, trying direct', e.message); }
   const direct = await rawYoutubeDirectAudio(id);
   if (direct) return direct;
+  const isIos = typeof window !== 'undefined' && window.Capacitor && typeof window.Capacitor.getPlatform === 'function' && window.Capacitor.getPlatform() === 'ios';
   const y = await yt();
   let lastErr = null;
   for (const client of ['IOS', 'MWEB', 'TV']) {
     try {
       const info = await y.getBasicInfo(id, { client });
       const formats = (info.streaming_data && info.streaming_data.adaptive_formats || []).filter((f) => f.has_audio && !f.has_video);
-      const pick = formats.filter((f) => /mp4/.test(f.mime_type)).sort((a, b) => b.bitrate - a.bitrate)[0] || formats.sort((a, b) => b.bitrate - a.bitrate)[0];
+      const mp4Pick = formats.filter((f) => /mp4/.test(f.mime_type)).sort((a, b) => b.bitrate - a.bitrate)[0];
+      const pick = mp4Pick || (!isIos ? formats.sort((a, b) => b.bitrate - a.bitrate)[0] : null);
       if (!pick) throw new Error('no audio format');
       const url = pick.url || await pick.decipher(y.session.player);
       const ua = (ytMod && ytMod.Constants.CLIENTS[client] && ytMod.Constants.CLIENTS[client].USER_AGENT) || 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';

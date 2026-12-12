@@ -218,6 +218,9 @@ public class RiffAudioPlugin: CAPPlugin, CAPBridgedPlugin {
 
         if nowPlaying || loading {
             activateAudioSession()
+            DispatchQueue.main.async {
+                UIApplication.shared.beginReceivingRemoteControlEvents()
+            }
         }
         if loading {
             beginBgTask()
@@ -404,47 +407,76 @@ public class RiffAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                     return b0 > b1
                 }
 
-                if let preferred = aacFormats.first(where: { ($0["itag"] as? Int) == 140 }) ?? aacFormats.first,
-                   let directUrl = preferred["url"] as? String {
-                    completion(.success([
-                        "url": directUrl,
-                        "ext": "m4a",
-                        "headers": ["User-Agent": ua],
-                        "artist": artist,
-                        "title": title,
-                        "duration": duration
-                    ]))
-                    return
+                let tryHlsOrNext = {
+                    if let hlsManifest = streaming["hlsManifestUrl"] as? String, let hlsUrl = URL(string: hlsManifest) {
+                        var hlsReq = URLRequest(url: hlsUrl)
+                        hlsReq.timeoutInterval = 15
+                        hlsReq.setValue(ua, forHTTPHeaderField: "User-Agent")
+                        URLSession.shared.dataTask(with: hlsReq) { m3uData, _, _ in
+                            if let m3uData = m3uData, let m3uText = String(data: m3uData, encoding: .utf8),
+                               let audioUri = self.pickHlsAudioPlaylist(from: m3uText) {
+                                completion(.success([
+                                    "kind": "hls",
+                                    "url": audioUri,
+                                    "ext": "aac",
+                                    "headers": ["User-Agent": ua],
+                                    "artist": artist,
+                                    "title": title,
+                                    "duration": duration
+                                ]))
+                                return
+                            }
+                            tryClient(index: index + 1, lastError: lastError)
+                        }.resume()
+                        return
+                    }
+                    tryClient(index: index + 1, lastError: lastError)
                 }
 
-                if let hlsManifest = streaming["hlsManifestUrl"] as? String, let hlsUrl = URL(string: hlsManifest) {
-                    var hlsReq = URLRequest(url: hlsUrl)
-                    hlsReq.timeoutInterval = 15
-                    hlsReq.setValue(ua, forHTTPHeaderField: "User-Agent")
-                    URLSession.shared.dataTask(with: hlsReq) { m3uData, _, _ in
-                        if let m3uData = m3uData, let m3uText = String(data: m3uData, encoding: .utf8),
-                           let audioUri = self.pickHlsAudioPlaylist(from: m3uText) {
+                if let preferred = aacFormats.first(where: { ($0["itag"] as? Int) == 140 }) ?? aacFormats.first,
+                   let directUrl = preferred["url"] as? String {
+                    self.verifyDirectUrl(directUrl, ua: ua) { ok in
+                        if ok {
                             completion(.success([
-                                "kind": "hls",
-                                "url": audioUri,
-                                "ext": "aac",
+                                "url": directUrl,
+                                "ext": "m4a",
                                 "headers": ["User-Agent": ua],
                                 "artist": artist,
                                 "title": title,
                                 "duration": duration
                             ]))
-                            return
+                        } else {
+                            tryHlsOrNext()
                         }
-                        tryClient(index: index + 1, lastError: lastError)
-                    }.resume()
+                    }
                     return
                 }
 
-                tryClient(index: index + 1, lastError: lastError)
+                tryHlsOrNext()
             }.resume()
         }
 
         tryClient(index: 0, lastError: nil)
+    }
+
+    private func verifyDirectUrl(_ urlStr: String, ua: String, completion: @escaping (Bool) -> Void) {
+        guard let url = URL(string: urlStr) else {
+            completion(false)
+            return
+        }
+        var req = URLRequest(url: url)
+        req.httpMethod = "GET"
+        req.timeoutInterval = 8
+        req.setValue("bytes=0-1023", forHTTPHeaderField: "Range")
+        req.setValue(ua, forHTTPHeaderField: "User-Agent")
+        URLSession.shared.dataTask(with: req) { _, resp, err in
+            if err != nil {
+                completion(false)
+                return
+            }
+            let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+            completion(code == 200 || code == 206)
+        }.resume()
     }
 
     private func pickHlsAudioPlaylist(from m3u8: String) -> String? {

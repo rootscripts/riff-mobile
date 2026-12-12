@@ -58,8 +58,10 @@ function patchPbxproj(pbxPath) {
       `$1\t\t\t\t${buildId},\n`
     );
   }
+  const pkgVersion = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version || '0.1.0';
   txt = txt.replace(/PRODUCT_BUNDLE_IDENTIFIER = [^;]+;/g, 'PRODUCT_BUNDLE_IDENTIFIER = io.github.rootscripts.riff;');
   txt = txt.replace(/IPHONEOS_DEPLOYMENT_TARGET = [^;]+;/g, 'IPHONEOS_DEPLOYMENT_TARGET = 15.0;');
+  txt = txt.replace(/MARKETING_VERSION = [^;]+;/g, `MARKETING_VERSION = ${pkgVersion};`);
   writeFileSync(pbxPath, txt);
 }
 
