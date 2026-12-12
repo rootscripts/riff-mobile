@@ -126,12 +126,16 @@ public class RiffAudioPlugin: CAPPlugin, CAPBridgedPlugin {
               let rawType = info[AVAudioSessionInterruptionTypeKey] as? UInt,
               let type = AVAudioSession.InterruptionType(rawValue: rawType) else { return }
 
-        if type == .ended {
+        if type == .began {
+            notifyListeners("interruption", data: ["type": "began"])
+        } else if type == .ended {
             let optRaw = info[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
             let opts = AVAudioSession.InterruptionOptions(rawValue: optRaw)
-            if opts.contains(.shouldResume) {
-                notifyListeners("interruption", data: ["type": "ended", "shouldResume": true])
+            let shouldResume = opts.contains(.shouldResume)
+            if shouldResume {
+                activateAudioSession()
             }
+            notifyListeners("interruption", data: ["type": "ended", "shouldResume": shouldResume])
         }
     }
 
@@ -141,6 +145,8 @@ public class RiffAudioPlugin: CAPPlugin, CAPBridgedPlugin {
               let reason = AVAudioSession.RouteChangeReason(rawValue: reasonRaw) else { return }
         if reason == .oldDeviceUnavailable {
             emitAction("pause")
+        } else if nowPlaying {
+            activateAudioSession()
         }
     }
 
@@ -212,6 +218,7 @@ public class RiffAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         let newArt = call.getString("artwork") ?? ""
 
         if nowPlaying || loading {
+            activateAudioSession()
             DispatchQueue.main.async {
                 UIApplication.shared.beginReceivingRemoteControlEvents()
             }

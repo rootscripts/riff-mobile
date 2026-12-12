@@ -43,6 +43,12 @@
       this._suspendTimer = null;
       this._attachedElement = null;
       this._routingState = null;
+      this._iosBufferSource = null;
+      this._iosDecodedBuffer = null;
+      this._iosDecodedUrl = '';
+      this._iosDecodingUrl = '';
+      this._iosFetchAbort = null;
+      this._iosDspActive = false;
 
       this.hqEnabled = false;
       this.hqSettings = {
@@ -67,6 +73,14 @@
       this.volume = 0.85;
     }
 
+    _isIos() {
+      return typeof window !== 'undefined' && window.Capacitor && typeof window.Capacitor.getPlatform === 'function' && window.Capacitor.getPlatform() === 'ios';
+    }
+
+    _hasActiveDsp() {
+      const s = this.audioSettings;
+      return Boolean(this.hqEnabled || this._isEqActive() || (s.reverb || 0) > 0 || (s.echo || 0) > 0 || (s.distortion || 0) > 0);
+    }
 
     _createReverbImpulse(ctx) {
       const rate = ctx.sampleRate;
@@ -87,15 +101,19 @@
     }
 
     _makeDistortionCurve(amount = 0) {
-      const n = 256;
+      const n = 1024;
       const curve = new Float32Array(n);
-      const k = amount * 2.5;
+      const amt = Math.max(0, Math.min(100, Number(amount) || 0));
+      const drive = 1 + (amt / 100) * 18;
       for (let i = 0; i < n; i++) {
         const x = (i * 2) / n - 1;
-        if (k <= 0) {
+        if (amt <= 0) {
           curve[i] = x;
         } else {
-          curve[i] = ((3 + k) * x * 20 * (Math.PI / 180)) / (Math.PI + k * Math.abs(x));
+          const soft = Math.tanh(x * drive) / Math.tanh(drive);
+          const hard = Math.max(-0.85, Math.min(0.85, x * drive * 0.55)) / 0.85;
+          const mix = Math.min(1, amt / 100);
+          curve[i] = soft * (1 - mix * 0.4) + hard * (mix * 0.4);
         }
       }
       return curve;
@@ -132,11 +150,22 @@
 
       if (!this._touchResumeBound && typeof document !== 'undefined') {
         this._touchResumeBound = true;
-        document.addEventListener('touchstart', () => {
-          if (this.ctx && this.ctx.state !== 'running') {
+        const tryResume = () => {
+          if (this.ctx && this.ctx.state !== 'running' && (!this._attachedElement || !this._attachedElement.paused)) {
             this.ctx.resume().catch(() => {});
           }
-        }, { passive: true });
+        };
+        document.addEventListener('touchstart', tryResume, { passive: true });
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) tryResume(); });
+        window.addEventListener('pageshow', tryResume);
+        const capMedia = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.RiffMedia;
+        if (capMedia && typeof capMedia.addListener === 'function') {
+          try {
+            capMedia.addListener('interruption', (ev) => {
+              if (ev && ev.type === 'ended' && ev.shouldResume) tryResume();
+            });
+          } catch (_) {}
+        }
       }
 
       if (this._attachedElement !== audioElement) {
@@ -149,17 +178,20 @@
             audioElement.mozPreservesPitch = wp;
           }
         };
-        audioElement.addEventListener('play', () => { syncPreserve(); this.resumeAudioContext(); });
-        audioElement.addEventListener('playing', () => { syncPreserve(); this.resumeAudioContext(); });
-        audioElement.addEventListener('loadedmetadata', syncPreserve);
+        audioElement.addEventListener('play', () => { syncPreserve(); this.resumeAudioContext(); if (this._isIos()) this._syncIosPlayback(); });
+        audioElement.addEventListener('playing', () => { syncPreserve(); this.resumeAudioContext(); if (this._isIos()) this._syncIosPlayback(); });
+        audioElement.addEventListener('loadedmetadata', () => { syncPreserve(); if (this._isIos()) this._syncIosPlayback(); });
         audioElement.addEventListener('ratechange', syncPreserve);
-        audioElement.addEventListener('pause', () => this.suspendAudioContextDebounced(5000));
-        audioElement.addEventListener('ended', () => this.suspendAudioContextDebounced(5000));
+        audioElement.addEventListener('seeked', () => { if (this._isIos() && this._iosDspActive) this._startIosBufferSource(audioElement.currentTime || 0); });
+        audioElement.addEventListener('pause', () => { if (this._isIos()) this._stopIosBufferSource(); this.suspendAudioContextDebounced(5000); });
+        audioElement.addEventListener('ended', () => { if (this._isIos()) this._stopIosBufferSource(); this.suspendAudioContextDebounced(5000); });
       }
 
       if (!this.graphInitialized) {
         try {
-          this.mediaSource = this.ctx.createMediaElementSource(audioElement);
+          if (!this._isIos()) {
+            this.mediaSource = this.ctx.createMediaElementSource(audioElement);
+          }
 
           this.stdInput = this.ctx.createGain();
           this.hqInput = this.ctx.createGain();
@@ -200,7 +232,7 @@
           this.dryGain.gain.value = 1.0;
 
           this.distortionNode = this.ctx.createWaveShaper();
-          this.distortionNode.oversample = 'none';
+          this.distortionNode.oversample = '4x';
           this.distortionNode.curve = this._makeDistortionCurve(0);
           this.distortionGain = this.ctx.createGain();
           this.distortionGain.gain.value = 0.0;
@@ -294,7 +326,7 @@
     }
 
     _updateRouting() {
-      if (!this.graphInitialized || !this.mediaSource) return;
+      if (!this.graphInitialized || (!this.mediaSource && !this._isIos())) return;
 
       const s = this.audioSettings;
       const isEqOn = this._isEqActive();
@@ -310,7 +342,7 @@
       }
       this._routingState = stateKey;
 
-      if (!this._mediaSourceWired) {
+      if (this.mediaSource && !this._mediaSourceWired) {
         this._mediaSourceWired = true;
         this.mediaSource.connect(this.stdInput);
         this.mediaSource.connect(this.hqInput);
@@ -537,8 +569,8 @@
       if (this.distortionNode && this.distortionGain) {
         if (s.distortion > 0) {
           this.distortionNode.curve = this._makeDistortionCurve(s.distortion);
-          this.distortionGain.gain.value = (s.distortion / 100) * 0.75;
-          if (this.dryGain) this.dryGain.gain.value = 1.0 - (s.distortion / 100) * 0.4;
+          this.distortionGain.gain.value = (s.distortion / 100) * 0.45;
+          if (this.dryGain) this.dryGain.gain.value = 1.0 - (s.distortion / 100) * 0.45;
         } else {
           this.distortionGain.gain.value = 0.0;
           if (this.dryGain) this.dryGain.gain.value = 1.0;
@@ -546,7 +578,102 @@
       }
 
       if (this.graphInitialized) this._updateRouting();
+      if (this._isIos()) this._syncIosPlayback();
       this._applyMasterVolume();
+    }
+
+    _stopIosBufferSource() {
+      if (this._iosBufferSource) {
+        try {
+          this._iosBufferSource.stop();
+          this._iosBufferSource.disconnect();
+        } catch (_) {}
+        this._iosBufferSource = null;
+      }
+    }
+
+    _startIosBufferSource(offsetSec = 0) {
+      if (!this._isIos() || !this.ctx || !this._iosDecodedBuffer || !this._attachedElement || this._attachedElement.paused) return;
+      this._stopIosBufferSource();
+      if (this.ctx.state !== 'running') {
+        this.ctx.resume().catch(() => {});
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = this._iosDecodedBuffer;
+      const s = this.audioSettings;
+      let rate = s.speed || 1.0;
+      if (s.speedPitch !== 1.0 || s.pitch !== 0) {
+        rate = s.speedPitch * Math.pow(2, (s.pitch || 0) / 12);
+      }
+      src.playbackRate.value = Math.max(0.25, Math.min(4.0, rate));
+      src.connect(this.stdInput);
+      src.connect(this.hqInput);
+      const safeOffset = Math.max(0, Math.min(this._iosDecodedBuffer.duration - 0.05, Number(offsetSec) || 0));
+      try {
+        src.start(0, safeOffset);
+        this._iosBufferSource = src;
+      } catch (_) {}
+    }
+
+    _syncIosPlayback() {
+      if (!this._isIos() || !this._attachedElement) return;
+      const audioEl = this._attachedElement;
+      const wantDsp = this._hasActiveDsp();
+      if (!wantDsp) {
+        if (this._iosDspActive) {
+          this._iosDspActive = false;
+          this._stopIosBufferSource();
+          this._applyMasterVolume();
+        }
+        return;
+      }
+      this._iosDspActive = true;
+      this._applyMasterVolume();
+      const url = audioEl.currentSrc || audioEl.src || '';
+      if (!url || audioEl.paused) {
+        if (audioEl.paused) this._stopIosBufferSource();
+        return;
+      }
+      const s = this.audioSettings;
+      let rate = s.speed || 1.0;
+      if (s.speedPitch !== 1.0 || s.pitch !== 0) {
+        rate = s.speedPitch * Math.pow(2, (s.pitch || 0) / 12);
+      }
+      if (this._iosBufferSource && this._iosDecodedUrl === url) {
+        try {
+          this._iosBufferSource.playbackRate.value = Math.max(0.25, Math.min(4.0, rate));
+        } catch (_) {}
+        return;
+      }
+      if (this._iosDecodedUrl === url && this._iosDecodedBuffer) {
+        this._startIosBufferSource(audioEl.currentTime || 0);
+        return;
+      }
+      if (this._iosDecodingUrl === url) return;
+      if (this._iosFetchAbort) {
+        try { this._iosFetchAbort.abort(); } catch (_) {}
+      }
+      this._iosFetchAbort = new AbortController();
+      this._iosDecodingUrl = url;
+      const sig = this._iosFetchAbort.signal;
+      fetch(url, { signal: sig })
+        .then((r) => {
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          return r.arrayBuffer();
+        })
+        .then((buf) => this.ctx.decodeAudioData(buf))
+        .then((decoded) => {
+          if (sig.aborted || (audioEl.currentSrc || audioEl.src) !== url) return;
+          this._iosDecodedUrl = url;
+          this._iosDecodedBuffer = decoded;
+          this._iosDecodingUrl = '';
+          if (this._iosDspActive && !audioEl.paused) {
+            this._startIosBufferSource(audioEl.currentTime || 0);
+          }
+        })
+        .catch(() => {
+          if (this._iosDecodingUrl === url) this._iosDecodingUrl = '';
+        });
     }
 
     _applyMasterVolume() {
@@ -563,8 +690,9 @@
       this.appliedElementVolume = vol;
       if (this._attachedElement) {
         try {
-          this._attachedElement.volume = vol;
-          this._attachedElement.muted = this.graphInitialized ? false : !!this.isMuted;
+          const muteElForIosDsp = this._isIos() && this._iosDspActive;
+          this._attachedElement.volume = muteElForIosDsp ? 0 : vol;
+          this._attachedElement.muted = (this.graphInitialized && !this._isIos()) ? false : (muteElForIosDsp ? false : !!this.isMuted);
         } catch (_) {}
       }
       if (this.masterGain) {
