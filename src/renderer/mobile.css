@@ -9758,7 +9758,7 @@
     min-height: 0 !important;
     max-width: none !important;
     max-height: none !important;
-    border-radius: 4px !important;
+    border-radius: 2px !important;
     clip-path: none !important;
     margin: 0 !important;
   }
@@ -17100,6 +17100,7 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
   html body #tv-karaoke:not(#_):not(#_).tvk-lyrics-open:not(.tv-nolyrics) .tv-karaoke-artist-row {
     display: flex !important;
     align-items: center !important;
+    flex: 0 0 auto !important;
     width: 100% !important;
     max-width: 100% !important;
     min-width: 0 !important;
@@ -17109,7 +17110,36 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
   }
 
   html body #tv-karaoke:not(#_):not(#_) #tv-karaoke-title,
+  html body #tv-karaoke:not(#_):not(#_).tvk-lyrics-open:not(.tv-nolyrics) #tv-karaoke-title {
+    display: block !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+
   html body #tv-karaoke:not(#_):not(#_) #tv-karaoke-title .tvk-title-inner,
+  html body #tv-karaoke:not(#_):not(#_).tvk-lyrics-open:not(.tv-nolyrics) #tv-karaoke-title .tvk-title-inner {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+
   html body #tv-karaoke:not(#_):not(#_) .tv-karaoke-artist-row #tv-karaoke-artist,
   html body #tv-karaoke:not(#_):not(#_) #tv-karaoke-artist {
     display: block !important;
@@ -17144,7 +17174,9 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
 
   html body #tv-karaoke:not(#_):not(#_) #tvk-progress-row,
   html body.playbar-progress-fill #tv-karaoke:not(#_):not(#_) #tvk-progress-row,
-  html body[data-playbar-progress="fill"] #tv-karaoke:not(#_):not(#_) #tvk-progress-row {
+  html body.playbar-fill #tv-karaoke:not(#_):not(#_) #tvk-progress-row,
+  html body[data-playbar-progress="fill"] #tv-karaoke:not(#_):not(#_) #tvk-progress-row,
+  html body #tv-karaoke:not(#_):not(#_).tv-idle #tvk-progress-row {
     width: calc(100% + 20px) !important;
     max-width: calc(100% + 20px) !important;
     margin: 0 -10px 12px -10px !important;
@@ -17158,7 +17190,10 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
     margin: 4px -10px 4px -10px !important;
   }
 
-  html body #tv-karaoke:not(#_):not(#_) #tvk-mobile-prog-rail {
+  html body #tv-karaoke:not(#_):not(#_) #tvk-mobile-prog-rail,
+  html body.playbar-progress-fill #tv-karaoke:not(#_):not(#_) #tvk-mobile-prog-rail,
+  html body.playbar-fill #tv-karaoke:not(#_):not(#_) #tvk-mobile-prog-rail,
+  html body[data-playbar-progress="fill"] #tv-karaoke:not(#_):not(#_) #tvk-mobile-prog-rail {
     display: block !important;
     left: 10px !important;
     right: 10px !important;
@@ -17177,7 +17212,11 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
     height: 8px !important;
   }
 
-  html body #tv-karaoke:not(#_):not(#_) #tvk-mobile-prog-fill {
+  html body #tv-karaoke:not(#_):not(#_) #tvk-mobile-prog-fill,
+  html body.playbar-progress-fill #tv-karaoke:not(#_):not(#_) #tvk-mobile-prog-fill,
+  html body.playbar-fill #tv-karaoke:not(#_):not(#_) #tvk-mobile-prog-fill,
+  html body[data-playbar-progress="fill"] #tv-karaoke:not(#_):not(#_) #tvk-mobile-prog-fill {
+    display: block !important;
     background: #ffffff !important;
     opacity: 1 !important;
     visibility: visible !important;

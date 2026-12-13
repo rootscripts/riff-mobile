@@ -2291,6 +2291,11 @@
       if (titleEl) {
         titleEl.style.setProperty('font-size', isOpen ? 'calc(15.5px * var(--font-scale, 1.1))' : 'calc(20px * var(--font-scale, 1.1))', 'important');
         titleEl.style.setProperty('display', 'block', 'important');
+        titleEl.style.setProperty('flex', '0 0 auto', 'important');
+        titleEl.style.setProperty('height', 'auto', 'important');
+        titleEl.style.setProperty('min-width', '0', 'important');
+        titleEl.style.setProperty('opacity', '1', 'important');
+        titleEl.style.setProperty('visibility', 'visible', 'important');
         titleEl.style.setProperty('white-space', 'nowrap', 'important');
         titleEl.style.setProperty('overflow', 'hidden', 'important');
         titleEl.style.setProperty('text-overflow', 'ellipsis', 'important');
@@ -2298,7 +2303,10 @@
         if (inner) {
           inner.style.setProperty('font-size', isOpen ? 'calc(15.5px * var(--font-scale, 1.1))' : 'calc(20px * var(--font-scale, 1.1))', 'important');
           inner.style.setProperty('display', 'block', 'important');
+          inner.style.setProperty('width', '100%', 'important');
           inner.style.setProperty('max-width', '100%', 'important');
+          inner.style.setProperty('min-width', '0', 'important');
+          inner.style.setProperty('height', 'auto', 'important');
           inner.style.setProperty('overflow', 'hidden', 'important');
           inner.style.setProperty('text-overflow', 'ellipsis', 'important');
           inner.style.setProperty('white-space', 'nowrap', 'important');

@@ -14344,7 +14344,20 @@ function bindCoverHoldZoom(wrapEl) {
   initDesktopShortcutSetting();
   initDefaultSettingsStudio();
   initLikeAlbumTracksSetting();
+  {
+    const pbMode = (localStorage.getItem('devsize_playbar_progress_style') || localStorage.getItem('riff_playbar_progress_style') || 'classic') === 'fill' ? 'fill' : 'classic';
+    document.body.setAttribute('data-playbar-progress', pbMode);
+    document.body.classList.toggle('playbar-progress-classic', pbMode === 'classic');
+    document.body.classList.toggle('playbar-progress-fill', pbMode === 'fill');
+    document.body.classList.remove('playbar-fill');
+    if (document.documentElement) {
+      document.documentElement.removeAttribute('data-playbar-progress');
+      document.documentElement.classList.remove('playbar-progress-fill', 'playbar-fill');
+    }
+  }
   resizeCanvases();
+  hasDrawnPausedFrame = false;
+  if (typeof startVisualizers === 'function') startVisualizers();
   updateOfflineStorageUI();
   updateMusicFolderUI();
   updateDownloadFolderUI();
