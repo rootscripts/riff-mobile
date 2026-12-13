@@ -1111,6 +1111,8 @@ window.scrubProgress = scrubProgress;
           if (mProgFill) {
             const mCur = (isDraggingScrubber && state.scrubberDragTargetTime !== undefined) ? state.scrubberDragTargetTime : cur;
             const mRatio = dur > 0 ? Math.max(0, Math.min(1, mCur / dur)) : 0;
+            if (typeof window.syncTvkMobileProgress === 'function') window.syncTvkMobileProgress(mRatio);
+            if (typeof window.syncClassicSeekSliders === 'function') window.syncClassicSeekSliders(mRatio);
             const mPct = `${(mRatio * 100).toFixed(3)}%`;
             if (mProgFill._lastW !== mPct) {
               mProgFill._lastW = mPct;
@@ -1508,6 +1510,8 @@ window.scrubProgress = scrubProgress;
     const trackWidth = Math.max(0, tw - padLeft - padRight);
     const targetProgress = dur > 0 ? Math.max(0, Math.min(1, cur / dur)) : 0;
     scrubProgress = targetProgress;
+    if (typeof window.syncTvkMobileProgress === 'function') window.syncTvkMobileProgress(targetProgress);
+    if (typeof window.syncClassicSeekSliders === 'function') window.syncClassicSeekSliders(targetProgress);
     const mProgFill = document.getElementById('tvk-mobile-prog-fill');
     if (mProgFill) {
       const mPct = `${(targetProgress * 100).toFixed(3)}%`;
@@ -1732,6 +1736,7 @@ window.scrubProgress = scrubProgress;
     state.scrubberDragTargetTime = targetTime;
     scrubProgress = pos;
     if (el.timeCurrent) el.timeCurrent.textContent = formatDuration(targetTime);
+    if (typeof window.syncClassicSeekSliders === 'function') window.syncClassicSeekSliders(pos);
     return targetTime;
   }
 

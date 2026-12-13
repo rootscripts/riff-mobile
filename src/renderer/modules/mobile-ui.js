@@ -2267,12 +2267,19 @@
 
     const applyTvkHeaderAndTitleLocks = () => {
       if (header) {
-        header.style.setProperty('padding-top', 'calc(max(env(safe-area-inset-top, 24px), 24px) + 12px)', 'important');
+        header.style.setProperty('padding-top', 'calc(env(safe-area-inset-top, 0px) + 10px)', 'important');
+        header.style.setProperty('margin', '0 0 8px 0', 'important');
         header.style.setProperty('height', 'auto', 'important');
         header.style.setProperty('max-height', 'none', 'important');
       }
       [closeBtn, moreBtn].forEach((btn) => {
         if (!btn) return;
+        btn.style.setProperty('position', 'relative', 'important');
+        btn.style.setProperty('top', 'auto', 'important');
+        btn.style.setProperty('left', 'auto', 'important');
+        btn.style.setProperty('right', 'auto', 'important');
+        btn.style.setProperty('clip-path', 'none', 'important');
+        btn.style.setProperty('-webkit-clip-path', 'none', 'important');
         btn.style.setProperty('border-radius', '10px', 'important');
         btn.style.setProperty('width', '40px', 'important');
         btn.style.setProperty('height', '40px', 'important');
@@ -2855,21 +2862,41 @@
       initTvkMobileVolume();
     }
     (function initTvkMobileProgress() {
+      const progRow = document.getElementById('tvk-progress-row');
       const progFill = document.getElementById('tvk-mobile-prog-fill');
       const progBuffered = document.getElementById('tvk-mobile-prog-buffered');
       const audio = (typeof el !== 'undefined' && el.nativeAudio) || document.getElementById('native-audio') || document.querySelector('audio');
       if (!progFill || !audio || progFill._progInitialized) return;
       progFill._progInitialized = true;
+      if (progRow && !document.getElementById('tvk-mobile-prog-thumb')) {
+        const thumb = document.createElement('div');
+        thumb.id = 'tvk-mobile-prog-thumb';
+        thumb.className = 'tvk-mobile-prog-thumb';
+        thumb.setAttribute('aria-hidden', 'true');
+        progRow.appendChild(thumb);
+      }
+      function applyProgRatio(ratio) {
+        const clamped = Math.max(0, Math.min(1, Number.isFinite(ratio) ? ratio : 0));
+        const pct = `${(clamped * 100).toFixed(3)}%`;
+        if (progFill._lastW !== pct) {
+          progFill._lastW = pct;
+          progFill.style.width = pct;
+        }
+        if (progRow) {
+          const rStr = clamped.toFixed(4);
+          if (progRow._lastR !== rStr) {
+            progRow._lastR = rStr;
+            progRow.style.setProperty('--prog-ratio', rStr);
+          }
+        }
+      }
+      window.syncTvkMobileProgress = applyProgRatio;
       function syncProgUI() {
         if (typeof state !== 'undefined' && state.scrubberDragTargetTime !== undefined) return;
         const dur = (typeof getReliableTrackDuration === 'function') ? getReliableTrackDuration() : (Number.isFinite(audio.duration) ? audio.duration : 0);
         const cur = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
         const ratio = dur > 0 ? Math.max(0, Math.min(1, cur / dur)) : 0;
-        const pct = `${(ratio * 100).toFixed(3)}%`;
-        if (progFill._lastW !== pct) {
-          progFill._lastW = pct;
-          progFill.style.width = pct;
-        }
+        applyProgRatio(ratio);
       }
       function syncBufferedUI(forceImmediate = false) {
         if (!progBuffered) return;

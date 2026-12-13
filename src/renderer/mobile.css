@@ -9024,7 +9024,7 @@
     min-height: 0 !important;
     max-width: none !important;
     max-height: none !important;
-    border-radius: 12px !important;
+    border-radius: 18px !important;
     border: none !important;
     outline: none !important;
     margin: 0 !important;
@@ -15493,23 +15493,7 @@ html body:is(.light, .theme-light, [data-theme="light"]) #sp-home .home-compact-
 html body .np-queue-close::before,
 html body .np-queue-close::after,
 html body #np-queue-panel .np-queue-close::before,
-html body #np-queue-panel .np-queue-close::after,
-html body #btn-close-tv-karaoke::before,
-html body #btn-close-tv-karaoke::after,
-html body .tv-karaoke #btn-close-tv-karaoke::before,
-html body .tv-karaoke #btn-close-tv-karaoke::after,
-html body .tv-karaoke .tvk-mobile-header #btn-close-tv-karaoke::before,
-html body .tv-karaoke .tvk-mobile-header #btn-close-tv-karaoke::after,
-html body .tv-karaoke .tvk-mobile-header .tv-karaoke-close::before,
-html body .tv-karaoke .tvk-mobile-header .tv-karaoke-close::after,
-html body .tv-karaoke .tv-karaoke-close::before,
-html body .tv-karaoke .tv-karaoke-close::after,
-html body #btn-tvk-more::before,
-html body #btn-tvk-more::after,
-html body .tv-karaoke #btn-tvk-more::before,
-html body .tv-karaoke #btn-tvk-more::after,
-html body .tv-karaoke .tvk-more-btn::before,
-html body .tv-karaoke .tvk-more-btn::after {
+html body #np-queue-panel .np-queue-close::after {
   content: none !important;
   display: none !important;
   background: none !important;
@@ -15519,15 +15503,7 @@ html body .tv-karaoke .tvk-more-btn::after {
 }
 
 html body .np-queue-close,
-html body #np-queue-panel .np-queue-close,
-html body #btn-close-tv-karaoke,
-html body .tv-karaoke #btn-close-tv-karaoke,
-html body .tv-karaoke .tvk-mobile-header #btn-close-tv-karaoke,
-html body .tv-karaoke .tvk-mobile-header .tv-karaoke-close,
-html body .tv-karaoke .tv-karaoke-close,
-html body #btn-tvk-more,
-html body .tv-karaoke #btn-tvk-more,
-html body .tv-karaoke .tvk-more-btn {
+html body #np-queue-panel .np-queue-close {
   width: 68px !important;
   min-width: 68px !important;
   max-width: 68px !important;
@@ -15547,29 +15523,10 @@ html body .tv-karaoke .tvk-more-btn {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-}
-
-html body .np-queue-close,
-html body #np-queue-panel .np-queue-close,
-html body #btn-close-tv-karaoke,
-html body .tv-karaoke #btn-close-tv-karaoke,
-html body .tv-karaoke .tvk-mobile-header #btn-close-tv-karaoke,
-html body .tv-karaoke .tvk-mobile-header .tv-karaoke-close,
-html body .tv-karaoke .tv-karaoke-close {
   position: absolute !important;
   top: 0 !important;
   right: 12px !important;
   left: auto !important;
-  bottom: auto !important;
-}
-
-html body #btn-tvk-more,
-html body .tv-karaoke #btn-tvk-more,
-html body .tv-karaoke .tvk-more-btn {
-  position: absolute !important;
-  top: 0 !important;
-  left: 12px !important;
-  right: auto !important;
   bottom: auto !important;
 }
 
@@ -15580,35 +15537,7 @@ html body .np-queue-close:active,
 html body #np-queue-panel .np-queue-close:hover,
 html body #np-queue-panel .np-queue-close:focus,
 html body #np-queue-panel .np-queue-close:focus-visible,
-html body #np-queue-panel .np-queue-close:active,
-html body #btn-close-tv-karaoke:hover,
-html body #btn-close-tv-karaoke:focus,
-html body #btn-close-tv-karaoke:focus-visible,
-html body #btn-close-tv-karaoke:active,
-html body .tv-karaoke #btn-close-tv-karaoke:hover,
-html body .tv-karaoke #btn-close-tv-karaoke:focus,
-html body .tv-karaoke #btn-close-tv-karaoke:focus-visible,
-html body .tv-karaoke #btn-close-tv-karaoke:active,
-html body .tv-karaoke .tvk-mobile-header #btn-close-tv-karaoke:hover,
-html body .tv-karaoke .tvk-mobile-header #btn-close-tv-karaoke:focus,
-html body .tv-karaoke .tvk-mobile-header #btn-close-tv-karaoke:focus-visible,
-html body .tv-karaoke .tvk-mobile-header #btn-close-tv-karaoke:active,
-html body .tv-karaoke .tv-karaoke-close:hover,
-html body .tv-karaoke .tv-karaoke-close:focus,
-html body .tv-karaoke .tv-karaoke-close:focus-visible,
-html body .tv-karaoke .tv-karaoke-close:active,
-html body #btn-tvk-more:hover,
-html body #btn-tvk-more:focus,
-html body #btn-tvk-more:focus-visible,
-html body #btn-tvk-more:active,
-html body .tv-karaoke #btn-tvk-more:hover,
-html body .tv-karaoke #btn-tvk-more:focus,
-html body .tv-karaoke #btn-tvk-more:focus-visible,
-html body .tv-karaoke #btn-tvk-more:active,
-html body .tv-karaoke .tvk-more-btn:hover,
-html body .tv-karaoke .tvk-more-btn:focus,
-html body .tv-karaoke .tvk-more-btn:focus-visible,
-html body .tv-karaoke .tvk-more-btn:active {
+html body #np-queue-panel .np-queue-close:active {
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
@@ -16209,7 +16138,7 @@ html body:is(.light, .theme-light, [data-theme="light"]) .sp-quick .sp-tile:acti
 
 html body .tv-karaoke:not(.tvk-lyrics-open) #tvk-track-head,
 html body .tv-karaoke.tv-nolyrics:not(.hidden) #tvk-track-head {
-  --tvk-cover-big: min(92vw, 404px);
+  --tvk-cover-big: min(78vw, 316px);
   margin: auto 0 16px 0 !important;
 }
 
@@ -16528,7 +16457,7 @@ html body #sp-home :is(#sp-community, #sp-something-new, #sp-similar-artists, #s
 
 html body .tv-karaoke:not(.tvk-lyrics-open) #tvk-track-head,
 html body .tv-karaoke.tv-nolyrics:not(.hidden) #tvk-track-head {
-  --tvk-cover-big: min(92vw, 404px);
+  --tvk-cover-big: min(78vw, 316px);
   margin: auto 0 16px 0 !important;
 }
 
@@ -16982,12 +16911,283 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
     padding-right: 14px !important;
   }
 
-  #tv-karaoke {
-    padding: calc(env(safe-area-inset-top) + 12px) 20px calc(env(safe-area-inset-bottom) + 18px) !important;
+  html body #tv-karaoke:not(#_):not(#_),
+  html body .tv-karaoke:not(#_):not(#_) {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    padding-inline: 24px !important;
+    box-sizing: border-box !important;
   }
 
-  #tv-karaoke #btn-tvk-more {
-    margin: 0 6px !important;
+  html body #tv-karaoke:not(#_):not(#_) .tv-karaoke-layout {
+    width: 100% !important;
+    padding: 0 0 calc(env(safe-area-inset-bottom, 0px) + 16px) 0 !important;
+    margin-inline: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  html body #tv-karaoke:not(#_):not(#_) #tvk-mobile-header,
+  html body #tv-karaoke:not(#_):not(#_) .tvk-mobile-header {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 40px !important;
+    max-height: none !important;
+    flex: 0 0 auto !important;
+    padding: calc(env(safe-area-inset-top, 0px) + 10px) 0 8px 0 !important;
+    margin: 0 0 8px 0 !important;
+    box-sizing: border-box !important;
+    z-index: 80 !important;
+  }
+
+  html body #tv-karaoke:not(#_):not(#_) #tvk-mobile-header-actions,
+  html body #tv-karaoke:not(#_):not(#_) .tvk-mobile-header-actions {
+    position: static !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  html body #tv-karaoke:not(#_):not(#_) #btn-tvk-more,
+  html body #tv-karaoke:not(#_):not(#_) #btn-close-tv-karaoke,
+  html body #tv-karaoke:not(#_):not(#_) .tv-karaoke-close {
+    position: relative !important;
+    top: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    left: auto !important;
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
+    max-width: 40px !important;
+    max-height: 40px !important;
+    flex: 0 0 40px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 10px !important;
+    clip-path: none !important;
+    -webkit-clip-path: none !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+    color: var(--tvk-fg, #ffffff) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+
+  html body #tv-karaoke:not(#_):not(#_) #tvk-more-menu {
+    top: calc(env(safe-area-inset-top, 0px) + 56px) !important;
+    left: 16px !important;
+  }
+
+  html body #tv-karaoke:not(#_):not(#_).tvk-lyrics-open:not(.tv-nolyrics) #tvk-track-head {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 10px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 0 10px 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  html body #tv-karaoke:not(#_):not(#_).tvk-lyrics-open:not(.tv-nolyrics) #tv-cover {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    transform: none !important;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    max-width: 44px !important;
+    max-height: 44px !important;
+    flex: 0 0 44px !important;
+    border-radius: 10px !important;
+    clip-path: none !important;
+    margin: 0 !important;
+    object-fit: cover !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  html body #tv-karaoke:not(#_):not(#_).tvk-lyrics-open:not(.tv-nolyrics) #tv-karaoke-meta {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    width: auto !important;
+    padding: 0 !important;
+    min-height: 44px !important;
+    gap: 8px !important;
+  }
+
+  html body #tv-karaoke:not(#_):not(#_).tvk-lyrics-open:not(.tv-nolyrics) #tv-karaoke-meta-text {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: center !important;
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    gap: 2px !important;
+  }
+
+  html body #tv-karaoke:not(#_):not(#_).tvk-lyrics-open:not(.tv-nolyrics) .tv-karaoke-artist-row {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  html body #tv-karaoke:not(#_):not(#_).tvk-lyrics-open:not(.tv-nolyrics) #tv-karaoke-title,
+  html body #tv-karaoke:not(#_):not(#_).tvk-lyrics-open:not(.tv-nolyrics) .tv-karaoke-artist-row #tv-karaoke-artist,
+  html body #tv-karaoke:not(#_):not(#_).tvk-lyrics-open:not(.tv-nolyrics) #tv-karaoke-artist {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+
+  html body #tv-karaoke:not(#_):not(#_).tvk-lyrics-open:not(.tv-nolyrics) #tv-karaoke-artist .explicit-badge {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    vertical-align: middle !important;
+    margin-right: 5px !important;
+  }
+
+  html body #tv-karaoke:not(#_):not(#_).tvk-lyrics-open:not(.tv-nolyrics) #tvk-meta-actions {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 4px !important;
+    flex-shrink: 0 !important;
+  }
+
+  html body #tv-karaoke:not(#_):not(#_):not(.tvk-lyrics-open) #tvk-track-head,
+  html body #tv-karaoke:not(#_):not(#_).tv-nolyrics #tvk-track-head {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding-inline: 0 !important;
+    margin: auto 0 16px 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  html body #tv-karaoke:not(#_):not(#_):not(.tvk-lyrics-open) #tv-cover,
+  html body #tv-karaoke:not(#_):not(#_).tv-nolyrics #tv-cover {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 1 / 1 !important;
+    margin-inline: 0 !important;
+    border-radius: 12px !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  html body #tv-karaoke:not(#_):not(#_) #tvk-progress-row,
+  html body #tv-karaoke:not(#_):not(#_) #tvk-controls,
+  html body #tv-karaoke:not(#_):not(#_) #tvk-mobile-bottom-actions {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding-inline: 0 !important;
+    margin-inline: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  html body #tv-karaoke:not(#_):not(#_) #tv-karaoke-title,
+  html body #tv-karaoke:not(#_):not(#_) #tv-karaoke-artist {
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  html body #tv-karaoke:not(#_):not(#_) #tvk-controls #btn-tvk-shuffle.active::after,
+  html body #tv-karaoke:not(#_):not(#_) #tvk-controls #btn-tvk-repeat.active::after {
+    bottom: 4px !important;
+  }
+
+  html body #tv-karaoke:not(#_):not(#_) #tvk-progress-row,
+  html body.playbar-progress-fill #tv-karaoke:not(#_):not(#_) #tvk-progress-row,
+  html body[data-playbar-progress="fill"] #tv-karaoke:not(#_):not(#_) #tvk-progress-row {
+    display: block !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+
+  html body #tv-karaoke:not(#_):not(#_) #tvk-mobile-prog-rail {
+    display: block !important;
+    height: 4px !important;
+    background: rgba(255, 255, 255, 0.16) !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  html body #tv-karaoke:not(#_):not(#_) #tvk-progress-row.dragging #tvk-mobile-prog-rail,
+  html body #tv-karaoke:not(#_):not(#_) #tvk-progress-row:active #tvk-mobile-prog-rail {
+    height: 6px !important;
+  }
+
+  html body #tv-karaoke:not(#_):not(#_) #tvk-mobile-prog-fill {
+    background: #ffffff !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  html body #tv-karaoke:not(#_):not(#_) #tvk-mobile-prog-thumb {
+    display: block !important;
+    position: absolute !important;
+    top: 18px !important;
+    left: calc(10px + (100% - 20px) * var(--prog-ratio, 0)) !important;
+    width: 12px !important;
+    height: 12px !important;
+    border-radius: 50% !important;
+    background: #ffffff !important;
+    transform: translate(-50%, -50%) !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: none !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    z-index: 8 !important;
   }
 }
 
