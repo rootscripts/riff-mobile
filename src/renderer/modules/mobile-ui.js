@@ -2268,6 +2268,7 @@
     const applyTvkHeaderAndTitleLocks = () => {
       if (header) {
         header.style.setProperty('padding-top', 'calc(env(safe-area-inset-top, 0px) + 10px)', 'important');
+        header.style.setProperty('padding-inline', '0', 'important');
         header.style.setProperty('margin', '0 0 8px 0', 'important');
         header.style.setProperty('height', 'auto', 'important');
         header.style.setProperty('max-height', 'none', 'important');
@@ -2289,22 +2290,23 @@
       const artistEl = document.getElementById('tv-karaoke-artist') || document.getElementById('tvk-artist');
       if (titleEl) {
         titleEl.style.setProperty('font-size', isOpen ? 'calc(15.5px * var(--font-scale, 1.1))' : 'calc(20px * var(--font-scale, 1.1))', 'important');
+        titleEl.style.setProperty('display', 'block', 'important');
         titleEl.style.setProperty('white-space', 'nowrap', 'important');
         titleEl.style.setProperty('overflow', 'hidden', 'important');
         titleEl.style.setProperty('text-overflow', 'ellipsis', 'important');
         const inner = titleEl.querySelector('.tvk-title-inner');
         if (inner) {
           inner.style.setProperty('font-size', isOpen ? 'calc(15.5px * var(--font-scale, 1.1))' : 'calc(20px * var(--font-scale, 1.1))', 'important');
-          if (!titleEl.classList.contains('is-marquee')) {
-            inner.style.setProperty('max-width', '100%', 'important');
-            inner.style.setProperty('overflow', 'hidden', 'important');
-            inner.style.setProperty('text-overflow', 'ellipsis', 'important');
-            inner.style.setProperty('white-space', 'nowrap', 'important');
-          }
+          inner.style.setProperty('display', 'block', 'important');
+          inner.style.setProperty('max-width', '100%', 'important');
+          inner.style.setProperty('overflow', 'hidden', 'important');
+          inner.style.setProperty('text-overflow', 'ellipsis', 'important');
+          inner.style.setProperty('white-space', 'nowrap', 'important');
         }
       }
       if (artistEl) {
         artistEl.style.setProperty('font-size', isOpen ? 'calc(13px * var(--font-scale, 1.1))' : 'calc(14px * var(--font-scale, 1.1))', 'important');
+        artistEl.style.setProperty('display', 'block', 'important');
         artistEl.style.setProperty('white-space', 'nowrap', 'important');
         artistEl.style.setProperty('overflow', 'hidden', 'important');
         artistEl.style.setProperty('text-overflow', 'ellipsis', 'important');
@@ -2862,32 +2864,19 @@
       initTvkMobileVolume();
     }
     (function initTvkMobileProgress() {
-      const progRow = document.getElementById('tvk-progress-row');
+      const staleThumb = document.getElementById('tvk-mobile-prog-thumb');
+      if (staleThumb) staleThumb.remove();
       const progFill = document.getElementById('tvk-mobile-prog-fill');
       const progBuffered = document.getElementById('tvk-mobile-prog-buffered');
       const audio = (typeof el !== 'undefined' && el.nativeAudio) || document.getElementById('native-audio') || document.querySelector('audio');
       if (!progFill || !audio || progFill._progInitialized) return;
       progFill._progInitialized = true;
-      if (progRow && !document.getElementById('tvk-mobile-prog-thumb')) {
-        const thumb = document.createElement('div');
-        thumb.id = 'tvk-mobile-prog-thumb';
-        thumb.className = 'tvk-mobile-prog-thumb';
-        thumb.setAttribute('aria-hidden', 'true');
-        progRow.appendChild(thumb);
-      }
       function applyProgRatio(ratio) {
         const clamped = Math.max(0, Math.min(1, Number.isFinite(ratio) ? ratio : 0));
         const pct = `${(clamped * 100).toFixed(3)}%`;
         if (progFill._lastW !== pct) {
           progFill._lastW = pct;
           progFill.style.width = pct;
-        }
-        if (progRow) {
-          const rStr = clamped.toFixed(4);
-          if (progRow._lastR !== rStr) {
-            progRow._lastR = rStr;
-            progRow.style.setProperty('--prog-ratio', rStr);
-          }
         }
       }
       window.syncTvkMobileProgress = applyProgRatio;

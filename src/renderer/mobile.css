@@ -16913,17 +16913,11 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
 
   html body #tv-karaoke:not(#_):not(#_),
   html body .tv-karaoke:not(#_):not(#_) {
-    padding-top: 0 !important;
-    padding-bottom: 0 !important;
-    padding-inline: 24px !important;
-    box-sizing: border-box !important;
+    padding: 0 !important;
   }
 
   html body #tv-karaoke:not(#_):not(#_) .tv-karaoke-layout {
-    width: 100% !important;
-    padding: 0 0 calc(env(safe-area-inset-bottom, 0px) + 16px) 0 !important;
-    margin-inline: 0 !important;
-    box-sizing: border-box !important;
+    padding: 0 24px calc(env(safe-area-inset-bottom, 0px) + 16px) 24px !important;
   }
 
   html body #tv-karaoke:not(#_):not(#_) #tvk-mobile-header,
@@ -16954,6 +16948,7 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
     position: static !important;
     display: inline-flex !important;
     align-items: center !important;
+    justify-content: flex-start !important;
     gap: 8px !important;
     margin: 0 !important;
     padding: 0 !important;
@@ -16995,7 +16990,52 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
 
   html body #tv-karaoke:not(#_):not(#_) #tvk-more-menu {
     top: calc(env(safe-area-inset-top, 0px) + 56px) !important;
-    left: 16px !important;
+    left: 24px !important;
+  }
+
+  html body #tv-karaoke:not(#_):not(#_):not(.tvk-lyrics-open) #tvk-track-head,
+  html body #tv-karaoke:not(#_):not(#_).tv-nolyrics #tvk-track-head {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 22px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: auto 0 18px 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  html body #tv-karaoke:not(#_):not(#_):not(.tvk-lyrics-open) #tv-cover,
+  html body #tv-karaoke:not(#_):not(#_).tv-nolyrics #tv-cover {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    transform: none !important;
+    width: 100% !important;
+    max-width: min(calc(100vw - 48px), 42dvh) !important;
+    height: auto !important;
+    aspect-ratio: 1 / 1 !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-height: min(calc(100vw - 48px), 42dvh) !important;
+    border-radius: 12px !important;
+    clip-path: none !important;
+    margin: 0 auto !important;
+    object-fit: cover !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  html body #tv-karaoke:not(#_):not(#_):not(.tvk-lyrics-open) #tv-karaoke-meta,
+  html body #tv-karaoke:not(#_):not(#_).tv-nolyrics #tv-karaoke-meta {
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 52px !important;
+    gap: 10px !important;
   }
 
   html body #tv-karaoke:not(#_):not(#_).tvk-lyrics-open:not(.tv-nolyrics) #tvk-track-head {
@@ -17022,7 +17062,7 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
     max-width: 44px !important;
     max-height: 44px !important;
     flex: 0 0 44px !important;
-    border-radius: 10px !important;
+    border-radius: 8px !important;
     clip-path: none !important;
     margin: 0 !important;
     object-fit: cover !important;
@@ -17044,6 +17084,7 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
     gap: 8px !important;
   }
 
+  html body #tv-karaoke:not(#_):not(#_) #tv-karaoke-meta-text,
   html body #tv-karaoke:not(#_):not(#_).tvk-lyrics-open:not(.tv-nolyrics) #tv-karaoke-meta-text {
     display: flex !important;
     flex-direction: column !important;
@@ -17055,7 +17096,10 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
     gap: 2px !important;
   }
 
+  html body #tv-karaoke:not(#_):not(#_) .tv-karaoke-artist-row,
   html body #tv-karaoke:not(#_):not(#_).tvk-lyrics-open:not(.tv-nolyrics) .tv-karaoke-artist-row {
+    display: flex !important;
+    align-items: center !important;
     width: 100% !important;
     max-width: 100% !important;
     min-width: 0 !important;
@@ -17064,10 +17108,12 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
     padding: 0 !important;
   }
 
-  html body #tv-karaoke:not(#_):not(#_).tvk-lyrics-open:not(.tv-nolyrics) #tv-karaoke-title,
-  html body #tv-karaoke:not(#_):not(#_).tvk-lyrics-open:not(.tv-nolyrics) .tv-karaoke-artist-row #tv-karaoke-artist,
-  html body #tv-karaoke:not(#_):not(#_).tvk-lyrics-open:not(.tv-nolyrics) #tv-karaoke-artist {
+  html body #tv-karaoke:not(#_):not(#_) #tv-karaoke-title,
+  html body #tv-karaoke:not(#_):not(#_) #tv-karaoke-title .tvk-title-inner,
+  html body #tv-karaoke:not(#_):not(#_) .tv-karaoke-artist-row #tv-karaoke-artist,
+  html body #tv-karaoke:not(#_):not(#_) #tv-karaoke-artist {
     display: block !important;
+    flex: 1 1 0 !important;
     width: 100% !important;
     max-width: 100% !important;
     min-width: 0 !important;
@@ -17078,7 +17124,7 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
     mask-image: none !important;
   }
 
-  html body #tv-karaoke:not(#_):not(#_).tvk-lyrics-open:not(.tv-nolyrics) #tv-karaoke-artist .explicit-badge {
+  html body #tv-karaoke:not(#_):not(#_) #tv-karaoke-artist .explicit-badge {
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -17092,65 +17138,33 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
     align-items: center !important;
     gap: 4px !important;
     flex-shrink: 0 !important;
-  }
-
-  html body #tv-karaoke:not(#_):not(#_):not(.tvk-lyrics-open) #tvk-track-head,
-  html body #tv-karaoke:not(#_):not(#_).tv-nolyrics #tvk-track-head {
-    width: 100% !important;
-    max-width: 100% !important;
-    padding-inline: 0 !important;
-    margin: auto 0 16px 0 !important;
-    box-sizing: border-box !important;
-  }
-
-  html body #tv-karaoke:not(#_):not(#_):not(.tvk-lyrics-open) #tv-cover,
-  html body #tv-karaoke:not(#_):not(#_).tv-nolyrics #tv-cover {
-    width: 100% !important;
-    max-width: 100% !important;
-    height: auto !important;
-    aspect-ratio: 1 / 1 !important;
-    margin-inline: 0 !important;
-    border-radius: 12px !important;
-    border: none !important;
-    outline: none !important;
-    box-shadow: none !important;
-  }
-
-  html body #tv-karaoke:not(#_):not(#_) #tvk-progress-row,
-  html body #tv-karaoke:not(#_):not(#_) #tvk-controls,
-  html body #tv-karaoke:not(#_):not(#_) #tvk-mobile-bottom-actions {
-    width: 100% !important;
-    max-width: 100% !important;
-    padding-inline: 0 !important;
-    margin-inline: 0 !important;
-    box-sizing: border-box !important;
-  }
-
-  html body #tv-karaoke:not(#_):not(#_) #tv-karaoke-title,
-  html body #tv-karaoke:not(#_):not(#_) #tv-karaoke-artist {
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    white-space: nowrap !important;
-  }
-
-  html body #tv-karaoke:not(#_):not(#_) #tvk-controls #btn-tvk-shuffle.active::after,
-  html body #tv-karaoke:not(#_):not(#_) #tvk-controls #btn-tvk-repeat.active::after {
-    bottom: 4px !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
 
   html body #tv-karaoke:not(#_):not(#_) #tvk-progress-row,
   html body.playbar-progress-fill #tv-karaoke:not(#_):not(#_) #tvk-progress-row,
   html body[data-playbar-progress="fill"] #tv-karaoke:not(#_):not(#_) #tvk-progress-row {
+    width: calc(100% + 20px) !important;
+    max-width: calc(100% + 20px) !important;
+    margin: 0 -10px 12px -10px !important;
     display: block !important;
     opacity: 1 !important;
     visibility: visible !important;
     pointer-events: auto !important;
   }
 
+  html body #tv-karaoke:not(#_):not(#_).tvk-lyrics-open:not(.tv-nolyrics) #tvk-progress-row {
+    margin: 4px -10px 4px -10px !important;
+  }
+
   html body #tv-karaoke:not(#_):not(#_) #tvk-mobile-prog-rail {
     display: block !important;
-    height: 4px !important;
-    background: rgba(255, 255, 255, 0.16) !important;
+    left: 10px !important;
+    right: 10px !important;
+    height: 6px !important;
+    border-radius: 999px !important;
+    background: rgba(255, 255, 255, 0.18) !important;
     opacity: 1 !important;
     visibility: visible !important;
     border: none !important;
@@ -17160,7 +17174,7 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
 
   html body #tv-karaoke:not(#_):not(#_) #tvk-progress-row.dragging #tvk-mobile-prog-rail,
   html body #tv-karaoke:not(#_):not(#_) #tvk-progress-row:active #tvk-mobile-prog-rail {
-    height: 6px !important;
+    height: 8px !important;
   }
 
   html body #tv-karaoke:not(#_):not(#_) #tvk-mobile-prog-fill {
@@ -17171,23 +17185,29 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
     box-shadow: none !important;
   }
 
-  html body #tv-karaoke:not(#_):not(#_) #tvk-mobile-prog-thumb {
-    display: block !important;
+  html body #tv-karaoke:not(#_):not(#_) #tvk-controls .tvk-controls-primary {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 4px 0 0 0 !important;
+  }
+
+  html body #tv-karaoke:not(#_):not(#_) #tvk-controls #btn-tvk-shuffle.active::after,
+  html body #tv-karaoke:not(#_):not(#_) #tvk-controls #btn-tvk-repeat.active::after {
+    content: '' !important;
     position: absolute !important;
-    top: 18px !important;
-    left: calc(10px + (100% - 20px) * var(--prog-ratio, 0)) !important;
-    width: 12px !important;
-    height: 12px !important;
+    inset: auto !important;
+    top: auto !important;
+    right: auto !important;
+    bottom: 2px !important;
+    left: 50% !important;
+    transform: translateX(-50%) scale(1) !important;
+    width: 4px !important;
+    height: 4px !important;
     border-radius: 50% !important;
-    background: #ffffff !important;
-    transform: translate(-50%, -50%) !important;
+    background-color: var(--md-sys-color-primary, #1ed760) !important;
+    display: block !important;
     opacity: 1 !important;
-    visibility: visible !important;
     pointer-events: none !important;
-    border: none !important;
-    outline: none !important;
-    box-shadow: none !important;
-    z-index: 8 !important;
   }
 }
 
