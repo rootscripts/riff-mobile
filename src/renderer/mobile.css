@@ -16948,6 +16948,131 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
   color: #141414 !important;
 }
 
+#tablet-unsupported-screen {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  body > *:not(#tablet-unsupported-screen) {
+    display: none !important;
+  }
+
+  #tablet-unsupported-screen {
+    display: flex;
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    background: #141414;
+    color: #7d7d7d;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 32px;
+    font-size: 1rem;
+    font-weight: 500;
+    user-select: none;
+  }
+}
+
+@media (max-width: 767px) {
+  #view-album .album-header,
+  #view-daily-mix .mix-header,
+  #view-daily-mix .playlist-header {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: calc(env(safe-area-inset-top) + 18px) 16px 20px !important;
+    margin-top: calc(-1 * env(safe-area-inset-top)) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    gap: 12px !important;
+  }
+
+  #view-album .album-cover,
+  #view-daily-mix .mix-cover,
+  #view-daily-mix .playlist-cover {
+    width: 184px !important;
+    height: 184px !important;
+    border-radius: 16px !important;
+    margin: 0 auto !important;
+  }
+
+  #view-album .album-meta,
+  #view-daily-mix .mix-meta,
+  #view-daily-mix .playlist-meta {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 4px 12px !important;
+    border-radius: 999px !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+  }
+
+  #view-album .album-actions,
+  #view-daily-mix .mix-actions,
+  #view-daily-mix .playlist-actions {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 12px !important;
+  }
+
+  #view-album .album-actions button,
+  #view-daily-mix .mix-actions button,
+  #view-daily-mix .playlist-actions button {
+    border-radius: 14px !important;
+  }
+
+  #view-album .track-list,
+  #view-daily-mix .track-list,
+  #view-liked .track-list,
+  #view-playlist .track-list {
+    border-radius: 18px !important;
+    padding: 8px 14px !important;
+  }
+
+  #artist-hero,
+  .artist-hero,
+  #view-liked .liked-header,
+  #view-daily-mix .mix-header,
+  #view-album .album-header,
+  #view-playlist .playlist-header {
+    width: 100% !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    margin-top: calc(-1 * env(safe-area-inset-top)) !important;
+    padding-top: env(safe-area-inset-top) !important;
+  }
+
+  .artist-banner-slide,
+  #artist-hero {
+    background-position: center center !important;
+    object-position: center center !important;
+  }
+
+  #view-artist .artist-back-btn {
+    background: rgba(0, 0, 0, 0.45) !important;
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 50% !important;
+  }
+
+  #view-artist .artist-content,
+  #view-artist .artist-tracks-section {
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+  }
+
+  #tv-karaoke {
+    padding: calc(env(safe-area-inset-top) + 12px) 20px calc(env(safe-area-inset-bottom) + 18px) !important;
+  }
+
+  #tv-karaoke #btn-tvk-more {
+    margin: 0 6px !important;
+  }
+}
 
 
 

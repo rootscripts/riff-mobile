@@ -8374,6 +8374,11 @@
 
     syncMobileDefaultM3Cover();
     syncMobileDefaultFontScale();
+    const tabletScreen = document.getElementById('tablet-unsupported-screen');
+    if (tabletScreen) {
+      const lang = (document.documentElement.lang || (window.state && window.state.lang) || localStorage.getItem('riff_lang') || 'en').toLowerCase();
+      tabletScreen.textContent = lang.startsWith('ru') ? 'Планшеты пока не поддерживаются' : 'Tablets are not supported yet';
+    }
     initBottomNav();
     initMobileSearch();
     initMobileInlineSearch();

@@ -2245,7 +2245,7 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
       carouselEl.className = 'artist-banner-carousel';
       carouselEl.innerHTML = `
         <div class="artist-banner-track">
-          ${banners.map(u => `<img class="artist-banner-slide" src="${escapeHtml(u)}" alt="" draggable="false" />`).join('')}
+          ${banners.map(u => `<img class="artist-banner-slide" src="${escapeHtml(u)}" alt="" draggable="false" style="object-position:center center;" />`).join('')}
         </div>
         <div class="artist-banner-controls">
           <button type="button" class="artist-banner-nav prev" aria-label="Previous photo">&lsaquo;</button>
