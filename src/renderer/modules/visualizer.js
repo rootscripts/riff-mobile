@@ -597,7 +597,7 @@ window.scrubProgress = scrubProgress;
 
   var lastFrameTime = 0;
   function startVisualizers() {
-    if (!state.isWindowVisible) return;
+    if (state.isWindowVisible === false || document.hidden) return;
     if (animationFrameId) {
       cancelAnimationFrame(animationFrameId);
       animationFrameId = null;
@@ -629,7 +629,7 @@ window.scrubProgress = scrubProgress;
     let freqData = bufferLength > 0 ? new Uint8Array(bufferLength) : null;
 
     function renderLoop(timestamp) {
-      if (document.hidden || !state.isWindowVisible) {
+      if (document.hidden || state.isWindowVisible === false) {
         animationFrameId = null;
         if (audioEngine && audioEngine.setAnalyserEnabled) audioEngine.setAnalyserEnabled(false);
         return;
@@ -649,8 +649,12 @@ window.scrubProgress = scrubProgress;
       const isNpVizVisible = Boolean(cachedNpVizEnabled && isNpOpen && !isTvkOpen);
       const needBassPulse = Boolean(state.vfx && state.vfx.bassPulse && !isMob);
       let scrubberCanvas = el.scrubberCanvas || (el.scrubberCanvas = document.getElementById('squiggly-canvas'));
-      if (!isTvkOpen && el.scrubberTrack && el.scrubberTrack.offsetParent !== null && !cachedTrackWidth) {
-        resizeCanvases();
+      if (!isTvkOpen && el.scrubberTrack && el.scrubberTrack.offsetParent !== null) {
+        const liveTrackW = el.scrubberTrack.clientWidth > 0 ? Math.max(100, Math.round(el.scrubberTrack.clientWidth)) : 0;
+        if (!scrubberCanvas || !cachedTrackWidth || (liveTrackW > 0 && cachedTrackWidth !== liveTrackW)) {
+          resizeCanvases();
+          scrubberCanvas = el.scrubberCanvas || (el.scrubberCanvas = document.getElementById('squiggly-canvas'));
+        }
       }
       const hasDesktopScrubber = Boolean(!isTvkOpen && scrubberCanvas && el.scrubberTrack && el.scrubberTrack.offsetParent !== null && cachedTrackWidth > 0);
       const hasActiveVisualWork = isTvkOpen || isVisualizerVisible || isTvkVisualizerVisible || isBehindVizVisible || isNpVizVisible || needBassPulse || hasDesktopScrubber || isNpOpen || isDraggingScrubber;
@@ -1237,19 +1241,19 @@ window.scrubProgress = scrubProgress;
 
           const centerY = sh / 2;
 
-          const showProgressBg = cachedProgressBgEnabled;
+          const isLightTheme = document.body.classList.contains('light') || document.body.classList.contains('theme-light') || document.body.getAttribute('data-theme') === 'light';
           sCtx.shadowBlur = 0;
           sCtx.shadowColor = 'transparent';
 
-          if (showProgressBg && padLeft < bgEndX - 1) {
+          if (padLeft < bgEndX - 1) {
             sCtx.save();
             sCtx.shadowBlur = 0;
             sCtx.shadowColor = 'transparent';
-            sCtx.globalAlpha = 0.18;
+            sCtx.globalAlpha = isLightTheme ? 0.14 : 0.18;
             sCtx.beginPath();
             sCtx.lineWidth = currentLineWidth;
             sCtx.lineCap = 'round';
-            sCtx.strokeStyle = '#ffffff';
+            sCtx.strokeStyle = isLightTheme ? '#000000' : '#ffffff';
             sCtx.moveTo(padLeft, centerY);
             sCtx.lineTo(bgEndX, centerY);
             sCtx.stroke();
@@ -1282,7 +1286,7 @@ window.scrubProgress = scrubProgress;
             sCtx.lineWidth = currentLineWidth;
             sCtx.lineCap = 'round';
             sCtx.lineJoin = 'round';
-            sCtx.strokeStyle = '#ffffff';
+            sCtx.strokeStyle = isLightTheme ? '#111111' : '#ffffff';
 
             const isWavy = !document.body.classList.contains('no-wavy') && localStorage.getItem('riff_wavy_progress') === 'true';
             if (!isWavy) {
@@ -1501,6 +1505,7 @@ window.scrubProgress = scrubProgress;
         }
       }
     }
+    animationFrameId = requestAnimationFrame(renderLoop);
   }
 
   function drawTvkScrubberNow() {
