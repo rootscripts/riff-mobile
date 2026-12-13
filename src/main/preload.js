@@ -1,6 +1,5 @@
 const { contextBridge, ipcRenderer, webFrame } = require('electron');
 
-
 contextBridge.exposeInMainWorld('electronAPI', {
   serverToken: (() => {
     const arg = process.argv.find((a) => a.startsWith('--riff-token='));

@@ -1,6 +1,5 @@
 
 
-
 'use strict';
 
 (function () {
@@ -23,7 +22,6 @@
   }
   ensureMobileHomeBootState();
 
-  
   try {
     const origSrcDesc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
     if (origSrcDesc && origSrcDesc.set) {
@@ -157,14 +155,11 @@
     };
   }
 
-  
-  
   function removeLegacyRuntimeStyles() {
     const legacy = document.getElementById('riff-mobile-override-last');
     if (legacy) legacy.remove();
   }
 
-  
   function initMouseDragToScroll() {
     let activeContainer = null;
     let isHorizontal = false;
@@ -353,7 +348,6 @@
     }
   }
 
-  
   function addSwipeGestures(el, onSwipeLeft, onSwipeRight) {
     if (!el) return;
     let startX = 0;
@@ -835,7 +829,6 @@
     });
   }
 
-  
   let currentLibSort = 'Recents';
   const libSortModes = ['Recents', 'Alphabetical', 'Recently Added'];
   let isLibDragging = false;
@@ -1040,7 +1033,6 @@
       }
     }
 
-    
     if (!window._mobileLibSyncBound) {
       window._mobileLibSyncBound = true;
       const origRenderSidebar = window.renderSidebarLibraryFeed;
@@ -1767,7 +1759,6 @@
       });
     });
 
-    
     const pinnedTracks = typeof window.getSidebarPinnedTracks === 'function' ? window.getSidebarPinnedTracks() : [];
     pinnedTracks.forEach(tr => {
       if (query && !String(tr.title || '').toLowerCase().includes(query) && !String(tr.artist || '').toLowerCase().includes(query)) return;
@@ -1782,7 +1773,6 @@
       });
     });
 
-    
     const libTracks = typeof window.getSidebarLibraryTracks === 'function' ? window.getSidebarLibraryTracks().filter(tr => {
       const cid = typeof window.getTrackCanonicalId === 'function' ? window.getTrackCanonicalId(tr) : tr.id;
       return !pinnedTracks.some(p => (cid && (typeof window.getTrackCanonicalId === 'function' ? window.getTrackCanonicalId(p) : p.id) === cid) || (typeof window.isSameTrack === 'function' && window.isSameTrack(p, tr)));
@@ -1800,7 +1790,6 @@
       });
     });
 
-    
     const savedAlbums = typeof window.getSavedAlbums === 'function' ? window.getSavedAlbums() : ((window.state && window.state.savedAlbums) || []);
     savedAlbums.forEach(alb => {
       if (query && !String(alb.title || '').toLowerCase().includes(query) && !(alb.artist && String(alb.artist).toLowerCase().includes(query))) return;
@@ -1815,13 +1804,12 @@
       });
     });
 
-    
     if (currentLibSort === 'Alphabetical') {
       customItems.sort((a, b) => a.title.localeCompare(b.title));
     } else if (currentLibSort === 'Recently Added') {
       customItems.sort((a, b) => (b.time || 0) - (a.time || 0));
     } else {
-      
+
       let savedOrder = [];
       try {
         const raw = localStorage.getItem('riff_mobile_library_order');
@@ -1956,7 +1944,6 @@
       playbar.insertBefore(cachedBufferedFill, cachedProgressFill);
     }
 
-    
     const hideDesktopSettings = () => {
       const desktopIds = [
         '#btn-hide-titlebar', '#btn-classic-sidebar', '#btn-tray-on-close',
@@ -1977,7 +1964,6 @@
       hideDesktopSettings();
     }
 
-    
     const tvk = document.getElementById('tv-karaoke');
     const railDrawer = document.getElementById('rail-drawer');
     if (tvk) {
@@ -2002,7 +1988,6 @@
       syncCoverState();
     }
 
-    
     const observeSearchBoxes = () => {
       const searchBoxes = document.querySelectorAll('.view-search-box');
       searchBoxes.forEach(sb => {
@@ -2198,7 +2183,6 @@
     });
   }
 
-  
   function initTvKaraokeMobile() {
     const tvKaraoke = document.getElementById('tv-karaoke');
     const tvLayout = document.querySelector('.tv-karaoke-layout');
@@ -2925,7 +2909,6 @@
       bottomControls.remove();
     }
 
-    
     if (closeBtn) {
       closeBtn.onclick = (e) => {
         e.preventDefault();
@@ -2949,7 +2932,6 @@
       };
     }
 
-    
     if (tvLayout) {
       tvLayout.onclick = (e) => {
         if (!e.target.closest('#btn-close-tv-karaoke')) {
@@ -2958,7 +2940,6 @@
       };
     }
 
-    
     const tvCover = document.getElementById('tv-cover');
     if (tvCover) {
       addSwipeGestures(tvCover, () => {
@@ -3496,7 +3477,6 @@
       }
     }
 
-    
     if (!originalOpenSettings && typeof window.openSettingsModal === 'function') {
       originalOpenSettings = window.openSettingsModal;
     }
@@ -5318,7 +5298,6 @@
     }
   }
 
-  
   function observePresetsDrawer() {
     const railDrawer = document.getElementById('rail-drawer');
     if (!railDrawer) return;
@@ -5371,9 +5350,8 @@
     });
   }
 
-  
   function initKeyboardSafeLayout() {
-    
+
     const TEXT_TYPES = ['text', 'search', 'password', 'email', 'url', 'number'];
     const isTextInput = (el) => !!el && (
       (el.tagName === 'INPUT' && TEXT_TYPES.includes((el.getAttribute('type') || 'text').toLowerCase())) ||
@@ -5787,14 +5765,13 @@
                 const btnRect = btnMore ? btnMore.getBoundingClientRect() : null;
                 const playbarRect = playbarEl ? playbarEl.getBoundingClientRect() : null;
 
-                
                 const avoidTop = Math.min(
                   btnRect && btnRect.top > 0 ? btnRect.top : window.innerHeight,
                   playbarRect && playbarRect.top > 0 ? playbarRect.top : window.innerHeight
                 );
 
-                const gap = 10; 
-                const topSafe = 52 + 10; 
+                const gap = 10;
+                const topSafe = 52 + 10;
                 const bottomDist = Math.max(0, window.innerHeight - (avoidTop - gap));
                 const availableHeight = Math.max(160, (avoidTop - gap) - topSafe);
 
@@ -5872,7 +5849,6 @@
       };
     }
 
-    
     document.addEventListener('pointerdown', (e) => {
       if (!isMobile()) return;
       const menu = document.getElementById('riff-context-menu') || document.querySelector('.riff-ctx-menu');
@@ -5891,7 +5867,6 @@
     }, { capture: true });
   }
 
-  
   function initAudioEditorModalDismiss() {
     document.addEventListener('click', (e) => {
       if (!isMobile()) return;
@@ -8441,7 +8416,6 @@
       themeObsRef.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'] });
     } catch (_) {}
 
-    
     const origRenderSidebar = window.renderSidebarLibraryFeed;
     window.renderSidebarLibraryFeed = function (forceAnim) {
       if (typeof origRenderSidebar === 'function') {

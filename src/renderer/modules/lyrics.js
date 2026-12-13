@@ -645,7 +645,6 @@ window.updateLyricsBadge = updateLyricsBadge;
     });
   }
 
-
   function setLyricsEmpty(isEmpty) {
     setRightPanelLyricsEmptySmooth(isEmpty);
   }
@@ -1685,8 +1684,6 @@ window.updateLyricsBadge = updateLyricsBadge;
           clearTimeout(timeoutId);
         }
 
-
-        
         if ((!data || !data.success || !data.lyrics) && (!data || !data.isCustom) && onlineParam === '1') {
           const fb = await fallbackDirectLyricsSearch(title, artist);
           if (fb && fb.success && fb.lyrics && (!rejectedEntry || !isLyricsCandidateRejected(fb.lyrics, fb.id, rejectedEntry))) {
@@ -3078,7 +3075,6 @@ window.updateLyricsBadge = updateLyricsBadge;
     }
   }
 
-
   async function fetchAndApplyTranslation() {
     if (!state.currentTrack || !state.syncedLyrics || state.syncedLyrics.length === 0) return;
     const track = state.currentTrack;
@@ -4205,7 +4201,6 @@ window.updateLyricsBadge = updateLyricsBadge;
   var lyricsContainerParent = null;
   var lyricsContainerSibling = null;
   var tvIdleTimer = null;
-
 
   function resetTvIdleTimer() {
     if (!state.isTvKaraokeOpen || !el.tvKaraoke) return;
@@ -6008,7 +6003,6 @@ window.updateLyricsBadge = updateLyricsBadge;
     }
   }
 
-
   function openCustomLyricsEditor() {
     if (!state.currentTrack) {
       showToast('Play a track first to add lyrics', 'info');
@@ -6417,7 +6411,6 @@ window.updateLyricsBadge = updateLyricsBadge;
     saveLastPlaybackState();
   });
 
-
   function positionLyricsCallout() {}
   window.positionLyricsCallout = positionLyricsCallout;
 
@@ -6490,8 +6483,6 @@ window.updateLyricsBadge = updateLyricsBadge;
       }
     });
   }
-
-
 
 window.loadSyncedLyrics = loadSyncedLyrics;
 window.renderLyricsView = renderLyricsView;

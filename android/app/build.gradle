@@ -7,8 +7,8 @@ android {
         applicationId "io.github.rootscripts.riff"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode((System.getenv("RIFF_VERSION_CODE") ?: "2").toInteger())
-        versionName System.getenv("RIFF_VERSION_NAME") ?: "0.1.1"
+        versionCode((System.getenv("RIFF_VERSION_CODE") ?: "3").toInteger())
+        versionName System.getenv("RIFF_VERSION_NAME") ?: "0.1.2"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'

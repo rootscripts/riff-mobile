@@ -42,7 +42,6 @@ var HomeCache = {
 };
 window.HomeCache = HomeCache;
 
-
   function migrateAddedAt() {
     if (!state) return;
     if (!Array.isArray(state.favorites) || state.favorites.length === 0) {
@@ -117,7 +116,6 @@ window.HomeCache = HomeCache;
   }
   window.isTrackLocallyCached = isTrackLocallyCached;
 
-
 (async () => {
   if (window.electronAPI && window.electronAPI.getServerPort) {
     try {
@@ -136,7 +134,6 @@ window.HomeCache = HomeCache;
   if (window.electronAPI && window.electronAPI.discordRpcSetEnabled) {
     window.electronAPI.discordRpcSetEnabled(state.discordRpcEnabled);
   }
-
 
   function openTrackRenameDialog() {
     const target = state.renamingTrack || state.currentTrack;
@@ -262,7 +259,6 @@ window.HomeCache = HomeCache;
       showToast('Track info updated', 'info');
     });
   }
-
 
   function getTrackCanonicalId(track) {
     if (!track) return '';
@@ -415,7 +411,6 @@ window.HomeCache = HomeCache;
   }
   var navigatingBack = false;
 
-
   function getMixFeedback() {
     const defaultVal = { likedArtists: [], dislikedArtists: [], likedTracks: [], dislikedTracks: [], ratingsByMix: {} };
     try {
@@ -554,7 +549,6 @@ window.HomeCache = HomeCache;
     }
   }
   window.handleDailyMixRating = handleDailyMixRating;
-
 
   var SEARCH_HISTORY_KEY = 'riff_search_history_v2';
   var VERIFIED_CHECK_SVG = '<svg class="verified-check" width="14" height="14" viewBox="0 0 24 24" aria-label="Verified artist"><circle cx="12" cy="12" r="11" fill="currentColor"></circle><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="var(--md-sys-color-on-primary, #000)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
@@ -803,7 +797,6 @@ window.HomeCache = HomeCache;
     });
   }
 
-
   function isTrackFavorited(track) {
     if (!track) return false;
     return (state.favorites || []).some(f => isSameFavoriteTrack(f, track));
@@ -841,7 +834,6 @@ window.HomeCache = HomeCache;
   var lastCountedTipTs = 0;
   var lastCountedTrackKey = '';
 
-
   function getPinnedPlaylists() {
     return safeJson('riff_pinned_playlists', []);
   }
@@ -872,7 +864,6 @@ window.HomeCache = HomeCache;
     showToast(pinned ? 'Playlist pinned' : 'Playlist unpinned');
     return pinned;
   }
-
 
   async function rescanTracksToCurrentPlatform(tracksList, listName, onSave) {
     if (!Array.isArray(tracksList) || tracksList.length === 0) {
@@ -974,7 +965,6 @@ window.HomeCache = HomeCache;
   }
   window.rescanTracksToCurrentPlatform = rescanTracksToCurrentPlatform;
 
-
   function getTrackSelectionKey(t) {
     if (!t) return '';
     return String(t.path || t.id || ((t.artist || '') + '::' + (t.title || ''))).trim();
@@ -1043,7 +1033,6 @@ window.HomeCache = HomeCache;
     if (typeof renderLocalFiles === 'function') renderLocalFiles();
   }
   window.removeTracksFromLocalLibrary = removeTracksFromLocalLibrary;
-
 
   function animateRemoveFavoriteTrackRow(track, sourceRow = null) {
     if (!el.favoritesTracksList) return;
@@ -1662,7 +1651,6 @@ window.HomeCache = HomeCache;
     });
   }
 
-
   function updateHistoryBadge() {
     setNavCount(el.historyCount, state.history.length);
     if (typeof renderSidebarLibraryFeed === 'function') renderSidebarLibraryFeed();
@@ -1672,7 +1660,6 @@ window.HomeCache = HomeCache;
     updateHistoryBadge();
     if (el.historyTracksList) renderTracks(el.historyTracksList, state.history, 'history');
   }
-
 
   function updateLocalBadge() {
     setNavCount(el.localCount, (state.localTracks && state.localTracks.length) || 0);
@@ -1690,8 +1677,6 @@ window.HomeCache = HomeCache;
     if (!Array.isArray(newTracks) || newTracks.length === 0) return;
     if (!Array.isArray(state.localFiles)) state.localFiles = [];
     if (!Array.isArray(state.localTracks)) state.localTracks = [];
-
-    
 
     try {
       const removedBlacklist = safeJson('riff_removed_local_paths', []);
@@ -2121,7 +2106,6 @@ window.HomeCache = HomeCache;
     }
     return '';
   }
-
 
   function renderPlaylistCover(container, playlist, size = 64) {
     if (!container) return;
@@ -4245,7 +4229,6 @@ window.HomeCache = HomeCache;
     }
   }
 
-  
   setInterval(async () => {
     try {
       const playlistsToSync = (state.playlists || []).filter(p => p && p.syncEnabled && p.syncUrl);
@@ -5316,7 +5299,6 @@ window.HomeCache = HomeCache;
     if (el.addToPlaylistModal) openModal(el.addToPlaylistModal);
   }
 
-
   function updateAccountHeroColors(imgSrc) {
     const hero = document.getElementById('tg-account-hero');
     if (!hero || !imgSrc) return;
@@ -5681,7 +5663,6 @@ window.HomeCache = HomeCache;
       boundMap(waveformPeakCache, 20);
     }
 
-    
     (async () => {
       try {
         let targetUrl = '';
@@ -6629,7 +6610,6 @@ window.HomeCache = HomeCache;
   var homeMode = localStorage.getItem('riff_home_pane') === 'recent' ? 'recent' : 'wave';
   var isExtendingMyWave = false;
 
-
   function getCachedTrackAnalysis(trackId) {
     if (!trackId) return null;
     const cleanId = String(trackId).replace(/[^a-zA-Z0-9_-]/g, '_');
@@ -6733,7 +6713,6 @@ window.HomeCache = HomeCache;
 
   var WAVE_SKIPS_KEY = 'riff_wave_skips';
   var FAILED_TRACKS_KEY = 'riff_failed_tracks';
-
 
   function normalizeArtistName(name) {
     return String(name || '')
@@ -7016,7 +6995,6 @@ window.HomeCache = HomeCache;
     };
   }
 
-
   async function computeTasteProfile(maxSeeds = 8) {
     const avoid = typeof getWaveAvoid === 'function' ? getWaveAvoid() : { keys: [], artists: [] };
     const feedback = typeof getMixFeedback === 'function' ? getMixFeedback() : null;
@@ -7251,7 +7229,6 @@ window.HomeCache = HomeCache;
       seeds
     };
   }
-
 
   function getLocalDateString() {
     const d = new Date();
@@ -7999,7 +7976,6 @@ window.HomeCache = HomeCache;
     refreshOverflowFades();
   }
 
-
   function formatBytes(bytes) {
     if (bytes === 0) return '0 B';
     const k = 1024;
@@ -8251,7 +8227,6 @@ window.HomeCache = HomeCache;
       elSize.textContent = 'Unavailable';
     }
   }
-
 
   function getSidebarPinnedTracks() {
     const arr = safeJson(SIDEBAR_PINNED_TRACKS_KEY, []);
@@ -8629,7 +8604,7 @@ window.HomeCache = HomeCache;
         return !pinnedTracks.some(p => (cid && getTrackCanonicalId(p) === cid) || isSameTrack(p, tr));
       });
       if (sbSortMode === 'Custom') {
-         
+
       } else if (sbSortMode === 'Alphabetical') {
         libTracks.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
       } else if (sbSortMode === 'Recently Added') {
@@ -8831,8 +8806,6 @@ window.HomeCache = HomeCache;
     }
   }
   window.renderSidebarLibraryFeed = renderSidebarLibraryFeed;
-
-
 
 window.HomeCache = HomeCache;
 window.getNormalizedFavTrackKey = getNormalizedFavTrackKey;

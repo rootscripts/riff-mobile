@@ -130,7 +130,6 @@
       return curve;
     }
 
-
     init(audioElement) {
       if (!audioElement) return;
 
@@ -317,7 +316,6 @@
       if (audioElement.paused) this.suspendAudioContextDebounced(5000);
     }
 
-
     _isEqActive() {
       const s = this.audioSettings;
       if (s.eq && (s.eq.low !== 0 || s.eq.mid !== 0 || s.eq.high !== 0)) return true;
@@ -428,7 +426,6 @@
       } catch (e) {}
     }
 
-
     setHqEnabled(enabled) {
       this.hqEnabled = enabled;
       if (this.graphInitialized) {
@@ -487,7 +484,6 @@
       this.hqVocal.gain.value = Math.max(-4, Math.min(4, baseVocal + (this.hqSettings.vocal * 0.08)));
       this.hqAir.gain.value = Math.max(-4, Math.min(4, baseAir + (this.hqSettings.air * 0.08)));
     }
-
 
     setAudioSettings(settings) {
       Object.assign(this.audioSettings, settings);
@@ -710,7 +706,6 @@
         s.reverb !== 0 || s.distortion !== 0 || s.volume !== 1.0 || s.echo !== 0 || eqMod || eqBandsMod;
     }
 
-
     fadeOut(durationSec = 0.25) {
       if (this.masterGain && this.ctx) {
         const current = this.masterGain.gain.value;
@@ -730,7 +725,6 @@
         );
       }
     }
-
 
     getAnalyserNode() {
       return this.analyserNode;
@@ -791,13 +785,11 @@
       this.normGain.gain.setTargetAtTime(Math.pow(10, db / 20), this.ctx.currentTime, 0.8);
     }
 
-
     isLiveStream(audioElement) {
       if (!audioElement) return false;
       const dur = audioElement.duration;
       return !isFinite(dur) || isNaN(dur);
     }
-
 
     async renderOffline(sourceBuffer, settingsOverride, hqOverride) {
       const s = settingsOverride || { ...this.audioSettings };

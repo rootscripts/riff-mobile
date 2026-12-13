@@ -481,7 +481,6 @@ attachRiffStorageDaemon();
   window.endBusy = window.endBusy || function() {};
   try { localStorage.removeItem('riff_stats'); } catch (e) {}
 
-
 (async () => {
   try {
     if (window.HomeCache && typeof window.HomeCache.init === 'function') {
@@ -509,7 +508,6 @@ attachRiffStorageDaemon();
   var syncState = { active: false, canTap: false, track: null, lines: [], currentIndex: 0 };
   var isDraggingTvkSeek = false;
   var m3c = { canvas: null, ctx: null, img: new Image(), imgReady: false, from: 0, to: 0, start: 0, raf: 0, last: 0, phase: 0, hoverProgress: 0, isHovered: false, rotation: 0, rotRate: 0.25, targetRate: 0.25 };
-
 
   var defaultPresets = [
     { id: 'p_default', name: 'Default', settings: { speed: 1.0, speedPitch: 1.0, pitch: 0, reverb: 0, distortion: 0, volume: 1.0, echo: 0, eq: { low: 0, mid: 0, high: 0 }, eqBands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] } },
@@ -610,7 +608,6 @@ window.safeArray = safeArray;
   }
 
   var savedSound = loadSoundSettings();
-
 
   var el = {
     btnMinimize: document.getElementById('btn-minimize'),
@@ -912,7 +909,6 @@ window.safeArray = safeArray;
                           btnRefreshVibe: document.getElementById('btn-refresh-vibe')
   };
 
-
 const hydratedFavorites = safeArray('devsize_favorites');
 const hydratedPlaylists = safeArray('devsize_playlists');
 const hydratedLocalTracks = safeArray('riff_local_tracks');
@@ -954,7 +950,6 @@ window.activeStreamRecovery = activeStreamRecovery;
 var audioEngine = window.audioEngine || (window.RiffAudioEngine ? new window.RiffAudioEngine() : null);
 window.audioEngine = audioEngine;
 
-
 var selectedFormat = localStorage.getItem('riff_download_format') || 'mp3';
 window.selectedFormat = selectedFormat;
 var downloadBatch = null;
@@ -963,9 +958,6 @@ var selectedQuality = '0';
 window.selectedQuality = selectedQuality;
 
 window.state = state;
-
-
-
 
 var isDraggingScrubber = false;
 window.isDraggingScrubber = isDraggingScrubber;

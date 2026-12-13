@@ -220,11 +220,9 @@ function watchPlaybackStall() {
       }, 12000);
     }
 
-
 function prefetchNextQueueTrack() {
       prefetchUpcomingQueueStreams();
     }
-
 
     window.getReliableTrackDuration = getReliableTrackDuration;
 function getReliableTrackDuration() {
@@ -343,7 +341,6 @@ function bindHlsBufferEvents(hls, token) {
       }
     }
 
-
 window.computeAudioBufferedRatio = computeAudioBufferedRatio;
 window.resetAudioBufferUI = resetAudioBufferUI;
 window.updateAudioBufferUI = updateAudioBufferUI;
@@ -422,7 +419,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       }
     }
   }
-
 
   function getMediaArtwork(thumb) {
     if (!thumb || typeof thumb !== 'string') return [];
@@ -550,7 +546,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     } catch (_) {}
   }
 
-
   var resumeAudioOnce = () => {
     initAudioContext();
     document.removeEventListener('click', resumeAudioOnce);
@@ -583,7 +578,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     document.addEventListener('pointerup', release, true);
     document.addEventListener('pointercancel', release, true);
   }, true);
-
 
   var audioEngine = new window.RiffAudioEngine();
   window.audioEngine = audioEngine;
@@ -630,7 +624,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       audioEngine.setNormalizeGainDb(gainDb);
     }
   }, 100);
-
 
   var lastfmState = {
     enabled: localStorage.getItem('riff_lastfm_enabled') !== 'false',
@@ -1597,8 +1590,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     }
   }
 
-
-
   async function preloadNextTrackStream() {
 
     if (typeof window.shouldBlockCellularPrefetch === 'function' && window.shouldBlockCellularPrefetch()) return;
@@ -1703,8 +1694,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
   }
 
-
-
   function prefetchUpcomingQueueStreams() {
 
     if (!state.queue || state.queueIndex < 0) return;
@@ -1775,7 +1764,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     }
   }
 
-
   function saveLastPlaybackState() {
     if (!state.currentTrack) return;
     try {
@@ -1787,7 +1775,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       }));
     } catch (_) {}
   }
-
 
   async function playTrack(track, queueList = null, startIndex = -1, context = null) {
     if (track) {
@@ -2109,8 +2096,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         }
       }, 850);
     }
-
-
 
     try {
       if (track._forceFreshPlayback && track._preloadedStreamUrl) {
@@ -2452,7 +2437,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     if (typeof maybePrepareAutoplay === 'function') maybePrepareAutoplay();
   }
 
-
   function pauseSmooth() {
     saveLastPlaybackState();
     stopCrossfadeTail();
@@ -2720,7 +2704,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     if (h[h.length - 1] !== idx) h.push(idx);
     if (h.length > 200) h.shift();
   }
-
 
   function autoplayEnabled() {
     if (typeof getAdv === 'function') return Boolean(getAdv('autoplay', true));
@@ -3626,7 +3609,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       h.push(state.queueIndex);
     }
 
-
     let prevIdx = state.queueIndex - 1;
     if (prevIdx < 0) prevIdx = state.queue.length - 1;
     state.queueIndex = prevIdx;
@@ -3639,9 +3621,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       if (!el.nativeAudio) return;
       const extMuted = !!el.nativeAudio.muted;
       const extVol = Math.round(el.nativeAudio.volume * 100) / 100;
-      
-
-      
 
       if (audioEngine && Number.isFinite(audioEngine.appliedElementVolume) &&
           Math.abs(el.nativeAudio.volume - audioEngine.appliedElementVolume) < 0.005) return;
@@ -4088,7 +4067,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
   var isHoveringScrubber = false;
   var isHoveringTvkScrubber = false;
 
-
   var streamPrefetchQueue = [];
   var streamPrefetchActive = 0;
   var STREAM_PREFETCH_MAX = 2;
@@ -4197,7 +4175,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     if (svg) svg.classList.add('hidden');
   }
 
-
   function insertIntoUserQueue(track, atFront) {
     if (!track) return;
     const cloned = Object.assign({}, track);
@@ -4281,7 +4258,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     insertIntoUserQueue(track, true);
   }
   window.playTrackNext = playTrackNext;
-
 
   async function resetTrackAudioSource(track) {
     if (!track) return;
@@ -4394,7 +4370,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       showToast((typeof t === 'function' ? t('Failed to search new audio source') : 'Failed to search new audio source') + ': ' + err.message, 'error');
     }
   }
-
 
   function updateQueueBadge() {
     setNavCount(el.queueCount, state.queue.length);
@@ -4569,7 +4544,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     }
   }
   window.renderQueueView = renderQueueView;
-
 
   var sliderCrossfade = document.getElementById('slider-crossfade');
   var valCrossfade = document.getElementById('val-crossfade');
@@ -4858,7 +4832,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
   var langRestartModal = document.getElementById('lang-restart-modal');
 
-
   var btnDiscordRpc = document.getElementById('btn-discord-rpc');
   var badgeDiscordRpc = document.getElementById('badge-discord-rpc');
 
@@ -4867,7 +4840,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     badgeDiscordRpc = badgeDiscordRpc || document.getElementById('badge-discord-rpc');
     if (btnDiscordRpc) {
       btnDiscordRpc.classList.toggle('active', state.discordRpcEnabled);
-      
+
     }
     if (badgeDiscordRpc) {
       badgeDiscordRpc.textContent = state.discordRpcEnabled ? 'on' : 'off';
@@ -4918,7 +4891,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
   }
 
   syncDiscordRpcUI();
-
 
   var lastfmModal = document.getElementById('lastfm-modal');
   var btnLastFmOpen = document.getElementById('btn-lastfm-open-modal');
@@ -5160,7 +5132,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
   syncLastFmUI();
 
-
   function getFailedTracks() {
     try {
       const raw = localStorage.getItem(FAILED_TRACKS_KEY);
@@ -5307,7 +5278,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     }
   }
 
-
   async function extendMyWaveQueue() {
     if (!state.myWaveActive || isExtendingMyWave) return false;
     isExtendingMyWave = true;
@@ -5437,7 +5407,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     return false;
   }
 
-
   function blendFavoritesIntoWave(waveTracks) {
     try {
       if (!Array.isArray(waveTracks) || waveTracks.length === 0) return waveTracks;
@@ -5549,7 +5518,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       }
     });
   }
-
 
   function initQueuePanel() {
     const btn = document.getElementById('btn-toggle-queue-panel');
@@ -5848,8 +5816,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     setInterval(() => refresh(false), 700);
     localStorage.removeItem('riff_queue_panel_open');
   }
-
-
 
 window.audioEngine = audioEngine;
 window.hlsInstance = hlsInstance;

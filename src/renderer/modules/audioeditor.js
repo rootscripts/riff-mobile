@@ -1,23 +1,22 @@
 
 'use strict';
 
-  
   window.syncSettingsSlidersToState = syncSettingsSlidersToState;
   window.updateHqRouting = updateHqRouting;
   window.renderPresets = renderPresets;
 
   function initAudioContext() {
     audioEngine.init(el.nativeAudio);
-    
+
     if (audioEngine.ctx && audioEngine.ctx.state === 'suspended') {
       audioEngine.ctx.resume().catch(() => {});
     }
-    
+
     audioEngine.setHqEnabled(state.hqEnabled);
     audioEngine.setHqSettings(state.hqSettings);
     audioEngine.setAudioSettings(state.audioSettings);
     audioEngine.setVolume(state.volume, state.isMuted);
-    
+
     startVisualizers();
   }
 
@@ -50,7 +49,7 @@
     audioEngine.setHqSettings(state.hqSettings);
     persistSoundSettings();
   }
-  
+
   function applyAudioSettings() {
     audioEngine.setAudioSettings(state.audioSettings);
     audioEngine.setVolume(state.volume, state.isMuted);
@@ -59,7 +58,7 @@
       el.nativeAudio.defaultPlaybackRate = el.nativeAudio.playbackRate;
     }
     persistSoundSettings();
-    
+
     if (el.settingsModifiedDot) {
       if (audioEngine.isModified()) {
         el.settingsModifiedDot.classList.remove('hidden');
@@ -68,8 +67,6 @@
       }
     }
   }
-
-
 
   function updateRulerTicks() {}
 
@@ -194,7 +191,6 @@
   }
   window.syncSettingsSlidersToState = syncSettingsSlidersToState;
 
-
   function loadCustomPresets() {
     const raw = (typeof safeArray === 'function') ? safeArray('devsize_custom_presets') : (typeof window.safeArray === 'function' ? window.safeArray('devsize_custom_presets') : []);
     const normFn = (typeof normalizePreset === 'function') ? normalizePreset : (window.normalizePreset || (p => p));
@@ -262,7 +258,7 @@
       chip.addEventListener('click', (e) => {
         if (e.target.closest('.btn-delete-p') || e.target.closest('.btn-rename-p')) return;
         applyPreset(p);
-        
+
         const closeBtn = document.getElementById('btn-close-rail-drawer');
         if (closeBtn) {
           closeBtn.click();
@@ -443,7 +439,6 @@
     if (modal) openModal(modal);
   }
 
-
   function closeConnected() {
     if (!audioCard?.classList.contains('connected-editor')) return;
     audioCard.classList.add('connected-closing');
@@ -532,7 +527,7 @@
     el.btnToggleHqAudio.addEventListener('click', () => {
       state.hqEnabled = !state.hqEnabled;
       el.btnToggleHqAudio.classList.toggle('active', state.hqEnabled);
-      
+
       if (el.hqPanelWrapper) {
         el.hqPanelWrapper.classList.toggle('expanded', state.hqEnabled);
         if (el.hqEnhancerCard) el.hqEnhancerCard.classList.toggle('is-expanded', state.hqEnabled);
@@ -812,7 +807,6 @@
       });
     }
   });
-
 
   function watchSliderValue(input, onChange) {
     const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
@@ -1311,7 +1305,6 @@
       else if (action === 'seek-back' && el.nativeAudio) { el.nativeAudio.currentTime = Math.max(0, el.nativeAudio.currentTime - 5); }
     });
   }
-
 
 window.initAudioContext = initAudioContext;
 window.updateHqRouting = updateHqRouting;

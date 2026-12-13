@@ -4,7 +4,6 @@
 var REVERSE_TO_EN = window.REVERSE_TO_EN || {};
 window.REVERSE_TO_EN = REVERSE_TO_EN;
 
-
 window.addEventListener('error', (e) => {
   const img = e.target;
   if (!img || img.tagName !== 'IMG') return;
@@ -41,11 +40,8 @@ try {
   }
 } catch (_) {}
 
-
-
 var flushAsync = window.flushAsync || function() {};
 var flushSync = window.flushSync || function() {};
-
 
 (() => {
   try {
@@ -71,7 +67,6 @@ var flushSync = window.flushSync || function() {};
     };
   } catch (e) {}
 })();
-
 
 var EXCLUDED_PERSONAL_KEYS = new Set([
   'devsize_favorites', 'devsize_history', 'devsize_playlists',
@@ -182,7 +177,6 @@ window.syncDefaultsJson = syncDefaultsJson;
 syncDefaultsJson();
 document.addEventListener('DOMContentLoaded', syncDefaultsJson);
 
-
 localStorage.setItem('riff_wavy_progress', 'false');
 localStorage.setItem('riff_progress_knob', 'false');
 document.body.classList.add('no-wavy');
@@ -217,14 +211,12 @@ document.body.classList.add('no-knob');
   });
 })();
 
-
 function runRiffSplash() {
   window.__riffSplashDone = true;
   const splash = document.getElementById('splash');
   if (splash) splash.remove();
 }
 runRiffSplash();
-
 
 function stripYoutubeTopic(artist) {
   if (!artist || typeof artist !== 'string') return artist || '';
@@ -343,7 +335,6 @@ window.getAccountBadges = getAccountBadges;
 window.setAccountBadge = setAccountBadge;
 window.verifyAndApplyPromocode = verifyAndApplyPromocode;
 
-
   function escapeHtml(value) {
     return String(value == null ? '' : value)
       .replace(/&/g, '&amp;')
@@ -402,7 +393,6 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
   }
   window.repairTikTokTrack = repairTikTokTrack;
 
-
   var i18nSessionMap = new Map();
 
   var i18nPending = new Set();
@@ -422,7 +412,7 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
           i18nPending.delete(key);
           const tr = ok && translations && translations[i];
           if (tr && tr !== s) i18nSessionMap.get(lang).set(s, tr);
-          else i18nFailed.add(key);  
+          else i18nFailed.add(key);
         });
       };
       fetch(`http://127.0.0.1:${state.serverPort}/api/i18n-batch`, {
@@ -460,7 +450,6 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
       if (d && d.has(str) && el.isConnected) el.textContent = d.get(str);
     }, 1500);
   }
-
 
   var activeToastGroup = null;
   var activeToastRows = [];
@@ -536,7 +525,6 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
       ? Number(duration)
       : (type === 'error' ? 4000 : 2600);
 
-                                                                     
     const existing = activeToastRows.find(r => r.cleanMessage === cleanMessage && r.type === type);
     if (existing) {
       existing.count++;
@@ -556,14 +544,12 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
       return;
     }
 
-                                    
     if (!activeToastGroup || !activeToastGroup.isConnected || activeToastGroup.classList.contains('leaving')) {
       activeToastGroup = document.createElement('div');
       activeToastGroup.className = 'riff-toast';
       container.appendChild(activeToastGroup);
     }
 
-                                                                    
     if (activeToastRows.length >= MAX_TOAST_ROWS) {
       const oldest = activeToastRows[0];
       removeToastRow(oldest, true);
@@ -717,7 +703,6 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
     localStorage.setItem('riff_adv_track_banners', 'false');
   }
 
-
   function isUIFrozen() {
     return Boolean(typeof syncState !== 'undefined' && syncState && syncState.active);
   }
@@ -769,7 +754,6 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
       if (typeof syncAudioEditorObserverState === 'function') syncAudioEditorObserverState();
     }
   }
-
 
   var TRANSLATION_LANGUAGES = [
     { code: 'af', name: 'Afrikaans', flag: '🇿🇦' },
@@ -962,7 +946,6 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
   }
   window.getReliableTrackDuration = getReliableTrackDuration;
 
-
   function collectI18n() {
     const list = new Set();
     document.querySelectorAll(AUTO_I18N_SELECTORS).forEach(elNode => {
@@ -1130,7 +1113,6 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
 
   var lyricsTranslationCache = new Map();
 
-
   function isLyricsExplicit(lyrics) {
     if (!lyrics || typeof lyrics !== 'string') return false;
     return /\b(fuck|fucking|fucked|fucker|fucks|shit|bitch|bitches|bitching|asshole|cunt|nigger|nigga|dick|pussy)\b|ху[йеяёюи]|пизд|залуп|муда[кч]|мудил|г[ао]ндон|дерьм|дроч|(?:^|[^а-яё])(?:бля[а-яё]*|сук[аиуео]|суч[екьяа][а-яё]*)|(?:^|[^а-яё])(?:[её]б[а-яё]+|[её]б\b|(?:вы|за|на|до|по|пере|про|разъ|раз|съ|въ|под|от|у)[её]б[а-яё]*)/i.test(lyrics);
@@ -1213,7 +1195,6 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
     }
   }
   window.executeCopyShareLink = executeCopyShareLink;
-
 
   function normalizeProxyString(raw) {
     let clean = String(raw || '').trim();
@@ -1514,7 +1495,6 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
       drop.classList.remove('open');
     });
   }
-
 
   async function runWithI18nLoadingOverlay(taskFn) {
     const overlay = document.getElementById('i18n-loading-overlay');
@@ -1848,8 +1828,8 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
   (function initUpdateUI() {
     const api = window.electronAPI;
     const $ = (id) => document.getElementById(id);
-    let currentAppVersion = '0.1.1';
-    const formatDisplayVer = (v) => (!v || v.startsWith('44.')) ? '0.1.1' : v;
+    let currentAppVersion = '0.1.2';
+    const formatDisplayVer = (v) => (!v || v.startsWith('44.')) ? '0.1.2' : v;
     if (api && api.getAppVersion) {
       api.getAppVersion().then((v) => {
         if (v) {
@@ -1932,7 +1912,7 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
       if (!manualUpdateCheck && rawVer && ignoredVer === rawVer) return;
 
       const displayVer = rawVer.endsWith('.0.0') ? ('v' + rawVer.slice(0, -4)) : (rawVer.endsWith('.0') ? ('v' + rawVer.slice(0, -2)) : ('v' + rawVer));
-      if (verEl) verEl.textContent = displayVer || 'v0.1.1';
+      if (verEl) verEl.textContent = displayVer || 'v0.1.2';
       if (timeEl) timeEl.textContent = formatRelativeReleaseTime(info?.publishedAt || info?.releaseDate || '');
       const changelogLink = document.getElementById('update-changelog-link');
       const releaseUrl = info?.htmlUrl || info?.url || (rawVer ? `https://github.com/rootscripts/riff-mobile/releases/tag/v${rawVer}` : 'https://github.com/rootscripts/riff-mobile/releases/latest');
@@ -2249,8 +2229,6 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
     }
   })();
 
-
-
 window.escapeHtml = escapeHtml;
 window.cleanTrackId = cleanTrackId;
 window.CleanTrackId = cleanTrackId;
@@ -2265,8 +2243,6 @@ window.safeJson = safeJson;
 window.safeArray = safeArray;
 window.getDefaultsJsonSync = getDefaultsJsonSync;
 window.reportError = reportError;
-
-
 
 var BUILTIN_UI_DICT = window.BUILTIN_UI_DICT || {};
 window.BUILTIN_UI_DICT = BUILTIN_UI_DICT;
@@ -2345,7 +2321,6 @@ function decorateSwitches(root) {
 }
 window.decorateSwitches = decorateSwitches;
 
-
 var AUTO_I18N_SELECTORS = [
   '[data-i18n]',
   '.setting-name',
@@ -2418,7 +2393,6 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
 function ensurePack3MasterOverridesStyles() {}
 window.ensurePack3MasterOverridesStyles = ensurePack3MasterOverridesStyles;
 
-
 function isI18nFixed(element) {
   if (!element || element.hasAttribute('data-i18n-fixed')) return true;
   if (element.closest && typeof DYNAMIC_EXCLUDE_SEL === 'string' && element.closest(DYNAMIC_EXCLUDE_SEL)) return true;
@@ -2429,7 +2403,6 @@ function isI18nFixed(element) {
   return false;
 }
 window.isI18nFixed = isI18nFixed;
-
 
 function getLyricsEase() {
   const v = localStorage.getItem('riff_lyrics_ease') || 'spring';
@@ -2442,19 +2415,16 @@ function isLyricsFullscreenOnly() {
 }
 window.isLyricsFullscreenOnly = isLyricsFullscreenOnly;
 
-
 function getLyricsSpeed() {
   const v = parseFloat(localStorage.getItem('riff_lyrics_speed'));
   return Number.isFinite(v) && v >= 0.5 && v <= 2.0 ? v : 1.0;
 }
 window.getLyricsSpeed = getLyricsSpeed;
 
-
 function getLyricsWordStyle() {
   return localStorage.getItem('riff_lyrics_word_style') || 'glow';
 }
 window.getLyricsWordStyle = getLyricsWordStyle;
-
 
 function getLyricsGradientTightness() {
   const v = parseFloat(localStorage.getItem('riff_lyrics_tightness'));

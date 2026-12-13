@@ -4,7 +4,6 @@
 var EQ_BAND_LABELS = window.EQ_BAND_LABELS || ['32', '64', '125', '250', '500', '1k', '2k', '4k', '8k', '16k'];
 window.EQ_BAND_LABELS = EQ_BAND_LABELS;
 
-
   function init10BandEqUI() {
     if (!el || !el.eqBands) return;
     if (!state || !state.audioSettings) return;
@@ -41,7 +40,6 @@ window.EQ_BAND_LABELS = EQ_BAND_LABELS;
     defs.appendChild(grad);
     svg.appendChild(defs);
 
-    
     const scaleGroup = document.createElementNS(NS, 'g');
     scaleGroup.setAttribute('class', 'eq-svg-scale');
     scaleGroup.style.pointerEvents = 'none';
@@ -65,7 +63,6 @@ window.EQ_BAND_LABELS = EQ_BAND_LABELS;
     scaleGroup.appendChild(textMinus12);
     svg.appendChild(scaleGroup);
 
-    
     const gridGroup = document.createElementNS(NS, 'g');
     gridGroup.setAttribute('class', 'eq-svg-grid');
     gridGroup.style.pointerEvents = 'none';
@@ -340,11 +337,7 @@ window.EQ_BAND_LABELS = EQ_BAND_LABELS;
     }
   }
 
-  
-
   var sleepTimerInterval = null;
-
-
 
 window.init10BandEqUI = init10BandEqUI;
 

@@ -854,7 +854,7 @@ function runGUI() {
         const path = require('path');
         const os = require('os');
         const { session } = require('electron');
-        
+
         try { await session.defaultSession.clearCache(); } catch(e) {}
         try { await session.defaultSession.clearStorageData({ storages: ['serviceworkers', 'cachestorage'] }); } catch(e) {}
 

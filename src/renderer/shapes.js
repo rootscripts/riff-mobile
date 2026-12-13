@@ -1,6 +1,5 @@
 
 
-
 (function () {
   const SAMPLE_COUNT = 360;
   const PROFILE_RADIUS = 160;

@@ -8,7 +8,6 @@ if (typeof Number !== 'undefined' && !Number.prototype.unref) {
   Object.defineProperty(Number.prototype, 'ref', { value: function () { return this; }, configurable: true });
 }
 
-
 if (typeof Number !== 'undefined' && !Number.prototype.unref) {
   Object.defineProperty(Number.prototype, 'unref', { value: function () { return this; }, configurable: true });
   Object.defineProperty(Number.prototype, 'ref', { value: function () { return this; }, configurable: true });
@@ -215,7 +214,6 @@ function fallbackLocalFile(urlPath) {
   } catch (_) {}
   return null;
 }
-
 
 const blobUrls = new Map();
 const MAX_BLOB_URLS = 150;

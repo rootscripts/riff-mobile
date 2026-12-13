@@ -23,7 +23,6 @@ const { DATA_DIR, CACHE_DIR, CUSTOM_LYRICS_DIR, LYRICS_DIR, THUMBNAILS_DIR, META
 const YT_COOKIES_FILE = path.join(DATA_DIR, 'yt-cookies.txt');
 const DEFAULTS_FILE = (typeof __dirname !== 'undefined' ? path.join(__dirname, '../renderer/defaults.json') : path.join(DATA_DIR, 'defaults.json'));
 
-
 const FIREFOX_AUTH_UA = process.platform === 'darwin'
   ? 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.7; rv:136.0) Gecko/20100101 Firefox/136.0'
   : (process.platform === 'linux'
@@ -3125,8 +3124,6 @@ async function cacheResolvedStreamToDisk(rawStreamUrl, primaryCleanId, secondary
 
   downloadingSet.add(mainId);
 
-
-
   const isHls = rawStreamUrl.includes('.m3u8');
 
   const ext = isHls ? '.m4a'
@@ -3139,15 +3136,11 @@ async function cacheResolvedStreamToDisk(rawStreamUrl, primaryCleanId, secondary
 
   const finalPath = path.join(CACHE_DIR, `${mainId}${ext}`);
 
-
-
   if (meta.thumbnail) {
 
     cacheThumbnailToDisk(mainId, meta.thumbnail).catch(() => {});
 
   }
-
-
 
   try {
 
@@ -3216,8 +3209,6 @@ async function cacheResolvedStreamToDisk(rawStreamUrl, primaryCleanId, secondary
       return;
 
     }
-
-
 
     let parsed;
 
@@ -6320,7 +6311,6 @@ async function handleTrending(req, res) {
     filtered.push(track);
   }
 
-                                             
   for (let i = filtered.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [filtered[i], filtered[j]] = [filtered[j], filtered[i]];
@@ -7126,7 +7116,6 @@ async function handleStreamInfo(req, res, trackUrl, trackId, platform = 'youtube
       }
     }
 
-
     shareWebUrl = '';
     if (forShare && (!streamUrl || streamUrl.includes('.m3u8')) && (title || artist)) {
       try {
@@ -7486,7 +7475,6 @@ async function fetchArchivedAlbums(artistName) {
   const archived = [];
   const seenTitles = new Set();
 
-  
   try {
     const mbUrl = `https://musicbrainz.org/ws/2/release-group?query=artist:%22${encodeURIComponent(artistName)}%22+AND+(type:album+OR+type:ep)&fmt=json&limit=50`;
     const mbData = await httpGetJson(mbUrl, 5000, {
@@ -7522,7 +7510,6 @@ async function fetchArchivedAlbums(artistName) {
     }
   } catch (_) {}
 
-  
   try {
     const iaUrl = `https://archive.org/advancedsearch.php?q=creator:(%22${encodeURIComponent(artistName)}%22)%20AND%20mediatype:(audio)&fl[]=identifier,title,year,publicdate,creator&rows=25&output=json`;
     const iaData = await httpGetJson(iaUrl, 4500, {
@@ -7555,7 +7542,6 @@ async function fetchArchivedAlbums(artistName) {
     }
   } catch (_) {}
 
-  
   try {
     const itUrl = `https://itunes.apple.com/search?term=${encodeURIComponent(artistName)}&entity=album&limit=25`;
     const itData = await fetchItunesJson(itUrl).catch(() => null);
@@ -10467,7 +10453,6 @@ async function handleLyricsCandidates(req, res, query) {
 
   const tasks = [];
 
-  
   const lrclibQueries = [
     `track_name=${encodeURIComponent(cleanTitle)}&artist_name=${encodeURIComponent(cleanArtist)}`,
     `q=${encodeURIComponent(`${cleanArtist} ${cleanTitle}`.trim())}`
@@ -10503,7 +10488,6 @@ async function handleLyricsCandidates(req, res, query) {
     })());
   }
 
-  
   tasks.push((async () => {
     try {
       const u = `https://lrclib.net/api/get?track_name=${encodeURIComponent(cleanTitle)}&artist_name=${encodeURIComponent(cleanArtist)}`;
@@ -10524,7 +10508,6 @@ async function handleLyricsCandidates(req, res, query) {
     } catch (_) {}
   })());
 
-  
   tasks.push((async () => {
     try {
       const gCands = await fetchGeniusCandidates(title, artist, duration);
@@ -10544,7 +10527,6 @@ async function handleLyricsCandidates(req, res, query) {
     } catch (_) {}
   })());
 
-  
   tasks.push((async () => {
     try {
       const mm = await fetchMusixmatchLyrics(cleanTitle, cleanArtist);
@@ -11809,7 +11791,6 @@ async function handlePlaylistImport(req, res, inputUrl) {
           });
         }
 
-
         res.writeHead(200, { 'Content-Type': 'application/json' });
         return res.end(JSON.stringify({
           success: true,
@@ -12192,7 +12173,6 @@ function parseVkImportText(text) {
 
   if (!lines.length) return [];
 
-                                                                            
   const singleLineTracks = [];
   for (const line of lines) {
     if (/^\d{1,2}:\d{2}$/.test(line)) continue;
@@ -12207,7 +12187,6 @@ function parseVkImportText(text) {
     }
   }
 
-                                                                                                                    
   const multiLineTracks = [];
   for (let i = 0; i < lines.length; i++) {
     if (/^\d{1,2}:\d{2}$/.test(lines[i])) {
@@ -12325,7 +12304,6 @@ async function handleVkImport(req, res, payload = {}) {
         const coverMatch = html.match(/<meta\s+property="og:image"\s+content="([^"]+)"/i) || html.match(/class="[^"]*audio_pl_snippet__cover[^"]*"[^>]*style="[^"]*background-image:\s*url\('?([^'\)]+)'?\)/i);
         if (coverMatch) cover = coverMatch[1];
 
-                                                                                        
         const dataAudioRegex = /data-audio\s*=\s*(["'])([\s\S]*?)\1/gi;
         let daMatch;
         while ((daMatch = dataAudioRegex.exec(html)) !== null) {
@@ -12351,7 +12329,6 @@ async function handleVkImport(req, res, payload = {}) {
           } catch (_) {}
         }
 
-                                                                                                       
         const rowRegex = /class="[^"]*(?:audio_row__performer_title|audio_row)[^"]*"[\s\S]*?(?=class="[^"]*(?:audio_row__performer_title|audio_row)[^"]*"|$)/gi;
         let rMatch;
         while ((rMatch = rowRegex.exec(html)) !== null) {
@@ -12378,7 +12355,6 @@ async function handleVkImport(req, res, payload = {}) {
         }
       } catch (_) {}
 
-                                                             
       if (tracks.length === 0) {
         try {
           const raw = await executeYtDlp(['--flat-playlist', '--dump-single-json', targetUrl], 30000);
@@ -14988,10 +14964,10 @@ async function requestHandler(req, res) {
     }
     const cachedId = cachedFile ? path.basename(cachedFile, path.extname(cachedFile)) : cleanId;
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ 
+    return res.end(JSON.stringify({
       cached: !!cachedFile,
       cachedId,
-      streamUrl: cachedFile ? `http://127.0.0.1:${ACTIVE_PORT}/api/local-track?id=${encodeURIComponent(cachedId)}` : null 
+      streamUrl: cachedFile ? `http://127.0.0.1:${ACTIVE_PORT}/api/local-track?id=${encodeURIComponent(cachedId)}` : null
     }));
   }
 

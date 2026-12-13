@@ -6,7 +6,6 @@ window.audioEngine = audioEngine;
 var getReliableTrackDuration = window.getReliableTrackDuration || function() { return 0; };
 window.getReliableTrackDuration = getReliableTrackDuration;
 
-
 var isDraggingScrubber = window.isDraggingScrubber || false;
 window.isDraggingScrubber = isDraggingScrubber;
 var isHoveringScrubber = window.isHoveringScrubber || false;
@@ -1716,7 +1715,6 @@ window.scrubProgress = scrubProgress;
   window.addEventListener('focus', () => setUnfocused(false));
   setInterval(triggerRendererMemoryTrim, 30 * 1000);
 
-
   var cachedScrubberDragRect = null;
   function updateScrubberPositionFromEvent(e) {
     if (!el.scrubberTrack) return 0;
@@ -1944,7 +1942,6 @@ window.scrubProgress = scrubProgress;
     scrollFadeTimers.set(t, setTimeout(() => t.classList.remove('is-scrolling'), 850));
   }, { capture: true, passive: true });
 
-
   function updateWavyProgressUI() {
     const isWavy = localStorage.getItem('riff_wavy_progress') === 'true';
     const isPerf = localStorage.getItem('riff_perf_mode') === '1' || localStorage.getItem('riff_perf_mode') === 'true';
@@ -1979,7 +1976,6 @@ window.scrubProgress = scrubProgress;
 
   var m3cCoverAnim = null;
   var m3cRateTweenRaf = 0;
-
 
   function ensureM3cCoverAnimation() {
     const wrap = document.getElementById('m3c-wrap');
@@ -2477,13 +2473,10 @@ window.scrubProgress = scrubProgress;
 
   var isDisableAnimations = localStorage.getItem('riff_disable_animations') === '1' || localStorage.getItem('riff_perf_mode') === '1';
 
-
-
 window.resizeCanvases = resizeCanvases;
 window.startVisualizers = startVisualizers;
 window.stopVisualizers = stopVisualizers;
 window.fadeOutTvkVisualizer = fadeOutTvkVisualizer;
-
 
 document.body.classList.add('no-wavy');
 document.body.classList.add('no-knob');

@@ -82,7 +82,6 @@ function _setActivity(trackInfo) {
   });
 }
 
-
 function updatePresence(trackInfo) {
   if (!trackInfo) return;
 

@@ -152,7 +152,6 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
 
     const styleKey = state.paletteStyle || 'classic';
     const style = PALETTE_STYLES[styleKey] || PALETTE_STYLES.classic;
-    
 
     const surfSat = applyBgIntensity ? Math.min(28, Math.round(s * intensityFactor * (style.surfSatScale * 0.65))) : 0;
 
@@ -226,7 +225,6 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     } else {
       const B = (v) => Math.max(0, Math.min(24, Math.round(v * (0.35 + br * 0.95))));
       if (isMonochrome) {
-        
 
         const monoBr = (typeof state.monoBrightness === 'number' ? state.monoBrightness : 100) / 100;
         const monoPriL = Math.min(100, Math.round(50 + monoBr * 50));
@@ -256,7 +254,6 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
         setToken('--md-sys-color-error', '#8A8A8A');
         setToken('--md-sys-color-on-error', '#121212');
       } else {
-        
 
         const sat = Math.min(100, Math.round(60 * intensityFactor * style.priSatScale));
         const satMed = Math.min(100, Math.round(50 * intensityFactor * style.priSatScale));
@@ -264,7 +261,6 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
         const satLow2 = Math.min(100, Math.round(30 * intensityFactor * style.contSatScale));
         const priHex = hslToHex(h, sat, 75);
         const priRgb = hexToRgb(priHex);
-        
 
         const SB = (v) => applyBgIntensity ? Math.max(Math.round(intensityFactor * 4), B(v)) : B(v);
 
@@ -1328,7 +1324,6 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     }
   }
 
-
   function applyBannerFit(fit) {
     const root = document.documentElement;
     const val = fit || 'zoom';
@@ -1473,7 +1468,6 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     if (el.valBrightness) el.valBrightness.textContent = state.themeBrightness + '%';
   }
 
-
   function applyVisualEffects() {
     const v = (state && state.vfx) || (typeof defaultVfx !== 'undefined' ? defaultVfx : { ambientGlow: true, bassPulse: false, vinylSpin: false, lyricsSpotlight: true });
     if (!v) return;
@@ -1505,13 +1499,12 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       if (badge) badge.textContent = isEnabled ? 'on' : 'off';
       if (btn) {
         btn.classList.toggle('active', !!isEnabled);
-        
+
       }
     });
   }
 
   var EQ_BAND_LABELS = ['32', '64', '125', '250', '500', '1k', '2k', '4k', '8k', '16k'];
-
 
   function ensureMonoBrightnessSliderDOM() {
     ensureUiPackStyles();
@@ -1658,7 +1651,6 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
   if (artFontDesc) artFontDesc.remove();
 
   document.querySelectorAll('#setting-riff-library .riff-beta-badge, #setting-riff-library-streaming .riff-beta-badge').forEach(b => b.remove());
-
 
   function syncBgVideoPlayback() {
     const v = document.querySelector('#custom-bg video');
@@ -2555,7 +2547,6 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     });
   }
 
-
   function applyCustomStyles() {
     document.querySelectorAll('style[data-riff-custom]').forEach((n) => n.remove());
     customThemes.filter((t) => t.enabled).forEach((t) => {
@@ -2756,7 +2747,6 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
 
   var currentWaveFocusedIndex = 0;
 
-
     var likedBaseImg = null;
     var likedCanvas = null;
     var likedBasePixels = null;
@@ -2927,8 +2917,6 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     };
     refreshLikedCoverTint();
     new MutationObserver(refreshLikedCoverTint).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
-
-
 
 window.generateM3Palette = generateM3Palette;
 window.analyzeCover = analyzeCover;

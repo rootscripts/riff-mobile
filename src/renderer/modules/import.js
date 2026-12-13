@@ -1539,7 +1539,6 @@
     });
   }
 
-
   var linkImportModal = document.getElementById('link-import-modal');
   var btnOpenLinkImport = document.getElementById('btn-open-link-import');
   var btnCancelLinkImport = document.getElementById('btn-cancel-link-import');
@@ -2641,7 +2640,6 @@
     }
   }
 
-
   function formatTrackForExport(t) {
     if (!t) return null;
     const isLocal = t.platform === 'local' || t.source === 'local' || (typeof t.id === 'string' && t.id.startsWith('local_')) || (typeof t.url === 'string' && t.url.startsWith('file:'));
@@ -2681,7 +2679,7 @@
       if (typeof showToast === 'function') showToast('No playlists to export', 'error');
       return;
     }
-    let appVer = '0.1.1';
+    let appVer = '0.1.2';
     try {
       if (window.electronAPI && window.electronAPI.getAppVersion) {
         const v = await window.electronAPI.getAppVersion();
@@ -4077,8 +4075,6 @@
       }, 350);
     };
   }
-
-
 
 window.openSpotifyImportModal = openSpotifyImportModal;
 window.openAppleImportModal = openAppleImportModal;
