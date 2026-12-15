@@ -419,17 +419,93 @@
       searchBox.appendChild(closeBtn);
     }
 
+    const MOBILE_SEARCH_PLATFORMS = [
+      {
+        key: 'all',
+        label: 'Riff Library',
+        iconHtml: '<span class="search-plat-icon search-plat-icon-riff" aria-hidden="true"></span>'
+      },
+      {
+        key: 'soundcloud',
+        label: 'SoundCloud',
+        iconHtml: '<svg class="search-plat-svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M1.2 13c.33 0 .6.27.6.6v3.3a.6.6 0 0 1-1.2 0v-3.3c0-.33.27-.6.6-.6zm2.2-1.6c.33 0 .6.27.6.6v4.9a.6.6 0 0 1-1.2 0V12c0-.33.27-.6.6-.6zm2.2-2c.33 0 .6.27.6.6v6.9a.6.6 0 0 1-1.2 0V10c0-.33.27-.6.6-.6zm2.2.6c.33 0 .6.27.6.6v6.3a.6.6 0 0 1-1.2 0v-6.3c0-.33.27-.6.6-.6zm2.2-1.2c.33 0 .6.27.6.6v7.5a.6.6 0 0 1-1.2 0V9.4c0-.33.27-.6.6-.6zm2.2 8.7H20.5A3 3 0 1 0 19.3 11.75A4.51 4.51 0 0 0 11.8 8.65V17.1a.4.4 0 0 0 .4.4z"/></svg>'
+      },
+      {
+        key: 'youtube',
+        label: 'YouTube',
+        iconHtml: '<svg class="search-plat-svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>'
+      },
+      {
+        key: 'ytmusic',
+        label: 'YouTube Music',
+        iconHtml: '<svg class="search-plat-svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 0C5.376 0 0 5.376 0 12s5.376 12 12 12 12-5.376 12-12S18.624 0 12 0zm0 19.104c-3.924 0-7.104-3.18-7.104-7.104S8.076 4.896 12 4.896s7.104 3.18 7.104 7.104-3.18 7.104-7.104 7.104zm0-13.332c-3.432 0-6.228 2.796-6.228 6.228S8.568 18.228 12 18.228s6.228-2.796 6.228-6.228S15.432 5.772 12 5.772zM9.684 15.54V8.46L15.816 12l-6.132 3.54z"/></svg>'
+      }
+    ];
+
+    const getMobileActiveSearchPlatform = () => {
+      try {
+        const saved = localStorage.getItem('riff_search_platform') || 'all';
+        return ['all', 'soundcloud', 'youtube', 'ytmusic'].includes(saved) ? saved : 'all';
+      } catch (_) {
+        return 'all';
+      }
+    };
+
+    const getMobileSearchApiPlatform = () => {
+      const plat = getMobileActiveSearchPlatform();
+      return plat === 'all' ? 'rifflibrary' : plat;
+    };
+
     let resultsPopup = document.getElementById('mobile-search-results-popup');
     if (!resultsPopup) {
       resultsPopup = document.createElement('div');
       resultsPopup.id = 'mobile-search-results-popup';
       resultsPopup.className = 'mobile-search-results-popup';
-      resultsPopup.innerHTML = '<div class="msp-scroll" id="msp-scroll"><div class="msp-inner" id="msp-inner"></div></div><div class="msp-scroll-chevron" id="msp-scroll-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></div>';
+      resultsPopup.innerHTML = '<div class="msp-scroll-wrap"><div class="msp-scroll" id="msp-scroll"><div class="msp-inner" id="msp-inner"></div></div><div class="msp-scroll-chevron" id="msp-scroll-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></div></div><div class="msp-platform-bar" id="msp-platform-bar"></div>';
       searchWrapper.appendChild(resultsPopup);
     }
 
     const scrollHost = resultsPopup.querySelector('#msp-scroll');
     const chevronEl = resultsPopup.querySelector('#msp-scroll-chevron');
+    const platformBar = resultsPopup.querySelector('#msp-platform-bar');
+
+    const syncMobileSearchPlatformButtons = (activeKey) => {
+      const cur = activeKey || getMobileActiveSearchPlatform();
+      if (platformBar) {
+        platformBar.querySelectorAll('.msp-platform-chip').forEach((btn) => {
+          btn.classList.toggle('active', btn.getAttribute('data-platform') === cur);
+        });
+      }
+      document.querySelectorAll('#search-filter-chips .search-platform-chip').forEach((btn) => {
+        btn.classList.toggle('active', btn.getAttribute('data-platform') === cur);
+      });
+    };
+
+    if (platformBar && !platformBar._mspPlatsBuilt) {
+      platformBar._mspPlatsBuilt = true;
+      const activePlat = getMobileActiveSearchPlatform();
+      MOBILE_SEARCH_PLATFORMS.forEach((p) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'msp-platform-chip' + (activePlat === p.key ? ' active' : '');
+        btn.setAttribute('data-platform', p.key);
+        btn.innerHTML = p.iconHtml;
+        const lbl = typeof window.t === 'function' ? window.t(p.label) : p.label;
+        btn.title = lbl;
+        btn.setAttribute('aria-label', lbl);
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          try { localStorage.setItem('riff_search_platform', p.key); } catch (_) {}
+          syncMobileSearchPlatformButtons(p.key);
+          const q = searchInput ? searchInput.value.trim() : '';
+          if (q) {
+            runMobilePopupSearch(q);
+          }
+        });
+        platformBar.appendChild(btn);
+      });
+    }
 
     const updateMspScrollHint = () => {
       if (!scrollHost || !chevronEl) return;
@@ -481,6 +557,8 @@
       return Math.max(160, Math.min(defaultCap, vpCap));
     };
 
+    const getPopupBarH = () => (platformBar ? Math.ceil(platformBar.offsetHeight || 46) : 0);
+
     const syncMobileSearchBounds = () => {
       if (!isMobile() || !document.body.classList.contains('mobile-search-active')) return;
       searchWrapper.style.removeProperty('top');
@@ -491,8 +569,8 @@
       if (resultsPopup.classList.contains('open')) {
         const inner = resultsPopup.querySelector('#msp-inner');
         if (inner) {
-          const nextTargetH = Math.min(Math.ceil(inner.scrollHeight), popupMaxPx);
-          resultsPopup.style.height = `${Math.max(72, nextTargetH)}px`;
+          const nextTargetH = Math.min(Math.ceil(inner.scrollHeight) + getPopupBarH(), popupMaxPx);
+          resultsPopup.style.height = `${Math.max(112, nextTargetH)}px`;
         }
         updateMspScrollHint();
       }
@@ -542,11 +620,11 @@
       const maxH = getMaxPopupH();
       resultsPopup.style.setProperty('--msp-max-h', `${maxH}px`);
       resultsPopup.classList.add('open');
-      const targetH = Math.min(Math.ceil(inner.scrollHeight), maxH);
+      const targetH = Math.min(Math.ceil(inner.scrollHeight) + getPopupBarH(), maxH);
       resultsPopup.style.height = `${curH}px`;
       void resultsPopup.offsetHeight;
       requestAnimationFrame(() => {
-        resultsPopup.style.height = `${Math.max(72, targetH)}px`;
+        resultsPopup.style.height = `${Math.max(112, targetH)}px`;
         updateMspScrollHint();
       });
       popupHeightTimer = setTimeout(updateMspScrollHint, 280);
@@ -690,12 +768,14 @@
 
       try {
         const port = (window.state && window.state.serverPort) || 38472;
-        const platform = (window.state && window.state.platform) || 'ytmusic';
-        const url = `http://127.0.0.1:${port}/api/search?q=${encodeURIComponent(q)}&platform=${encodeURIComponent(platform)}&limit=18`;
+        const searchPlat = getMobileSearchApiPlatform();
+        const url = `http://127.0.0.1:${port}/api/search?q=${encodeURIComponent(q)}&platform=${encodeURIComponent(searchPlat)}&limit=18`;
         const res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
         const data = await res.json();
         if (token !== popupToken) return;
-        const tracks = Array.isArray(data && data.tracks) ? data.tracks : (Array.isArray(data && data.results) ? data.results : []);
+        const rawTracks = Array.isArray(data && data.tracks) ? data.tracks : (Array.isArray(data && data.results) ? data.results : []);
+        const filteredTracks = searchPlat === 'rifflibrary' ? rawTracks : rawTracks.filter((tr) => tr && tr.platform === searchPlat);
+        const tracks = filteredTracks.length ? filteredTracks : rawTracks;
         renderPopupTracks(tracks, q);
       } catch (err) {
         if (token !== popupToken || (err && err.name === 'AbortError')) return;
@@ -705,6 +785,7 @@
 
     function openMobileSearch() {
       if (!isMobile()) return;
+      syncMobileSearchPlatformButtons();
       document.body.classList.add('mobile-search-active');
       searchWrapper.classList.add('mobile-search-open');
       requestAnimationFrame(syncMobileSearchBounds);
@@ -3140,6 +3221,29 @@
   let originalOpenSettings = null;
 
   let isHydratingMobileAcc = false;
+  let nickMeasureEl = null;
+
+  function syncMobileNicknameInputWidth() {
+    const nickInput = document.getElementById('account-nickname-input');
+    if (!nickInput) return;
+    if (!nickMeasureEl || !nickMeasureEl.isConnected) {
+      nickMeasureEl = document.createElement('span');
+      nickMeasureEl.style.cssText = 'position:fixed;left:-9999px;top:-9999px;visibility:hidden;white-space:pre;pointer-events:none;';
+      document.body.appendChild(nickMeasureEl);
+    }
+    const cs = getComputedStyle(nickInput);
+    nickMeasureEl.style.fontFamily = cs.fontFamily;
+    nickMeasureEl.style.fontSize = cs.fontSize;
+    nickMeasureEl.style.fontWeight = cs.fontWeight;
+    nickMeasureEl.style.letterSpacing = cs.letterSpacing;
+    const textVal = (nickInput.value || nickInput.placeholder || 'User');
+    nickMeasureEl.textContent = textVal;
+    const textW = Math.ceil(nickMeasureEl.getBoundingClientRect().width) + 14;
+    const rowEl = nickInput.closest('.account-name-row');
+    const maxW = rowEl && rowEl.clientWidth > 80 ? Math.max(72, rowEl.clientWidth - 40) : 200;
+    const clampedW = Math.max(36, Math.min(textW, maxW));
+    nickInput.style.setProperty('width', `${clampedW}px`, 'important');
+  }
 
   function hydrateMobileAccountUI() {
     if (isHydratingMobileAcc) return;
@@ -3147,6 +3251,7 @@
     try {
       const storageMap = window.__RIFF_STORAGE_MAP__ || null;
       const nickInput = document.getElementById('account-nickname-input');
+      const editNameBtn = document.getElementById('btn-edit-account-name');
       const storedNick = (localStorage.getItem('riff_user_nickname') || (storageMap && storageMap.riff_user_nickname) || '').trim();
       const nick = storedNick || (nickInput && nickInput.value && nickInput.value.trim()) || 'User';
       const avatar = (localStorage.getItem('riff_user_avatar') || (storageMap && storageMap.riff_user_avatar) || '').trim();
@@ -3170,7 +3275,27 @@
           }).observe(navName, { childList: true, characterData: true, subtree: true });
         }
       }
-      if (nickInput && document.activeElement !== nickInput && nickInput.value !== nick) nickInput.value = nick;
+      if (nickInput) {
+        if (document.activeElement !== nickInput && nickInput.value !== nick) nickInput.value = nick;
+        if (!nickInput._mobileWidthBound) {
+          nickInput._mobileWidthBound = true;
+          nickInput.addEventListener('input', syncMobileNicknameInputWidth);
+          nickInput.addEventListener('change', syncMobileNicknameInputWidth);
+        }
+        syncMobileNicknameInputWidth();
+      }
+      if (editNameBtn && !editNameBtn._mobileEditBound) {
+        editNameBtn._mobileEditBound = true;
+        editNameBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const inp = document.getElementById('account-nickname-input');
+          if (inp) {
+            inp.focus();
+            inp.select();
+          }
+        });
+      }
       if (avatar) {
         [navAvatar, profAvatar, topAvatar].forEach(img => {
           if (img && (img.getAttribute('src') !== avatar || (img.complete && img.naturalWidth === 0))) {
@@ -3184,7 +3309,9 @@
     if (typeof window.syncLocalAccountUI === 'function') {
       try { window.syncLocalAccountUI(); } catch (_) {}
     }
+    requestAnimationFrame(syncMobileNicknameInputWidth);
   }
+  window.hydrateMobileAccountUI = hydrateMobileAccountUI;
 
   function openSettingsUniversal(cat) {
     syncSettingsViewDOM();
@@ -3564,6 +3691,7 @@
           syncMobileAccountSubtitle();
           syncMobileSwipeDropdownUI();
           syncMobileShuffleHomeUI();
+          syncMobileBottomNavCustomizerUI();
         }
       }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
     }
@@ -4072,6 +4200,277 @@
         }
       });
     }
+
+    applyMobileBottomNavConfig();
+  }
+
+  const MOBILE_NAV_CFG_KEY = 'riff_mobile_bottom_nav_config_v1';
+  const MOBILE_NAV_TABS = [
+    { key: 'home', btnId: 'btn-mobile-nav-home', locked: true, labelEn: 'Home', labelRu: 'Главная' },
+    { key: 'library', btnId: 'btn-mobile-nav-library', locked: true, labelEn: 'Library', labelRu: 'Медиатека' },
+    { key: 'search', btnId: 'btn-mobile-nav-search', locked: false, labelEn: 'Search', labelRu: 'Поиск' },
+    { key: 'presets', btnId: 'btn-mobile-nav-presets', locked: false, labelEn: 'Presets', labelRu: 'Пресеты' },
+    { key: 'queue', btnId: 'btn-mobile-nav-queue', locked: false, labelEn: 'Queue', labelRu: 'Очередь' },
+    { key: 'more', btnId: 'btn-mobile-nav-more', locked: false, labelEn: 'More', labelRu: 'Ещё' }
+  ];
+  const MOBILE_NAV_LOCK_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M7 10V7.5C7 4.73858 9.23858 2.5 12 2.5C14.7614 2.5 17 4.73858 17 7.5V10H17.5C19.1569 10 20.5 11.3431 20.5 13V18.5C20.5 20.1569 19.1569 21.5 17.5 21.5H6.5C4.84315 21.5 3.5 20.1569 3.5 18.5V13C3.5 11.3431 4.84315 10 6.5 10H7ZM9 7.5V10H15V7.5C15 5.84315 13.6569 4.5 12 4.5C10.3431 4.5 9 5.84315 9 7.5Z"/></svg>';
+
+  function sanitizeMobileBottomNavConfig(raw) {
+    const validKeys = MOBILE_NAV_TABS.map((t) => t.key);
+    const lockedSet = new Set(MOBILE_NAV_TABS.filter((t) => t.locked).map((t) => t.key));
+    const order = [];
+    if (raw && Array.isArray(raw.order)) {
+      raw.order.forEach((k) => {
+        if (validKeys.includes(k) && !order.includes(k)) order.push(k);
+      });
+    }
+    validKeys.forEach((k) => {
+      if (!order.includes(k)) order.push(k);
+    });
+    const hidden = [];
+    if (raw && Array.isArray(raw.hidden)) {
+      raw.hidden.forEach((k) => {
+        if (validKeys.includes(k) && !lockedSet.has(k) && !hidden.includes(k)) hidden.push(k);
+      });
+    }
+    return { order, hidden };
+  }
+
+  function getMobileBottomNavConfig() {
+    try {
+      const raw = localStorage.getItem(MOBILE_NAV_CFG_KEY);
+      if (raw) return sanitizeMobileBottomNavConfig(JSON.parse(raw));
+    } catch (_) {}
+    return sanitizeMobileBottomNavConfig(null);
+  }
+
+  function saveMobileBottomNavConfig(cfg) {
+    const clean = sanitizeMobileBottomNavConfig(cfg);
+    persistStorageValue(MOBILE_NAV_CFG_KEY, JSON.stringify(clean));
+    if (typeof window.flushSync === 'function') {
+      try { window.flushSync(); } catch (_) {}
+    }
+    applyMobileBottomNavConfig(clean);
+    return clean;
+  }
+
+  function getMobileNavTabIconHtml(tabKey) {
+    const meta = MOBILE_NAV_TABS.find((t) => t.key === tabKey);
+    if (!meta) return '';
+    const realBtn = document.getElementById(meta.btnId);
+    const svg = realBtn ? realBtn.querySelector('svg') : null;
+    if (svg) return svg.outerHTML;
+    return '';
+  }
+
+  function applyMobileBottomNavConfig(cfgArg) {
+    const nav = document.getElementById('mobile-bottom-nav');
+    if (!nav) return;
+    const cfg = sanitizeMobileBottomNavConfig(cfgArg || getMobileBottomNavConfig());
+    const hiddenSet = new Set(cfg.hidden);
+    cfg.order.forEach((key) => {
+      const meta = MOBILE_NAV_TABS.find((t) => t.key === key);
+      if (!meta) return;
+      const btn = document.getElementById(meta.btnId);
+      if (!btn) return;
+      const isHidden = !meta.locked && hiddenSet.has(key);
+      btn.classList.toggle('mobile-nav-tab-hidden', isHidden);
+      btn.setAttribute('aria-hidden', isHidden ? 'true' : 'false');
+      nav.appendChild(btn);
+    });
+  }
+  window.applyMobileBottomNavConfig = applyMobileBottomNavConfig;
+
+  function renderMobileBottomNavCustomizer() {
+    const previewBar = document.getElementById('mobile-nav-preview-bar');
+    const visList = document.getElementById('mobile-nav-visibility-list');
+    if (!previewBar || !visList) return;
+
+    const cfg = getMobileBottomNavConfig();
+    const hiddenSet = new Set(cfg.hidden);
+    const ru = isRussianLocale();
+
+    previewBar.innerHTML = '';
+    const visibleTabs = cfg.order.filter((k) => !hiddenSet.has(k));
+
+    visibleTabs.forEach((key, idx) => {
+      const meta = MOBILE_NAV_TABS.find((t) => t.key === key);
+      if (!meta) return;
+      const item = document.createElement('div');
+      item.className = 'mnav-prev-item' + (idx === 0 ? ' is-accent-sample' : '');
+      item.dataset.tabKey = key;
+      item.setAttribute('role', 'listitem');
+      item.setAttribute('aria-label', ru ? meta.labelRu : meta.labelEn);
+      item.innerHTML = getMobileNavTabIconHtml(key);
+
+      item.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+
+        const pid = e.pointerId;
+        const startX = e.clientX;
+        let lastX = startX;
+        let slotLeft = item.offsetLeft;
+        let lastSwapAt = 0;
+
+        try { item.setPointerCapture(pid); } catch (_) {}
+        item.classList.add('is-dragging');
+        previewBar.classList.add('is-reordering');
+
+        const commitOrderFromPreview = () => {
+          const visibleOrder = Array.from(previewBar.querySelectorAll('.mnav-prev-item'))
+            .map((node) => node.dataset.tabKey)
+            .filter(Boolean);
+          const curCfg = getMobileBottomNavConfig();
+          const curHiddenSet = new Set(curCfg.hidden);
+          const mergedOrder = [];
+          let vIdx = 0;
+          curCfg.order.forEach((k) => {
+            if (curHiddenSet.has(k)) {
+              mergedOrder.push(k);
+            } else if (vIdx < visibleOrder.length) {
+              mergedOrder.push(visibleOrder[vIdx++]);
+            }
+          });
+          while (vIdx < visibleOrder.length) {
+            mergedOrder.push(visibleOrder[vIdx++]);
+          }
+          saveMobileBottomNavConfig({ order: mergedOrder, hidden: curCfg.hidden });
+        };
+
+        const onMove = (ev) => {
+          if (ev.pointerId !== pid) return;
+          if (ev.cancelable) ev.preventDefault();
+          lastX = ev.clientX;
+          const dx = (lastX - startX) - (item.offsetLeft - slotLeft);
+          item.style.setProperty('transform', `translate3d(${dx.toFixed(1)}px, 0, 0) scale(1.12)`, 'important');
+
+          const now = Date.now();
+          if (now - lastSwapAt < 50) return;
+
+          const siblings = Array.from(previewBar.querySelectorAll('.mnav-prev-item'));
+          const myIdx = siblings.indexOf(item);
+          if (myIdx === -1) return;
+
+          for (let i = 0; i < siblings.length; i++) {
+            const sib = siblings[i];
+            if (sib === item) continue;
+            const r = sib.getBoundingClientRect();
+            const mid = r.left + r.width / 2;
+            if (i < myIdx && lastX < mid) {
+              previewBar.insertBefore(item, sib);
+              lastSwapAt = now;
+              const newDx = (lastX - startX) - (item.offsetLeft - slotLeft);
+              item.style.setProperty('transform', `translate3d(${newDx.toFixed(1)}px, 0, 0) scale(1.12)`, 'important');
+              commitOrderFromPreview();
+              try { if (navigator.vibrate) navigator.vibrate(10); } catch (_) {}
+              break;
+            } else if (i > myIdx && lastX > mid) {
+              previewBar.insertBefore(item, sib.nextSibling);
+              lastSwapAt = now;
+              const newDx = (lastX - startX) - (item.offsetLeft - slotLeft);
+              item.style.setProperty('transform', `translate3d(${newDx.toFixed(1)}px, 0, 0) scale(1.12)`, 'important');
+              commitOrderFromPreview();
+              try { if (navigator.vibrate) navigator.vibrate(10); } catch (_) {}
+              break;
+            }
+          }
+        };
+
+        const onEnd = (ev) => {
+          if (ev && ev.pointerId !== undefined && ev.pointerId !== pid) return;
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onEnd);
+          window.removeEventListener('pointercancel', onEnd);
+          try { item.releasePointerCapture(pid); } catch (_) {}
+          item.classList.remove('is-dragging');
+          item.style.removeProperty('transform');
+          previewBar.classList.remove('is-reordering');
+          commitOrderFromPreview();
+          renderMobileBottomNavCustomizer();
+        };
+
+        window.addEventListener('pointermove', onMove, { passive: false });
+        window.addEventListener('pointerup', onEnd, { passive: true });
+        window.addEventListener('pointercancel', onEnd, { passive: true });
+      });
+
+      previewBar.appendChild(item);
+    });
+
+    visList.innerHTML = '';
+    cfg.order.forEach((key) => {
+      const meta = MOBILE_NAV_TABS.find((t) => t.key === key);
+      if (!meta) return;
+      const isVisible = meta.locked || !hiddenSet.has(key);
+      const row = document.createElement('div');
+      row.className = 'mnav-vis-row' + (isVisible ? '' : ' is-hidden-tab') + (meta.locked ? ' is-locked' : '');
+
+      const left = document.createElement('div');
+      left.className = 'mnav-vis-left';
+      left.innerHTML = `<span class="mnav-vis-ico" aria-hidden="true">${getMobileNavTabIconHtml(key)}</span><span class="mnav-vis-label">${escapeHtml(ru ? meta.labelRu : meta.labelEn)}</span>`;
+
+      if (meta.locked) {
+        const lockEl = document.createElement('span');
+        lockEl.className = 'mnav-lock-badge';
+        lockEl.setAttribute('aria-label', ru ? 'Всегда включено' : 'Always visible');
+        lockEl.innerHTML = `${MOBILE_NAV_LOCK_SVG}<span>${escapeHtml(ru ? 'Закреплено' : 'Locked')}</span>`;
+        row.append(left, lockEl);
+      } else {
+        const sw = document.createElement('button');
+        sw.type = 'button';
+        sw.className = 'effect-switch-btn' + (isVisible ? ' active' : '');
+        sw.setAttribute('aria-pressed', isVisible ? 'true' : 'false');
+        sw.setAttribute('aria-label', ru ? meta.labelRu : meta.labelEn);
+        sw.innerHTML = '<span class="thumb"></span>';
+        const toggleTab = (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const cur = getMobileBottomNavConfig();
+          const nextHidden = new Set(cur.hidden);
+          if (nextHidden.has(key)) nextHidden.delete(key);
+          else nextHidden.add(key);
+          saveMobileBottomNavConfig({ order: cur.order, hidden: Array.from(nextHidden) });
+          renderMobileBottomNavCustomizer();
+        };
+        sw.addEventListener('click', toggleTab);
+        row.addEventListener('click', toggleTab);
+        row.append(left, sw);
+      }
+
+      visList.appendChild(row);
+    });
+  }
+
+  function syncMobileBottomNavCustomizerUI() {
+    const titleEl = document.getElementById('mnav-cust-title');
+    const hintEl = document.getElementById('mnav-cust-hint');
+    const resetBtn = document.getElementById('btn-mnav-reset');
+    const ru = isRussianLocale();
+    if (titleEl) titleEl.textContent = ru ? 'Нижняя навигация' : 'Bottom navigation';
+    if (hintEl) hintEl.textContent = ru ? 'Перетаскивайте иконки в превью для сортировки или скрывайте вкладки ниже' : 'Drag tabs in the preview to reorder or toggle visibility below';
+    if (resetBtn) resetBtn.textContent = ru ? 'Сброс' : 'Reset';
+    renderMobileBottomNavCustomizer();
+  }
+
+  function initMobileBottomNavCustomizer() {
+    const wrap = document.getElementById('setting-mobile-bottom-nav-customizer');
+    if (!wrap) return;
+    const resetBtn = document.getElementById('btn-mnav-reset');
+    if (resetBtn && !resetBtn._mnavResetBound) {
+      resetBtn._mnavResetBound = true;
+      resetBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        saveMobileBottomNavConfig({
+          order: MOBILE_NAV_TABS.map((t) => t.key),
+          hidden: []
+        });
+        renderMobileBottomNavCustomizer();
+      });
+    }
+    syncMobileBottomNavCustomizerUI();
   }
 
   function observeQueuePanel() {
@@ -5340,6 +5739,7 @@
           viewLib.classList.add('active');
           renderMobileLibraryItems();
         }
+        document.body.classList.add('mobile-view-library');
         const mainContent = document.getElementById('main-content');
         if (mainContent) mainContent.scrollTop = 0;
         if (window.state) {
@@ -5352,6 +5752,8 @@
         updateBottomNavActiveState('library');
         return;
       }
+
+      document.body.classList.remove('mobile-view-library');
 
       if (viewName === 'settings') {
         openSettingsUniversal();
@@ -5436,6 +5838,8 @@
   }
 
   function updateBottomNavActiveState(viewName) {
+    const resolvedView = viewName || getCurrentMobileActiveView();
+    document.body.classList.toggle('mobile-view-library', resolvedView === 'library');
     const nav = document.getElementById('mobile-bottom-nav');
     if (!nav) return;
     const panel = document.getElementById('np-queue-panel') || document.getElementById('queue-panel');
@@ -8707,6 +9111,7 @@
     initMobileLibraryView();
     initMobileSettings();
     initMobileSwipeActionSetting();
+    initMobileBottomNavCustomizer();
     initMobileShuffleHomeSetting();
     initMobileTrackSwipeRight();
     initMiniPlaybar();

@@ -68,116 +68,64 @@
     font-size: calc(11px * var(--font-scale, 1)) !important;
     opacity: 0.72 !important;
   }
-  #tg-account-hero.tg-account-hero {
+  #tg-account-hero.tg-account-hero,
+  #tg-account-hero.account-header-card {
     position: relative !important;
     width: 100% !important;
-    min-height: 236px !important;
-    border-radius: 26px !important;
-    overflow: hidden !important;
-    padding: 30px 24px 24px 24px !important;
+    min-height: 0 !important;
+    border-radius: 16px !important;
+    overflow: visible !important;
+    padding: 16px !important;
     margin-bottom: 14px !important;
     display: flex !important;
-    flex-direction: column !important;
+    flex-direction: row !important;
     align-items: center !important;
-    justify-content: center !important;
-    background: radial-gradient(circle 280px at 50% 36%, var(--acc-c1, #733952) 0%, var(--acc-c2, #381a27) 100%) !important;
+    justify-content: flex-start !important;
+    background: var(--md-sys-color-surface-container-solid, #181818) !important;
     box-sizing: border-box !important;
     box-shadow: none !important;
     border: none !important;
+    outline: none !important;
   }
   #tg-account-hero.tg-account-hero::after {
     display: none !important;
   }
-  .tg-account-pattern {
-    position: absolute !important;
-    inset: 0 !important;
-    z-index: 2 !important;
-    pointer-events: none !important;
-    overflow: hidden !important;
-  }
-  .tg-pat-icon {
-    position: absolute !important;
-    width: 22px !important;
-    height: 22px !important;
-    display: block !important;
-    background-color: rgba(0, 0, 0, 0.24) !important;
-    -webkit-mask: url('../../assets/riff.svg') no-repeat center / contain !important;
-    mask: url('../../assets/riff.svg') no-repeat center / contain !important;
-    pointer-events: none !important;
-  }
-  .tg-pat-icon.p1  { top: 10%; left: 21%; transform: rotate(-14deg) scale(0.95); opacity: 0.72; }
-  .tg-pat-icon.p2  { top: 24%; left: 31%; transform: rotate(-8deg) scale(1.06); opacity: 0.92; }
-  .tg-pat-icon.p3  { top: 53%; left: 30%; transform: rotate(10deg) scale(0.98); opacity: 0.86; }
-  .tg-pat-icon.p4  { top: 44%; left: 9%;  transform: rotate(-18deg) scale(0.84); opacity: 0.5; }
-  .tg-pat-icon.p5  { bottom: 13%; left: 19%; transform: rotate(12deg) scale(0.9); opacity: 0.64; }
-  .tg-pat-icon.p6  { top: 5%; left: 48%; transform: rotate(5deg) scale(0.92); opacity: 0.75; }
-  .tg-pat-icon.p7  { top: 24%; right: 31%; transform: rotate(12deg) scale(1.06); opacity: 0.92; }
-  .tg-pat-icon.p8  { top: 53%; right: 30%; transform: rotate(-10deg) scale(0.98); opacity: 0.86; }
-  .tg-pat-icon.p9  { top: 10%; right: 21%; transform: rotate(16deg) scale(0.95); opacity: 0.72; }
-  .tg-pat-icon.p10 { top: 44%; right: 9%;  transform: rotate(18deg) scale(0.84); opacity: 0.5; }
-  #tg-easter-meme.tg-pat-meme {
-    position: absolute !important;
-    bottom: 14% !important;
-    right: 14% !important;
-    width: 58px !important;
-    height: 58px !important;
-    min-width: 58px !important;
-    max-width: 58px !important;
-    min-height: 58px !important;
-    max-height: 58px !important;
-    border-radius: 12px !important;
-    object-fit: cover !important;
-    opacity: 0.96 !important;
-    box-shadow: none !important;
-    cursor: pointer !important;
-    pointer-events: auto !important;
-    user-select: none !important;
-    touch-action: auto !important;
-    z-index: 6 !important;
-    display: block !important;
-    transform: none !important;
-    transition: transform 220ms cubic-bezier(0.22, 1.35, 0.36, 1), opacity 160ms ease !important;
-  }
-  #tg-easter-meme.tg-pat-meme:hover {
-    transform: scale(1.1) !important;
-    opacity: 1 !important;
-  }
-  #tg-easter-meme.tg-pat-meme.switching {
-    opacity: 0 !important;
-    transform: scale(0.78, 0.78) !important;
-  }
-  .tg-account-center {
+  .tg-account-center,
+  .tg-account-center.account-header-row {
     position: relative !important;
     z-index: 3 !important;
     display: flex !important;
-    flex-direction: column !important;
+    flex-direction: row !important;
     align-items: center !important;
-    justify-content: center !important;
-    gap: 8px !important;
+    justify-content: flex-start !important;
+    gap: 14px !important;
+    width: 100% !important;
+    min-width: 0 !important;
   }
   #btn-pick-account-avatar.account-avatar-picker {
     position: relative !important;
-    width: 96px !important;
-    height: 96px !important;
-    min-width: 96px !important;
-    max-width: 96px !important;
-    min-height: 96px !important;
-    max-height: 96px !important;
+    width: 68px !important;
+    height: 68px !important;
+    min-width: 68px !important;
+    max-width: 68px !important;
+    min-height: 68px !important;
+    max-height: 68px !important;
     border-radius: 50% !important;
     overflow: hidden !important;
     cursor: pointer !important;
     flex-shrink: 0 !important;
-    background: rgba(0, 0, 0, 0.25) !important;
+    background: rgba(255, 255, 255, 0.08) !important;
     box-shadow: none !important;
     border: none !important;
+    outline: none !important;
   }
   #account-profile-avatar {
-    width: 96px !important;
-    height: 96px !important;
-    min-width: 96px !important;
-    max-width: 96px !important;
-    min-height: 96px !important;
-    max-height: 96px !important;
+    width: 68px !important;
+    height: 68px !important;
+    min-width: 68px !important;
+    max-width: 68px !important;
+    min-height: 68px !important;
+    max-height: 68px !important;
     border-radius: 50% !important;
     object-fit: cover !important;
     display: block !important;
@@ -197,23 +145,66 @@
   #btn-pick-account-avatar.account-avatar-picker:hover .account-avatar-overlay {
     opacity: 1 !important;
   }
+  .account-header-info {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: center !important;
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+  }
+  .account-name-row {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
   #account-nickname-input.tg-account-name-input {
     background: transparent !important;
     border: none !important;
     outline: none !important;
-    color: #ffffff !important;
-    font-family: var(--font-family) !important;
-    font-size: calc(21px * var(--font-scale, 1)) !important;
+    box-shadow: none !important;
+    color: var(--md-sys-color-on-surface, #ffffff) !important;
+    font-family: 'Unbounded', var(--font-family), sans-serif !important;
+    font-size: calc(18px * var(--font-scale, 1)) !important;
     font-weight: 700 !important;
-    text-align: center !important;
-    padding: 2px 10px !important;
-    border-radius: 10px !important;
-    width: min(260px, 70vw) !important;
+    line-height: 1.25 !important;
+    text-align: left !important;
+    padding: 3px 6px !important;
+    margin: 0 !important;
+    border-radius: 8px !important;
+    width: auto !important;
+    min-width: 36px !important;
+    max-width: calc(100% - 44px) !important;
+    field-sizing: content !important;
     text-shadow: none !important;
   }
   #account-nickname-input.tg-account-name-input:hover,
   #account-nickname-input.tg-account-name-input:focus {
-    background: rgba(255, 255, 255, 0.14) !important;
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent) !important;
+  }
+  .account-edit-name-btn {
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    min-height: 28px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    flex-shrink: 0 !important;
   }
   .tg-account-status {
     display: none !important;
@@ -315,16 +306,41 @@
   .acc-satellite-btn.sat-youtube    { top: 60px; left: 7px; background: #ffffff !important; }
   body.perf .acc-satellite-btn { transition: none !important; }
   .tg-account-name-wrap {
-    display: inline-flex !important;
-    align-items: center !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
     justify-content: center !important;
-    gap: 6px !important;
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+    gap: 4px !important;
   }
   .account-badges-inline {
     display: inline-flex !important;
     align-items: center !important;
     gap: 5px !important;
     flex-shrink: 0 !important;
+  }
+  .account-badges-inline:empty {
+    display: none !important;
+  }
+  .account-badge-pill {
+    position: relative !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 22px !important;
+    height: 22px !important;
+    border-radius: 6px !important;
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent) !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    flex-shrink: 0 !important;
+  }
+  #settings-nav-account-badges .account-badge-pill {
+    width: 18px !important;
+    height: 18px !important;
+    border-radius: 5px !important;
   }
   .account-badge-img {
     width: 18px !important;
@@ -1296,6 +1312,20 @@ body.home-spotify #home-hero {
               </div>
             </div>
 
+            <div class="setting-item m-setting-stack" id="setting-mobile-bottom-nav-customizer">
+              <div class="setting-item-top mnav-cust-head">
+                <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto;">
+                  <span class="setting-name" id="mnav-cust-title" data-i18n>Bottom navigation</span>
+                  <span class="setting-hint" id="mnav-cust-hint" data-i18n>Drag tabs in the preview to reorder or toggle visibility below</span>
+                </div>
+                <button type="button" class="btn-outline-pill mnav-reset-btn" id="btn-mnav-reset" data-i18n>Reset</button>
+              </div>
+              <div class="mnav-preview-stage">
+                <div class="mnav-preview-bar" id="mobile-nav-preview-bar" role="list"></div>
+              </div>
+              <div class="mnav-visibility-list" id="mobile-nav-visibility-list"></div>
+            </div>
+
             <div class="setting-item" id="setting-art-font-row">
               <div class="setting-item-top" style="align-items: center;">
                 <div style="display: flex; flex-direction: column; gap: 2px;">
@@ -1705,30 +1735,22 @@ body.home-spotify #home-hero {
               </div>
 
               <div class="settings-section cat-hidden" data-cat="account" id="settings-section-account">
-                <div class="tg-account-hero" id="tg-account-hero">
-                  <div class="tg-account-pattern" aria-hidden="true">
-                    <span class="tg-pat-icon p1"></span>
-                    <span class="tg-pat-icon p2"></span>
-                    <span class="tg-pat-icon p3"></span>
-                    <span class="tg-pat-icon p4"></span>
-                    <span class="tg-pat-icon p5"></span>
-                    <span class="tg-pat-icon p6"></span>
-                    <span class="tg-pat-icon p7"></span>
-                    <span class="tg-pat-icon p8"></span>
-                    <span class="tg-pat-icon p9"></span>
-                    <span class="tg-pat-icon p10"></span>
-                    <img id="tg-easter-meme" class="tg-pat-meme" alt="" title="Meow! Click me" draggable="false" />
-                  </div>
-                  <div class="tg-account-center">
+                <div class="tg-account-hero account-header-card" id="tg-account-hero">
+                  <div class="tg-account-center account-header-row">
                     <div class="account-avatar-picker" id="btn-pick-account-avatar" title="Click to change avatar">
                       <img id="account-profile-avatar" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='32' fill='%232b2d31'/%3E%3Ccircle cx='32' cy='24' r='11' fill='%23949ba4'/%3E%3Cpath d='M12 56c0-11 9-18 20-18s20 7 20 18' fill='%23949ba4'/%3E%3C/svg%3E" alt="" draggable="false" />
                       <div class="account-avatar-overlay">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
                       </div>
                     </div>
-                    <div class="tg-account-name-wrap">
-                      <input type="text" id="account-nickname-input" class="tg-account-name-input" value="User" maxlength="32" placeholder="User" autocomplete="off" />
-                      <span class="account-badges-inline" id="account-hero-badges"></span>
+                    <div class="tg-account-name-wrap account-header-info">
+                      <div class="account-name-row">
+                        <input type="text" id="account-nickname-input" class="tg-account-name-input" value="User" maxlength="32" placeholder="User" autocomplete="off" />
+                        <span class="account-badges-inline" id="account-hero-badges"></span>
+                        <button type="button" class="account-edit-name-btn" id="btn-edit-account-name" title="Edit username" aria-label="Edit username">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.3601 4.07866L15.2869 3.15178C16.8226 1.61607 19.3125 1.61607 20.8482 3.15178C22.3839 4.68748 22.3839 7.17735 20.8482 8.71306L19.9213 9.63993M14.3601 4.07866C14.3601 4.07866 14.4759 6.04866 16.2136 7.78637C17.9513 9.52408 19.9213 9.63993 19.9213 9.63993M14.3601 4.07866L5.84574 12.593C5.26776 13.171 4.97878 13.46 4.77049 13.8068C4.56221 14.1536 4.44462 14.5453 4.20945 15.3287L3.14998 18.8602C2.96933 19.4618 2.879 19.7626 3.05818 19.9418C3.23736 20.121 3.53816 20.0307 4.13977 19.85L7.67128 18.7905C8.4547 18.5554 8.84641 18.4378 9.19318 18.2295C9.53995 18.0212 9.82894 17.7322 10.4069 17.1543L18.9213 8.63993"/></svg>
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -2789,6 +2811,19 @@ body.home-spotify #home-hero {
                   </div>
                 </div>
                 <button class="btn-outline-pill" id="btn-import-account" style="padding: 6px 14px; font-size: calc(12px * var(--font-scale, 1)); flex-shrink: 0;">Import</button>
+              </div>
+            </div>
+
+            <div class="setting-item m-setting-stack" id="import-muriel-item">
+              <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
+                <div style="display: flex; flex-direction: column; gap: 2px;">
+                  <span class="setting-name" data-i18n>Import from Muriel</span>
+                  <span class="setting-hint" data-i18n>Imports your .json backup from Muriel (old Riff fork for phones).</span>
+                </div>
+                <button type="button" class="btn-outline-pill muriel-import-btn" id="btn-import-muriel">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  <span data-i18n>Import</span>
+                </button>
               </div>
             </div>
             </div>
