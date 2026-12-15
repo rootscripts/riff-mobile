@@ -1996,7 +1996,26 @@
         <span class="mobile-lib-card-sub">${item.isPinned ? pinSvg : ''}<span>${escapeHtml(item.sub)}</span></span>
       `;
 
-      card.append(artBox, metaBox);
+      if (item.type === 'track') {
+        const metaRow = document.createElement('div');
+        metaRow.className = 'mobile-lib-card-meta-row';
+        const moreBtn = document.createElement('button');
+        moreBtn.type = 'button';
+        moreBtn.className = 'mobile-lib-card-more';
+        moreBtn.setAttribute('aria-label', 'Track options');
+        moreBtn.innerHTML = moreDotsSvg;
+        moreBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (typeof window.openTrackContextMenu === 'function') {
+            window.openTrackContextMenu(e, item.raw, { row: card, index: 0 });
+          }
+        });
+        metaRow.append(metaBox, moreBtn);
+        card.append(artBox, metaRow);
+      } else {
+        card.append(artBox, metaBox);
+      }
 
       card.addEventListener('click', () => {
         if (isLibDragging || Date.now() < libSuppressClickUntil) return;
@@ -2461,9 +2480,6 @@
     const setTvkLyricsOpen = (nextOpen) => {
       const hasLyrics = !tvKaraoke.classList.contains('tv-nolyrics') || Boolean(window.state && window.state.isLoadingLyrics);
       if (nextOpen && !hasLyrics) {
-        if (typeof window.showToast === 'function') {
-          window.showToast(typeof window.t === 'function' ? window.t('No lyrics found') : 'No lyrics found', 'info');
-        }
         tvKaraoke.classList.remove('tvk-lyrics-open');
         updateLyricsToggleUI();
         return;
@@ -4668,10 +4684,17 @@
         const head = panel.querySelector('.np-queue-head');
         const closeBtn = panel.querySelector('.np-queue-close');
         const autoplayBar = panel.querySelector('.np-queue-autoplay-bar');
+        const radioBar = panel.querySelector('.np-queue-radio-bar');
         const qBody = panel.querySelector('.np-queue-body');
 
-        if (autoplayBar && autoplayBar.parentElement === panel && panel.lastElementChild !== autoplayBar) {
-          panel.appendChild(autoplayBar);
+        if (autoplayBar && autoplayBar.parentElement === panel) {
+          const expectedNext = radioBar || null;
+          if (autoplayBar.nextElementSibling !== expectedNext) {
+            panel.appendChild(autoplayBar);
+          }
+        }
+        if (radioBar && radioBar.parentElement === panel && panel.lastElementChild !== radioBar) {
+          panel.appendChild(radioBar);
         }
 
         if (head) {
@@ -5677,6 +5700,11 @@
       return true;
     }
 
+    if (typeof window.isMobileNoticeSheetOpen === 'function' && window.isMobileNoticeSheetOpen()) {
+      window.closeMobileNoticeBottomSheet();
+      return true;
+    }
+
     if (typeof window.isMobileSwipeAddSheetOpen === 'function' && window.isMobileSwipeAddSheetOpen()) {
       window.closeMobileSwipeAddSheet();
       return true;
@@ -6628,6 +6656,214 @@
     });
   }
   window.openMobileTrackSheet = openMobileTrackSheet;
+
+  const MNS_SOLAR_ICONS = {
+    check: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12ZM16.0303 8.96967C16.3232 9.26256 16.3232 9.73744 16.0303 10.0303L11.0303 15.0303C10.7374 15.3232 10.2626 15.3232 9.96967 15.0303L7.96967 13.0303C7.67678 12.7374 7.67678 12.2626 7.96967 11.9697C8.26256 11.6768 8.73744 11.6768 9.03033 11.9697L10.5 13.4393L12.7348 11.2045L14.9697 8.96967C15.2626 8.67678 15.7374 8.67678 16.0303 8.96967Z" clip-rule="evenodd"/></svg>',
+    error: '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22C17.5228 22 22 17.5228 22 12ZM12 6.25C12.4142 6.25 12.75 6.58579 12.75 7V13C12.75 13.4142 12.4142 13.75 12 13.75C11.5858 13.75 11.25 13.4142 11.25 13V7C11.25 6.58579 11.5858 6.25 12 6.25ZM12 17C12.5523 17 13 16.5523 13 16C13 15.4477 12.5523 15 12 15C11.4477 15 11 15.4477 11 16C11 16.5523 11.4477 17 12 17Z" clip-rule="evenodd"/></svg>',
+    warning: '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M5.31171 10.7615C8.23007 5.58716 9.68925 3 12 3C14.3107 3 15.7699 5.58716 18.6883 10.7615L19.0519 11.4063C21.4771 15.7061 22.6897 17.856 21.5937 19.428C20.4978 21 17.7864 21 12.3637 21H11.6363C6.21356 21 3.50217 21 2.40626 19.428C1.31034 17.856 2.52291 15.7061 4.94805 11.4063L5.31171 10.7615ZM12 7.25C12.4142 7.25 12.75 7.58579 12.75 8V13C12.75 13.4142 12.4142 13.75 12 13.75C11.5858 13.75 11.25 13.4142 11.25 13V8C11.25 7.58579 11.5858 7.25 12 7.25ZM12 17C12.5523 17 13 16.5523 13 16C13 15.4477 12.5523 15 12 15C11.4477 15 11 15.4477 11 16C11 16.5523 11.4477 17 12 17Z" clip-rule="evenodd"/></svg>',
+    info: '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12ZM12 17.75C12.4142 17.75 12.75 17.4142 12.75 17V11C12.75 10.5858 12.4142 10.25 12 10.25C11.5858 10.25 11.25 10.5858 11.25 11V17C11.25 17.4142 11.5858 17.75 12 17.75ZM12 7C12.5523 7 13 7.44772 13 8C13 8.55228 12.5523 9 12 9C11.4477 9 11 8.55228 11 8C11 7.44772 11.4477 7 12 7Z" clip-rule="evenodd"/></svg>'
+  };
+
+  let mnsBackdrop = null;
+  let mnsSheet = null;
+  let mnsCloseTimer = null;
+  let mnsClosing = false;
+  let mnsCurrentKey = '';
+  const mnsQueue = [];
+
+  function isMobileNoticeSheetOpen() {
+    return Boolean(mnsBackdrop && !mnsBackdrop.classList.contains('hidden') && !mnsClosing);
+  }
+  window.isMobileNoticeSheetOpen = isMobileNoticeSheetOpen;
+
+  function ensureMobileNoticeSheet() {
+    if (mnsBackdrop && mnsSheet && mnsBackdrop.isConnected) return;
+    mnsBackdrop = document.getElementById('mobile-notice-sheet-backdrop');
+    if (!mnsBackdrop) {
+      mnsBackdrop = document.createElement('div');
+      mnsBackdrop.id = 'mobile-notice-sheet-backdrop';
+      mnsBackdrop.className = 'mobile-notice-sheet-backdrop hidden';
+      mnsBackdrop.setAttribute('aria-hidden', 'true');
+      mnsBackdrop.innerHTML = `<div id="mobile-notice-sheet" class="mobile-notice-sheet" role="dialog" aria-modal="true" aria-live="polite"><div class="mns-handle-zone"><div class="mns-handle"></div></div><div class="mns-content"><span class="mns-icon" aria-hidden="true"></span><div class="mns-message"></div></div><button type="button" class="mns-ok-btn" id="btn-mobile-notice-ok">${MNS_SOLAR_ICONS.check}<span class="mns-ok-label">OK</span></button></div>`;
+      document.body.appendChild(mnsBackdrop);
+    }
+    mnsSheet = mnsBackdrop.querySelector('#mobile-notice-sheet');
+
+    const okBtn = mnsSheet.querySelector('#btn-mobile-notice-ok');
+    if (okBtn && !okBtn._mnsBound) {
+      okBtn._mnsBound = true;
+      okBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        closeMobileNoticeBottomSheet();
+      });
+    }
+
+    let downSelf = false;
+    mnsBackdrop.addEventListener('pointerdown', (e) => {
+      downSelf = (e.target === mnsBackdrop);
+    }, { passive: true });
+    mnsBackdrop.addEventListener('click', (e) => {
+      if (e.target === mnsBackdrop && downSelf) {
+        downSelf = false;
+        closeMobileNoticeBottomSheet();
+      }
+    });
+
+    let startY = 0;
+    let startX = 0;
+    let dragging = false;
+    let lockedOut = false;
+    let lastDy = 0;
+
+    mnsSheet.addEventListener('touchstart', (e) => {
+      if (!e.touches || e.touches.length !== 1) return;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      dragging = false;
+      lockedOut = false;
+      lastDy = 0;
+    }, { passive: true });
+
+    mnsSheet.addEventListener('touchmove', (e) => {
+      if (lockedOut || !e.touches || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - startX;
+      const dy = e.touches[0].clientY - startY;
+      if (!dragging) {
+        if (dy < -5 || Math.abs(dx) > Math.abs(dy)) {
+          lockedOut = true;
+          return;
+        }
+        if (dy > 8) {
+          dragging = true;
+          mnsSheet.style.transition = 'none';
+          mnsBackdrop.style.transition = 'none';
+        } else {
+          return;
+        }
+      }
+      if (e.cancelable) e.preventDefault();
+      lastDy = Math.max(0, dy);
+      const h = Math.max(160, mnsSheet.offsetHeight || 220);
+      mnsSheet.style.transform = `translate3d(0, ${lastDy}px, 0)`;
+      mnsBackdrop.style.opacity = String(Math.max(0, 1 - (lastDy / h)));
+    }, { passive: false });
+
+    const endDrag = () => {
+      if (!dragging) {
+        lockedOut = false;
+        return;
+      }
+      dragging = false;
+      lockedOut = false;
+      if (lastDy > 54) {
+        closeMobileNoticeBottomSheet();
+      } else {
+        mnsSheet.style.transition = '';
+        mnsBackdrop.style.transition = '';
+        mnsSheet.style.transform = '';
+        mnsBackdrop.style.opacity = '';
+      }
+    };
+    mnsSheet.addEventListener('touchend', endDrag, { passive: true });
+    mnsSheet.addEventListener('touchcancel', endDrag, { passive: true });
+  }
+
+  function renderMobileNoticeContent(message, type) {
+    ensureMobileNoticeSheet();
+    const normType = type === 'warn' ? 'warning' : (type === 'error' || type === 'warning' || type === 'success' ? type : 'info');
+    mnsCurrentKey = `${normType}::${message}`;
+    mnsSheet.dataset.type = normType;
+    const iconEl = mnsSheet.querySelector('.mns-icon');
+    const msgEl = mnsSheet.querySelector('.mns-message');
+    if (iconEl) {
+      iconEl.className = `mns-icon is-${normType}`;
+      iconEl.innerHTML = normType === 'error'
+        ? MNS_SOLAR_ICONS.error
+        : (normType === 'warning' ? MNS_SOLAR_ICONS.warning : (normType === 'success' ? MNS_SOLAR_ICONS.check : MNS_SOLAR_ICONS.info));
+    }
+    if (msgEl) {
+      msgEl.textContent = String(message || '');
+    }
+  }
+
+  function openMobileNoticeBottomSheet(message, type = 'info') {
+    if (!message) return;
+    const normType = type === 'warn' ? 'warning' : (type === 'error' || type === 'warning' || type === 'success' ? type : 'info');
+    const key = `${normType}::${message}`;
+    if (isMobileNoticeSheetOpen()) {
+      if (mnsCurrentKey === key) return;
+      if (!mnsQueue.some((item) => item.key === key)) {
+        mnsQueue.push({ key, message, type: normType });
+      }
+      return;
+    }
+    if (mnsCloseTimer) {
+      clearTimeout(mnsCloseTimer);
+      mnsCloseTimer = null;
+    }
+    mnsClosing = false;
+    renderMobileNoticeContent(message, normType);
+    mnsBackdrop.style.opacity = '';
+    mnsBackdrop.style.transition = '';
+    mnsSheet.style.transform = '';
+    mnsSheet.style.transition = '';
+    mnsBackdrop.classList.remove('hidden', 'closing', 'open');
+    mnsBackdrop.setAttribute('aria-hidden', 'false');
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (mnsBackdrop && !mnsClosing) {
+          mnsBackdrop.classList.add('open');
+        }
+      });
+    });
+  }
+  window.openMobileNoticeBottomSheet = openMobileNoticeBottomSheet;
+
+  function closeMobileNoticeBottomSheet() {
+    if (!mnsBackdrop || !mnsSheet || mnsBackdrop.classList.contains('hidden')) {
+      mnsClosing = false;
+      mnsCurrentKey = '';
+      return;
+    }
+    if (mnsQueue.length > 0) {
+      const next = mnsQueue.shift();
+      renderMobileNoticeContent(next.message, next.type);
+      mnsSheet.style.transition = '';
+      mnsBackdrop.style.transition = '';
+      mnsSheet.style.transform = '';
+      mnsBackdrop.style.opacity = '';
+      return;
+    }
+    if (mnsCloseTimer) {
+      clearTimeout(mnsCloseTimer);
+      mnsCloseTimer = null;
+    }
+    mnsClosing = true;
+    mnsCurrentKey = '';
+    mnsBackdrop.classList.remove('open');
+    mnsBackdrop.classList.add('closing');
+    mnsSheet.style.transition = '';
+    mnsBackdrop.style.transition = '';
+    mnsSheet.style.transform = '';
+    mnsBackdrop.style.opacity = '';
+    mnsCloseTimer = setTimeout(() => {
+      mnsCloseTimer = null;
+      mnsClosing = false;
+      if (mnsBackdrop) {
+        mnsBackdrop.classList.remove('open', 'closing');
+        mnsBackdrop.classList.add('hidden');
+        mnsBackdrop.setAttribute('aria-hidden', 'true');
+        mnsBackdrop.style.opacity = '';
+        mnsBackdrop.style.transition = '';
+      }
+      if (mnsSheet) {
+        mnsSheet.style.transform = '';
+        mnsSheet.style.transition = '';
+      }
+    }, 220);
+  }
+  window.closeMobileNoticeBottomSheet = closeMobileNoticeBottomSheet;
 
   function hookContextMenuClamping() {
     const origOpen = window.openTrackContextMenu;

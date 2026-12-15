@@ -1902,7 +1902,6 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
             addBtn.style.opacity = '1';
             addBtn.innerHTML = `<span class="riff-dots-loader sm" aria-hidden="true"><i></i><i></i><i></i></span>`;
             try {
-              showToast(typeof t === 'function' ? t('Adding playlist to library...') : 'Adding playlist to library...');
               const pRes = await fetch(`http://127.0.0.1:${state.serverPort}/api/playlist-import?url=${encodeURIComponent(pl.url)}`);
               const pData = await pRes.json();
               if (pData && pData.success && Array.isArray(pData.tracks) && pData.tracks.length > 0) {
@@ -1917,7 +1916,6 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
                 const doneTitle = typeof t === 'function' ? t('Added to library') : 'Added to library';
                 addBtn.title = doneTitle;
                 addBtn.setAttribute('aria-label', doneTitle);
-                showToast((typeof t === 'function' ? t('Playlist added to your library') : 'Playlist added to your library') + ` (${pData.tracks.length} tracks)`);
               } else {
                 addBtn.disabled = false;
                 addBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>';
@@ -1933,7 +1931,6 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
 
         const clickHandler = async () => {
           try {
-            showToast('Loading playlist...');
             const pRes = await fetch(`http://127.0.0.1:${state.serverPort}/api/playlist-import?url=${encodeURIComponent(pl.url)}`);
             const pData = await pRes.json();
             if (pData && pData.success && Array.isArray(pData.tracks) && pData.tracks.length > 0) {
@@ -2073,7 +2070,6 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         const fullReport = `Search Error: ${cleanErr}\nQuery: ${state.searchQuery || ''}\nPlatform: ${state.platform || ''}\n\n${diag}`.trim();
         try {
           await navigator.clipboard.writeText(fullReport);
-          showToast('Copied error & diagnostics to clipboard', 'success');
         } catch (_) {}
       });
     }
@@ -3540,12 +3536,12 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
         </button>
         ${(context === 'local' || track.platform === 'local') ? `
-        <button class="btn-icon-pill btn-row-remove-local btn-remove-local delete-btn" title="Remove from library">
+        <button type="button" class="btn-icon-pill btn-row-remove-local btn-remove-local delete-btn" title="Remove from library">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
-        </button>` : `
-        <button class="btn-icon-pill btn-row-more" title="More options">
+        </button>` : ''}
+        <button type="button" class="btn-icon-pill btn-row-more" title="More options" aria-label="More options">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="12" cy="19" r="2"></circle></svg>
-        </button>`}
+        </button>
         ${context === 'queue' ? `
         <button class="btn-icon-pill btn-remove-from-queue delete-btn" title="Remove from queue">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
@@ -3723,6 +3719,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         const btnMore = row.querySelector('.btn-row-more');
         if (btnMore) {
           btnMore.addEventListener('click', (e) => {
+            e.preventDefault();
             e.stopPropagation();
             const currentIndex = typeof row.dataset.trackIndex !== 'undefined' ? parseInt(row.dataset.trackIndex, 10) : idx;
             openTrackContextMenu(e, track, { row, index: Number.isNaN(currentIndex) ? idx : currentIndex });

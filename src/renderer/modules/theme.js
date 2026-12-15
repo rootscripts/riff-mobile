@@ -2424,10 +2424,6 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     if (btn) btn.classList.toggle('active', !!on);
     const oldPerfBtn = document.getElementById('btn-perf-mode');
     if (oldPerfBtn) oldPerfBtn.classList.toggle('active', !!on);
-
-    if (showFeedback && typeof showToast === 'function') {
-      showToast(on ? 'Animations disabled' : 'Animations restored', 'info');
-    }
   }
   window.setDisableAnimations = setDisableAnimations;
 
@@ -2658,7 +2654,6 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
         customThemes = customThemes.filter((x) => x.id !== t.id);
         applyCustomStyles();
         renderThemeCards();
-        showToast('Theme removed', 'info');
       });
       list.appendChild(card);
       mountThemePreview(preview, t.css);

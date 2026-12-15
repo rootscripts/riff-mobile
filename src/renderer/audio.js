@@ -134,14 +134,14 @@
       if (!audioElement) return;
 
       if (this.ctx) {
-        if (!audioElement.paused && this.ctx.state !== 'running') {
+        if (!audioElement.paused && this.ctx.state !== 'running' && (!this._isIos() || this._hasActiveDsp())) {
           this.ctx.resume().catch(() => {});
         }
       } else {
         const AC = window.AudioContext || window.webkitAudioContext;
         this.ctx = new AC({ latencyHint: 'playback' });
         this.ctx.onstatechange = () => {
-          if (this.ctx && this.ctx.state !== 'running' && this._attachedElement && !this._attachedElement.paused) {
+          if (this.ctx && this.ctx.state !== 'running' && this._attachedElement && !this._attachedElement.paused && (!this._isIos() || this._hasActiveDsp())) {
             this.ctx.resume().catch(() => {});
           }
         };
@@ -150,6 +150,7 @@
       if (!this._touchResumeBound && typeof document !== 'undefined') {
         this._touchResumeBound = true;
         const tryResume = () => {
+          if (this._isIos() && !this._hasActiveDsp()) return;
           if (this.ctx && this.ctx.state !== 'running' && (!this._attachedElement || !this._attachedElement.paused)) {
             this.ctx.resume().catch(() => {});
           }
@@ -745,6 +746,7 @@
     }
 
     resumeAudioContext() {
+      if (this._isIos() && !this._hasActiveDsp()) return;
       if (this._suspendTimer) {
         clearTimeout(this._suspendTimer);
         this._suspendTimer = null;

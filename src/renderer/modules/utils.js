@@ -517,10 +517,16 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
     }
     message = t(message);
 
+    const cleanMessage = String(message).charAt(0).toUpperCase() + String(message).slice(1);
+    const isMobViewport = (typeof window.isMobile === 'function' && window.isMobile()) || window.innerWidth <= 768;
+    if (isMobViewport && typeof window.openMobileNoticeBottomSheet === 'function') {
+      window.openMobileNoticeBottomSheet(cleanMessage, type);
+      return;
+    }
+
     const container = document.getElementById('toast-container');
     if (!container) return;
 
-    const cleanMessage = String(message).charAt(0).toUpperCase() + String(message).slice(1);
     const rowLifetime = duration !== null && !isNaN(Number(duration))
       ? Number(duration)
       : (type === 'error' ? 4000 : 2600);
@@ -1186,7 +1192,6 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
       }
       const shareUrl = buildRiffShareUrl(track, directStream, '', 0);
       await navigator.clipboard.writeText(shareUrl);
-      showToast('Share link copied to clipboard!', 'success');
     } catch (e) {
       showToast('Failed to copy share link', 'error');
     } finally {
@@ -1799,7 +1804,6 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
     applyAudioSettings();
     applyHqSettings();
     renderPresets();
-    showToast('Audio settings reset');
   };
 
   var btnResetAudio = el.btnResetAudio || document.getElementById('btn-reset-audio');

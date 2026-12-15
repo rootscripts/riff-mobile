@@ -21,14 +21,20 @@ class RiffViewController: CAPBridgeViewController {
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
+    private var audioSessionConfigured = false
 
-    private func configureAudioSession() {
+    private func configureAudioSession(force: Bool = false) {
         let session = AVAudioSession.sharedInstance()
+        let needsCategory = session.category != .playback || session.mode != .default || !session.categoryOptions.contains(.mixWithOthers)
+        if !force && audioSessionConfigured && !needsCategory {
+            return
+        }
         do {
-            if session.category != .playback || session.mode != .default || !session.categoryOptions.isEmpty {
-                try session.setCategory(.playback, mode: .default, options: [])
+            if needsCategory || force {
+                try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
             }
             try session.setActive(true)
+            audioSessionConfigured = true
         } catch {}
         DispatchQueue.main.async {
             UIApplication.shared.beginReceivingRemoteControlEvents()
@@ -36,7 +42,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        configureAudioSession()
+        configureAudioSession(force: true)
         return true
     }
 
@@ -45,11 +51,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func applicationDidEnterBackground(_ application: UIApplication) {}
 
     func applicationWillEnterForeground(_ application: UIApplication) {
-        configureAudioSession()
+        configureAudioSession(force: false)
     }
 
     func applicationDidBecomeActive(_ application: UIApplication) {
-        configureAudioSession()
+        configureAudioSession(force: false)
     }
 
     func applicationWillTerminate(_ application: UIApplication) {}

@@ -447,7 +447,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
   }
 
   function updateMediaPositionState() {
-    if (isIosNativeAudio()) return;
     if (!('mediaSession' in navigator) || typeof navigator.mediaSession.setPositionState !== 'function') return;
     try {
       const audio = (state.secondaryAudio && !state.secondaryAudio.paused) ? state.secondaryAudio : el.nativeAudio;
@@ -470,7 +469,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
   }
 
   function updateMediaSession(track) {
-    if (isIosNativeAudio()) return;
     if (!('mediaSession' in navigator)) return;
     const current = track || state.currentTrack;
     if (current) {
@@ -504,14 +502,21 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     if (lastMedia.g === g && now - lastMedia.t < 350) return;
     lastMedia = { g, t: now };
     if (cmd === 'toggle') togglePlayPause();
-    else if (cmd === 'play') { if (!state.isPlaying || (el.nativeAudio && el.nativeAudio.paused)) playSmooth(); }
+    else if (cmd === 'play') {
+      if (!state.currentTrack || (el.nativeAudio && !el.nativeAudio.getAttribute('src') && !el.nativeAudio.src)) {
+        togglePlayPause();
+      } else if (!state.isPlaying || (el.nativeAudio && el.nativeAudio.paused)) {
+        playSmooth();
+      }
+    }
     else if (cmd === 'pause') { if (state.isPlaying || (el.nativeAudio && !el.nativeAudio.paused)) pauseSmooth(); }
     else if (cmd === 'next') playNext();
     else if (cmd === 'prev') playPrev();
     else if (cmd === 'stop') { if (state.isPlaying || (el.nativeAudio && !el.nativeAudio.paused)) pauseSmooth(); }
   }
+  window.handleMediaCommand = handleMediaCommand;
 
-  if ('mediaSession' in navigator && !isIosNativeAudio()) {
+  if ('mediaSession' in navigator) {
     try {
       navigator.mediaSession.setActionHandler('play', () => handleMediaCommand('play', 'session'));
       navigator.mediaSession.setActionHandler('pause', () => handleMediaCommand('pause', 'session'));
@@ -2464,7 +2469,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     if (typeof stopGradientLoop === 'function') stopGradientLoop();
     if (typeof window.drawTvkScrubberNow === 'function') window.drawTvkScrubberNow();
     if (el.coverContainer) el.coverContainer.classList.remove('spinning');
-    if ('mediaSession' in navigator && !isIosNativeAudio()) {
+    if ('mediaSession' in navigator) {
       navigator.mediaSession.playbackState = state.isPlaying ? 'playing' : 'paused';
     }
     sendDiscordRpcUpdate(null, false);
@@ -2574,7 +2579,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     hasDrawnPausedFrame = false;
     startVisualizers();
     if (el.coverContainer && state.vfx.vinylSpin) el.coverContainer.classList.add('spinning');
-    if ('mediaSession' in navigator && !isIosNativeAudio()) {
+    if ('mediaSession' in navigator) {
       navigator.mediaSession.playbackState = state.isPlaying ? 'playing' : 'paused';
     }
     sendDiscordRpcUpdate(state.currentTrack, true);
@@ -3155,7 +3160,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     state.queueIndex = targetIdx;
     recordPlayedIndex(targetIdx);
     playTrack(state.queue[targetIdx], state.queue, targetIdx, state.currentTrackContext);
-    showToast('Autoplay: similar tracks');
     return true;
   }
 
@@ -3395,11 +3399,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         try { prefetchUpcomingQueueStreams(); } catch (_) {}
       }
 
-      const seedTitle = String(activeSeed.title || activeSeed.artist || '').trim();
-      const startedText = trackRadioLabel('Radio started', 'Радио запущено');
-      if (typeof showToast === 'function') {
-        showToast(seedTitle ? `${startedText}: ${seedTitle}` : startedText);
-      }
       return true;
     } catch (_) {
       if (state._trackRadioToken === radioToken && typeof showToast === 'function') {
@@ -3409,12 +3408,39 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     } finally {
       if (state._trackRadioToken === radioToken) {
         state._trackRadioLoading = false;
+        if (typeof window.refreshQueuePanel === 'function') {
+          try { window.refreshQueuePanel(); } catch (_) {}
+        }
       }
     }
   }
 
+  function triggerQueueStartRadio() {
+    if (state.isRepeat) {
+      state.isRepeat = false;
+      try { localStorage.setItem('riff_repeat', '0'); } catch (_) {}
+      if (el.btnRepeat) el.btnRepeat.classList.remove('active');
+      const tvkRep = document.getElementById('btn-tvk-repeat');
+      if (tvkRep) tvkRep.classList.remove('active');
+    }
+    const seed = state.currentTrack
+      || (Array.isArray(state.queue) && state.queue[state.queueIndex])
+      || (Array.isArray(state.queue) && state.queue[0])
+      || (Array.isArray(state.history) && state.history[0])
+      || null;
+    if (seed && !(seed.platform === 'local' || seed.isLocal || seed.filePath || seed.path) && getTrackRadioVideoId(seed)) {
+      return startTrackRadio(seed);
+    }
+    if (typeof playMyWave === 'function') {
+      return playMyWave();
+    }
+    if (seed) return startTrackRadio(seed);
+    return false;
+  }
+
   window.getTrackRadioVideoId = getTrackRadioVideoId;
   window.startTrackRadio = startTrackRadio;
+  window.triggerQueueStartRadio = triggerQueueStartRadio;
 
   var _isSkippingNext = false;
   async function playNext() {
@@ -4195,7 +4221,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       state.queueIndex = 0;
       if (el.queueCount) el.queueCount.textContent = '1';
       playTrack(cloned, state.queue, 0, 'queue');
-      showToast(typeof t === 'function' ? t('Added to queue') : 'Added to queue', 'success');
       return;
     }
 
@@ -4254,8 +4279,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     if (typeof prefetchUpcomingQueueStreams === 'function') {
       try { prefetchUpcomingQueueStreams(); } catch (_) {}
     }
-
-    showToast(typeof t === 'function' ? t(atFront ? 'Playing next' : 'Added to queue') : (atFront ? 'Playing next' : 'Added to queue'), 'success');
   }
 
   function addTrackToQueue(track) {
@@ -4312,8 +4335,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     }
 
     await fetch(`http://127.0.0.1:${state.serverPort}/api/offline-delete?id=${encodeURIComponent(prevId || track.id || '')}&title=${encodeURIComponent(track.title || '')}&artist=${encodeURIComponent(track.artist || '')}`, { method: 'POST' }).catch(() => {});
-
-    showToast(`${typeof t === 'function' ? t('Searching new audio source...') : 'Searching new audio source...'} (${providerLabels[nextProvider]})`);
 
     try {
       const curQuality = localStorage.getItem('riff_audio_quality') || 'medium';
