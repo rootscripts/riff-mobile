@@ -113,8 +113,11 @@ input[type="checkbox"], input[type="radio"],
   cursor: pointer;
 }
 
-input, textarea {
+input, textarea, [contenteditable="true"] {
   user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+  pointer-events: auto;
 }
 
 img:not([src]), img[src=""], img[src="null"], img[src="undefined"], img.img-broken { display: none !important; visibility: hidden !important; opacity: 0 !important; }

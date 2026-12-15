@@ -2486,29 +2486,159 @@
 
     updateTvkOffsetUI();
 
+    let moreBackdrop = document.getElementById('tvk-more-backdrop');
+    if (!moreBackdrop && moreMenu && moreMenu.parentElement) {
+      moreBackdrop = document.createElement('div');
+      moreBackdrop.id = 'tvk-more-backdrop';
+      moreBackdrop.className = 'tvk-more-backdrop hidden';
+      moreMenu.parentElement.insertBefore(moreBackdrop, moreMenu);
+    }
+
+    let moreCloseTimer = 0;
+    const isTvkMoreSheetOpen = () => Boolean(moreMenu && !moreMenu.classList.contains('hidden') && moreMenu.classList.contains('open'));
+
+    const closeTvkMoreSheet = () => {
+      cancelOffsetInput();
+      if (moreCloseTimer) {
+        clearTimeout(moreCloseTimer);
+        moreCloseTimer = 0;
+      }
+      if (moreBtn) moreBtn.classList.remove('active');
+      if (!moreMenu) return;
+      moreMenu.style.removeProperty('transition');
+      moreMenu.style.removeProperty('transform');
+      if (moreBackdrop) {
+        moreBackdrop.style.removeProperty('transition');
+        moreBackdrop.style.removeProperty('opacity');
+        moreBackdrop.classList.remove('open');
+      }
+      moreMenu.classList.remove('open');
+      if (document.body.classList.contains('perf')) {
+        moreMenu.classList.add('hidden');
+        if (moreBackdrop) moreBackdrop.classList.add('hidden');
+        return;
+      }
+      moreCloseTimer = setTimeout(() => {
+        moreCloseTimer = 0;
+        if (moreMenu && !moreMenu.classList.contains('open')) {
+          moreMenu.classList.add('hidden');
+        }
+        if (moreBackdrop && !moreBackdrop.classList.contains('open')) {
+          moreBackdrop.classList.add('hidden');
+        }
+      }, 220);
+    };
+    window.closeTvkMoreSheet = closeTvkMoreSheet;
+
+    const openTvkMoreSheet = () => {
+      if (!moreMenu) return;
+      if (moreCloseTimer) {
+        clearTimeout(moreCloseTimer);
+        moreCloseTimer = 0;
+      }
+      closeTvkPanelMobile();
+      if (typeof window.closeTvkPresetsMobile === 'function') {
+        window.closeTvkPresetsMobile();
+      }
+      updateLyricsToggleUI();
+      updateTvkOffsetUI();
+      cancelOffsetInput();
+      if (typeof window.updateLyricsModeButton === 'function') {
+        window.updateLyricsModeButton();
+      }
+      moreMenu.style.removeProperty('transition');
+      moreMenu.style.removeProperty('transform');
+      moreMenu.classList.remove('hidden');
+      if (moreBackdrop) {
+        moreBackdrop.style.removeProperty('transition');
+        moreBackdrop.style.removeProperty('opacity');
+        moreBackdrop.classList.remove('hidden');
+      }
+      if (moreBtn) moreBtn.classList.add('active');
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if (moreMenu) moreMenu.classList.add('open');
+          if (moreBackdrop) moreBackdrop.classList.add('open');
+        });
+      });
+    };
+    window.openTvkMoreSheet = openTvkMoreSheet;
+
+    if (moreBackdrop && !moreBackdrop._tvkMoreBound) {
+      moreBackdrop._tvkMoreBound = true;
+      moreBackdrop.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        closeTvkMoreSheet();
+      });
+    }
+
+    if (moreMenu && !moreMenu._tvkSwipeBound) {
+      moreMenu._tvkSwipeBound = true;
+      let startY = 0;
+      let dragging = false;
+      let lastDy = 0;
+
+      moreMenu.addEventListener('touchstart', (e) => {
+        if (!isMobile() || !isTvkMoreSheetOpen() || !e.touches || e.touches.length !== 1) return;
+        if (e.target && e.target.closest && e.target.closest('input, textarea')) return;
+        if (moreMenu.scrollTop > 1) return;
+        startY = e.touches[0].clientY;
+        lastDy = 0;
+        dragging = true;
+      }, { passive: true });
+
+      moreMenu.addEventListener('touchmove', (e) => {
+        if (!dragging || !e.touches || e.touches.length !== 1) return;
+        const dy = e.touches[0].clientY - startY;
+        if (dy > 6) {
+          lastDy = dy;
+          moreMenu.style.setProperty('transition', 'none', 'important');
+          moreMenu.style.setProperty('transform', `translate3d(0, ${Math.round(dy)}px, 0)`, 'important');
+          if (moreBackdrop) {
+            const h = Math.max(200, moreMenu.offsetHeight || 320);
+            moreBackdrop.style.setProperty('transition', 'none', 'important');
+            moreBackdrop.style.setProperty('opacity', String(Math.max(0, 1 - dy / h)), 'important');
+          }
+        }
+      }, { passive: true });
+
+      const finishMoreSheetSwipe = () => {
+        if (!dragging) return;
+        dragging = false;
+        moreMenu.style.removeProperty('transition');
+        moreMenu.style.removeProperty('transform');
+        if (moreBackdrop) {
+          moreBackdrop.style.removeProperty('transition');
+          moreBackdrop.style.removeProperty('opacity');
+        }
+        if (lastDy > 56) {
+          closeTvkMoreSheet();
+        }
+        lastDy = 0;
+      };
+
+      moreMenu.addEventListener('touchend', finishMoreSheetSwipe, { passive: true });
+      moreMenu.addEventListener('touchcancel', finishMoreSheetSwipe, { passive: true });
+    }
+
     if (moreBtn && moreMenu) {
       moreBtn.onclick = (e) => {
         e.preventDefault();
         e.stopPropagation();
-        updateLyricsToggleUI();
-        updateTvkOffsetUI();
-        cancelOffsetInput();
-        moreMenu.classList.toggle('hidden');
-      };
-
-      document.addEventListener('click', (e) => {
-        if (!moreMenu.classList.contains('hidden') && !moreMenu.contains(e.target) && !moreBtn.contains(e.target)) {
-          cancelOffsetInput();
-          moreMenu.classList.add('hidden');
+        if (isTvkMoreSheetOpen()) {
+          closeTvkMoreSheet();
+        } else {
+          openTvkMoreSheet();
         }
-      });
+      };
     }
 
     if (menuEdit) {
       menuEdit.onclick = (e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (moreMenu) moreMenu.classList.add('hidden');
+        closeTvkMoreSheet();
         if (typeof window.openCustomLyricsEditor === 'function') {
           window.openCustomLyricsEditor();
         } else if (editBtn) {
@@ -2521,7 +2651,7 @@
       menuSync.onclick = (e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (moreMenu) moreMenu.classList.add('hidden');
+        closeTvkMoreSheet();
         if (typeof window.openSyncMode === 'function') {
           window.openSyncMode();
         } else if (syncBtn) {
@@ -2534,7 +2664,7 @@
       menuSettings.onclick = (e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (moreMenu) moreMenu.classList.add('hidden');
+        closeTvkMoreSheet();
         openTvkPanelMobile();
       };
     }
@@ -2543,7 +2673,7 @@
       menuResearch.onclick = (e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (moreMenu) moreMenu.classList.add('hidden');
+        closeTvkMoreSheet();
         if (typeof researchCurrentTrackLyrics === 'function') {
           researchCurrentTrackLyrics();
         } else if (typeof window.researchCurrentTrackLyrics === 'function') {
@@ -2556,7 +2686,7 @@
       menuToggleLyrics.onclick = (e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (moreMenu) moreMenu.classList.add('hidden');
+        closeTvkMoreSheet();
         setTvkLyricsOpen(!tvKaraoke.classList.contains('tvk-lyrics-open'));
       };
     }
@@ -2583,8 +2713,7 @@
       if (typeof window.closeTvkPanelMobile === 'function') {
         window.closeTvkPanelMobile();
       }
-      const moreMenu = document.getElementById('tvk-more-menu');
-      if (moreMenu) moreMenu.classList.add('hidden');
+      closeTvkMoreSheet();
       if (presetsBackdrop) presetsBackdrop.classList.remove('hidden');
 
       const drawerBtn = document.getElementById('btn-toggle-presets-drawer') || document.getElementById('btn-sb-presets');
@@ -2669,6 +2798,7 @@
 
     if (closeBtn) {
       closeBtn.addEventListener('click', () => {
+        closeTvkMoreSheet();
         closeTvkPresetsMobile();
       });
     }
@@ -2857,7 +2987,7 @@
       tvkQueueBtn.onclick = (e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (moreMenu) moreMenu.classList.add('hidden');
+        closeTvkMoreSheet();
         closeTvkPanelMobile();
         closeTvkPresetsMobile();
         const qBtn = document.getElementById('btn-toggle-queue-panel');
@@ -4959,8 +5089,9 @@
     }
 
     const tvkMoreMenu = document.getElementById('tvk-more-menu');
-    if (isBackLayerVisible(tvkMoreMenu)) {
-      tvkMoreMenu.classList.add('hidden');
+    if (isBackLayerVisible(tvkMoreMenu) || (tvkMoreMenu && tvkMoreMenu.classList.contains('open'))) {
+      if (typeof window.closeTvkMoreSheet === 'function') window.closeTvkMoreSheet();
+      else tvkMoreMenu.classList.add('hidden');
       return true;
     }
 
@@ -5239,9 +5370,11 @@
         return;
       }
 
-      const shouldSlideIn = !isMobileBackNavigating && MOBILE_SLIDE_SUBPAGES.has(viewName);
       const mcEl = document.getElementById('main-content') || document.querySelector('.main-content');
-      const prevActiveViewEl = shouldSlideIn && mcEl ? mcEl.querySelector(':scope > .content-view.active') : null;
+      const currentActiveEl = mcEl ? mcEl.querySelector(':scope > .content-view.active') : null;
+      const isSameView = Boolean(currentActiveEl && currentActiveEl.id === 'view-' + viewName);
+      const shouldSlideIn = !isMobileBackNavigating && !isSameView && MOBILE_SLIDE_SUBPAGES.has(viewName);
+      const prevActiveViewEl = shouldSlideIn ? currentActiveEl : null;
       const prevScrollTop = shouldSlideIn && mcEl ? mcEl.scrollTop : 0;
 
       if (viewLib) {
@@ -5391,24 +5524,141 @@
   }
 
   function initKeyboardSafeLayout() {
-
-    const TEXT_TYPES = ['text', 'search', 'password', 'email', 'url', 'number'];
+    const TEXT_TYPES = ['text', 'search', 'password', 'email', 'url', 'number', 'tel'];
     const isTextInput = (el) => !!el && (
       (el.tagName === 'INPUT' && TEXT_TYPES.includes((el.getAttribute('type') || 'text').toLowerCase())) ||
-      el.tagName === 'TEXTAREA'
+      el.tagName === 'TEXTAREA' ||
+      el.isContentEditable === true
     );
+
+    let nativeKbHeight = 0;
+    let activeBackdrop = null;
+    let activeCard = null;
+    let blurTimer = 0;
+    let scrollTimer1 = 0;
+    let scrollTimer2 = 0;
+
+    const getModalBackdropForInput = (inputEl) => {
+      if (!inputEl || !inputEl.closest) return null;
+      return inputEl.closest('.modal-backdrop, #pl-folder-edit-backdrop, .pl-folder-edit-backdrop, .pl-folder-modal-backdrop');
+    };
+
+    const getModalCardForBackdrop = (backdrop) => {
+      if (!backdrop) return null;
+      return backdrop.querySelector(':scope > :is(.dialog-card, .modal-card, .settings-card, .audio-menu-card, .download-modal-card, .cache-modal-card, .custom-lyrics-card, .ota-update-sheet, .pl-folder-edit-modal, .modal-content, .modal-box)');
+    };
+
+    const resetModalKeyboardShift = () => {
+      clearTimeout(scrollTimer1);
+      clearTimeout(scrollTimer2);
+      document.body.classList.remove('keyboard-modal-open');
+      document.documentElement.style.removeProperty('--kb-height');
+      document.documentElement.style.removeProperty('--kb-visible-h');
+      if (activeBackdrop) {
+        activeBackdrop.classList.remove('is-kb-shifted');
+        activeBackdrop.style.removeProperty('align-items');
+        activeBackdrop.style.removeProperty('padding-top');
+        activeBackdrop.style.removeProperty('padding-bottom');
+        activeBackdrop = null;
+      }
+      if (activeCard) {
+        activeCard.style.removeProperty('max-height');
+        activeCard = null;
+      }
+    };
+    window.resetMobileKeyboardModalShift = resetModalKeyboardShift;
+
+    const syncModalKeyboardShift = (shouldScroll = false) => {
+      if (!isMobile()) {
+        document.body.classList.remove('keyboard-open');
+        resetModalKeyboardShift();
+        return;
+      }
+      const active = document.activeElement;
+      const fullH = window.innerHeight || document.documentElement.clientHeight || 800;
+      const vv = window.visualViewport;
+      const vvH = vv ? vv.height : fullH;
+      const vvTop = vv ? vv.offsetTop : 0;
+      const vvKb = Math.max(0, Math.round(fullH - vvH - vvTop));
+      const kbH = Math.max(nativeKbHeight, vvKb);
+      const visibleH = kbH > 0 ? Math.max(180, Math.min(vvH, fullH - kbH)) : vvH;
+
+      const textFocused = isTextInput(active);
+      if (!textFocused) {
+        if (kbH < 40) {
+          document.body.classList.remove('keyboard-open');
+          resetModalKeyboardShift();
+        }
+        return;
+      }
+
+      document.body.classList.add('keyboard-open');
+
+      const backdrop = getModalBackdropForInput(active);
+      if (!backdrop || backdrop.classList.contains('hidden')) {
+        if (activeBackdrop) resetModalKeyboardShift();
+        return;
+      }
+
+      if (activeBackdrop && activeBackdrop !== backdrop) {
+        resetModalKeyboardShift();
+      }
+
+      const card = getModalCardForBackdrop(backdrop);
+      activeBackdrop = backdrop;
+      activeCard = card;
+
+      const effectiveKb = kbH > 40 ? kbH : 0;
+      const effectiveVisibleH = effectiveKb > 0 ? visibleH : vvH;
+      const maxCardH = Math.max(160, Math.round(effectiveVisibleH - 24));
+
+      document.documentElement.style.setProperty('--kb-height', `${effectiveKb}px`);
+      document.documentElement.style.setProperty('--kb-visible-h', `${Math.round(effectiveVisibleH)}px`);
+      document.body.classList.add('keyboard-modal-open');
+
+      backdrop.classList.add('is-kb-shifted');
+      backdrop.style.setProperty('align-items', 'flex-start', 'important');
+      backdrop.style.setProperty('padding-top', `${Math.max(12, Math.round(vvTop + 12))}px`, 'important');
+      backdrop.style.setProperty('padding-bottom', `${effectiveKb}px`, 'important');
+      if (card) {
+        card.style.setProperty('max-height', `${maxCardH}px`, 'important');
+      }
+
+      if (shouldScroll && typeof active.scrollIntoView === 'function') {
+        requestAnimationFrame(() => {
+          try {
+            active.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          } catch (_) {}
+        });
+      }
+    };
+    window.syncMobileKeyboardModalShift = syncModalKeyboardShift;
 
     const onFocusIn = (e) => {
       if (!isMobile()) return;
       if (isTextInput(e.target)) {
+        clearTimeout(blurTimer);
         document.body.classList.add('keyboard-open');
+        syncModalKeyboardShift(true);
+        clearTimeout(scrollTimer1);
+        clearTimeout(scrollTimer2);
+        scrollTimer1 = setTimeout(() => syncModalKeyboardShift(true), 140);
+        scrollTimer2 = setTimeout(() => syncModalKeyboardShift(true), 360);
       }
     };
 
     const onFocusOut = (e) => {
       if (!isMobile()) return;
       if (isTextInput(e.target)) {
-        document.body.classList.remove('keyboard-open');
+        clearTimeout(blurTimer);
+        blurTimer = setTimeout(() => {
+          if (!isTextInput(document.activeElement)) {
+            document.body.classList.remove('keyboard-open');
+            resetModalKeyboardShift();
+          } else {
+            syncModalKeyboardShift(true);
+          }
+        }, 90);
       }
     };
 
@@ -5416,13 +5666,45 @@
     document.addEventListener('focusout', onFocusOut);
 
     if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', () => {
+      const onVvChange = () => {
         if (!isMobile()) return;
         const active = document.activeElement;
-        const isKeyboard = window.visualViewport.height < window.innerHeight * 0.75 && isTextInput(active);
-        document.body.classList.toggle('keyboard-open', isKeyboard);
-      });
+        const fullH = window.innerHeight || document.documentElement.clientHeight || 800;
+        const vvKb = Math.max(0, Math.round(fullH - window.visualViewport.height - window.visualViewport.offsetTop));
+        if (!isTextInput(active) && vvKb < 40 && nativeKbHeight < 40) {
+          document.body.classList.remove('keyboard-open');
+          resetModalKeyboardShift();
+          return;
+        }
+        syncModalKeyboardShift(true);
+      };
+      window.visualViewport.addEventListener('resize', onVvChange);
+      window.visualViewport.addEventListener('scroll', onVvChange);
     }
+
+    try {
+      const kbPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Keyboard;
+      if (kbPlugin && typeof kbPlugin.addListener === 'function') {
+        const onKbShow = (info) => {
+          nativeKbHeight = Math.max(0, Math.round(Number(info && info.keyboardHeight) || 0));
+          syncModalKeyboardShift(true);
+        };
+        const onKbHide = () => {
+          nativeKbHeight = 0;
+          if (!isTextInput(document.activeElement)) {
+            document.body.classList.remove('keyboard-open');
+          }
+          resetModalKeyboardShift();
+        };
+        const r1 = kbPlugin.addListener('keyboardWillShow', onKbShow);
+        const r2 = kbPlugin.addListener('keyboardDidShow', onKbShow);
+        const r3 = kbPlugin.addListener('keyboardWillHide', onKbHide);
+        const r4 = kbPlugin.addListener('keyboardDidHide', onKbHide);
+        [r1, r2, r3, r4].forEach((p) => {
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        });
+      }
+    } catch (_) {}
   }
 
   const MTS_SOLAR_ICONS = {
@@ -5930,6 +6212,7 @@
 
     document.addEventListener('touchstart', (e) => {
       if (!isMobile() || !e.touches || e.touches.length !== 1) return;
+      if (e.target && e.target.closest && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
       const backdrop = e.target.closest('.modal-backdrop');
       if (!backdrop || backdrop.classList.contains('hidden') || backdrop.id === 'tools-install-modal') return;
       const card = backdrop.querySelector(':scope > :is(.dialog-card, .modal-card, .settings-card, .audio-menu-card, .download-modal-card, .cache-modal-card, .custom-lyrics-card, .ota-update-sheet)') || e.target.closest('.dialog-card, .modal-card, .settings-card, .audio-menu-card, .download-modal-card, .cache-modal-card, .custom-lyrics-card, .ota-update-sheet');
@@ -6695,6 +6978,33 @@
           box.classList.remove('open');
           input.blur();
         });
+      }
+
+      if (inputId === 'playlist-search-input' && !input._mobilePlaylistSearchDebounced) {
+        input._mobilePlaylistSearchDebounced = true;
+        let plSearchTimer = 0;
+        const applyPlaylistTrackFilter = () => {
+          plSearchTimer = 0;
+          if (typeof window.renderPlaylistTracksOnly === 'function') {
+            window.renderPlaylistTracksOnly();
+          } else if (typeof window.updatePlaylistTracksUpper === 'function' && window.state) {
+            const curPl = window.state.currentPlaylist || (Array.isArray(window.state.playlists) && window.state.playlists.find(p => p && p.id === window.state.currentPlaylistId));
+            if (curPl) window.updatePlaylistTracksUpper(curPl);
+          }
+          if (typeof window.syncMobileTrackActivePill === 'function') {
+            window.syncMobileTrackActivePill();
+          }
+        };
+        input.addEventListener('input', (e) => {
+          if (!isMobile()) return;
+          e.stopImmediatePropagation();
+          clearTimeout(plSearchTimer);
+          if (!input.value) {
+            applyPlaylistTrackFilter();
+            return;
+          }
+          plSearchTimer = setTimeout(applyPlaylistTrackFilter, 130);
+        }, true);
       }
 
       if (!input._mobileInlineKeyBound) {

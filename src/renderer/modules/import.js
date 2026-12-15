@@ -2420,9 +2420,21 @@
     const btnConfirmCpm = document.getElementById('btn-confirm-cpm-import');
     const btnCancelCpm = document.getElementById('btn-cancel-cpm-import');
 
+    const bindPasteBadgeSync = (inputEl, iconEl, errEl, vkEl) => {
+      if (!inputEl || inputEl._riffPasteSyncBound) return;
+      inputEl._riffPasteSyncBound = true;
+      inputEl.addEventListener('paste', () => {
+        setTimeout(() => {
+          if (errEl) clearImportError(errEl);
+          updateDetectedPlatformBadge(inputEl, iconEl, vkEl);
+        }, 0);
+      });
+    };
+
     if (cpmUrlEl && !cpmUrlEl._riffUnifiedBound) {
       cpmUrlEl._riffUnifiedBound = true;
       bindFadeEvents(cpmUrlEl);
+      bindPasteBadgeSync(cpmUrlEl, cpmIconEl, cpmErrEl, cpmVkTextEl);
       cpmUrlEl.addEventListener('input', () => {
         clearImportError(cpmErrEl);
         updateDetectedPlatformBadge(cpmUrlEl, cpmIconEl, cpmVkTextEl);
@@ -2437,6 +2449,9 @@
         }
       });
     }
+    bindPasteBadgeSync(linkImportUrl, document.getElementById('link-url-icon'), linkImportError, document.getElementById('vk-import-text'));
+    bindPasteBadgeSync(spotifyImportUrl, document.getElementById('spotify-url-icon'), spotifyLinkError, null);
+    bindPasteBadgeSync(appleImportUrl, document.getElementById('apple-url-icon'), appleLinkError, null);
     if (btnConfirmCpm && !btnConfirmCpm._riffUnifiedBound) {
       btnConfirmCpm._riffUnifiedBound = true;
       btnConfirmCpm.addEventListener('click', handleCpmImportAction);

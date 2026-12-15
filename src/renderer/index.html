@@ -4623,7 +4623,11 @@ body.home-spotify #home-hero {
         <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M18.4765 4.46967C18.7694 4.17683 19.2442 4.1768 19.5371 4.46967C19.8299 4.76255 19.8299 5.23734 19.5371 5.53022L13.0634 12.0029L19.5302 18.4697C19.823 18.7626 19.8231 19.2374 19.5302 19.5302C19.2374 19.8231 18.7626 19.823 18.4697 19.5302L12.0029 13.0634L5.53705 19.5302C5.24417 19.823 4.76938 19.823 4.47651 19.5302C4.18363 19.2373 4.18367 18.7626 4.47651 18.4697L10.9423 12.0029L4.46967 5.53022C4.17678 5.23732 4.17678 4.76256 4.46967 4.46967C4.76256 4.17678 5.23732 4.17678 5.53022 4.46967L12.0029 10.9423L18.4765 4.46967Z"/></svg>
       </button>
     </div>
-    <div class="tvk-more-menu hidden" id="tvk-more-menu">
+    <div class="tvk-more-backdrop hidden" id="tvk-more-backdrop"></div>
+    <div class="tvk-more-menu hidden" id="tvk-more-menu" role="dialog" aria-modal="true">
+      <div class="tvk-more-sheet-handle-zone" id="tvk-more-sheet-handle-zone" aria-hidden="true">
+        <div class="tvk-more-sheet-handle"></div>
+      </div>
       <button type="button" class="tvk-menu-item" id="btn-tvk-menu-edit">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M11.4001 18.1612L11.4001 18.1612L18.796 10.7653C17.7894 10.3464 16.5972 9.6582 15.4697 8.53068C14.342 7.40298 13.6537 6.21058 13.2348 5.2039L5.83882 12.5999L5.83879 12.5999C5.26166 13.1771 4.97307 13.4657 4.7249 13.7838C4.43213 14.1592 4.18114 14.5653 3.97634 14.995C3.80273 15.3593 3.67368 15.7465 3.41556 16.5208L2.05445 20.6042C1.92743 20.9852 2.0266 21.4053 2.31063 21.6894C2.59466 21.9734 3.01478 22.0726 3.39584 21.9456L7.47918 20.5844C8.25351 20.3263 8.6407 20.1973 9.00498 20.0237C9.43469 19.8189 9.84082 19.5679 10.2162 19.2751C10.5343 19.0269 10.823 18.7383 11.4001 18.1612Z"/><path fill="currentColor" d="M20.8482 8.71306C22.3839 7.17735 22.3839 4.68748 20.8482 3.15178C19.3125 1.61607 16.8226 1.61607 15.2869 3.15178L14.3999 4.03882C14.4121 4.0755 14.4246 4.11268 14.4377 4.15035C14.7628 5.0875 15.3763 6.31601 16.5303 7.47002C17.6843 8.62403 18.9128 9.23749 19.85 9.56262C19.8875 9.57563 19.9245 9.58817 19.961 9.60026L20.8482 8.71306Z"/></svg>
         <span data-i18n>Edit lyrics</span>
@@ -4638,7 +4642,8 @@ body.home-spotify #home-hero {
       </button>
       <button type="button" class="tvk-menu-item" id="btn-tvk-lyrics-mode">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M4 12h10"/><path d="M4 17h13"/></svg>
-        <span data-i18n>Word</span>
+        <span class="tvk-menu-item-label" data-i18n>Lyrics mode</span>
+        <span class="tvk-menu-pill tvk-mode-val">Word</span>
       </button>
       <button type="button" class="tvk-menu-item" id="btn-tvk-menu-settings">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M16.959 9.75C16.5448 9.75 16.209 9.41421 16.209 9L16.209 2C16.209 1.58579 16.5448 1.25 16.959 1.25C17.3732 1.25 17.709 1.58579 17.709 2L17.709 9C17.709 9.41421 17.3732 9.75 16.959 9.75Z"/><path fill="currentColor" d="M7 12.5C5.34315 12.5 4 11.1569 4 9.5C4 7.84315 5.34315 6.5 7 6.5C8.65685 6.5 10 7.84315 10 9.5C10 11.1569 8.65685 12.5 7 12.5Z"/><path fill="currentColor" d="M17 11.5C15.3431 11.5 14 12.8431 14 14.5C14 16.1569 15.3431 17.5 17 17.5C18.6569 17.5 20 16.1569 20 14.5C20 12.8431 18.6569 11.5 17 11.5Z"/><path fill="currentColor" d="M6.20901 15C6.20901 14.5858 6.5448 14.25 6.95901 14.25C7.37322 14.25 7.70901 14.5858 7.70901 15V22C7.70901 22.4142 7.37322 22.75 6.95901 22.75C6.5448 22.75 6.20901 22.4142 6.20901 22V15Z"/><path fill="currentColor" d="M16.959 22.75C16.5448 22.75 16.209 22.4142 16.209 22V20C16.209 19.5858 16.5448 19.25 16.959 19.25C17.3732 19.25 17.709 19.5858 17.709 20V22C17.709 22.4142 17.3732 22.75 16.959 22.75Z"/><path fill="currentColor" d="M6.20901 2C6.20901 1.58579 6.5448 1.25 6.95901 1.25C7.37322 1.25 7.70901 1.58579 7.70901 2V4C7.70901 4.41421 7.37322 4.75 6.95901 4.75C6.5448 4.75 6.20901 4.41421 6.20901 4V2Z"/></svg>
@@ -4649,10 +4654,13 @@ body.home-spotify #home-hero {
         <span id="tvk-menu-toggle-lyrics-label" data-i18n>Hide text</span>
       </button>
       <div class="tvk-menu-offset-row" id="tvk-menu-offset-row">
-        <button type="button" class="tvk-offset-step-btn" id="btn-tvk-offset-minus" aria-label="Decrease lyrics offset">−</button>
-        <button type="button" class="tvk-offset-val-btn" id="btn-tvk-offset-val" aria-label="Lyrics timing offset">0.0s</button>
-        <input type="text" inputmode="decimal" class="tvk-offset-input hidden" id="input-tvk-offset" aria-label="Custom lyrics offset">
-        <button type="button" class="tvk-offset-step-btn" id="btn-tvk-offset-plus" aria-label="Increase lyrics offset">+</button>
+        <span class="tvk-offset-label" data-i18n>Timing offset</span>
+        <div class="tvk-offset-controls">
+          <button type="button" class="tvk-offset-step-btn" id="btn-tvk-offset-minus" aria-label="Decrease lyrics offset">−</button>
+          <button type="button" class="tvk-offset-val-btn" id="btn-tvk-offset-val" aria-label="Lyrics timing offset">0.0s</button>
+          <input type="text" inputmode="decimal" class="tvk-offset-input hidden" id="input-tvk-offset" aria-label="Custom lyrics offset">
+          <button type="button" class="tvk-offset-step-btn" id="btn-tvk-offset-plus" aria-label="Increase lyrics offset">+</button>
+        </div>
       </div>
     </div>
     <div class="tvk-panel-backdrop hidden" id="tvk-panel-backdrop"></div>

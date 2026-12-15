@@ -5524,7 +5524,9 @@ function bindCoverHoldZoom(wrapEl) {
       }
       if (typeof window.prepareCpmImportPane === 'function') window.prepareCpmImportPane();
       const cpmImportUrl = document.getElementById('cpm-import-url');
-      if (cpmImportUrl) setTimeout(() => cpmImportUrl.focus(), 20);
+      if (cpmImportUrl && !(typeof window.isMobile === 'function' && window.isMobile())) {
+        setTimeout(() => cpmImportUrl.focus(), 20);
+      }
     }
   }
 
