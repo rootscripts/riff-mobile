@@ -196,6 +196,10 @@ async function recoverCurrentStreamOnce(resumePos, myToken) {
       }
     }
 
+function isIosNativeAudio() {
+  return Boolean(window.Capacitor && typeof window.Capacitor.getPlatform === 'function' && window.Capacitor.getPlatform() === 'ios');
+}
+
 var playbackStallTimer = null;
 function clearPlaybackStallTimer() {
       if (playbackStallTimer) clearTimeout(playbackStallTimer);
@@ -214,8 +218,10 @@ function watchPlaybackStall() {
           recoverCurrentStream((el.nativeAudio && Number.isFinite(el.nativeAudio.currentTime)) ? el.nativeAudio.currentTime : 0);
           return;
         }
-        if (!el.nativeAudio || el.nativeAudio.paused || el.nativeAudio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) return;
-        if (Math.abs((el.nativeAudio.currentTime || 0) - stallPos) > 0.5) return;
+        if (!el.nativeAudio || el.nativeAudio.paused || el.nativeAudio.ended) return;
+        const moved = Math.abs((el.nativeAudio.currentTime || 0) - stallPos) > 0.5;
+        if (moved) return;
+        if (!isIosNativeAudio() && el.nativeAudio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) return;
         recoverCurrentStream(el.nativeAudio.currentTime || 0);
       }, 12000);
     }
@@ -441,6 +447,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
   }
 
   function updateMediaPositionState() {
+    if (isIosNativeAudio()) return;
     if (!('mediaSession' in navigator) || typeof navigator.mediaSession.setPositionState !== 'function') return;
     try {
       const audio = (state.secondaryAudio && !state.secondaryAudio.paused) ? state.secondaryAudio : el.nativeAudio;
@@ -463,6 +470,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
   }
 
   function updateMediaSession(track) {
+    if (isIosNativeAudio()) return;
     if (!('mediaSession' in navigator)) return;
     const current = track || state.currentTrack;
     if (current) {
@@ -496,14 +504,14 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     if (lastMedia.g === g && now - lastMedia.t < 350) return;
     lastMedia = { g, t: now };
     if (cmd === 'toggle') togglePlayPause();
-    else if (cmd === 'play') { if (!state.isPlaying) playSmooth(); }
-    else if (cmd === 'pause') { if (state.isPlaying) pauseSmooth(); }
+    else if (cmd === 'play') { if (!state.isPlaying || (el.nativeAudio && el.nativeAudio.paused)) playSmooth(); }
+    else if (cmd === 'pause') { if (state.isPlaying || (el.nativeAudio && !el.nativeAudio.paused)) pauseSmooth(); }
     else if (cmd === 'next') playNext();
     else if (cmd === 'prev') playPrev();
-    else if (cmd === 'stop') { if (state.isPlaying) pauseSmooth(); }
+    else if (cmd === 'stop') { if (state.isPlaying || (el.nativeAudio && !el.nativeAudio.paused)) pauseSmooth(); }
   }
 
-  if ('mediaSession' in navigator) {
+  if ('mediaSession' in navigator && !isIosNativeAudio()) {
     try {
       navigator.mediaSession.setActionHandler('play', () => handleMediaCommand('play', 'session'));
       navigator.mediaSession.setActionHandler('pause', () => handleMediaCommand('pause', 'session'));
@@ -1860,6 +1868,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     }
     prioritizeTrackStream(track);
     state.isLoadingTrack = true;
+    try { window.dispatchEvent(new Event('riff:mobile-loading')); } catch (_) {}
     resetLevelWatcher();
     vizPrev = null;
     if (state.currentTrack && state.currentTrack.id !== track.id && !navigatingBack) pushPlayHistory(state.currentTrack);
@@ -2455,7 +2464,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     if (typeof stopGradientLoop === 'function') stopGradientLoop();
     if (typeof window.drawTvkScrubberNow === 'function') window.drawTvkScrubberNow();
     if (el.coverContainer) el.coverContainer.classList.remove('spinning');
-    if ('mediaSession' in navigator) {
+    if ('mediaSession' in navigator && !isIosNativeAudio()) {
       navigator.mediaSession.playbackState = state.isPlaying ? 'playing' : 'paused';
     }
     sendDiscordRpcUpdate(null, false);
@@ -2463,7 +2472,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     updateMediaSession();
 
     const audio = el.nativeAudio;
-    if (isAppClosing || !audio || audio.paused) {
+    if (isAppClosing || isIosNativeAudio() || document.hidden || !audio || audio.paused) {
       isPauseFading = false;
       if (audioEngine && audioEngine.fadeGain && audioEngine.ctx) {
         try {
@@ -2565,7 +2574,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     hasDrawnPausedFrame = false;
     startVisualizers();
     if (el.coverContainer && state.vfx.vinylSpin) el.coverContainer.classList.add('spinning');
-    if ('mediaSession' in navigator) {
+    if ('mediaSession' in navigator && !isIosNativeAudio()) {
       navigator.mediaSession.playbackState = state.isPlaying ? 'playing' : 'paused';
     }
     sendDiscordRpcUpdate(state.currentTrack, true);

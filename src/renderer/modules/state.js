@@ -7,9 +7,12 @@ const RIFF_NATIVE_LS_REMOVE = Storage.prototype.removeItem;
 const RIFF_NATIVE_LS_KEY = Storage.prototype.key;
 const RIFF_PROTECTED_ARRAY_KEYS = new Set([
   'devsize_favorites', 'devsize_playlists', 'devsize_history',
-  'riff_local_tracks', 'devsize_local_tracks', 'riff_saved_albums',
+  'riff_local_tracks', 'devsize_local_tracks',
   'riff_favorite_artists', 'devsize_custom_presets', 'riff_pinned_playlists',
-  'riff_sidebar_pinned_tracks', 'riff_search_history_v2', 'riff_playlist_folders'
+  'riff_sidebar_pinned_tracks', 'riff_search_history_v2'
+]);
+const RIFF_IMMEDIATE_FLUSH_KEYS = new Set([
+  'devsize_favorites', 'devsize_playlists', 'riff_saved_albums', 'riff_playlist_folders'
 ]);
 
 function isNonEmptyArrayJsonStr(str) {
@@ -220,16 +223,23 @@ function attachMobileDurableStorage() {
     const k = String(key);
     const v = String(val);
     if (this === window.localStorage) {
-      if (RIFF_PROTECTED_ARRAY_KEYS.has(k) && (v === '[]' || v === '') && window.__riffAllowEmptyClear !== true) {
-        const prev = RIFF_NATIVE_LS_GET.call(window.localStorage, k);
-        if (isNonEmptyArrayJsonStr(prev) || window.__riffHydrationComplete !== true) {
-          return;
+      if ((v === '[]' || v === '') && window.__riffAllowEmptyClear !== true) {
+        if (RIFF_PROTECTED_ARRAY_KEYS.has(k)) {
+          const prev = RIFF_NATIVE_LS_GET.call(window.localStorage, k);
+          if (isNonEmptyArrayJsonStr(prev) || window.__riffHydrationComplete !== true) {
+            return;
+          }
+        } else if (RIFF_IMMEDIATE_FLUSH_KEYS.has(k) && window.__riffHydrationComplete !== true) {
+          const prev = RIFF_NATIVE_LS_GET.call(window.localStorage, k);
+          if (isNonEmptyArrayJsonStr(prev)) {
+            return;
+          }
         }
       }
     }
     RIFF_NATIVE_LS_SET.call(this, k, v);
     if (this === window.localStorage) {
-      if (k === 'devsize_favorites' || k === 'devsize_playlists') flushMobileDurableNow();
+      if (RIFF_IMMEDIATE_FLUSH_KEYS.has(k)) flushMobileDurableNow();
       else scheduleMobileDurableFlush();
     }
   };
@@ -395,7 +405,7 @@ function attachRiffStorageDaemon() {
       try { RIFF_NATIVE_LS_SET.call(window.localStorage, k, v); } catch (_) {}
       if (diskMap[k] === v) return;
       diskMap[k] = v;
-      if (k === 'devsize_favorites' || k === 'devsize_playlists') {
+      if (RIFF_IMMEDIATE_FLUSH_KEYS.has(k)) {
         flushSync();
       } else {
         flushAsync();

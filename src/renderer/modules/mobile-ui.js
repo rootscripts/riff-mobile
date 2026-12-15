@@ -713,7 +713,7 @@
       topCard.tabIndex = 0;
       topCard.innerHTML = `
         <div class="msp-top-cover-wrap">
-          ${topThumb ? `<img class="msp-top-cover" src="${esc(topThumb)}" alt="" loading="lazy" onerror="this.style.display='none'">` : ''}
+          ${topThumb ? `<img class="msp-top-cover" src="${esc(topThumb)}" alt="" loading="eager" decoding="async" onerror="this.style.display='none'">` : ''}
         </div>
         <div class="msp-top-info">
           <div class="msp-top-title msp-fade-text">${esc(topTrack.title || 'Untitled')}</div>
@@ -745,7 +745,7 @@
         row.tabIndex = 0;
         row.innerHTML = `
           <div class="msp-thumb">
-            ${thumb ? `<img src="${esc(thumb)}" alt="" loading="lazy" onerror="this.style.display='none'">` : ''}
+            ${thumb ? `<img src="${esc(thumb)}" alt="" loading="eager" decoding="async" onerror="this.style.display='none'">` : ''}
           </div>
           <div class="msp-info">
             <div class="msp-title msp-fade-text">${esc(tr.title || 'Untitled')}</div>
@@ -1964,9 +1964,10 @@
       const fallbackSvg = item.type === 'album' ? solarAlbumSvg : solarMusicSvg;
       if (thumb) {
         const img = document.createElement('img');
+        img.decoding = 'async';
+        img.loading = 'eager';
         img.src = thumb;
         img.alt = '';
-        img.loading = 'lazy';
         img.onerror = () => {
           artBox.classList.add('cover-empty');
           artBox.innerHTML = fallbackSvg;

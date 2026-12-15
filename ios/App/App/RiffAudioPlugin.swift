@@ -24,35 +24,119 @@ public class RiffAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     private var nowDuration: Double = 0
     private var nowPosition: Double = 0
     private var nowPlaying = false
+    private var nowLoading = false
     private var nowRate: Double = 1.0
     private var artworkUrl = ""
     private var cachedArtwork: MPMediaItemArtwork?
     private var cachedArtworkUrl = ""
     private var bgTask: UIBackgroundTaskIdentifier = .invalid
     private var scClientId: String?
+    private var audioSessionActive = false
+    private var isInBackground = false
+    private var keepAlivePlayer: AVAudioPlayer?
 
     private let desktopUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
     private let iosClientUA = "com.google.ios.youtube/19.29.1 (iPhone16,2; U; CPU iOS 17_5_1 like Mac OS X;)"
     private let androidClientUA = "com.google.android.youtube/19.29.37 (Linux; U; Android 14) gzip"
 
     override public func load() {
-        activateAudioSession()
+        activateAudioSession(force: true)
         configureRemoteCommands()
         let nc = NotificationCenter.default
         nc.addObserver(self, selector: #selector(handleInterruption(_:)), name: AVAudioSession.interruptionNotification, object: AVAudioSession.sharedInstance())
         nc.addObserver(self, selector: #selector(handleRouteChange(_:)), name: AVAudioSession.routeChangeNotification, object: AVAudioSession.sharedInstance())
+        nc.addObserver(self, selector: #selector(handleMediaReset(_:)), name: AVAudioSession.mediaServicesWereResetNotification, object: AVAudioSession.sharedInstance())
+        nc.addObserver(self, selector: #selector(handleDidEnterBackground(_:)), name: UIApplication.didEnterBackgroundNotification, object: nil)
+        nc.addObserver(self, selector: #selector(handleWillEnterForeground(_:)), name: UIApplication.willEnterForegroundNotification, object: nil)
     }
 
     deinit {
         NotificationCenter.default.removeObserver(self)
+        stopKeepAlive()
         endBgTask()
     }
 
-    private func activateAudioSession() {
+    private func buildSilentWavData() -> Data {
+        let sampleRate: UInt32 = 8000
+        let channels: UInt16 = 1
+        let bitsPerSample: UInt16 = 16
+        let numSamples: UInt32 = sampleRate
+        let dataBytes: UInt32 = numSamples * UInt32(channels) * UInt32(bitsPerSample / 8)
+        let byteRate: UInt32 = sampleRate * UInt32(channels) * UInt32(bitsPerSample / 8)
+        let blockAlign: UInt16 = channels * (bitsPerSample / 8)
+        let riffSize: UInt32 = 36 + dataBytes
+        var data = Data(capacity: Int(44 + dataBytes))
+        func appendLE<T: FixedWidthInteger>(_ val: T) {
+            var le = val.littleEndian
+            withUnsafeBytes(of: &le) { data.append(contentsOf: $0) }
+        }
+        data.append(contentsOf: "RIFF".utf8)
+        appendLE(riffSize)
+        data.append(contentsOf: "WAVE".utf8)
+        data.append(contentsOf: "fmt ".utf8)
+        appendLE(UInt32(16))
+        appendLE(UInt16(1))
+        appendLE(channels)
+        appendLE(sampleRate)
+        appendLE(byteRate)
+        appendLE(blockAlign)
+        appendLE(bitsPerSample)
+        data.append(contentsOf: "data".utf8)
+        appendLE(dataBytes)
+        data.append(Data(count: Int(dataBytes)))
+        return data
+    }
+
+    private func startKeepAlive() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            if self.keepAlivePlayer == nil {
+                do {
+                    let player = try AVAudioPlayer(data: self.buildSilentWavData())
+                    player.numberOfLoops = -1
+                    player.volume = 0.01
+                    player.prepareToPlay()
+                    self.keepAlivePlayer = player
+                } catch {
+                    return
+                }
+            }
+            if let player = self.keepAlivePlayer, !player.isPlaying {
+                player.play()
+            }
+        }
+    }
+
+    private func stopKeepAlive() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            if let player = self.keepAlivePlayer, player.isPlaying {
+                player.stop()
+            }
+        }
+    }
+
+    private func syncKeepAlive() {
+        if nowLoading || (isInBackground && nowPlaying) {
+            activateAudioSession(force: false)
+            startKeepAlive()
+        } else {
+            stopKeepAlive()
+        }
+    }
+
+    private func activateAudioSession(force: Bool = false) {
         let session = AVAudioSession.sharedInstance()
+        let needsCategory = session.category != .playback || session.mode != .default || !session.categoryOptions.isEmpty
+        if !force && audioSessionActive && !needsCategory {
+            return
+        }
         do {
-            try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+            if needsCategory || force {
+                try session.setCategory(.playback, mode: .default, options: [])
+            }
             try session.setActive(true)
+            audioSessionActive = true
         } catch {}
     }
 
@@ -60,36 +144,88 @@ public class RiffAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
             let cc = MPRemoteCommandCenter.shared()
+            cc.playCommand.removeTarget(nil)
+            cc.pauseCommand.removeTarget(nil)
+            cc.togglePlayPauseCommand.removeTarget(nil)
+            cc.stopCommand.removeTarget(nil)
+            cc.nextTrackCommand.removeTarget(nil)
+            cc.previousTrackCommand.removeTarget(nil)
+            cc.changePlaybackPositionCommand.removeTarget(nil)
+            cc.changeShuffleModeCommand.removeTarget(nil)
+            cc.changeRepeatModeCommand.removeTarget(nil)
+
+            cc.skipForwardCommand.isEnabled = false
+            cc.skipBackwardCommand.isEnabled = false
+            cc.seekForwardCommand.isEnabled = false
+            cc.seekBackwardCommand.isEnabled = false
+            cc.ratingCommand.isEnabled = false
+            cc.likeCommand.isEnabled = false
+            cc.dislikeCommand.isEnabled = false
+            cc.bookmarkCommand.isEnabled = false
+
             cc.playCommand.isEnabled = true
             cc.playCommand.addTarget { [weak self] _ in
                 guard let self = self else { return .commandFailed }
-                self.activateAudioSession()
+                self.activateAudioSession(force: true)
+                self.nowPlaying = true
+                self.syncKeepAlive()
+                self.applyNowPlayingInfo()
                 self.emitAction("play")
                 return .success
             }
             cc.pauseCommand.isEnabled = true
             cc.pauseCommand.addTarget { [weak self] _ in
                 guard let self = self else { return .commandFailed }
+                self.nowPlaying = false
+                self.nowLoading = false
+                self.syncKeepAlive()
+                self.applyNowPlayingInfo()
                 self.emitAction("pause")
                 return .success
             }
             cc.togglePlayPauseCommand.isEnabled = true
             cc.togglePlayPauseCommand.addTarget { [weak self] _ in
                 guard let self = self else { return .commandFailed }
-                self.emitAction(self.nowPlaying ? "pause" : "play")
+                let action = self.nowPlaying ? "pause" : "play"
+                if action == "play" {
+                    self.activateAudioSession(force: true)
+                    self.nowPlaying = true
+                } else {
+                    self.nowPlaying = false
+                    self.nowLoading = false
+                }
+                self.syncKeepAlive()
+                self.applyNowPlayingInfo()
+                self.emitAction(action)
+                return .success
+            }
+            cc.stopCommand.isEnabled = true
+            cc.stopCommand.addTarget { [weak self] _ in
+                guard let self = self else { return .commandFailed }
+                self.nowPlaying = false
+                self.nowLoading = false
+                self.syncKeepAlive()
+                self.applyNowPlayingInfo()
+                self.emitAction("stop")
                 return .success
             }
             cc.nextTrackCommand.isEnabled = true
             cc.nextTrackCommand.addTarget { [weak self] _ in
                 guard let self = self else { return .commandFailed }
-                self.activateAudioSession()
+                self.activateAudioSession(force: true)
+                self.nowLoading = true
+                self.beginBgTask()
+                self.startKeepAlive()
                 self.emitAction("next")
                 return .success
             }
             cc.previousTrackCommand.isEnabled = true
             cc.previousTrackCommand.addTarget { [weak self] _ in
                 guard let self = self else { return .commandFailed }
-                self.activateAudioSession()
+                self.activateAudioSession(force: true)
+                self.nowLoading = true
+                self.beginBgTask()
+                self.startKeepAlive()
                 self.emitAction("prev")
                 return .success
             }
@@ -98,7 +234,10 @@ public class RiffAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                 guard let self = self, let posEvent = event as? MPChangePlaybackPositionCommandEvent else {
                     return .commandFailed
                 }
-                self.notifyListeners("action", data: ["action": "seek", "position": posEvent.positionTime])
+                let pos = max(0, posEvent.positionTime)
+                self.nowPosition = pos
+                self.applyNowPlayingInfo()
+                self.notifyListeners("action", data: ["action": "seek", "position": pos])
                 return .success
             }
             cc.changeShuffleModeCommand.isEnabled = true
@@ -121,19 +260,51 @@ public class RiffAudioPlugin: CAPPlugin, CAPBridgedPlugin {
         notifyListeners("action", data: ["action": action])
     }
 
+    @objc private func handleDidEnterBackground(_ notification: Notification) {
+        isInBackground = true
+        if nowPlaying || nowLoading {
+            activateAudioSession(force: false)
+            beginBgTask()
+            startKeepAlive()
+            applyNowPlayingInfo()
+        }
+    }
+
+    @objc private func handleWillEnterForeground(_ notification: Notification) {
+        isInBackground = false
+        if nowPlaying || nowLoading {
+            activateAudioSession(force: false)
+            applyNowPlayingInfo()
+        }
+        syncKeepAlive()
+    }
+
+    @objc private func handleMediaReset(_ notification: Notification) {
+        audioSessionActive = false
+        keepAlivePlayer = nil
+        activateAudioSession(force: true)
+        configureRemoteCommands()
+        syncKeepAlive()
+        applyNowPlayingInfo()
+    }
+
     @objc private func handleInterruption(_ notification: Notification) {
         guard let info = notification.userInfo,
               let rawType = info[AVAudioSessionInterruptionTypeKey] as? UInt,
               let type = AVAudioSession.InterruptionType(rawValue: rawType) else { return }
 
         if type == .began {
+            audioSessionActive = false
+            stopKeepAlive()
+            nowPlaying = false
+            applyNowPlayingInfo()
             notifyListeners("interruption", data: ["type": "began"])
         } else if type == .ended {
             let optRaw = info[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
             let opts = AVAudioSession.InterruptionOptions(rawValue: optRaw)
             let shouldResume = opts.contains(.shouldResume)
             if shouldResume {
-                activateAudioSession()
+                activateAudioSession(force: true)
             }
             notifyListeners("interruption", data: ["type": "ended", "shouldResume": shouldResume])
         }
@@ -144,9 +315,11 @@ public class RiffAudioPlugin: CAPPlugin, CAPBridgedPlugin {
               let reasonRaw = info[AVAudioSessionRouteChangeReasonKey] as? UInt,
               let reason = AVAudioSession.RouteChangeReason(rawValue: reasonRaw) else { return }
         if reason == .oldDeviceUnavailable {
+            nowPlaying = false
+            nowLoading = false
+            syncKeepAlive()
+            applyNowPlayingInfo()
             emitAction("pause")
-        } else if nowPlaying {
-            activateAudioSession()
         }
     }
 
@@ -177,7 +350,9 @@ public class RiffAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                 MPMediaItemPropertyPlaybackDuration: self.nowDuration,
                 MPNowPlayingInfoPropertyElapsedPlaybackTime: self.nowPosition,
                 MPNowPlayingInfoPropertyPlaybackRate: self.nowPlaying ? self.nowRate : 0.0,
-                MPNowPlayingInfoPropertyDefaultPlaybackRate: 1.0
+                MPNowPlayingInfoPropertyDefaultPlaybackRate: 1.0,
+                MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
+                MPNowPlayingInfoPropertyIsLiveStream: false
             ]
             if let art = self.cachedArtwork, self.cachedArtworkUrl == self.artworkUrl {
                 info[MPMediaItemPropertyArtwork] = art
@@ -187,7 +362,7 @@ public class RiffAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private func loadArtwork(from urlStr: String) {
-        guard urlStr.hasPrefix("https://"), let url = URL(string: urlStr) else {
+        guard (urlStr.hasPrefix("https://") || urlStr.hasPrefix("http://")), let url = URL(string: urlStr) else {
             cachedArtwork = nil
             cachedArtworkUrl = ""
             applyNowPlayingInfo()
@@ -207,27 +382,31 @@ public class RiffAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func update(_ call: CAPPluginCall) {
+        let wasActive = nowPlaying || nowLoading
         nowTitle = call.getString("title") ?? ""
         nowArtist = call.getString("artist") ?? ""
         nowAlbum = call.getString("album") ?? ""
         nowDuration = max(0, call.getDouble("duration") ?? 0)
         nowPosition = max(0, call.getDouble("position") ?? 0)
         nowPlaying = call.getBool("playing") ?? false
-        let loading = !nowPlaying && (call.getBool("loading") ?? false)
-        nowRate = call.getDouble("rate") ?? 1.0
+        nowLoading = !nowPlaying && (call.getBool("loading") ?? false)
+        nowRate = max(0.25, call.getDouble("rate") ?? 1.0)
         let newArt = call.getString("artwork") ?? ""
 
-        if nowPlaying || loading {
-            activateAudioSession()
-            DispatchQueue.main.async {
-                UIApplication.shared.beginReceivingRemoteControlEvents()
+        if nowPlaying || nowLoading {
+            activateAudioSession(force: !wasActive)
+            if !wasActive {
+                DispatchQueue.main.async {
+                    UIApplication.shared.beginReceivingRemoteControlEvents()
+                }
             }
         }
-        if loading {
+        if nowLoading {
             beginBgTask()
-        } else {
+        } else if !isInBackground || !nowPlaying {
             endBgTask()
         }
+        syncKeepAlive()
 
         if newArt != artworkUrl {
             artworkUrl = newArt
@@ -239,6 +418,8 @@ public class RiffAudioPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func stop(_ call: CAPPluginCall) {
         nowPlaying = false
+        nowLoading = false
+        stopKeepAlive()
         endBgTask()
         DispatchQueue.main.async {
             MPNowPlayingInfoCenter.default().nowPlayingInfo = nil

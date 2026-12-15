@@ -34,6 +34,8 @@ module.exports = function attachIosBackgroundAudio() {
   let silenceAudio = null;
   let maxTimer = null;
   let hookedMain = null;
+  let primed = false;
+  let endedBridgeUntil = 0;
 
   function ensureSilenceAudio() {
     if (silenceAudio) return silenceAudio;
@@ -50,6 +52,26 @@ module.exports = function attachIosBackgroundAudio() {
     else document.documentElement.appendChild(a);
     silenceAudio = a;
     return a;
+  }
+
+  function primeSilenceOnce() {
+    if (primed) return;
+    primed = true;
+    const a = ensureSilenceAudio();
+    try {
+      const p = a.play();
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          if (!isLoading() && Date.now() > endedBridgeUntil) {
+            try { a.pause(); } catch {}
+          }
+        }).catch(() => {
+          primed = false;
+        });
+      }
+    } catch {
+      primed = false;
+    }
   }
 
   function getMainAudio() {
@@ -95,7 +117,8 @@ module.exports = function attachIosBackgroundAudio() {
   }
 
   function sync() {
-    if (isLoading() && !isMainPlaying()) {
+    const bridgingEnd = Date.now() < endedBridgeUntil;
+    if ((isLoading() || bridgingEnd) && !isMainPlaying()) {
       startSilence();
     } else {
       stopSilence();
@@ -106,13 +129,26 @@ module.exports = function attachIosBackgroundAudio() {
     const main = getMainAudio();
     if (!main || main === hookedMain) return Boolean(main);
     hookedMain = main;
-    ['loadstart', 'play', 'playing', 'pause', 'ended', 'error', 'abort'].forEach((ev) => {
+    main.addEventListener('ended', () => {
+      endedBridgeUntil = Date.now() + 8000;
+      startSilence();
+    });
+    main.addEventListener('playing', () => {
+      endedBridgeUntil = 0;
+      sync();
+    });
+    ['loadstart', 'play', 'pause', 'error', 'abort'].forEach((ev) => {
       main.addEventListener(ev, sync);
     });
     return true;
   }
 
-  window.addEventListener('riff:mobile-loading', sync);
+  window.addEventListener('touchstart', primeSilenceOnce, { passive: true });
+  window.addEventListener('pointerdown', primeSilenceOnce, { passive: true });
+  window.addEventListener('riff:mobile-loading', () => {
+    endedBridgeUntil = Date.now() + 10000;
+    sync();
+  });
   document.addEventListener('visibilitychange', sync);
   window.addEventListener('pagehide', stopSilence);
 

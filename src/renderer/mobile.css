@@ -10683,6 +10683,28 @@
     border-radius: 6px !important;
   }
 
+  html body .track-row .track-row-thumb-wrap {
+    position: relative !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow: hidden !important;
+  }
+
+  html body .track-row .track-row-thumb-wrap img.track-row-thumb {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    display: block !important;
+    z-index: 2 !important;
+  }
+
+  html body .track-row .track-row-thumb-wrap.has-thumb-loaded .track-row-fallback-icon {
+    opacity: 0 !important;
+  }
+
   html body .track-row .track-row-info {
     order: 2 !important;
     flex: 1 1 0 !important;

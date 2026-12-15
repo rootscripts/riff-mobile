@@ -1129,7 +1129,17 @@ window.HomeCache = HomeCache;
     if (exists) {
       state.favorites = (state.favorites || []).filter(f => !isSameFavoriteTrack(f, track));
     } else {
-      state.favorites.unshift(stampAddedAt(track));
+      const stamped = stampAddedAt(track);
+      let resolvedThumb = (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(track) : '') || track.thumbnail || track.cover || '';
+      if (!resolvedThumb && state.currentTrack && isSameFavoriteTrack(state.currentTrack, track)) {
+        resolvedThumb = (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(state.currentTrack) : '') || state.currentTrack.thumbnail || state.currentTrack.cover || (el && el.playbarArtwork && el.playbarArtwork.getAttribute('src')) || '';
+      }
+      if (resolvedThumb) {
+        if (!stamped.thumbnail) stamped.thumbnail = resolvedThumb;
+        if (!stamped.cover) stamped.cover = resolvedThumb;
+        if (!track.thumbnail) track.thumbnail = resolvedThumb;
+      }
+      state.favorites.unshift(stamped);
     }
 
     if (state.favorites.length === 0) window.__riffAllowEmptyClear = true;
@@ -2160,9 +2170,10 @@ window.HomeCache = HomeCache;
         container.classList.add('cover-single');
         const img = document.createElement('img');
         img.className = 'cover-single-img';
+        img.decoding = 'async';
+        img.loading = (typeof window.isMobile === 'function' && window.isMobile()) ? 'eager' : 'lazy';
         img.src = firstThumb;
         img.alt = '';
-        img.loading = 'lazy';
         img.style.objectFit = 'cover';
         img.onerror = () => {
           container.classList.remove('cover-single');
@@ -2354,8 +2365,15 @@ window.HomeCache = HomeCache;
     }));
     state.playlistFolders = clean;
     try {
+      if (clean.length === 0) window.__riffAllowEmptyClear = true;
       localStorage.setItem(FOLDER_STORAGE_KEY, JSON.stringify(clean));
-    } catch (_) {}
+    } catch (_) {
+    } finally {
+      window.__riffAllowEmptyClear = false;
+    }
+    if (typeof window.flushSync === 'function') {
+      try { window.flushSync(); } catch (_) {}
+    }
     if (rerender) {
       lastPlaylistsSig = '';
       const feed = document.getElementById('sidebar-library-feed');
@@ -3067,11 +3085,13 @@ window.HomeCache = HomeCache;
 
   function deletePlaylistFolder(folderId) {
     if (!folderId) return;
+    const targetId = String(folderId);
     const folders = getPlaylistFolders();
-    const next = folders.filter(f => f.id !== String(folderId));
+    const next = folders.filter(f => String(f.id) !== targetId);
     if (next.length === folders.length) return;
-    if (activeMobileFolderId === String(folderId)) activeMobileFolderId = null;
+    if (activeMobileFolderId && String(activeMobileFolderId) === targetId) activeMobileFolderId = null;
     savePlaylistFolders(next, true);
+    if (typeof applyMobileLibraryFolderView === 'function') applyMobileLibraryFolderView();
     showToast(typeof t === 'function' ? t('Folder deleted') : 'Folder deleted', 'info');
   }
 

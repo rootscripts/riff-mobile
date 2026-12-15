@@ -3332,7 +3332,11 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     if (!existingAttr || existingAttr === 'null' || existingAttr === 'undefined') {
       img.classList.remove('img-broken');
       img.style.display = '';
-      img.addEventListener('load', () => rememberLoadedCoverUrl(targetUrl), { once: true });
+      img.addEventListener('load', () => {
+        img.classList.add('is-loaded');
+        if (img.parentElement) img.parentElement.classList.add('has-thumb-loaded');
+        rememberLoadedCoverUrl(targetUrl);
+      }, { once: true });
       img.src = targetUrl;
     }
   }
@@ -3361,6 +3365,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     const scope = rootEl && rootEl.isConnected ? rootEl : (document.querySelector('.content-view.active') || document);
     const imgs = scope.querySelectorAll('img.track-row-thumb[data-src]');
     if (!imgs.length) return;
+    const isMobFlush = typeof window.isMobile === 'function' && window.isMobile();
     const viewportH = window.innerHeight || 800;
     for (let i = 0; i < imgs.length; i++) {
       const img = imgs[i];
@@ -3371,8 +3376,10 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         }
         continue;
       }
-      const rect = img.getBoundingClientRect();
-      if (rect.bottom < -50 || rect.top > viewportH + 50) continue;
+      if (!isMobFlush) {
+        const rect = img.getBoundingClientRect();
+        if (rect.bottom < -50 || rect.top > viewportH + 50) continue;
+      }
       loadTrackCoverImg(img);
     }
   }
@@ -3496,7 +3503,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       ${!isAlbum ? `
       <div class="track-row-thumb-wrap">
         <svg class="track-row-fallback-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
-        ${rowThumb ? `<img class="track-row-thumb" ${loadedCoverUrls.has(rowThumb) ? `src="${escapeHtml(rowThumb)}" data-loaded="1"` : `data-src="${escapeHtml(rowThumb)}"`} alt="" decoding="async" referrerpolicy="no-referrer" onerror="if(this.dataset.triedHq!=='1'&&'${track.id||''}'){this.dataset.triedHq='1';this.src='https://i.ytimg.com/vi/${track.id}/hqdefault.jpg';}else{this.style.display='none';}">` : ''}
+        ${rowThumb ? `<img class="track-row-thumb" ${(loadedCoverUrls.has(rowThumb) || (typeof window.isMobile === 'function' && window.isMobile())) ? `src="${escapeHtml(rowThumb)}" data-loaded="1" loading="eager"` : `data-src="${escapeHtml(rowThumb)}"`} alt="" decoding="async" referrerpolicy="no-referrer" onerror="if(this.dataset.triedHq!=='1'&&/^[A-Za-z0-9_-]{11}$/.test('${escapeHtml(track.id||'')}')){this.dataset.triedHq='1';this.src='https://i.ytimg.com/vi/${escapeHtml(track.id||'')}/hqdefault.jpg';}else{this.style.display='none';}">` : ''}
       </div>` : ''}
       <div class="track-row-info">
       <div class="track-row-title-row">
@@ -3529,12 +3536,28 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       `;
 
         const thumbImg = row.querySelector('img.track-row-thumb');
-        if (thumbImg && thumbImg.hasAttribute('data-src')) {
-          const obs = ensureTrackCoverObserver();
-          if (obs) {
-            obs.observe(thumbImg);
+        if (thumbImg) {
+          const markThumbLoaded = () => {
+            thumbImg.classList.add('is-loaded');
+            if (thumbImg.parentElement) thumbImg.parentElement.classList.add('has-thumb-loaded');
+            if (rowThumb) rememberLoadedCoverUrl(rowThumb);
+          };
+          if (thumbImg.complete && thumbImg.naturalWidth > 0) {
+            markThumbLoaded();
           } else {
-            loadTrackCoverImg(thumbImg);
+            thumbImg.addEventListener('load', markThumbLoaded, { once: true });
+          }
+          if (thumbImg.hasAttribute('data-src')) {
+            if (typeof window.isMobile === 'function' && window.isMobile()) {
+              loadTrackCoverImg(thumbImg);
+            } else {
+              const obs = ensureTrackCoverObserver();
+              if (obs) {
+                obs.observe(thumbImg);
+              } else {
+                loadTrackCoverImg(thumbImg);
+              }
+            }
           }
         }
 
