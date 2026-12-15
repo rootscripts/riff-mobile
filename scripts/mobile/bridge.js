@@ -176,8 +176,24 @@ function normalizeLocalUrl(rawUrl) {
   return null;
 }
 
-function call(urlPath, init = {}) {
-  return ready.then(() => http.dispatch({
+async function toRequestBody(rawBody) {
+  if (rawBody == null || rawBody === '') return '';
+  if (typeof rawBody === 'string') return rawBody;
+  if (typeof Blob !== 'undefined' && rawBody instanceof Blob) {
+    return new Uint8Array(await rawBody.arrayBuffer());
+  }
+  if (rawBody instanceof ArrayBuffer) {
+    return new Uint8Array(rawBody);
+  }
+  if (ArrayBuffer.isView(rawBody)) {
+    return new Uint8Array(rawBody.buffer, rawBody.byteOffset, rawBody.byteLength);
+  }
+  return String(rawBody);
+}
+
+async function call(urlPath, init = {}) {
+  const [, body] = await Promise.all([ready, toRequestBody(init.body)]);
+  return http.dispatch({
     url: urlPath,
     method: init.method || 'GET',
     headers: {
@@ -186,9 +202,40 @@ function call(urlPath, init = {}) {
       origin: `http://127.0.0.1:${PORT}`,
       'x-riff-token': server.getServerToken(),
     },
-    body: typeof init.body === 'string' ? init.body : '',
+    body,
     signal: init.signal,
-  }));
+  });
+}
+
+async function fetchVirtualFile(vpath, init = {}) {
+  await fs._flush();
+  const method = String(init.method || 'GET').toUpperCase();
+  const ct = mimeOf(vpath) || 'application/octet-stream';
+  if (method === 'HEAD') {
+    return new Response(null, { status: 200, headers: { 'content-type': ct } });
+  }
+  const url = await fileUrlFor(vpath);
+  const webFetch = typeof window.CapacitorWebFetch === 'function'
+    ? window.CapacitorWebFetch.bind(window)
+    : (!Capacitor.isNativePlatform() ? pageFetch : null);
+  if (webFetch) {
+    try {
+      const res = await webFetch(url, init.signal ? { signal: init.signal } : undefined);
+      if (res && (res.ok || res.status === 200 || res.status === 206)) {
+        return res;
+      }
+    } catch (err) {
+      if ((err && err.name === 'AbortError') || (init.signal && init.signal.aborted)) throw err;
+    }
+  }
+  const bytes = await store.readBytes(vpath);
+  return new Response(bytes, {
+    status: 200,
+    headers: {
+      'content-type': ct,
+      'content-length': String(bytes.byteLength),
+    },
+  });
 }
 
 const abortError = () => new DOMException('The operation was aborted.', 'AbortError');
@@ -364,10 +411,10 @@ window.fetch = async (input, init = {}) => {
     fileUrls.clear();
     clearBlobUrls();
   }
-  if (r.file) return pageFetch(await fileUrlFor(r.file));
+  if (r.file) return fetchVirtualFile(r.file, init);
   if (r.status === 404) {
     const fallback = fallbackLocalFile(urlPath);
-    if (fallback) return pageFetch(await fileUrlFor(fallback));
+    if (fallback) return fetchVirtualFile(fallback, init);
   }
   const safeHeaders = {};
   if (r.headers) {

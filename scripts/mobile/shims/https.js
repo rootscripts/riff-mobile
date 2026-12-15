@@ -57,23 +57,31 @@ function request(a, b, c) {
     const method = (opts.method || 'GET').toUpperCase();
     globalThis.__riffFetch(url, { method, headers, body: method === 'GET' || method === 'HEAD' ? undefined : body, signal: ctrl.signal })
       .then(async (r) => {
-        const text = method === 'HEAD' ? '' : await r.text();
+        const rawBuf = method === 'HEAD' ? new Uint8Array(0) : new Uint8Array(await r.arrayBuffer());
         clearTimeout(timer);
         if (destroyed) return;
         const res = new EventEmitter();
         let resDestroyed = false;
+        let resEncoding = null;
         res.statusCode = r.status;
         res.headers = Object.fromEntries([...r.headers.entries()].map(([k, v]) => [k.toLowerCase(), v]));
-        res.setEncoding = () => res;
+        res.setEncoding = (enc) => { resEncoding = enc || 'utf8'; return res; };
         res.resume = () => res;
+        res.pause = () => res;
         res.destroy = () => {
           if (resDestroyed) return res;
           resDestroyed = true;
           res.emit('close');
           return res;
         };
+        const toPayload = () => {
+          if (!rawBuf.byteLength) return null;
+          if (resEncoding) return new TextDecoder().decode(rawBuf);
+          return typeof Buffer !== 'undefined' ? Buffer.from(rawBuf.buffer, rawBuf.byteOffset, rawBuf.byteLength) : rawBuf;
+        };
         res.pipe = (dest) => {
-          if (text) dest.write(text);
+          const payload = toPayload();
+          if (payload) dest.write(payload);
           dest.end();
           return dest;
         };
@@ -81,7 +89,8 @@ function request(a, b, c) {
         req.emit('response', res);
         setTimeout(() => {
           if (destroyed || resDestroyed) return;
-          if (text) res.emit('data', typeof Buffer !== 'undefined' ? Buffer.from(text) : text);
+          const payload = toPayload();
+          if (payload) res.emit('data', payload);
           res.emit('end');
           res.emit('close');
         }, 0);

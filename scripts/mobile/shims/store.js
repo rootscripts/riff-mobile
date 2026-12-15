@@ -5,94 +5,36 @@ const { Capacitor } = require('@capacitor/core');
 const ROOT = 'Riff';
 const ANDROID = Capacitor.getPlatform() === 'android';
 const DIR = ANDROID ? Directory.Data : Directory.Documents;
-
-const toReal = (vpath) => ROOT + vpath.replace(/^\/data/, '');
-const toVirtual = (rpath) => '/data' + rpath.slice(ROOT.length);
-const priv = (vpath) => ({ path: toReal(vpath), directory: DIR });
-
 const DOWNLOADS = '/data/Downloads';
-const PUBLIC = Directory.ExternalStorage;
-const PUBLIC_ROOTS = ['Music/Riff', 'Documents/Riff'];
-let pub = null;
-let mayAsk = false;
-let asked = false;
-const placed = new Map();
-const leftovers = [];
-const inUse = new Set();
 
-const isDownload = (vpath) => ANDROID && vpath.startsWith(DOWNLOADS + '/');
-const pubLoc = (vpath) => ({ path: pub + vpath.slice(DOWNLOADS.length).replace(/\.webm$/i, '.mka'), directory: PUBLIC });
-const fromPub = (rpath) => DOWNLOADS + rpath.slice(pub.length).replace(/\.mka$/i, '.webm');
+const toReal = (vpath) => ROOT + String(vpath || '').replace(/^\/data/, '');
+const toVirtual = (rpath) => '/data' + String(rpath || '').slice(ROOT.length);
+const where = (vpath) => ({ path: toReal(vpath), directory: DIR });
 
-function where(vpath) {
-  if (!ANDROID) return priv(vpath);
-  if (vpath === DOWNLOADS) return pub ? { path: pub, directory: PUBLIC } : priv(vpath);
-  if (!isDownload(vpath)) return priv(vpath);
-  return placed.get(vpath) || (pub ? pubLoc(vpath) : priv(vpath));
+function errText(e) {
+  if (!e) return '';
+  return `${e.code || ''} ${e.message || e}`;
 }
 
-function saveTo(vpath) {
-  if (isDownload(vpath) && !pub && mayAsk && !asked) {
-    asked = true;
-    Filesystem.requestPermissions()
-      .then((r) => (r.publicStorage === 'granted' ? openPublic() : null))
-      .catch(() => {})
-      .then(() => { mayAsk = false; });
+function isAlreadyExistsErr(e) {
+  return /OS-PLUG-FILE-0010|already exists|EEXIST/i.test(errText(e));
+}
+
+function isNotFoundErr(e) {
+  return /OS-PLUG-FILE-0008|does not exist|not found|ENOENT/i.test(errText(e));
+}
+
+async function ensureDir(rpath, directory) {
+  if (!rpath || rpath === '.' || rpath === '/') return;
+  try {
+    const st = await Filesystem.stat({ path: rpath, directory });
+    if (st && st.type === 'directory') return;
+  } catch (_) {}
+  try {
+    await Filesystem.mkdir({ path: rpath, directory, recursive: true });
+  } catch (e) {
+    if (!isAlreadyExistsErr(e)) throw e;
   }
-  return where(vpath);
-}
-
-function saved(vpath, loc) {
-  if (!isDownload(vpath)) return;
-  placed.set(vpath, loc);
-  scan(loc);
-}
-
-function scan(loc) {
-  const media = Capacitor.Plugins && Capacitor.Plugins.RiffMedia;
-  if (loc.directory !== PUBLIC || !media) return;
-  Filesystem.getUri(loc).then(({ uri }) => media.scanFile({ path: uri })).catch(() => {});
-}
-
-async function openPublic() {
-  for (const root of PUBLIC_ROOTS) {
-    try { await Filesystem.mkdir({ path: root, directory: PUBLIC, recursive: true }); } catch (e) {}
-    try { if ((await Filesystem.stat({ path: root, directory: PUBLIC })).type !== 'directory') continue; } catch (e) { continue; }
-    pub = root;
-    setTimeout(moveOldDownloads, 10000);
-    return;
-  }
-}
-
-async function moveOldDownloads() {
-  for (const old of leftovers.splice(0)) await Filesystem.deleteFile(old).catch(() => {});
-  for (const [vpath, from] of [...placed]) {
-    if (from.directory !== DIR || path.dirname(vpath) !== DOWNLOADS || inUse.has(vpath)) continue;
-    const to = pubLoc(vpath);
-    try {
-      await Filesystem.copy({ from: from.path, directory: from.directory, to: to.path, toDirectory: to.directory });
-    } catch (e) { continue; }
-    saved(vpath, to);
-    await Filesystem.deleteFile(from).catch(() => {});
-  }
-}
-
-async function listDownloads(out) {
-  for (const e of out) if (!e.isDir && isDownload(e.vpath)) placed.set(e.vpath, priv(e.vpath));
-  let perm = null;
-  try { perm = (await Filesystem.checkPermissions()).publicStorage; } catch (e) {}
-  if (perm === 'granted') await openPublic();
-  else mayAsk = perm === 'prompt' || perm === 'prompt-with-rationale';
-  if (!pub) return;
-  const found = [];
-  await walk(pub, PUBLIC, fromPub, found);
-  for (const e of found) {
-    if (e.isDir) continue;
-    const old = placed.get(e.vpath);
-    if (old && old.directory === DIR) leftovers.push(old);
-    placed.set(e.vpath, { path: e.rpath, directory: PUBLIC });
-  }
-  out.push({ vpath: DOWNLOADS, isDir: true, size: 0, mtimeMs: Date.now() }, ...found);
 }
 
 function b64FromBytes(bytes) {
@@ -105,7 +47,8 @@ function b64FromBytes(bytes) {
 const PIECE = 3 * 256 * 1024;
 
 async function writeInPieces(vpath, size, piece) {
-  const loc = saveTo(vpath);
+  const loc = where(vpath);
+  await ensureDir(path.dirname(loc.path), loc.directory);
   let at = 0;
   try {
     do {
@@ -115,10 +58,9 @@ async function writeInPieces(vpath, size, piece) {
       at += PIECE;
     } while (at < size);
   } catch (e) {
-    try { await Filesystem.deleteFile(loc); } catch (x) {}
+    try { await Filesystem.deleteFile(loc); } catch (_) {}
     throw e;
   }
-  saved(vpath, loc);
 }
 
 async function walk(rpath, directory, toV, out) {
@@ -136,24 +78,34 @@ module.exports = {
   isNative: () => Capacitor.isNativePlatform(),
 
   async list() {
-    try { await Filesystem.mkdir({ path: ROOT, directory: DIR, recursive: true }); } catch (e) {}
+    try { await ensureDir(ROOT, DIR); } catch (_) {}
     const out = [];
     await walk(ROOT, DIR, toVirtual, out);
-    if (ANDROID) await listDownloads(out);
     return out;
   },
 
-  downloadsFolder: () => pub || (mayAsk ? PUBLIC_ROOTS[0] : null),
+  downloadsFolder: () => DOWNLOADS,
 
   async readText(vpath) {
     const r = await Filesystem.readFile({ ...where(vpath), encoding: Encoding.UTF8 });
     return typeof r.data === 'string' ? r.data : await r.data.text();
   },
 
+  async readBytes(vpath) {
+    const r = await Filesystem.readFile(where(vpath));
+    if (r.data instanceof Blob) {
+      return new Uint8Array(await r.data.arrayBuffer());
+    }
+    const bin = atob(String(r.data || ''));
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  },
+
   async writeText(vpath, text) {
-    const loc = saveTo(vpath);
+    const loc = where(vpath);
+    await ensureDir(path.dirname(loc.path), loc.directory);
     await Filesystem.writeFile({ ...loc, data: text, encoding: Encoding.UTF8, recursive: true });
-    saved(vpath, loc);
   },
 
   writeBytes: (vpath, bytes) => writeInPieces(vpath, bytes.length, async (from, to) => bytes.subarray(from, to)),
@@ -161,43 +113,40 @@ module.exports = {
 
   async remove(vpath, isDir) {
     const loc = where(vpath);
-    if (isDir) await Filesystem.rmdir({ ...loc, recursive: true });
-    else await Filesystem.deleteFile(loc);
-    for (const k of [...placed.keys()]) if (k === vpath || k.startsWith(vpath + '/')) placed.delete(k);
-    scan(loc);
+    try {
+      if (isDir) await Filesystem.rmdir({ ...loc, recursive: true });
+      else await Filesystem.deleteFile(loc);
+    } catch (e) {
+      if (!isNotFoundErr(e)) throw e;
+    }
   },
 
   async mkdir(vpath) {
-    try { await Filesystem.mkdir({ ...where(vpath), recursive: true }); } catch (e) {}
+    const loc = where(vpath);
+    try { await ensureDir(loc.path, loc.directory); } catch (e) {
+      if (!isAlreadyExistsErr(e)) throw e;
+    }
   },
 
   async rename(from, to) {
     const a = where(from);
-    const b = saveTo(to);
+    const b = where(to);
+    await ensureDir(path.dirname(b.path), b.directory);
+    try { await Filesystem.deleteFile(b); } catch (_) {}
     await Filesystem.rename({ from: a.path, directory: a.directory, to: b.path, toDirectory: b.directory });
-    placed.delete(from);
-    scan(a);
-    saved(to, b);
   },
 
   async copy(from, to) {
     const a = where(from);
-    const copyTo = async (b) => {
-      if (isDownload(to)) await Filesystem.mkdir({ path: path.dirname(b.path), directory: b.directory, recursive: true }).catch(() => {});
-      await Filesystem.copy({ from: a.path, directory: a.directory, to: b.path, toDirectory: b.directory });
-      saved(to, b);
-    };
-    const b = saveTo(to);
-    try {
-      await copyTo(b);
-    } catch (e) {
-      if (b.directory !== PUBLIC) throw e;
-      await copyTo(priv(to));
-    }
+    const b = where(to);
+    await ensureDir(path.dirname(b.path), b.directory);
+    try { await Filesystem.deleteFile(b); } catch (_) {}
+    await Filesystem.copy({ from: a.path, directory: a.directory, to: b.path, toDirectory: b.directory });
   },
 
   async download(url, vpath, headers = {}) {
-    const loc = saveTo(vpath);
+    const loc = where(vpath);
+    await ensureDir(path.dirname(loc.path), loc.directory);
     if (!Capacitor.isNativePlatform()) {
       const r = await globalThis.__riffFetch(url, { headers });
       if (!r.ok) throw new Error(`download failed: ${r.status}`);
@@ -207,13 +156,11 @@ module.exports = {
     }
     await Filesystem.downloadFile({ url, ...loc, recursive: true, headers });
     const st = await Filesystem.stat(loc);
-    saved(vpath, loc);
     return st.size || 0;
   },
 
   async fileUrl(vpath, mime) {
     const loc = where(vpath);
-    if (isDownload(vpath)) inUse.add(vpath);
     if (Capacitor.isNativePlatform()) {
       const { uri } = await Filesystem.getUri(loc);
       return Capacitor.convertFileSrc(uri);

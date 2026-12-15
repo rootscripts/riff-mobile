@@ -16,7 +16,21 @@ function dispatch({ url, method = 'GET', headers = {}, body = '', signal }) {
       origin: 'http://127.0.0.1:38472',
       ...Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v])),
     };
-    req.pipe = (dest) => { if (body) dest.write(body); dest.end(); return dest; };
+    const toReqChunk = () => {
+      if (body == null || body === '') return null;
+      if (ArrayBuffer.isView(body)) {
+        if (body.byteLength === 0) return null;
+        return typeof Buffer !== 'undefined' ? Buffer.from(body.buffer, body.byteOffset, body.byteLength) : new Uint8Array(body.buffer, body.byteOffset, body.byteLength);
+      }
+      if (body instanceof ArrayBuffer) {
+        if (body.byteLength === 0) return null;
+        return typeof Buffer !== 'undefined' ? Buffer.from(body) : new Uint8Array(body);
+      }
+      const str = String(body);
+      if (!str) return null;
+      return typeof Buffer !== 'undefined' ? Buffer.from(str) : str;
+    };
+    req.pipe = (dest) => { const chunk = toReqChunk(); if (chunk) dest.write(chunk); dest.end(); return dest; };
     req.resume = () => req;
     req.destroy = () => req;
 
@@ -96,7 +110,8 @@ function dispatch({ url, method = 'GET', headers = {}, body = '', signal }) {
     });
     setTimeout(() => {
       if (done) return;
-      if (body) req.emit('data', typeof Buffer !== 'undefined' ? (Buffer.isBuffer(body) ? body : Buffer.from(String(body))) : body);
+      const chunk = toReqChunk();
+      if (chunk) req.emit('data', chunk);
       req.emit('end');
     }, 0);
   });

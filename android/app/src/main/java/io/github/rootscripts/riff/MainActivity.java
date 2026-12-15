@@ -1,16 +1,22 @@
 package io.github.rootscripts.riff;
 
+import android.Manifest;
+import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.WindowManager;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    private static final int REQ_MEDIA_AUDIO = 1001;
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         setTheme(R.style.AppTheme_NoActionBar);
@@ -23,6 +29,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AppIconPlugin.class);
         super.onCreate(savedInstanceState);
 
+        requestMediaAudioPermission();
         applyStatusBarIcons();
         getWindow().getDecorView().post(this::applyStatusBarIcons);
 
@@ -47,6 +54,15 @@ public class MainActivity extends BridgeActivity {
                     settings.setSafeBrowsingEnabled(false);
                 }
             }
+        }
+    }
+
+    private void requestMediaAudioPermission() {
+        String permission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+            ? Manifest.permission.READ_MEDIA_AUDIO
+            : Manifest.permission.READ_EXTERNAL_STORAGE;
+        if (ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, new String[]{ permission }, REQ_MEDIA_AUDIO);
         }
     }
 

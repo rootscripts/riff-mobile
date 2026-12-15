@@ -1,11 +1,27 @@
 const path = require('path');
+const { EventEmitter } = require('events');
 const store = require('./store');
 
 const TEXT_EXT = /\.(json|lrc|txt)$/i;
 const nodes = new Map();
 let chain = Promise.resolve();
+
+function errText(e) {
+  if (!e) return '';
+  return `${e.code || ''} ${e.message || e}`;
+}
+
+function isAlreadyExistsErr(e) {
+  return /OS-PLUG-FILE-0010|already exists|EEXIST/i.test(errText(e));
+}
+
+function isNotFoundErr(e) {
+  return /OS-PLUG-FILE-0008|does not exist|not found|ENOENT/i.test(errText(e));
+}
+
 const persist = (fn) => {
   chain = chain.then(fn).catch((e) => {
+    if (isAlreadyExistsErr(e) || isNotFoundErr(e)) return;
     console.warn('[fs] persist failed', e);
     try { window.dispatchEvent(new CustomEvent('riff:storage-error', { detail: String((e && e.message) || e) })); } catch (_) {}
   });
@@ -47,7 +63,9 @@ function toText(data) {
 
 function bytesOf(data) {
   if (typeof data === 'string') return new TextEncoder().encode(data);
-  return data instanceof Uint8Array ? data : new Uint8Array(data);
+  if (ArrayBuffer.isView(data)) return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+  if (data instanceof ArrayBuffer) return new Uint8Array(data);
+  return new Uint8Array(data);
 }
 
 function writeSyncImpl(p, data) {
@@ -59,8 +77,43 @@ function writeSyncImpl(p, data) {
   return persist(() => (isText ? store.writeText(p, toText(data)) : store.writeBytes(p, bytes)));
 }
 
+function writeAsyncStrict(p, data) {
+  p = norm(p);
+  ensureParents(p);
+  const isText = TEXT_EXT.test(p) || typeof data === 'string';
+  const bytes = bytesOf(data);
+  nodes.set(p, { isDir: false, size: bytes.length, mtimeMs: Date.now(), text: isText ? toText(data) : undefined });
+  const job = chain.then(() => (isText ? store.writeText(p, toText(data)) : store.writeBytes(p, bytes)));
+  chain = job.catch((e) => {
+    if (isAlreadyExistsErr(e) || isNotFoundErr(e)) return;
+    console.warn('[fs] persist failed', e);
+    try { window.dispatchEvent(new CustomEvent('riff:storage-error', { detail: String((e && e.message) || e) })); } catch (_) {}
+  });
+  return job;
+}
+
 function removeTree(p) {
   for (const k of [...nodes.keys()]) if (k === p || k.startsWith(p + '/')) nodes.delete(k);
+}
+
+function chunkToBytes(chunk, encoding) {
+  if (chunk == null) return new Uint8Array(0);
+  if (typeof chunk === 'string') {
+    if (encoding === 'base64') {
+      const bin = atob(chunk);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+    return new TextEncoder().encode(chunk);
+  }
+  if (ArrayBuffer.isView(chunk)) {
+    return new Uint8Array(chunk.buffer, chunk.byteOffset, chunk.byteLength);
+  }
+  if (chunk instanceof ArrayBuffer) {
+    return new Uint8Array(chunk);
+  }
+  return new TextEncoder().encode(String(chunk));
 }
 
 const fs = {
@@ -97,7 +150,9 @@ const fs = {
     if (nodes.has(p)) return;
     ensureParents(p);
     nodes.set(p, { isDir: true, size: 0, mtimeMs: Date.now() });
-    persist(() => store.mkdir(p));
+    persist(() => store.mkdir(p).catch((e) => {
+      if (!isAlreadyExistsErr(e)) throw e;
+    }));
   },
   mkdtempSync(prefix) {
     const p = norm(prefix + Math.random().toString(36).slice(2, 8));
@@ -127,16 +182,20 @@ const fs = {
   },
   unlinkSync(p) {
     p = norm(p);
-    if (!nodes.has(p)) throw err('ENOENT', p);
+    if (!nodes.has(p)) return;
     nodes.delete(p);
-    persist(() => store.remove(p, false));
+    persist(() => store.remove(p, false).catch((e) => {
+      if (!isNotFoundErr(e)) throw e;
+    }));
   },
   rmSync(p) {
     p = norm(p);
     const n = nodes.get(p);
     if (!n) return;
     removeTree(p);
-    persist(() => store.remove(p, n.isDir));
+    persist(() => store.remove(p, n.isDir).catch((e) => {
+      if (!isNotFoundErr(e)) throw e;
+    }));
   },
   renameSync(a, b) {
     a = norm(a); b = norm(b);
@@ -166,8 +225,95 @@ const fs = {
       pipe(dest) { if (dest.__pipeFile) dest.__pipeFile(vpath); return dest; },
     };
   },
-  createWriteStream() {
-    throw err('ENOTSUP', 'createWriteStream');
+  createWriteStream(p) {
+    const vpath = norm(p);
+    const stream = new EventEmitter();
+    const chunks = [];
+    let totalBytes = 0;
+    let ended = false;
+    let destroyed = false;
+
+    stream.path = vpath;
+    stream.bytesWritten = 0;
+    stream.writableEnded = false;
+    stream.destroyed = false;
+
+    stream.write = (chunk, encoding, cb) => {
+      if (typeof encoding === 'function') {
+        cb = encoding;
+        encoding = undefined;
+      }
+      if (destroyed || ended) {
+        if (typeof cb === 'function') cb();
+        return false;
+      }
+      const u8 = chunkToBytes(chunk, encoding);
+      if (u8.byteLength > 0) {
+        chunks.push(u8);
+        totalBytes += u8.byteLength;
+        stream.bytesWritten = totalBytes;
+      }
+      if (typeof cb === 'function') cb();
+      return true;
+    };
+
+    stream.end = (chunk, encoding, cb) => {
+      if (typeof chunk === 'function') {
+        cb = chunk;
+        chunk = undefined;
+        encoding = undefined;
+      } else if (typeof encoding === 'function') {
+        cb = encoding;
+        encoding = undefined;
+      }
+      if (destroyed) {
+        if (typeof cb === 'function') cb();
+        return stream;
+      }
+      if (chunk !== undefined) {
+        stream.write(chunk, encoding);
+      }
+      if (ended) {
+        if (typeof cb === 'function') cb();
+        return stream;
+      }
+      ended = true;
+      stream.writableEnded = true;
+      const combined = new Uint8Array(totalBytes);
+      let offset = 0;
+      for (const part of chunks) {
+        combined.set(part, offset);
+        offset += part.byteLength;
+      }
+      chunks.length = 0;
+      writeAsyncStrict(vpath, combined)
+        .then(() => {
+          if (destroyed) return;
+          stream.emit('finish');
+          stream.emit('close');
+          if (typeof cb === 'function') cb();
+        })
+        .catch((e) => {
+          if (destroyed) return;
+          nodes.delete(vpath);
+          stream.emit('error', e);
+          stream.emit('close');
+          if (typeof cb === 'function') cb(e);
+        });
+      return stream;
+    };
+
+    stream.destroy = (errObj) => {
+      if (destroyed) return stream;
+      destroyed = true;
+      stream.destroyed = true;
+      chunks.length = 0;
+      if (errObj) stream.emit('error', errObj);
+      stream.emit('close');
+      return stream;
+    };
+
+    return stream;
   },
 };
 
@@ -176,10 +322,20 @@ fs.promises = {
   readdir: async (p, opts) => fs.readdirSync(p, opts),
   readFile: async (p) => fs.readFileSync(p),
   writeFile: async (p, data) => { await writeSyncImpl(p, data); },
-  unlink: async (p) => fs.unlinkSync(p),
-  rename: async (a, b) => fs.renameSync(a, b),
-  copyFile: async (a, b) => fs.copyFileSync(a, b),
-  mkdir: async (p) => fs.mkdirSync(p),
+  unlink: async (p) => {
+    try { fs.unlinkSync(p); } catch (e) { if (!isNotFoundErr(e)) throw e; }
+  },
+  rename: async (a, b) => {
+    fs.renameSync(a, b);
+    await chain;
+  },
+  copyFile: async (a, b) => {
+    fs.copyFileSync(a, b);
+    await chain;
+  },
+  mkdir: async (p) => {
+    try { fs.mkdirSync(p); } catch (e) { if (!isAlreadyExistsErr(e)) throw e; }
+  },
   rmdir: async (p) => fs.rmSync(p),
   rm: async (p) => fs.rmSync(p),
   utimes: async (p) => { const n = nodes.get(norm(p)); if (n) n.mtimeMs = Date.now(); },

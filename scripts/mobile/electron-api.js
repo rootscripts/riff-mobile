@@ -263,7 +263,8 @@ module.exports = function createElectronAPI({ ready, port, fs, fileUrlFor }) {
 
     async getDownloadDir() {
       await ready;
-      return { dir: store.downloadsFolder() || '/data/Downloads', isCustom: false };
+      const folder = store.downloadsFolder();
+      return { dir: folder && String(folder).startsWith('/data') ? folder : '/data/Downloads', isCustom: false };
     },
     pickDownloadDir: async () => null,
     setDownloadDir: async () => ({ success: false }),

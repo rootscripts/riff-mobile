@@ -8159,7 +8159,7 @@ async function handleLocalTrack(req, res, trackId) {
     for (const [cid, meta] of Object.entries(trackMetadataIndex)) {
       if (cid === '__sources' || !meta) continue;
       if (cid === cleanId || (meta.id && cleanTrackId(meta.id) === cleanId) || (meta.title && cleanTrackId(meta.title) === cleanId)) {
-        const extensions = ['.opus', '.webm', '.m4a', '.mp3'];
+        const extensions = ['.opus', '.webm', '.m4a', '.mp3', '.aac'];
         for (const ext of extensions) {
           const fp = path.join(CACHE_DIR, `${cid}${ext}`);
           if (fs.existsSync(fp)) { filePath = fp; break; }
@@ -8734,7 +8734,7 @@ async function handleDownload(req, res, trackUrl, title, artist, format = 'mp3',
   const parsedUrl = (req && req.url) ? url.parse(req.url, true) : { query: {} };
   let downloadsDir = getDownloadsDir();
   const customDir = parsedUrl.query && parsedUrl.query.customDir;
-  if (customDir) {
+  if (customDir && (DATA_DIR !== '/data' || String(customDir).startsWith('/data'))) {
     try {
       if (!fs.existsSync(customDir)) {
         fs.mkdirSync(customDir, { recursive: true });
@@ -8751,7 +8751,7 @@ async function handleDownload(req, res, trackUrl, title, artist, format = 'mp3',
 
   const thumbUrl = parsedUrl.query && parsedUrl.query.thumbnail;
   let coverTmp = null;
-  if (thumbUrl && !isRaw) {
+  if (thumbUrl && !isRaw && resolveBinary('ffmpeg')) {
     try {
       coverTmp = await downloadCoverTemp(thumbUrl, tmpDir);
     } catch (_) {}
@@ -8860,6 +8860,19 @@ async function handleDownload(req, res, trackUrl, title, artist, format = 'mp3',
       } catch (cachedErr) {
         try { await fs.promises.unlink(outPath); } catch (_) {}
       }
+    } else if (!isRaw && start === null && end === null) {
+      const cachedExt = path.extname(cachedFile) || '.m4a';
+      const copyFilename = `${cleanArtist} - ${cleanTitle}${cachedExt}`;
+      const copyOutPath = path.join(downloadsDir, copyFilename);
+      try {
+        await fs.promises.copyFile(cachedFile, copyOutPath);
+        downloadsIndex = null;
+        return sendDownloadResponse(200, {
+          success: true,
+          filename: copyFilename,
+          directory: downloadsDir
+        });
+      } catch (_) {}
     }
   }
 
@@ -8924,8 +8937,19 @@ async function handleDownload(req, res, trackUrl, title, artist, format = 'mp3',
   args.push('--', targetUrl);
 
   async function finalizeDownloadSuccess() {
+    let finalFilename = outFilename;
     if (!isRaw) {
-      await cleanupDownloadArtifacts(downloadsDir, beforeFiles, baseName, videoId, ext, true);
+      let finalExt = ext;
+      if (!fs.existsSync(outPath) && !resolveBinary('ffmpeg')) {
+        const dlFiles = await fs.promises.readdir(downloadsDir).catch(() => []);
+        const prefix = `${baseName}.`;
+        const foundFile = dlFiles.find(f => f.startsWith(prefix) && AUDIO_EXTENSIONS.has(path.extname(f).toLowerCase()));
+        if (foundFile) {
+          finalFilename = foundFile;
+          finalExt = path.extname(foundFile).slice(1).toLowerCase();
+        }
+      }
+      await cleanupDownloadArtifacts(downloadsDir, beforeFiles, baseName, videoId, finalExt, true);
       downloadsIndex = null;
       if (coverTmp && ['mp3', 'm4a', 'flac'].includes(ext) && fs.existsSync(outPath)) {
         try {
@@ -8959,7 +8983,7 @@ async function handleDownload(req, res, trackUrl, title, artist, format = 'mp3',
       tempName: tempName
     } : {
       success: true,
-      filename: outFilename,
+      filename: finalFilename,
       directory: downloadsDir
     });
   }
@@ -9102,7 +9126,7 @@ async function handleEncode(req, res, parsedUrl) {
 
   let downloadsDir = getDownloadsDir();
   const customDir = parsedUrl.query && parsedUrl.query.customDir;
-  if (customDir) {
+  if (customDir && (DATA_DIR !== '/data' || String(customDir).startsWith('/data'))) {
     try {
       if (!fs.existsSync(customDir)) {
         fs.mkdirSync(customDir, { recursive: true });
@@ -9118,7 +9142,7 @@ async function handleEncode(req, res, parsedUrl) {
   }
   const thumbUrl = parsedUrl.query && parsedUrl.query.thumbnail;
   let coverTmp = null;
-  if (thumbUrl) {
+  if (thumbUrl && resolveBinary('ffmpeg')) {
     try {
       coverTmp = await downloadCoverTemp(thumbUrl, tmpDir);
     } catch (_) {}
@@ -9177,12 +9201,49 @@ async function handleEncode(req, res, parsedUrl) {
     return;
   }
 
+  if (receivedBytes <= 0) {
+    try { if (fs.existsSync(renderTempPath)) await fs.promises.unlink(renderTempPath); } catch (_) {}
+    if (coverTmp) {
+      try { await fs.promises.unlink(coverTmp); } catch (_) {}
+    }
+    if (!res.writableEnded) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: false, error: 'Empty audio body' }));
+    }
+    return;
+  }
+
   const ffmpegBin = resolveBinary('ffmpeg');
   if (!ffmpegBin) {
-    try { await fs.promises.unlink(renderTempPath); } catch (_) {}
-    if (!res.writableEnded) {
-      res.writeHead(500, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ success: false, error: 'ffmpeg not found' }));
+    const directFilename = `${cleanArtist} - ${cleanTitle}.wav`;
+    const directOutPath = path.join(downloadsDir, directFilename);
+    try {
+      if (fs.existsSync(directOutPath)) {
+        try { await fs.promises.unlink(directOutPath); } catch (_) {}
+      }
+      await fs.promises.rename(renderTempPath, directOutPath);
+      downloadsIndex = null;
+      if (!res.writableEnded) {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({
+          success: true,
+          filename: directFilename,
+          directory: downloadsDir
+        }));
+      }
+    } catch (noFfmpegErr) {
+      try { if (fs.existsSync(renderTempPath)) await fs.promises.unlink(renderTempPath); } catch (_) {}
+      if (!res.writableEnded) {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, error: noFfmpegErr.message || 'Failed to save audio' }));
+      }
+    } finally {
+      if (coverTmp) {
+        try { await fs.promises.unlink(coverTmp); } catch (_) {}
+      }
+      if (sourceName && /^[\w .-]+\.wav$/.test(sourceName)) {
+        try { await fs.promises.unlink(path.join(tmpDir, sourceName)); } catch (_) {}
+      }
     }
     return;
   }
@@ -9245,7 +9306,9 @@ async function handleEncode(req, res, parsedUrl) {
     if (coverTmp) {
       try { await fs.promises.unlink(coverTmp); } catch (_) {}
     }
-    try { await fs.promises.unlink(renderTempPath); } catch (_) {}
+    if (fs.existsSync(renderTempPath)) {
+      try { await fs.promises.unlink(renderTempPath); } catch (_) {}
+    }
     if (sourceName && /^[\w .-]+\.wav$/.test(sourceName)) {
       try { await fs.promises.unlink(path.join(tmpDir, sourceName)); } catch (_) {}
     }
