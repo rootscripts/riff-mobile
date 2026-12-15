@@ -5568,6 +5568,8 @@
     };
     window.resetMobileKeyboardModalShift = resetModalKeyboardShift;
 
+    const KB_THRESHOLD_PX = 80;
+
     const syncModalKeyboardShift = (shouldScroll = false) => {
       if (!isMobile()) {
         document.body.classList.remove('keyboard-open');
@@ -5578,17 +5580,14 @@
       const fullH = window.innerHeight || document.documentElement.clientHeight || 800;
       const vv = window.visualViewport;
       const vvH = vv ? vv.height : fullH;
-      const vvTop = vv ? vv.offsetTop : 0;
-      const vvKb = Math.max(0, Math.round(fullH - vvH - vvTop));
-      const kbH = Math.max(nativeKbHeight, vvKb);
-      const visibleH = kbH > 0 ? Math.max(180, Math.min(vvH, fullH - kbH)) : vvH;
-
+      const vvShrink = vv ? Math.max(0, Math.round(fullH - vvH)) : 0;
+      const kbH = Math.max(nativeKbHeight, vvShrink);
+      const hasActiveKeyboard = kbH > KB_THRESHOLD_PX;
       const textFocused = isTextInput(active);
-      if (!textFocused) {
-        if (kbH < 40) {
-          document.body.classList.remove('keyboard-open');
-          resetModalKeyboardShift();
-        }
+
+      if (!textFocused || !hasActiveKeyboard) {
+        document.body.classList.remove('keyboard-open');
+        resetModalKeyboardShift();
         return;
       }
 
@@ -5608,18 +5607,17 @@
       activeBackdrop = backdrop;
       activeCard = card;
 
-      const effectiveKb = kbH > 40 ? kbH : 0;
-      const effectiveVisibleH = effectiveKb > 0 ? visibleH : vvH;
-      const maxCardH = Math.max(160, Math.round(effectiveVisibleH - 24));
+      const visibleH = Math.max(180, Math.min(vvH, fullH - kbH));
+      const maxCardH = Math.max(160, Math.round(visibleH - 24));
 
-      document.documentElement.style.setProperty('--kb-height', `${effectiveKb}px`);
-      document.documentElement.style.setProperty('--kb-visible-h', `${Math.round(effectiveVisibleH)}px`);
+      document.documentElement.style.setProperty('--kb-height', `${kbH}px`);
+      document.documentElement.style.setProperty('--kb-visible-h', `${Math.round(visibleH)}px`);
       document.body.classList.add('keyboard-modal-open');
 
       backdrop.classList.add('is-kb-shifted');
-      backdrop.style.setProperty('align-items', 'flex-start', 'important');
-      backdrop.style.setProperty('padding-top', `${Math.max(12, Math.round(vvTop + 12))}px`, 'important');
-      backdrop.style.setProperty('padding-bottom', `${effectiveKb}px`, 'important');
+      backdrop.style.setProperty('align-items', 'flex-end', 'important');
+      backdrop.style.removeProperty('padding-top');
+      backdrop.style.setProperty('padding-bottom', `${kbH}px`, 'important');
       if (card) {
         card.style.setProperty('max-height', `${maxCardH}px`, 'important');
       }
@@ -5638,11 +5636,10 @@
       if (!isMobile()) return;
       if (isTextInput(e.target)) {
         clearTimeout(blurTimer);
-        document.body.classList.add('keyboard-open');
         syncModalKeyboardShift(true);
         clearTimeout(scrollTimer1);
         clearTimeout(scrollTimer2);
-        scrollTimer1 = setTimeout(() => syncModalKeyboardShift(true), 140);
+        scrollTimer1 = setTimeout(() => syncModalKeyboardShift(true), 160);
         scrollTimer2 = setTimeout(() => syncModalKeyboardShift(true), 360);
       }
     };
@@ -5668,12 +5665,14 @@
     if (window.visualViewport) {
       const onVvChange = () => {
         if (!isMobile()) return;
-        const active = document.activeElement;
         const fullH = window.innerHeight || document.documentElement.clientHeight || 800;
-        const vvKb = Math.max(0, Math.round(fullH - window.visualViewport.height - window.visualViewport.offsetTop));
-        if (!isTextInput(active) && vvKb < 40 && nativeKbHeight < 40) {
-          document.body.classList.remove('keyboard-open');
-          resetModalKeyboardShift();
+        const vvShrink = Math.max(0, Math.round(fullH - window.visualViewport.height));
+        const kbH = Math.max(nativeKbHeight, vvShrink);
+        if (kbH <= KB_THRESHOLD_PX) {
+          if (activeBackdrop || document.body.classList.contains('keyboard-open')) {
+            document.body.classList.remove('keyboard-open');
+            resetModalKeyboardShift();
+          }
           return;
         }
         syncModalKeyboardShift(true);
@@ -5691,9 +5690,7 @@
         };
         const onKbHide = () => {
           nativeKbHeight = 0;
-          if (!isTextInput(document.activeElement)) {
-            document.body.classList.remove('keyboard-open');
-          }
+          document.body.classList.remove('keyboard-open');
           resetModalKeyboardShift();
         };
         const r1 = kbPlugin.addListener('keyboardWillShow', onKbShow);
