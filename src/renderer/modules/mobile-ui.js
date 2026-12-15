@@ -71,25 +71,33 @@
   function syncMobileDefaultFontScale() {
     if (!isMobile()) return;
     syncMobileDefaultM3Cover();
-    if (localStorage.getItem('riff_mobile_font_scale_120_v1') !== '1') {
-      localStorage.setItem('riff_mobile_font_scale_120_v1', '1');
+    if (localStorage.getItem('riff_mobile_font_scale_106_v1') !== '1') {
+      localStorage.setItem('riff_mobile_font_scale_106_v1', '1');
       const cur = localStorage.getItem('riff_font_scale');
-      if (!cur || cur === '100' || cur === '105' || cur === '110') {
-        localStorage.setItem('riff_font_scale', '120');
+      const curNum = parseFloat(cur || '');
+      if (!cur || !Number.isFinite(curNum) || curNum < 100 || cur === '100' || cur === '105' || cur === '110' || cur === '120') {
+        localStorage.setItem('riff_font_scale', '106');
       }
     }
-    const raw = parseInt(localStorage.getItem('riff_font_scale') || '120', 10);
-    const scalePct = Number.isFinite(raw) && raw >= 70 && raw <= 160 ? raw : 120;
-    if (!localStorage.getItem('riff_font_scale')) {
+    const raw = parseInt(localStorage.getItem('riff_font_scale') || '106', 10);
+    const scalePct = Number.isFinite(raw) ? Math.max(100, Math.min(160, raw)) : 106;
+    if (!localStorage.getItem('riff_font_scale') || raw < 100) {
       localStorage.setItem('riff_font_scale', String(scalePct));
     }
-    const ratio = String(scalePct / 100);
+    const ratio = String(Math.abs(scalePct - 106) < 0.6 ? 1.0625 : (scalePct / 100));
+    document.documentElement.style.setProperty('--app-scale', '1');
+    document.documentElement.style.setProperty('--ui-scale', '1');
+    document.documentElement.style.zoom = '';
     document.documentElement.style.setProperty('--font-scale', ratio, 'important');
-    if (document.body) document.body.style.setProperty('--font-scale', ratio, 'important');
+    if (document.body) {
+      document.body.style.zoom = '';
+      document.body.style.setProperty('--font-scale', ratio, 'important');
+    }
     if (window.state) window.state.fontScale = scalePct;
     const slider = document.getElementById('slider-font-scale');
     const valEl = document.getElementById('val-font-scale');
     if (slider) {
+      slider.min = '100';
       slider.value = String(scalePct);
       const item = slider.closest('.setting-item');
       const stepInput = item ? item.querySelector('.setting-stepper-input') : null;
@@ -99,8 +107,9 @@
       if (!slider._mobileScaleBound) {
         slider._mobileScaleBound = true;
         const onFontSlide = () => {
-          const nextPct = parseInt(slider.value || '120', 10) || 120;
-          const nextRatio = String(nextPct / 100);
+          const parsedNext = parseInt(slider.value || '106', 10);
+          const nextPct = Number.isFinite(parsedNext) ? Math.max(100, Math.min(160, parsedNext)) : 106;
+          const nextRatio = String(Math.abs(nextPct - 106) < 0.6 ? 1.0625 : (nextPct / 100));
           localStorage.setItem('riff_font_scale', String(nextPct));
           document.documentElement.style.setProperty('--font-scale', nextRatio, 'important');
           if (document.body) document.body.style.setProperty('--font-scale', nextRatio, 'important');
@@ -3273,8 +3282,15 @@
       const storageMap = window.__RIFF_STORAGE_MAP__ || null;
       const nickInput = document.getElementById('account-nickname-input');
       const editNameBtn = document.getElementById('btn-edit-account-name');
-      const storedNick = (localStorage.getItem('riff_user_nickname') || (storageMap && storageMap.riff_user_nickname) || '').trim();
-      const nick = storedNick || (nickInput && nickInput.value && nickInput.value.trim()) || 'User';
+      const isDefNick = (s) => !s || s.toLowerCase() === 'user' || s.toLowerCase() === 'me';
+      const lsNick = (localStorage.getItem('riff_user_nickname') || '').trim();
+      const mapNick = (storageMap && typeof storageMap.riff_user_nickname === 'string' ? storageMap.riff_user_nickname : '').trim();
+      const inputNick = (nickInput && nickInput.value ? nickInput.value : '').trim();
+      const storedNick = !isDefNick(lsNick) ? lsNick : (!isDefNick(mapNick) ? mapNick : (lsNick || mapNick));
+      const nick = !isDefNick(storedNick) ? storedNick : (!isDefNick(inputNick) ? inputNick : (storedNick || inputNick || 'User'));
+      if (!isDefNick(nick) && lsNick !== nick) {
+        try { localStorage.setItem('riff_user_nickname', nick); } catch (_) {}
+      }
       const avatar = (localStorage.getItem('riff_user_avatar') || (storageMap && storageMap.riff_user_avatar) || '').trim();
       const navName = document.getElementById('settings-nav-account-name');
       const navAvatar = document.getElementById('settings-nav-avatar');
@@ -3289,7 +3305,9 @@
           navName._mobileNameObserved = true;
           new MutationObserver(() => {
             if (isHydratingMobileAcc) return;
-            const latest = (localStorage.getItem('riff_user_nickname') || (window.__RIFF_STORAGE_MAP__ && window.__RIFF_STORAGE_MAP__.riff_user_nickname) || '').trim() || 'User';
+            const curLs = (localStorage.getItem('riff_user_nickname') || '').trim();
+            const curMap = (window.__RIFF_STORAGE_MAP__ && typeof window.__RIFF_STORAGE_MAP__.riff_user_nickname === 'string' ? window.__RIFF_STORAGE_MAP__.riff_user_nickname : '').trim();
+            const latest = !isDefNick(curLs) ? curLs : (!isDefNick(curMap) ? curMap : (curLs || curMap || 'User'));
             if (navName.textContent !== latest) {
               hydrateMobileAccountUI();
             }
@@ -3805,6 +3823,7 @@
 
   function stripDesktopSettings() {
     const selectors = [
+      '#settings-slider-scale',
       '#btn-hide-titlebar',
       '#btn-classic-sidebar',
       '#setting-desktop-shortcut',

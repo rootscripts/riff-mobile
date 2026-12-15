@@ -1560,10 +1560,19 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
 
   if (el.sliderFontScale) {
     const onFontScaleChange = (e) => {
-      const val = parseInt(e.target.value, 10) || 120;
+      const isMob = (typeof window.isMobile === 'function' && window.isMobile())
+        || window.innerWidth <= 768
+        || Boolean(window.Capacitor)
+        || Boolean(window.electronAPI && window.electronAPI.isMobile)
+        || !window.electronAPI;
+      const parsedVal = parseInt(e.target.value, 10);
+      const val = isMob
+        ? (Number.isFinite(parsedVal) ? Math.max(100, Math.min(160, parsedVal)) : 106)
+        : (Number.isFinite(parsedVal) ? parsedVal : 100);
       if (el.valFontScale) el.valFontScale.textContent = `${val}%`;
-      const isMob = (typeof window.isMobile === 'function' && window.isMobile()) || window.innerWidth <= 768 || Boolean(window.Capacitor) || !window.electronAPI;
-      const ratio = isMob ? (val / 100).toString() : ((val / 100) * 0.95 * 1.25).toString();
+      const ratio = isMob
+        ? (Math.abs(val - 106) < 0.6 ? 1.0625 : (val / 100)).toString()
+        : ((val / 100) * 0.95 * 1.25).toString();
       document.documentElement.style.setProperty('--font-scale', ratio, 'important');
       if (document.body) document.body.style.setProperty('--font-scale', ratio, 'important');
       localStorage.setItem('riff_font_scale', val.toString());

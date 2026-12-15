@@ -4353,7 +4353,7 @@
 
     const profileObj = (parsed.profile && typeof parsed.profile === 'object') ? parsed.profile : {};
     const importedNick = String(profileObj.name || pickFirst(['muriel_user_nickname', 'riff_user_nickname']) || '').trim();
-    if (importedNick && importedNick.toLowerCase() !== 'user') {
+    if (importedNick && importedNick.toLowerCase() !== 'user' && importedNick.toLowerCase() !== 'me') {
       persistMurielStorageKey('riff_user_nickname', importedNick);
       importedSettings++;
     }

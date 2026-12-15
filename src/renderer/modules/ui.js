@@ -102,26 +102,35 @@ window.customThemes = customThemes;
   }
   injectM3Shapes();
 
-  const isMobilePlatform = window.innerWidth <= 768 || Boolean(window.Capacitor) || !window.electronAPI;
+  const isMobilePlatform = window.innerWidth <= 768 || Boolean(window.Capacitor) || Boolean(window.electronAPI && window.electronAPI.isMobile) || !window.electronAPI;
   var savedScale = parseFloat(localStorage.getItem('devsize_ui_scale') || '105');
   applyScale(savedScale);
 
   function applyScale(scalePercent) {
+    const isMob = (typeof window.isMobile === 'function' && window.isMobile())
+      || window.innerWidth <= 768
+      || Boolean(window.Capacitor)
+      || Boolean(window.electronAPI && window.electronAPI.isMobile)
+      || !window.electronAPI;
+    if (isMob) {
+      document.documentElement.style.setProperty('--app-scale', '1');
+      document.documentElement.style.setProperty('--ui-scale', '1');
+      document.documentElement.style.zoom = '';
+      if (document.body) document.body.style.zoom = '';
+      const rawFs = parseFloat(localStorage.getItem('riff_font_scale') || '106');
+      const clampedFs = Number.isFinite(rawFs) ? Math.max(100, Math.min(160, rawFs)) : 106;
+      const effectiveFontScale = Math.abs(clampedFs - 106) < 0.6 ? 1.0625 : (clampedFs / 100);
+      document.documentElement.style.setProperty('--font-scale', effectiveFontScale.toString(), 'important');
+      if (document.body) document.body.style.setProperty('--font-scale', effectiveFontScale.toString(), 'important');
+      return;
+    }
     const factor = (scalePercent / 100);
     document.documentElement.style.setProperty('--app-scale', (factor * 0.90).toString());
     document.documentElement.style.setProperty('--ui-scale', factor.toString());
     if (window.electronAPI && window.electronAPI.setZoomFactor && !window.Capacitor) {
       window.electronAPI.setZoomFactor(factor * 0.90);
     } else {
-      const isMob = window.innerWidth <= 768 || Boolean(window.Capacitor) || !window.electronAPI;
-      if (isMob) {
-        const curFontScale = parseInt(localStorage.getItem('riff_font_scale') || '120', 10) || 120;
-        const effectiveFontScale = (curFontScale / 100);
-        document.documentElement.style.setProperty('--font-scale', effectiveFontScale.toString(), 'important');
-        if (document.body) document.body.style.setProperty('--font-scale', effectiveFontScale.toString(), 'important');
-      } else {
-        document.body.style.zoom = factor * 0.90;
-      }
+      document.body.style.zoom = factor * 0.90;
     }
   }
 
@@ -306,20 +315,30 @@ window.customThemes = customThemes;
     });
   }
 
-  const isMobDefaultFont = window.innerWidth <= 768 || Boolean(window.Capacitor) || !window.electronAPI;
-  if (isMobDefaultFont && localStorage.getItem('riff_mobile_font_scale_120_v1') !== '1') {
-    localStorage.setItem('riff_mobile_font_scale_120_v1', '1');
+  const isMobDefaultFont = window.innerWidth <= 768 || Boolean(window.Capacitor) || Boolean(window.electronAPI && window.electronAPI.isMobile) || !window.electronAPI;
+  if (isMobDefaultFont && localStorage.getItem('riff_mobile_font_scale_106_v1') !== '1') {
+    localStorage.setItem('riff_mobile_font_scale_106_v1', '1');
     const prevFs = localStorage.getItem('riff_font_scale');
-    if (!prevFs || prevFs === '100' || prevFs === '105' || prevFs === '110') {
-      localStorage.setItem('riff_font_scale', '120');
+    const prevNum = parseFloat(prevFs || '');
+    if (!prevFs || !Number.isFinite(prevNum) || prevNum < 100 || prevFs === '100' || prevFs === '105' || prevFs === '110' || prevFs === '120') {
+      localStorage.setItem('riff_font_scale', '106');
     }
   }
-  var savedFontScale = localStorage.getItem('riff_font_scale') || (isMobDefaultFont ? '120' : '100');
-  var fontVal = parseInt(savedFontScale, 10) || (isMobDefaultFont ? 120 : 100);
-  if (el.sliderFontScale) el.sliderFontScale.value = fontVal.toString();
+  var savedFontScale = localStorage.getItem('riff_font_scale') || (isMobDefaultFont ? '106' : '100');
+  var parsedFontVal = parseInt(savedFontScale, 10);
+  var fontVal = isMobDefaultFont
+    ? (Number.isFinite(parsedFontVal) ? Math.max(100, Math.min(160, parsedFontVal)) : 106)
+    : (Number.isFinite(parsedFontVal) ? parsedFontVal : 100);
+  if (el.sliderFontScale) {
+    if (isMobDefaultFont) el.sliderFontScale.min = '100';
+    el.sliderFontScale.value = fontVal.toString();
+  }
   if (el.valFontScale) el.valFontScale.textContent = `${fontVal}%`;
-  document.documentElement.style.setProperty('--font-scale', (fontVal / 100).toString(), 'important');
-  if (document.body) document.body.style.setProperty('--font-scale', (fontVal / 100).toString(), 'important');
+  var initFontRatio = isMobDefaultFont
+    ? (Math.abs(fontVal - 106) < 0.6 ? 1.0625 : (fontVal / 100))
+    : (fontVal / 100);
+  document.documentElement.style.setProperty('--font-scale', initFontRatio.toString(), 'important');
+  if (document.body) document.body.style.setProperty('--font-scale', initFontRatio.toString(), 'important');
 
   var savedRadius = localStorage.getItem('riff_corner_radius') || '16';
   if (el.sliderCornerRadius) el.sliderCornerRadius.value = savedRadius;

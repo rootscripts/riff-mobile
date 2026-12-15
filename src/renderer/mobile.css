@@ -80,7 +80,18 @@
   }
 
   :root, html, body {
-    --font-scale: 1.2;
+    --font-scale: 1.0625;
+    --app-scale: 1;
+    --ui-scale: 1;
+  }
+
+  html {
+    font-size: max(16px, calc(16px * var(--font-scale, 1.0625))) !important;
+    zoom: 1 !important;
+  }
+
+  body {
+    zoom: 1 !important;
   }
 
   @property --cover-bg-accent {

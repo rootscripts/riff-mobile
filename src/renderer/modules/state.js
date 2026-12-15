@@ -12,8 +12,14 @@ const RIFF_PROTECTED_ARRAY_KEYS = new Set([
   'riff_sidebar_pinned_tracks', 'riff_search_history_v2'
 ]);
 const RIFF_IMMEDIATE_FLUSH_KEYS = new Set([
-  'devsize_favorites', 'devsize_playlists', 'riff_saved_albums', 'riff_playlist_folders'
+  'devsize_favorites', 'devsize_playlists', 'riff_saved_albums', 'riff_playlist_folders',
+  'riff_user_nickname', 'riff_user_avatar'
 ]);
+
+function isDefaultNicknameVal(str) {
+  const s = String(str || '').trim().toLowerCase();
+  return !s || s === 'user' || s === 'me';
+}
 
 function isNonEmptyArrayJsonStr(str) {
   if (!str || typeof str !== 'string') return false;
@@ -64,6 +70,8 @@ function refreshHydratedUiState(mapSource) {
     if (typeof window.renderSidebarLibraryFeed === 'function') window.renderSidebarLibraryFeed();
     if (typeof window.renderMobileLibraryView === 'function') window.renderMobileLibraryView();
     if (typeof window.renderFavoritesView === 'function' && window.state.currentView === 'favorites') window.renderFavoritesView();
+    if (typeof window.syncLocalAccountUI === 'function') window.syncLocalAccountUI();
+    if (typeof window.hydrateMobileAccountUI === 'function') window.hydrateMobileAccountUI();
   } catch (_) {}
 }
 
@@ -173,6 +181,12 @@ function attachMobileDurableStorage() {
           if (diskMap && typeof diskMap === 'object') diskMap[k] = v;
           restoredAny = true;
         }
+      } else if (k === 'riff_user_nickname') {
+        if (isDefaultNicknameVal(cur) && !isDefaultNicknameVal(v)) {
+          try { RIFF_NATIVE_LS_SET.call(window.localStorage, k, v); } catch (_) {}
+          if (diskMap && typeof diskMap === 'object') diskMap[k] = v;
+          restoredAny = true;
+        }
       } else if ((cur === null || cur === undefined) && v !== null) {
         try { RIFF_NATIVE_LS_SET.call(window.localStorage, k, v); } catch (_) {}
         if (diskMap && typeof diskMap === 'object') diskMap[k] = v;
@@ -223,6 +237,12 @@ function attachMobileDurableStorage() {
     const k = String(key);
     const v = String(val);
     if (this === window.localStorage) {
+      if (k === 'riff_user_nickname' && isDefaultNicknameVal(v) && window.__riffAllowEmptyClear !== true) {
+        const prev = RIFF_NATIVE_LS_GET.call(window.localStorage, k);
+        if (!isDefaultNicknameVal(prev)) {
+          return;
+        }
+      }
       if ((v === '[]' || v === '') && window.__riffAllowEmptyClear !== true) {
         if (RIFF_PROTECTED_ARRAY_KEYS.has(k)) {
           const prev = RIFF_NATIVE_LS_GET.call(window.localStorage, k);
@@ -291,6 +311,13 @@ function attachRiffStorageDaemon() {
         } else if (isNonEmptyArrayJsonStr(cur) && !isNonEmptyArrayJsonStr(v)) {
           migrated = true;
         }
+      } else if (k === 'riff_user_nickname') {
+        if (isDefaultNicknameVal(cur) && !isDefaultNicknameVal(v)) {
+          diskMap[k] = v;
+          try { RIFF_NATIVE_LS_SET.call(window.localStorage, k, v); } catch (_) {}
+        } else if (!isDefaultNicknameVal(cur) && isDefaultNicknameVal(v)) {
+          migrated = true;
+        }
       } else if (cur === undefined || cur === null) {
         diskMap[k] = v;
         try { RIFF_NATIVE_LS_SET.call(window.localStorage, k, v); } catch (_) {}
@@ -307,6 +334,11 @@ function attachRiffStorageDaemon() {
       if (v === null) continue;
       if (RIFF_PROTECTED_ARRAY_KEYS.has(k)) {
         if (!isNonEmptyArrayJsonStr(diskMap[k]) && isNonEmptyArrayJsonStr(v)) {
+          diskMap[k] = v;
+          migrated = true;
+        }
+      } else if (k === 'riff_user_nickname') {
+        if (isDefaultNicknameVal(diskMap[k]) && !isDefaultNicknameVal(v)) {
           diskMap[k] = v;
           migrated = true;
         }
@@ -396,6 +428,12 @@ function attachRiffStorageDaemon() {
     if (this === window.localStorage) {
       const k = String(key);
       const v = String(val);
+      if (k === 'riff_user_nickname' && isDefaultNicknameVal(v) && window.__riffAllowEmptyClear !== true) {
+        const prev = diskMap[k] || RIFF_NATIVE_LS_GET.call(window.localStorage, k);
+        if (!isDefaultNicknameVal(prev)) {
+          return;
+        }
+      }
       if (RIFF_PROTECTED_ARRAY_KEYS.has(k) && (v === '[]' || v === '') && window.__riffAllowEmptyClear !== true) {
         const prev = diskMap[k] || RIFF_NATIVE_LS_GET.call(window.localStorage, k);
         if (isNonEmptyArrayJsonStr(prev)) {
@@ -943,7 +981,7 @@ state.isShuffle = localStorage.getItem('riff_shuffle') === '1';
 state.repeatMode = parseInt(localStorage.getItem('riff_repeat') || '0', 10) || 0;
 state.platform = localStorage.getItem('riff_platform') || 'ytmusic';
 state.riffFont = localStorage.getItem('riff_font') || 'sf';
-state.fontScale = parseInt(localStorage.getItem('riff_font_scale') || '110', 10) || 110;
+state.fontScale = parseInt(localStorage.getItem('riff_font_scale') || '106', 10) || 106;
 
 var EQ_BAND_LABELS = ['32', '64', '125', '250', '500', '1k', '2k', '4k', '8k', '16k'];
 window.EQ_BAND_LABELS = EQ_BAND_LABELS;

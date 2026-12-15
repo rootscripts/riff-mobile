@@ -21,9 +21,10 @@ window.updateLyricsBadge = updateLyricsBadge;
   var tvkBraccatoLastPlaying = null;
 
   function getTvkBraccatoOffset() {
-    if (typeof getCurrentTrackLyricsOffset === 'function') return getCurrentTrackLyricsOffset();
-    if (typeof getLyricsTimingOffset === 'function') return getLyricsTimingOffset();
-    return 0;
+    const base = typeof getCurrentTrackLyricsOffset === 'function'
+      ? getCurrentTrackLyricsOffset()
+      : (typeof getLyricsTimingOffset === 'function' ? getLyricsTimingOffset() : 0);
+    return base + (state.isCustomLyrics ? 0.25 : 0.0);
   }
 
   function isTvkBraccatoVisible() {
@@ -424,9 +425,10 @@ window.updateLyricsBadge = updateLyricsBadge;
     for (let i = 0; i < synced.length; i++) {
       const line = synced[i];
       if (!line) continue;
-      const rawStart = typeof line.time === 'number' && Number.isFinite(line.time) && line.time >= 0
-        ? line.time
-        : (typeof getLineStartTime === 'function' ? getLineStartTime(i) : -1);
+      const helperStart = typeof getLineStartTime === 'function' ? getLineStartTime(i) : -1;
+      const rawStart = Number.isFinite(helperStart) && helperStart >= 0
+        ? helperStart
+        : (typeof line.time === 'number' && Number.isFinite(line.time) && line.time >= 0 ? line.time : -1);
       if (Number.isFinite(rawStart) && rawStart >= 0) {
         resolvedStarts[i] = rawStart;
       }

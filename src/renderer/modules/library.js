@@ -5551,7 +5551,13 @@ window.HomeCache = HomeCache;
 
   function syncLocalAccountUI() {
     const storageMap = window.__RIFF_STORAGE_MAP__ || null;
-    const nick = (localStorage.getItem('riff_user_nickname') || (storageMap && storageMap.riff_user_nickname) || '').trim() || 'User';
+    const lsNick = (localStorage.getItem('riff_user_nickname') || '').trim();
+    const mapNick = (storageMap && typeof storageMap.riff_user_nickname === 'string' ? storageMap.riff_user_nickname : '').trim();
+    const isDefNick = (s) => !s || s.toLowerCase() === 'user' || s.toLowerCase() === 'me';
+    const nick = !isDefNick(lsNick) ? lsNick : (!isDefNick(mapNick) ? mapNick : (lsNick || mapNick || 'User'));
+    if (!isDefNick(nick) && lsNick !== nick) {
+      try { localStorage.setItem('riff_user_nickname', nick); } catch (_) {}
+    }
     const avatar = (localStorage.getItem('riff_user_avatar') || (storageMap && storageMap.riff_user_avatar) || '').trim() || DEFAULT_USER_AVATAR;
     const navName = document.getElementById('settings-nav-account-name');
     const nickInput = document.getElementById('account-nickname-input');
@@ -5616,18 +5622,29 @@ window.HomeCache = HomeCache;
   var accountNicknameInput = document.getElementById('account-nickname-input');
   if (accountNicknameInput) {
     accountNicknameInput.addEventListener('input', (e) => {
-      const val = e.target.value;
-      localStorage.setItem('riff_user_nickname', val);
-      const navName = document.getElementById('settings-nav-account-name');
-      if (navName) navName.textContent = val.trim() || 'User';
-    });
-    accountNicknameInput.addEventListener('blur', () => {
-      if (!accountNicknameInput.value.trim()) {
-        accountNicknameInput.value = 'User';
-        localStorage.setItem('riff_user_nickname', 'User');
-        syncLocalAccountUI();
+      const trimmed = String(e.target.value || '').trim();
+      if (trimmed) {
+        localStorage.setItem('riff_user_nickname', trimmed);
+        const navName = document.getElementById('settings-nav-account-name');
+        if (navName) navName.textContent = trimmed;
       }
     });
+    const commitNickname = () => {
+      const trimmed = String(accountNicknameInput.value || '').trim();
+      if (!trimmed) {
+        const saved = (localStorage.getItem('riff_user_nickname') || '').trim();
+        accountNicknameInput.value = saved || 'User';
+        syncLocalAccountUI();
+        return;
+      }
+      localStorage.setItem('riff_user_nickname', trimmed);
+      if (typeof window.flushSync === 'function') {
+        try { window.flushSync(); } catch (_) {}
+      }
+      syncLocalAccountUI();
+    };
+    accountNicknameInput.addEventListener('change', commitNickname);
+    accountNicknameInput.addEventListener('blur', commitNickname);
   }
 
   var btnPickAccountAvatar = document.getElementById('btn-pick-account-avatar');

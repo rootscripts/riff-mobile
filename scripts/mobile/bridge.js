@@ -133,6 +133,12 @@ let server = null;
 let api = null;
 const ready = (async () => {
   await fs.init();
+  if (api && typeof api._markFsReady === 'function') {
+    api._markFsReady();
+  }
+  if (typeof window.__attachRiffStorageDaemon === 'function') {
+    try { window.__attachRiffStorageDaemon(); } catch (_) {}
+  }
   server = require('../../src/server/server.js');
   server.startServer(PORT);
   if (api && server && typeof server.getServerToken === 'function') {
