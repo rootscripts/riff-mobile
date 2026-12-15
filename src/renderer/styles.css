@@ -15275,6 +15275,10 @@ body.no-panel-blur :is(.np-queue-panel, #np-queue-panel, #rail-drawer, .rail-dra
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
+body.ui-bg-blur:not(.perf) :is(.np-queue-panel, #np-queue-panel, #rail-drawer, .rail-drawer, .audio-menu-card, #audio-menu, .m3-dropdown-menu, .riff-ctx-menu, .search-history-panel, .playbar, #mobile-bottom-nav) {
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+}
 
 body.play-btn-nobg .playback-controls .btn-play-pause,
 body.play-btn-nobg .playbar .btn-play-pause {

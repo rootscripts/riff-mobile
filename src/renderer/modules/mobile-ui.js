@@ -113,9 +113,29 @@
     }
     if (valEl) valEl.textContent = `${scalePct}%`;
   }
+  function applyMobileUiBgBlurState() {
+    const enabled = localStorage.getItem('riff_ui_bg_blur') === '1';
+    if (document.documentElement) {
+      document.documentElement.classList.toggle('ui-bg-blur', enabled);
+    }
+    if (document.body) {
+      document.body.classList.toggle('ui-bg-blur', enabled);
+    }
+    const btn = document.getElementById('btn-ui-bg-blur');
+    if (btn) {
+      btn.classList.toggle('active', enabled);
+      btn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+    }
+  }
+  window.applyMobileUiBgBlurState = applyMobileUiBgBlurState;
+
   syncMobileDefaultFontScale();
+  applyMobileUiBgBlurState();
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', syncMobileDefaultFontScale, { once: true });
+    document.addEventListener('DOMContentLoaded', () => {
+      syncMobileDefaultFontScale();
+      applyMobileUiBgBlurState();
+    }, { once: true });
   }
 
   function preventDesktopMiniPlayer() {
@@ -3692,6 +3712,7 @@
           syncMobileSwipeDropdownUI();
           syncMobileShuffleHomeUI();
           syncMobileBottomNavCustomizerUI();
+          syncMobileUiBgBlurUI();
         }
       }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
     }
@@ -4137,6 +4158,18 @@
       btnHome.addEventListener('click', () => {
         closeNativeQueuePanel();
         closeMobileMoreSheet();
+        const wasCollapsed = document.body.classList.contains('mobile-bars-collapsed');
+        if (wasCollapsed && typeof window.resetMobileBarsExpanded === 'function') {
+          window.resetMobileBarsExpanded();
+        }
+        const curView = getCurrentMobileActiveView();
+        if (wasCollapsed && (curView === 'discover' || curView === 'home')) {
+          const mc = document.getElementById('main-content');
+          if (mc && mc.scrollTop > 0) {
+            mc.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+          return;
+        }
         if (typeof window.goHome === 'function') window.goHome();
         else if (typeof window.switchView === 'function') window.switchView('discover');
       });
@@ -4211,9 +4244,58 @@
     { key: 'search', btnId: 'btn-mobile-nav-search', locked: false, labelEn: 'Search', labelRu: 'Поиск' },
     { key: 'presets', btnId: 'btn-mobile-nav-presets', locked: false, labelEn: 'Presets', labelRu: 'Пресеты' },
     { key: 'queue', btnId: 'btn-mobile-nav-queue', locked: false, labelEn: 'Queue', labelRu: 'Очередь' },
-    { key: 'more', btnId: 'btn-mobile-nav-more', locked: false, labelEn: 'More', labelRu: 'Ещё' }
+    { key: 'more', btnId: 'btn-mobile-nav-more', locked: true, labelEn: 'More', labelRu: 'Ещё' }
   ];
   const MOBILE_NAV_LOCK_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M7 10V7.5C7 4.73858 9.23858 2.5 12 2.5C14.7614 2.5 17 4.73858 17 7.5V10H17.5C19.1569 10 20.5 11.3431 20.5 13V18.5C20.5 20.1569 19.1569 21.5 17.5 21.5H6.5C4.84315 21.5 3.5 20.1569 3.5 18.5V13C3.5 11.3431 4.84315 10 6.5 10H7ZM9 7.5V10H15V7.5C15 5.84315 13.6569 4.5 12 4.5C10.3431 4.5 9 5.84315 9 7.5Z"/></svg>';
+
+  function isNavAnimationsDisabled() {
+    const b = document.body;
+    const d = document.documentElement;
+    return Boolean(
+      window.isDisableAnimations ||
+      (b && (b.classList.contains('perf') || b.classList.contains('disable-animations') || b.classList.contains('force-reduced-motion') || b.classList.contains('no-nav-transition'))) ||
+      (d && (d.classList.contains('disable-animations') || d.classList.contains('force-reduced-motion')))
+    );
+  }
+
+  function captureNavFlipRects(container, selector) {
+    const map = new Map();
+    if (!container || isNavAnimationsDisabled()) return map;
+    container.querySelectorAll(selector).forEach((node) => {
+      const r = node.getBoundingClientRect();
+      if (r.width > 1) map.set(node, r.left);
+    });
+    return map;
+  }
+
+  function playNavFlipSpring(beforeMap, skipNode) {
+    if (!beforeMap || beforeMap.size === 0 || isNavAnimationsDisabled()) return;
+    beforeMap.forEach((oldLeft, node) => {
+      if (!node || !node.isConnected || node === skipNode) return;
+      const newRect = node.getBoundingClientRect();
+      if (newRect.width <= 1) return;
+      const dx = oldLeft - newRect.left;
+      if (Math.abs(dx) < 1) return;
+      if (node._navFlipTimer) {
+        clearTimeout(node._navFlipTimer);
+        node._navFlipTimer = 0;
+      }
+      node.style.setProperty('transition', 'none', 'important');
+      node.style.setProperty('transform', `translate3d(${dx.toFixed(1)}px, 0, 0) scale(0.92)`, 'important');
+      void node.offsetWidth;
+      requestAnimationFrame(() => {
+        node.style.setProperty('transition', 'transform 360ms cubic-bezier(0.34, 1.56, 0.64, 1)', 'important');
+        node.style.setProperty('transform', 'translate3d(0, 0, 0) scale(1)', 'important');
+        node._navFlipTimer = setTimeout(() => {
+          node._navFlipTimer = 0;
+          if (!node.classList.contains('is-dragging')) {
+            node.style.removeProperty('transition');
+            node.style.removeProperty('transform');
+          }
+        }, 380);
+      });
+    });
+  }
 
   function sanitizeMobileBottomNavConfig(raw) {
     const validKeys = MOBILE_NAV_TABS.map((t) => t.key);
@@ -4239,18 +4321,30 @@
   function getMobileBottomNavConfig() {
     try {
       const raw = localStorage.getItem(MOBILE_NAV_CFG_KEY);
-      if (raw) return sanitizeMobileBottomNavConfig(JSON.parse(raw));
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const clean = sanitizeMobileBottomNavConfig(parsed);
+        const lockedSet = new Set(MOBILE_NAV_TABS.filter((t) => t.locked).map((t) => t.key));
+        const hadLockedHidden = Array.isArray(parsed && parsed.hidden) && parsed.hidden.some((k) => lockedSet.has(k));
+        if (hadLockedHidden) {
+          persistStorageValue(MOBILE_NAV_CFG_KEY, JSON.stringify(clean));
+          if (typeof window.flushAsync === 'function') {
+            try { window.flushAsync(); } catch (_) {}
+          }
+        }
+        return clean;
+      }
     } catch (_) {}
     return sanitizeMobileBottomNavConfig(null);
   }
 
-  function saveMobileBottomNavConfig(cfg) {
+  function saveMobileBottomNavConfig(cfg, animateFlip = true) {
     const clean = sanitizeMobileBottomNavConfig(cfg);
     persistStorageValue(MOBILE_NAV_CFG_KEY, JSON.stringify(clean));
     if (typeof window.flushSync === 'function') {
       try { window.flushSync(); } catch (_) {}
     }
-    applyMobileBottomNavConfig(clean);
+    applyMobileBottomNavConfig(clean, animateFlip);
     return clean;
   }
 
@@ -4263,11 +4357,12 @@
     return '';
   }
 
-  function applyMobileBottomNavConfig(cfgArg) {
+  function applyMobileBottomNavConfig(cfgArg, animateFlip = false) {
     const nav = document.getElementById('mobile-bottom-nav');
     if (!nav) return;
     const cfg = sanitizeMobileBottomNavConfig(cfgArg || getMobileBottomNavConfig());
     const hiddenSet = new Set(cfg.hidden);
+    const beforeRects = animateFlip ? captureNavFlipRects(nav, '.mobile-nav-btn:not(.mobile-nav-tab-hidden)') : null;
     cfg.order.forEach((key) => {
       const meta = MOBILE_NAV_TABS.find((t) => t.key === key);
       if (!meta) return;
@@ -4278,10 +4373,103 @@
       btn.setAttribute('aria-hidden', isHidden ? 'true' : 'false');
       nav.appendChild(btn);
     });
+    if (animateFlip && beforeRects) {
+      playNavFlipSpring(beforeRects, null);
+    }
   }
   window.applyMobileBottomNavConfig = applyMobileBottomNavConfig;
 
-  function renderMobileBottomNavCustomizer() {
+  function bindPreviewNavItemDrag(item, previewBar) {
+    if (!item || item._mnavDragBound) return;
+    item._mnavDragBound = true;
+
+    item.addEventListener('pointerdown', (e) => {
+      if (item.classList.contains('is-tab-hidden')) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+
+      const pid = e.pointerId;
+      const startX = e.clientX;
+      let lastX = startX;
+      const slotLeft = item.offsetLeft;
+      let lastSwapAt = 0;
+
+      try { item.setPointerCapture(pid); } catch (_) {}
+      item.classList.add('is-dragging');
+      previewBar.classList.add('is-reordering');
+
+      const commitOrderFromPreview = () => {
+        const allOrder = Array.from(previewBar.querySelectorAll('.mnav-prev-item'))
+          .map((node) => node.dataset.tabKey)
+          .filter(Boolean);
+        const curCfg = getMobileBottomNavConfig();
+        saveMobileBottomNavConfig({ order: allOrder, hidden: curCfg.hidden }, true);
+      };
+
+      const onMove = (ev) => {
+        if (ev.pointerId !== pid) return;
+        if (ev.cancelable) ev.preventDefault();
+        lastX = ev.clientX;
+        const dx = (lastX - startX) - (item.offsetLeft - slotLeft);
+        item.style.setProperty('transform', `translate3d(${dx.toFixed(1)}px, 0, 0) scale(1.14)`, 'important');
+
+        const now = Date.now();
+        if (now - lastSwapAt < 50) return;
+
+        const visibleSiblings = Array.from(previewBar.querySelectorAll('.mnav-prev-item:not(.is-tab-hidden)'));
+        const myIdx = visibleSiblings.indexOf(item);
+        if (myIdx === -1) return;
+
+        for (let i = 0; i < visibleSiblings.length; i++) {
+          const sib = visibleSiblings[i];
+          if (sib === item) continue;
+          const r = sib.getBoundingClientRect();
+          const mid = r.left + r.width / 2;
+          if (i < myIdx && lastX < mid) {
+            const beforeMap = captureNavFlipRects(previewBar, '.mnav-prev-item:not(.is-tab-hidden)');
+            previewBar.insertBefore(item, sib);
+            lastSwapAt = now;
+            const newDx = (lastX - startX) - (item.offsetLeft - slotLeft);
+            item.style.setProperty('transform', `translate3d(${newDx.toFixed(1)}px, 0, 0) scale(1.14)`, 'important');
+            playNavFlipSpring(beforeMap, item);
+            commitOrderFromPreview();
+            try { if (navigator.vibrate) navigator.vibrate(10); } catch (_) {}
+            break;
+          } else if (i > myIdx && lastX > mid) {
+            const beforeMap = captureNavFlipRects(previewBar, '.mnav-prev-item:not(.is-tab-hidden)');
+            previewBar.insertBefore(item, sib.nextSibling);
+            lastSwapAt = now;
+            const newDx = (lastX - startX) - (item.offsetLeft - slotLeft);
+            item.style.setProperty('transform', `translate3d(${newDx.toFixed(1)}px, 0, 0) scale(1.14)`, 'important');
+            playNavFlipSpring(beforeMap, item);
+            commitOrderFromPreview();
+            try { if (navigator.vibrate) navigator.vibrate(10); } catch (_) {}
+            break;
+          }
+        }
+      };
+
+      const onEnd = (ev) => {
+        if (ev && ev.pointerId !== undefined && ev.pointerId !== pid) return;
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onEnd);
+        window.removeEventListener('pointercancel', onEnd);
+        try { item.releasePointerCapture(pid); } catch (_) {}
+        item.classList.remove('is-dragging');
+        item.style.removeProperty('transform');
+        previewBar.classList.remove('is-reordering');
+        commitOrderFromPreview();
+        renderMobileBottomNavCustomizer(false);
+      };
+
+      window.addEventListener('pointermove', onMove, { passive: false });
+      window.addEventListener('pointerup', onEnd, { passive: true });
+      window.addEventListener('pointercancel', onEnd, { passive: true });
+    });
+  }
+
+  function renderMobileBottomNavCustomizer(animatePreviewFlip = false) {
     const previewBar = document.getElementById('mobile-nav-preview-bar');
     const visList = document.getElementById('mobile-nav-visibility-list');
     if (!previewBar || !visList) return;
@@ -4290,114 +4478,38 @@
     const hiddenSet = new Set(cfg.hidden);
     const ru = isRussianLocale();
 
-    previewBar.innerHTML = '';
-    const visibleTabs = cfg.order.filter((k) => !hiddenSet.has(k));
+    const beforeMap = animatePreviewFlip ? captureNavFlipRects(previewBar, '.mnav-prev-item:not(.is-tab-hidden)') : null;
+    const existingMap = new Map();
+    previewBar.querySelectorAll('.mnav-prev-item').forEach((node) => {
+      if (node.dataset.tabKey) existingMap.set(node.dataset.tabKey, node);
+    });
 
-    visibleTabs.forEach((key, idx) => {
+    let firstVisibleMarked = false;
+    cfg.order.forEach((key) => {
       const meta = MOBILE_NAV_TABS.find((t) => t.key === key);
       if (!meta) return;
-      const item = document.createElement('div');
-      item.className = 'mnav-prev-item' + (idx === 0 ? ' is-accent-sample' : '');
-      item.dataset.tabKey = key;
-      item.setAttribute('role', 'listitem');
+      const isHidden = !meta.locked && hiddenSet.has(key);
+      let item = existingMap.get(key);
+      if (!item) {
+        item = document.createElement('div');
+        item.className = 'mnav-prev-item';
+        item.dataset.tabKey = key;
+        item.setAttribute('role', 'listitem');
+        item.innerHTML = getMobileNavTabIconHtml(key);
+        bindPreviewNavItemDrag(item, previewBar);
+      }
       item.setAttribute('aria-label', ru ? meta.labelRu : meta.labelEn);
-      item.innerHTML = getMobileNavTabIconHtml(key);
-
-      item.addEventListener('pointerdown', (e) => {
-        if (e.pointerType === 'mouse' && e.button !== 0) return;
-        e.preventDefault();
-        e.stopPropagation();
-
-        const pid = e.pointerId;
-        const startX = e.clientX;
-        let lastX = startX;
-        let slotLeft = item.offsetLeft;
-        let lastSwapAt = 0;
-
-        try { item.setPointerCapture(pid); } catch (_) {}
-        item.classList.add('is-dragging');
-        previewBar.classList.add('is-reordering');
-
-        const commitOrderFromPreview = () => {
-          const visibleOrder = Array.from(previewBar.querySelectorAll('.mnav-prev-item'))
-            .map((node) => node.dataset.tabKey)
-            .filter(Boolean);
-          const curCfg = getMobileBottomNavConfig();
-          const curHiddenSet = new Set(curCfg.hidden);
-          const mergedOrder = [];
-          let vIdx = 0;
-          curCfg.order.forEach((k) => {
-            if (curHiddenSet.has(k)) {
-              mergedOrder.push(k);
-            } else if (vIdx < visibleOrder.length) {
-              mergedOrder.push(visibleOrder[vIdx++]);
-            }
-          });
-          while (vIdx < visibleOrder.length) {
-            mergedOrder.push(visibleOrder[vIdx++]);
-          }
-          saveMobileBottomNavConfig({ order: mergedOrder, hidden: curCfg.hidden });
-        };
-
-        const onMove = (ev) => {
-          if (ev.pointerId !== pid) return;
-          if (ev.cancelable) ev.preventDefault();
-          lastX = ev.clientX;
-          const dx = (lastX - startX) - (item.offsetLeft - slotLeft);
-          item.style.setProperty('transform', `translate3d(${dx.toFixed(1)}px, 0, 0) scale(1.12)`, 'important');
-
-          const now = Date.now();
-          if (now - lastSwapAt < 50) return;
-
-          const siblings = Array.from(previewBar.querySelectorAll('.mnav-prev-item'));
-          const myIdx = siblings.indexOf(item);
-          if (myIdx === -1) return;
-
-          for (let i = 0; i < siblings.length; i++) {
-            const sib = siblings[i];
-            if (sib === item) continue;
-            const r = sib.getBoundingClientRect();
-            const mid = r.left + r.width / 2;
-            if (i < myIdx && lastX < mid) {
-              previewBar.insertBefore(item, sib);
-              lastSwapAt = now;
-              const newDx = (lastX - startX) - (item.offsetLeft - slotLeft);
-              item.style.setProperty('transform', `translate3d(${newDx.toFixed(1)}px, 0, 0) scale(1.12)`, 'important');
-              commitOrderFromPreview();
-              try { if (navigator.vibrate) navigator.vibrate(10); } catch (_) {}
-              break;
-            } else if (i > myIdx && lastX > mid) {
-              previewBar.insertBefore(item, sib.nextSibling);
-              lastSwapAt = now;
-              const newDx = (lastX - startX) - (item.offsetLeft - slotLeft);
-              item.style.setProperty('transform', `translate3d(${newDx.toFixed(1)}px, 0, 0) scale(1.12)`, 'important');
-              commitOrderFromPreview();
-              try { if (navigator.vibrate) navigator.vibrate(10); } catch (_) {}
-              break;
-            }
-          }
-        };
-
-        const onEnd = (ev) => {
-          if (ev && ev.pointerId !== undefined && ev.pointerId !== pid) return;
-          window.removeEventListener('pointermove', onMove);
-          window.removeEventListener('pointerup', onEnd);
-          window.removeEventListener('pointercancel', onEnd);
-          try { item.releasePointerCapture(pid); } catch (_) {}
-          item.classList.remove('is-dragging');
-          item.style.removeProperty('transform');
-          previewBar.classList.remove('is-reordering');
-          commitOrderFromPreview();
-          renderMobileBottomNavCustomizer();
-        };
-
-        window.addEventListener('pointermove', onMove, { passive: false });
-        window.addEventListener('pointerup', onEnd, { passive: true });
-        window.addEventListener('pointercancel', onEnd, { passive: true });
-      });
-
+      item.setAttribute('aria-hidden', isHidden ? 'true' : 'false');
+      item.classList.toggle('is-tab-hidden', isHidden);
+      const isFirstVis = !isHidden && !firstVisibleMarked;
+      if (isFirstVis) firstVisibleMarked = true;
+      item.classList.toggle('is-accent-sample', isFirstVis);
       previewBar.appendChild(item);
     });
+
+    if (animatePreviewFlip && beforeMap) {
+      playNavFlipSpring(beforeMap, null);
+    }
 
     visList.innerHTML = '';
     cfg.order.forEach((key) => {
@@ -4431,8 +4543,8 @@
           const nextHidden = new Set(cur.hidden);
           if (nextHidden.has(key)) nextHidden.delete(key);
           else nextHidden.add(key);
-          saveMobileBottomNavConfig({ order: cur.order, hidden: Array.from(nextHidden) });
-          renderMobileBottomNavCustomizer();
+          saveMobileBottomNavConfig({ order: cur.order, hidden: Array.from(nextHidden) }, true);
+          renderMobileBottomNavCustomizer(true);
         };
         sw.addEventListener('click', toggleTab);
         row.addEventListener('click', toggleTab);
@@ -4466,11 +4578,41 @@
         saveMobileBottomNavConfig({
           order: MOBILE_NAV_TABS.map((t) => t.key),
           hidden: []
-        });
-        renderMobileBottomNavCustomizer();
+        }, true);
+        renderMobileBottomNavCustomizer(true);
       });
     }
     syncMobileBottomNavCustomizerUI();
+  }
+
+  function syncMobileUiBgBlurUI() {
+    applyMobileUiBgBlurState();
+    const ru = isRussianLocale();
+    const titleEl = document.getElementById('ui-bg-blur-title');
+    const hintEl = document.getElementById('ui-bg-blur-hint');
+    if (titleEl) titleEl.textContent = ru ? 'Размытие фона' : 'Background blur';
+    if (hintEl) {
+      hintEl.textContent = ru
+        ? 'Размывает фон за полупрозрачными панелями интерфейса (может вызывать лаги на слабых устройствах)'
+        : 'Blurs the background behind translucent interface panels (may cause lag on some devices)';
+    }
+  }
+
+  function initMobileUiBgBlurSetting() {
+    const btn = document.getElementById('btn-ui-bg-blur');
+    syncMobileUiBgBlurUI();
+    if (!btn || btn._uiBgBlurBound) return;
+    btn._uiBgBlurBound = true;
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const next = localStorage.getItem('riff_ui_bg_blur') !== '1';
+      persistStorageValue('riff_ui_bg_blur', next ? '1' : '0');
+      if (typeof window.flushSync === 'function') {
+        try { window.flushSync(); } catch (_) {}
+      }
+      applyMobileUiBgBlurState();
+    });
   }
 
   function observeQueuePanel() {
@@ -9112,6 +9254,7 @@
     initMobileSettings();
     initMobileSwipeActionSetting();
     initMobileBottomNavCustomizer();
+    initMobileUiBgBlurSetting();
     initMobileShuffleHomeSetting();
     initMobileTrackSwipeRight();
     initMiniPlaybar();
