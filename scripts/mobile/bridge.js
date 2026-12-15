@@ -98,6 +98,77 @@ async function toPlain(input, init = {}) {
 }
 
 const REQUEST_DEADLINE_MS = 30000;
+const IS_IOS = Capacitor.getPlatform() === 'ios';
+
+async function iosNativeFetch(url, opts, ctrl) {
+  const riffMedia = (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.RiffMedia) || null;
+  if (!riffMedia || typeof riffMedia.httpRequest !== 'function') return null;
+  if (ctrl.signal.aborted) throw abortError();
+  const method = String(opts.method || 'GET').toUpperCase();
+  const headers = {};
+  for (const [k, v] of Object.entries(plainHeaders(opts.headers))) {
+    if (v != null) headers[k] = String(v);
+  }
+  let bodyStr;
+  if (method !== 'GET' && method !== 'HEAD' && opts.body !== undefined && opts.body !== null) {
+    if (typeof opts.body === 'string') bodyStr = opts.body;
+    else if (typeof URLSearchParams !== 'undefined' && opts.body instanceof URLSearchParams) bodyStr = opts.body.toString();
+    else if (ArrayBuffer.isView(opts.body) || opts.body instanceof ArrayBuffer) bodyStr = new TextDecoder().decode(opts.body);
+    else bodyStr = String(opts.body);
+  }
+  const res = await new Promise((resolve, reject) => {
+    let settled = false;
+    const onAbort = () => {
+      if (settled) return;
+      settled = true;
+      reject(abortError());
+    };
+    if (ctrl.signal.aborted) return onAbort();
+    ctrl.signal.addEventListener('abort', onAbort, { once: true });
+    riffMedia.httpRequest({
+      url,
+      method,
+      headers,
+      body: bodyStr,
+      responseType: 'auto',
+      timeoutMs: 15000,
+    }).then((val) => {
+      ctrl.signal.removeEventListener('abort', onAbort);
+      if (!settled) { settled = true; resolve(val); }
+    }).catch((err) => {
+      ctrl.signal.removeEventListener('abort', onAbort);
+      if (!settled) { settled = true; reject(err); }
+    });
+  });
+  const status = Math.min(599, Math.max(200, Number(res && res.status) || 200));
+  const safeHeaders = {};
+  if (res && res.headers && typeof res.headers === 'object') {
+    for (const [k, v] of Object.entries(res.headers)) {
+      const lk = String(k || '').toLowerCase();
+      if (!lk || lk === 'content-encoding' || lk === 'transfer-encoding') continue;
+      if (/^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/.test(lk) && v != null && typeof v !== 'object') {
+        safeHeaders[lk] = String(v);
+      }
+    }
+  }
+  let body = null;
+  if (status !== 204 && status !== 304 && method !== 'HEAD') {
+    if (res && res.isBase64) {
+      const bin = atob(String(res.data || ''));
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      body = out;
+    } else {
+      body = (res && res.data != null) ? String(res.data) : '';
+    }
+  }
+  const resp = new Response(body, { status, headers: safeHeaders });
+  if (res && res.url) {
+    try { Object.defineProperty(resp, 'url', { value: res.url }); } catch (_) {}
+  }
+  return resp;
+}
+
 globalThis.__riffFetch = async (input, init) => {
   const [url, opts] = await toPlain(input, init);
   const ctrl = new AbortController();
@@ -120,6 +191,11 @@ globalThis.__riffFetch = async (input, init) => {
     }, REQUEST_DEADLINE_MS);
   });
   try {
+    if (IS_IOS && /^https?:\/\//i.test(url) && !/^https?:\/\/(?:127\.0\.0\.1|localhost)(?::|\/|$)/i.test(url)) {
+      const nativePromise = iosNativeFetch(url, opts, ctrl);
+      const res = await Promise.race([nativePromise, deadline]);
+      if (res) return res;
+    }
     return await Promise.race([pageFetch(url, opts), deadline]);
   } finally {
     clearTimeout(timer);

@@ -4193,6 +4193,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
   function prefetchVisibleTracks(tracks) {
     if (!Array.isArray(tracks) || !tracks.length) return;
+    if (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) return;
     tracks
       .filter(track => track && track.platform === 'soundcloud')
       .slice(0, SEARCH_STREAM_PREFETCH_LIMIT)

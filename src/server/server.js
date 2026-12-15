@@ -4574,7 +4574,7 @@ async function handleSearch(req, res, query, platform = 'ytmusic', limit = 12, o
     }
   }));
 
-  if (offset === 0 && sliced[0] && sliced[0].url) {
+  if (typeof window === 'undefined' && offset === 0 && sliced[0] && sliced[0].url) {
     prefetchTrack(sliced[0].url, sliced[0].id, sliced[0].platform || 'youtube').catch(() => {});
   }
 

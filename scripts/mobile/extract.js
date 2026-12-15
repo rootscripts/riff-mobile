@@ -290,29 +290,34 @@ async function ytMusicSearch(query, limit) {
 
 let visitorId = null;
 let visitorAt = 0;
+let visitorInflight = null;
 const VISITOR_REFRESH_MS = 25 * 60 * 1000;
 const visitorIsFresh = () => !!visitorId && Date.now() - visitorAt < VISITOR_REFRESH_MS;
 
 async function getVisitorId(force) {
   if (visitorId && !force && visitorIsFresh()) return visitorId;
-  const urls = [
-    'https://www.youtube.com/watch?bpctr=9999999999&has_verified=1&v=dQw4w9WgXcQ',
-    'https://www.youtube.com/',
-  ];
-  for (const u of urls) {
-    try {
-      const r = await netFetch(u, { headers: { 'User-Agent': DESKTOP_UA, 'Accept-Language': 'en-US,en;q=0.9' } });
-      if (!r.ok) continue;
-      const html = await r.text();
-      const m = html.match(/"visitorData"\s*:\s*"([^"]{80,})"/) || html.match(/"VISITOR_DATA"\s*:\s*"([^"]+)"/);
-      if (m && m[1]) {
-        visitorId = m[1];
-        visitorAt = Date.now();
-        return visitorId;
-      }
-    } catch (_) {}
-  }
-  return visitorId;
+  if (visitorInflight) return visitorInflight;
+  visitorInflight = (async () => {
+    const urls = [
+      'https://www.youtube.com/watch?bpctr=9999999999&has_verified=1&v=dQw4w9WgXcQ',
+      'https://www.youtube.com/',
+    ];
+    for (const u of urls) {
+      try {
+        const r = await netFetch(u, { headers: { 'User-Agent': DESKTOP_UA, 'Accept-Language': 'en-US,en;q=0.9' } });
+        if (!r.ok) continue;
+        const html = await r.text();
+        const m = html.match(/"visitorData"\s*:\s*"([^"]{80,})"/) || html.match(/"VISITOR_DATA"\s*:\s*"([^"]+)"/);
+        if (m && m[1]) {
+          visitorId = m[1];
+          visitorAt = Date.now();
+          return visitorId;
+        }
+      } catch (_) {}
+    }
+    return visitorId;
+  })().finally(() => { visitorInflight = null; });
+  return visitorInflight;
 }
 
 async function verifyDirectPlayable(streamUrl, ua) {
@@ -429,6 +434,7 @@ async function rawYoutubeDirectAudio(id) {
     const d = j.videoDetails || {};
     return {
       url: pick.url,
+      size: Number(pick.contentLength) || 0,
       headers: { 'User-Agent': c.ua },
       ext: /webm|opus/i.test(pick.mimeType || '') ? 'webm' : 'm4a',
       artist: stripTopic(d.author),
@@ -483,8 +489,10 @@ async function youtubeAudio(id) {
     if (directIos) return directIos;
   }
   try { return await youtubeHlsAudio(id); } catch (e) { console.warn('[riff-mobile] HLS route failed, trying direct', e.message); }
-  const direct = await rawYoutubeDirectAudio(id);
-  if (direct) return direct;
+  if (!isIos) {
+    const direct = await rawYoutubeDirectAudio(id);
+    if (direct) return direct;
+  }
   const y = await yt();
   let lastErr = null;
   for (const client of ['IOS', 'MWEB', 'TV']) {
@@ -496,7 +504,7 @@ async function youtubeAudio(id) {
       if (!pick) throw new Error('no audio format');
       const url = pick.url || await pick.decipher(y.session.player);
       const ua = (ytMod && ytMod.Constants.CLIENTS[client] && ytMod.Constants.CLIENTS[client].USER_AGENT) || 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
-      return { url, headers: { 'User-Agent': ua }, ext: /mp4/.test(pick.mime_type) ? 'm4a' : 'webm', artist: text(info.basic_info.author).replace(/\s*-\s*Topic$/i, ''), title: info.basic_info.title, duration: info.basic_info.duration };
+      return { url, size: Number(pick.content_length) || 0, headers: { 'User-Agent': ua }, ext: /mp4/.test(pick.mime_type) ? 'm4a' : 'webm', artist: text(info.basic_info.author).replace(/\s*-\s*Topic$/i, ''), title: info.basic_info.title, duration: info.basic_info.duration };
     } catch (e) { lastErr = e; }
   }
   throw lastErr || new Error('could not extract audio stream');
@@ -725,4 +733,4 @@ async function playlist(pageUrl, limit = 500) {
   throw new Error(`unsupported link ${s}`);
 }
 
-module.exports = { youtubeSearch, ytMusicSearch, soundcloudSearch, youtubeAudio, soundcloudAudio, resolveAudio, playlist, scCandidates, scCanonicalUrl, isPlayable };
+module.exports = { youtubeSearch, ytMusicSearch, soundcloudSearch, youtubeAudio, youtubeHlsAudio, soundcloudAudio, resolveAudio, playlist, scCandidates, scCanonicalUrl, isPlayable, ytId };

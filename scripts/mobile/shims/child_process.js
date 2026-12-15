@@ -104,8 +104,10 @@ async function downloadHls(playlistUrl, headers, signal, container) {
 
 async function downloadRanges(url, headers, signal, size) {
   const step = 1 << 20;
+  const cleanUrl = String(url || '').replace(/([?&])range=[^&]*/gi, '$1').replace(/\?&/, '?').replace(/&&/, '&').replace(/[?&]$/, '');
+  const sep = cleanUrl.includes('?') ? '&' : '?';
   const urls = [];
-  for (let a = 0; a < size; a += step) urls.push(`${url}&range=${a}-${Math.min(size, a + step) - 1}`);
+  for (let a = 0; a < size; a += step) urls.push(`${cleanUrl}${sep}range=${a}-${Math.min(size, a + step) - 1}`);
   const bytes = concat(await fetchAll(urls, headers, signal));
   if (bytes.length !== size) throw new Error(`incomplete download: ${bytes.length} of ${size} bytes`);
   return bytes;
@@ -135,7 +137,18 @@ async function downloadAudioToTemplate(template, target, signal) {
     await store.writeBytes(out, bytes);
     size = bytes.length;
   } else {
-    size = await store.download(audio.url, out, audio.headers || { 'User-Agent': 'Mozilla/5.0' });
+    try {
+      size = await store.download(audio.url, out, audio.headers || { 'User-Agent': 'Mozilla/5.0' }, { size: audio.size || 0, signal });
+    } catch (e) {
+      const yid = typeof ex.ytId === 'function' ? ex.ytId(target) : null;
+      if ((signal && signal.aborted) || !yid || typeof ex.youtubeHlsAudio !== 'function') throw e;
+      const hlsAudio = await ex.youtubeHlsAudio(yid);
+      const bytes = await downloadHls(hlsAudio.url, hlsAudio.headers, signal, hlsAudio.container);
+      ext = hlsAudio.ext || 'aac';
+      out = named(ext);
+      await store.writeBytes(out, bytes);
+      size = bytes.length;
+    }
   }
   fs._register(out, size);
   enforceCacheLimit();

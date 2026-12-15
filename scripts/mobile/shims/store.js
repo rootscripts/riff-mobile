@@ -144,17 +144,41 @@ module.exports = {
     await Filesystem.copy({ from: a.path, directory: a.directory, to: b.path, toDirectory: b.directory });
   },
 
-  async download(url, vpath, headers = {}) {
+  async download(url, vpath, headers = {}, opts = {}) {
+    const signal = opts && opts.signal;
+    if (signal && signal.aborted) throw new Error('download cancelled');
     const loc = where(vpath);
     await ensureDir(path.dirname(loc.path), loc.directory);
     if (!Capacitor.isNativePlatform()) {
-      const r = await globalThis.__riffFetch(url, { headers });
+      const r = await globalThis.__riffFetch(url, { headers, signal });
       if (!r.ok) throw new Error(`download failed: ${r.status}`);
       const bytes = new Uint8Array(await r.arrayBuffer());
       await Filesystem.writeFile({ ...loc, data: b64FromBytes(bytes), recursive: true });
       return bytes.length;
     }
-    await Filesystem.downloadFile({ url, ...loc, recursive: true, headers });
+    if (Capacitor.getPlatform() === 'ios') {
+      const riffMedia = typeof window !== 'undefined' && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.RiffMedia;
+      if (riffMedia && typeof riffMedia.downloadFile === 'function') {
+        const res = await riffMedia.downloadFile({
+          url,
+          path: loc.path,
+          headers,
+          size: Number(opts && opts.size) || 0,
+        });
+        if (signal && signal.aborted) {
+          try { await Filesystem.deleteFile(loc); } catch (_) {}
+          throw new Error('download cancelled');
+        }
+        if (res && typeof res.size === 'number' && res.size > 0) return res.size;
+        const st = await Filesystem.stat(loc);
+        return st.size || 0;
+      }
+    }
+    await Filesystem.downloadFile({ url, ...loc, recursive: true, headers, connectTimeout: 15000, readTimeout: 30000 });
+    if (signal && signal.aborted) {
+      try { await Filesystem.deleteFile(loc); } catch (_) {}
+      throw new Error('download cancelled');
+    }
     const st = await Filesystem.stat(loc);
     return st.size || 0;
   },
