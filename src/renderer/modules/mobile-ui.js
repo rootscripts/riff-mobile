@@ -1982,9 +1982,23 @@
     if (tvkHead && tvCover) {
       const syncCoverState = () => {
         const src = tvCover.getAttribute('src');
-        tvkHead.classList.toggle('tvk-no-cover', !src || src.trim() === '');
+        const missing = !src || src.trim() === '' || tvCover.classList.contains('img-broken') || tvCover.classList.contains('tv-cover-missing');
+        tvkHead.classList.toggle('tvk-no-cover', missing);
+        const fb = document.getElementById('tv-cover-fallback');
+        if (missing) {
+          tvCover.style.setProperty('display', 'none', 'important');
+          if (fb) fb.style.setProperty('display', 'flex', 'important');
+        } else {
+          tvCover.style.removeProperty('display');
+          if (fb) fb.style.setProperty('display', 'none', 'important');
+        }
       };
-      new MutationObserver(syncCoverState).observe(tvCover, { attributes: true, attributeFilter: ['src'] });
+      new MutationObserver(syncCoverState).observe(tvCover, { attributes: true, attributeFilter: ['src', 'class'] });
+      tvCover.addEventListener('error', () => {
+        tvCover.classList.add('tv-cover-missing');
+        tvCover.removeAttribute('src');
+        syncCoverState();
+      });
       syncCoverState();
     }
 
@@ -2965,15 +2979,17 @@
     }
 
     const tvCover = document.getElementById('tv-cover');
-    if (tvCover) {
-      addSwipeGestures(tvCover, () => {
+    const tvCoverFallback = document.getElementById('tv-cover-fallback');
+    [tvCover, tvCoverFallback].forEach((coverTarget) => {
+      if (!coverTarget) return;
+      addSwipeGestures(coverTarget, () => {
         const nextBtn = document.getElementById('btn-tvk-next') || document.getElementById('btn-next');
         if (nextBtn) nextBtn.click();
       }, () => {
         const prevBtn = document.getElementById('btn-tvk-prev') || document.getElementById('btn-prev');
         if (prevBtn) prevBtn.click();
       });
-    }
+    });
   }
 
   function syncSettingsViewDOM() {
