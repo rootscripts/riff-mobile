@@ -16,6 +16,15 @@ var currentAudioOutputDeviceId = window.currentAudioOutputDeviceId || 'default';
 
 var activeStreamRecovery = window.activeStreamRecovery || null;
 window.activeStreamRecovery = activeStreamRecovery;
+
+function isTrackExactFromSearch(track, ctxOverride) {
+  if (!track || !track.exact) return false;
+  const ctx = ctxOverride || (typeof state !== 'undefined' && state ? state.currentTrackContext : null);
+  if (ctx && ctx !== 'search' && ctx !== 'queue') return false;
+  if (ctx === 'search') return true;
+  return Boolean(track._fromSearch === true || (typeof searchSet !== 'undefined' && searchSet && searchSet.has(track)));
+}
+
 function recoverCurrentStream(resumePos = 0) {
       if (syncState && syncState.active) return Promise.resolve();
       const token = state.loadToken;
@@ -73,8 +82,10 @@ async function recoverCurrentStreamOnce(resumePos, myToken) {
       }
 
   var d = null;
+      const isExactTrack = isTrackExactFromSearch(cur);
+      const maxRetries = isExactTrack ? 1 : 2;
       cur._retryCount = (cur._retryCount || 0) + 1;
-      if (cur._retryCount > 2) {
+      if (cur._retryCount > maxRetries) {
         cur._gaveUp = true;
         cur._unavailNotice = true;
         recordFailedTrack(cur);
@@ -101,7 +112,7 @@ async function recoverCurrentStreamOnce(resumePos, myToken) {
 
       resetAudioBufferUI();
       if (typeof window.ensureCellularStreamingAllowed === 'function') {
-        const cellRes = await window.ensureCellularStreamingAllowed(cur, { ignoreCached: cur._retryCount >= 2 });
+        const cellRes = await window.ensureCellularStreamingAllowed(cur, { ignoreCached: isExactTrack || cur._retryCount >= 2 });
         if (myToken !== state.loadToken) return;
         if (!cellRes || !cellRes.allowed) {
           state.isLoadingTrack = false;
@@ -119,15 +130,21 @@ async function recoverCurrentStreamOnce(resumePos, myToken) {
       try {
         const qQuality = encodeURIComponent(localStorage.getItem('riff_audio_quality') || 'medium');
         const qSearch = encodeURIComponent(cur.searchQuery || ((cur.artist ? cur.artist + ' - ' : '') + (cur.title || '')));
-        const safeVideoId = extractSafeYtId(cur);
+        const safeVideoId = isExactTrack
+          ? (String(cur.platform || '').toLowerCase() === 'soundcloud' ? '' : extractSafeYtId({ ...cur, resolvedYtId: '' }))
+          : extractSafeYtId(cur);
         const isRiffStream = localStorage.getItem('riff_library_streaming') === '1' ? '&riffStream=1' : '';
-        const forceYtDlpParam = (cur._retryCount >= 2) ? '&forceYtDlp=1&resetSource=1' : '';
-        const prevFailedId = (cur._retryCount >= 2) ? (cur._sourceMeta?.id || cur.resolvedYtId || '') : '';
+        const forceYtDlpParam = isExactTrack
+          ? '&forceYtDlp=1'
+          : ((cur._retryCount >= 2) ? '&forceYtDlp=1&resetSource=1' : '');
+        const exactParam = isExactTrack ? '&exact=1' : '';
+        const prevFailedId = (!isExactTrack && cur._retryCount >= 2) ? (cur._sourceMeta?.id || cur.resolvedYtId || '') : '';
         const blockedParam = prevFailedId ? `&blocked=${encodeURIComponent(prevFailedId)}` : '';
         const retryTimeoutMs = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()
-          ? ((cur._retryCount >= 2) ? 90000 : 60000)
-          : ((cur._retryCount >= 2) ? 25000 : 12000);
-        const retryUrl = `http://127.0.0.1:${state.serverPort}/api/stream-info?url=${encodeURIComponent(cur.url || '')}&id=${encodeURIComponent(cur.id || '')}&videoId=${encodeURIComponent(safeVideoId)}&platform=${encodeURIComponent(cur.platform || state.platform)}&title=${encodeURIComponent(cur.title || '')}&artist=${encodeURIComponent(cur.artist || '')}&duration=${encodeURIComponent(cur.duration || 0)}&quality=${qQuality}&q=${qSearch}${forceYtDlpParam}${blockedParam}${isRiffStream}&bust=${Date.now()}`;
+          ? ((isExactTrack || cur._retryCount >= 2) ? 90000 : 60000)
+          : ((isExactTrack || cur._retryCount >= 2) ? 16000 : 10000);
+        const reqId = isExactTrack ? (cur.id || '') : (cur.resolvedYtId || cur.id || '');
+        const retryUrl = `http://127.0.0.1:${state.serverPort}/api/stream-info?url=${encodeURIComponent(cur.url || '')}&id=${encodeURIComponent(reqId)}&videoId=${encodeURIComponent(safeVideoId)}&platform=${encodeURIComponent(cur.platform || state.platform)}&title=${encodeURIComponent(cur.title || '')}&artist=${encodeURIComponent(cur.artist || '')}&duration=${encodeURIComponent(cur.duration || 0)}&quality=${qQuality}&q=${qSearch}${forceYtDlpParam}${exactParam}${blockedParam}${isRiffStream}&bust=${Date.now()}`;
         const r = await fetch(retryUrl, { signal: AbortSignal.timeout(retryTimeoutMs) });
         d = await r.json();
         if (myToken !== state.loadToken) return;
@@ -1634,9 +1651,13 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
     try {
 
-      const resolvedId = nextTrack.resolvedYtId || nextTrack.id;
+      const isNextExact = isTrackExactFromSearch(nextTrack, nextTrack._userQueued ? 'queue' : null);
 
-      const safeVideoId = extractSafeYtId(nextTrack);
+      const resolvedId = isNextExact ? nextTrack.id : (nextTrack.resolvedYtId || nextTrack.id);
+
+      const safeVideoId = isNextExact
+        ? (String(nextTrack.platform || '').toLowerCase() === 'soundcloud' ? '' : extractSafeYtId({ ...nextTrack, resolvedYtId: '' }))
+        : extractSafeYtId(nextTrack);
 
       const qQuality = encodeURIComponent(curQuality);
 
@@ -1644,7 +1665,9 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
       const isRiffStream = localStorage.getItem('riff_library_streaming') === '1' ? '&riffStream=1' : '';
 
-      const fetchUrl = `http://127.0.0.1:${state.serverPort}/api/stream-info?id=${encodeURIComponent(resolvedId || '')}&videoId=${encodeURIComponent(safeVideoId)}&url=${encodeURIComponent(nextTrack.url || '')}&platform=${encodeURIComponent(nextTrack.platform || 'ytmusic')}&title=${encodeURIComponent(nextTrack.title || '')}&artist=${encodeURIComponent(nextTrack.artist || '')}&duration=${encodeURIComponent(nextTrack.duration || 0)}&q=${qFallback}&quality=${qQuality}${isRiffStream}&prefetch=1`;
+      const exactParam = isNextExact ? '&exact=1' : '';
+
+      const fetchUrl = `http://127.0.0.1:${state.serverPort}/api/stream-info?id=${encodeURIComponent(resolvedId || '')}&videoId=${encodeURIComponent(safeVideoId)}&url=${encodeURIComponent(nextTrack.url || '')}&platform=${encodeURIComponent(nextTrack.platform || 'ytmusic')}&title=${encodeURIComponent(nextTrack.title || '')}&artist=${encodeURIComponent(nextTrack.artist || '')}&duration=${encodeURIComponent(nextTrack.duration || 0)}&q=${qFallback}&quality=${qQuality}${exactParam}${isRiffStream}&prefetch=1`;
 
       const res = await fetch(fetchUrl);
 
@@ -1676,7 +1699,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
         nextTrack._preloadedStreamQuality = curQuality;
 
-        if (data.resolvedId && /^[a-zA-Z0-9_-]{11}$/.test(data.resolvedId)) {
+        if (!isNextExact && data.resolvedId && /^[a-zA-Z0-9_-]{11}$/.test(data.resolvedId)) {
 
           nextTrack.resolvedYtId = data.resolvedId;
 
@@ -1823,7 +1846,8 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       }
       if (ramHit.rawStreamUrl) track._preloadedRawStreamUrl = ramHit.rawStreamUrl;
       if (ramHit.sourceMeta && !track._preloadedSourceMeta) track._preloadedSourceMeta = ramHit.sourceMeta;
-      if (ramHit.resolvedId && !track.resolvedYtId && /^[a-zA-Z0-9_-]{11}$/.test(ramHit.resolvedId)) {
+      const ramCtx = context !== null ? context : state.currentTrackContext;
+      if (!isTrackExactFromSearch(track, ramCtx) && ramHit.resolvedId && !track.resolvedYtId && /^[a-zA-Z0-9_-]{11}$/.test(ramHit.resolvedId)) {
         track.resolvedYtId = ramHit.resolvedId;
       }
     }
@@ -2149,11 +2173,19 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         return;
       }
 
-      if ((track.isCached && (track.id || track.title)) || isStaticTikTokTrack(track) || (track.id && cachedTrackIds.has(cleanTrackId(track.id)))) {
+      const activeCtx = context || state.currentTrackContext;
+      const isExactSearchTrack = isTrackExactFromSearch(track, activeCtx);
+      const canUseCachedLocal = isExactSearchTrack
+        ? (isStaticTikTokTrack(track) || (track.id && cachedTrackIds.has(cleanTrackId(track.id))))
+        : ((track.isCached && (track.id || track.title)) || isStaticTikTokTrack(track) || (track.id && cachedTrackIds.has(cleanTrackId(track.id))));
+      if (canUseCachedLocal) {
         track.isCached = true;
         repairTikTokTrack(track);
-        const clean = cleanTrackId(track._cachedId || track.resolvedYtId || track.id || '');
-        const localStreamUrl = `http://127.0.0.1:${state.serverPort}/api/local-track?id=${encodeURIComponent(clean)}&title=${encodeURIComponent(track.title || '')}&artist=${encodeURIComponent(track.artist || '')}`;
+        const clean = isExactSearchTrack
+          ? cleanTrackId(track.id || '')
+          : cleanTrackId(track._cachedId || track.resolvedYtId || track.id || '');
+        const localExactParam = isExactSearchTrack ? '&exact=1' : '';
+        const localStreamUrl = `http://127.0.0.1:${state.serverPort}/api/local-track?id=${encodeURIComponent(clean)}&title=${encodeURIComponent(track.title || '')}&artist=${encodeURIComponent(track.artist || '')}${localExactParam}`;
         if (currentToken !== state.loadToken) return;
         if (hlsInstance) {
           try { hlsInstance.destroy(); } catch (_) {}
@@ -2258,13 +2290,19 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       }
 
       let resolvedUrl = track.url;
-      let resolvedId = track.resolvedYtId || track.id;
-      const safeVideoId = extractSafeYtId(track);
+      let resolvedId = isExactSearchTrack ? track.id : (track.resolvedYtId || track.id);
+      const safeVideoId = isExactSearchTrack
+        ? (String(track.platform || '').toLowerCase() === 'soundcloud' ? '' : extractSafeYtId({ ...track, resolvedYtId: '' }))
+        : extractSafeYtId(track);
 
       const qQuality = encodeURIComponent(localStorage.getItem('riff_audio_quality') || 'medium');
       const qSearch = encodeURIComponent(track.searchQuery || ((track.artist ? track.artist + ' - ' : '') + track.title));
       const isRiffStream = localStorage.getItem('riff_library_streaming') === '1' ? '&riffStream=1' : '';
-      const streamInfoUrl = `http://127.0.0.1:${state.serverPort}/api/stream-info?url=${encodeURIComponent(resolvedUrl || '')}&id=${encodeURIComponent(resolvedId || '')}&videoId=${encodeURIComponent(safeVideoId)}&platform=${(state.platform === 'soundcloud' && (!track.url || !track.url.includes('youtube.com'))) ? 'soundcloud' : (track.platform || state.platform || 'ytmusic')}&title=${encodeURIComponent(track.title || '')}&artist=${encodeURIComponent(track.artist || '')}&duration=${encodeURIComponent(track.duration || 0)}&thumbnail=${encodeURIComponent(track.thumbnail || '')}&quality=${qQuality}&q=${qSearch}${isRiffStream}`;
+      const resolvedPlat = (track.platform && track.platform !== 'riff')
+        ? track.platform
+        : ((state.platform === 'soundcloud' && (!track.url || !/youtube\.com|youtu\.be/i.test(track.url))) ? 'soundcloud' : (track.platform || state.platform || 'ytmusic'));
+      const exactParam = isExactSearchTrack ? '&exact=1' : '';
+      const streamInfoUrl = `http://127.0.0.1:${state.serverPort}/api/stream-info?url=${encodeURIComponent(resolvedUrl || '')}&id=${encodeURIComponent(resolvedId || '')}&videoId=${encodeURIComponent(safeVideoId)}&platform=${encodeURIComponent(resolvedPlat)}&title=${encodeURIComponent(track.title || '')}&artist=${encodeURIComponent(track.artist || '')}&duration=${encodeURIComponent(track.duration || 0)}&thumbnail=${encodeURIComponent(track.thumbnail || '')}&quality=${qQuality}&q=${qSearch}${exactParam}${isRiffStream}`;
       let data = null;
       if (typeof window.ensureCellularStreamingAllowed === 'function') {
         if (typeof window.isMobileCellularNetwork === 'function' && window.isMobileCellularNetwork() && typeof window.getCellularStreamingPolicy === 'function' && window.getCellularStreamingPolicy() !== 'allow') {
@@ -2323,18 +2361,21 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         if (data.cachedId) cachedTrackIds.add(cleanTrackId(data.cachedId));
 
       }
-      if (track.title && typeof getTrackNormalizedKey === 'function') {
+      if (!isExactSearchTrack && track.title && typeof getTrackNormalizedKey === 'function') {
         const normKey = getTrackNormalizedKey(track.artist, track.title);
+        const isSyntheticItemId = (idStr) => !idStr || /^(cand_|dz_|it_|sp_|ym_|alb_|local_|track_|dz-|it-|gn_|lfm_|mb_|ia_|tt_|vk_|trk_)/i.test(String(idStr));
         const syncTrackMetaInList = (list) => {
           if (!Array.isArray(list)) return false;
           let changed = false;
           for (const item of list) {
             if (!item || !item.title) continue;
-            if (isSameTrack(item, track) || getTrackNormalizedKey(item.artist, item.title) === normKey) {
+            if (isSameTrack(item, track) || (!isExactSearchTrack && getTrackNormalizedKey(item.artist, item.title) === normKey && isSyntheticItemId(item.id))) {
               if (track._sourceMeta) item._sourceMeta = track._sourceMeta;
               if (track._cachedId) item._cachedId = track._cachedId;
               if (track.isCached) item.isCached = true;
-              if (data?.resolvedId && /^[a-zA-Z0-9_-]{11}$/.test(data.resolvedId)) item.resolvedYtId = data.resolvedId;
+              if (data?.resolvedId && /^[a-zA-Z0-9_-]{11}$/.test(data.resolvedId) && (isSyntheticItemId(item.id) || isSameTrack(item, track))) {
+                item.resolvedYtId = data.resolvedId;
+              }
               changed = true;
             }
           }
@@ -2362,7 +2403,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         throw new Error((data && data.error) || 'Failed to extract audio stream');
       }
 
-      if (!isStaticTikTokTrack(track) && data.resolvedId && data.sourceMeta?.platform !== 'soundcloud' && !/^\d{11}$/.test(data.resolvedId) && /^[a-zA-Z0-9_-]{11}$/.test(data.resolvedId)) {
+      if (!isExactSearchTrack && !isStaticTikTokTrack(track) && data.resolvedId && data.sourceMeta?.platform !== 'soundcloud' && !/^\d{11}$/.test(data.resolvedId) && /^[a-zA-Z0-9_-]{11}$/.test(data.resolvedId)) {
         const prevTrackId = track.id;
         track.resolvedYtId = data.resolvedId;
         track.id = data.resolvedId;
@@ -4137,12 +4178,16 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     if (!key || prefetchedTrackKeys.has(key)) return;
     prefetchedTrackKeys.add(key);
     streamPrefetchQueue.push({ key, run: () => {
+      const isPrefExact = isTrackExactFromSearch(track, (track && (track._fromSearch === true || (typeof searchSet !== 'undefined' && searchSet && searchSet.has(track)))) ? 'search' : null);
       const quality = localStorage.getItem('riff_audio_quality') || 'medium';
       const qQuality = encodeURIComponent(quality);
-      const safeVideoId = extractSafeYtId(track);
+      const safeVideoId = isPrefExact
+        ? (String(track.platform || '').toLowerCase() === 'soundcloud' ? '' : extractSafeYtId({ ...track, resolvedYtId: '' }))
+        : extractSafeYtId(track);
       const qSearch = encodeURIComponent(track.searchQuery || ((track.artist ? track.artist + ' - ' : '') + (track.title || '')));
       const isRiffStream = localStorage.getItem('riff_library_streaming') === '1' ? '&riffStream=1' : '';
-      const u = `http://127.0.0.1:${state.serverPort}/api/stream-info?url=${encodeURIComponent(track.url || '')}&id=${encodeURIComponent(track.id || '')}&videoId=${encodeURIComponent(safeVideoId)}&platform=${track.platform || state.platform}&title=${encodeURIComponent(track.title || '')}&artist=${encodeURIComponent(track.artist || '')}&duration=${encodeURIComponent(track.duration || 0)}&thumbnail=${encodeURIComponent(track.thumbnail || '')}&quality=${qQuality}&q=${qSearch}${isRiffStream}&prefetch=1`;
+      const exactParam = isPrefExact ? '&exact=1' : '';
+      const u = `http://127.0.0.1:${state.serverPort}/api/stream-info?url=${encodeURIComponent(track.url || '')}&id=${encodeURIComponent(track.id || '')}&videoId=${encodeURIComponent(safeVideoId)}&platform=${track.platform || state.platform}&title=${encodeURIComponent(track.title || '')}&artist=${encodeURIComponent(track.artist || '')}&duration=${encodeURIComponent(track.duration || 0)}&thumbnail=${encodeURIComponent(track.thumbnail || '')}&quality=${qQuality}&q=${qSearch}${exactParam}${isRiffStream}&prefetch=1`;
 
       return fetch(u)
 
@@ -4159,6 +4204,10 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
             track._preloadedAt = Date.now();
 
             track._preloadedStreamQuality = quality;
+
+            if (d.sourceMeta) track._preloadedSourceMeta = d.sourceMeta;
+
+            if (!isPrefExact && d.resolvedId && /^[a-zA-Z0-9_-]{11}$/.test(d.resolvedId)) track.resolvedYtId = d.resolvedId;
 
             if (!d.isLocal) {
               const ramKey = getTrackStatId(track);
@@ -4213,8 +4262,16 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
   function insertIntoUserQueue(track, atFront) {
     if (!track) return;
+    const isFromSearch = Boolean(track._fromSearch === true || (typeof searchSet !== 'undefined' && searchSet && searchSet.has(track)));
     const cloned = Object.assign({}, track);
     delete cloned._isAutoplay;
+    if (isFromSearch && (track.exact === true || (typeof hasNativeId === 'function' && hasNativeId(track.id, track.url, track.source || track.platform)))) {
+      cloned.exact = true;
+      try { Object.defineProperty(cloned, '_fromSearch', { value: true, enumerable: false, configurable: true, writable: true }); } catch (_) { cloned._fromSearch = true; }
+    } else {
+      delete cloned.exact;
+      delete cloned._fromSearch;
+    }
     if (!state.currentTrack || !Array.isArray(state.queue) || state.queue.length === 0) {
       delete cloned._userQueued;
       delete cloned._playNext;
@@ -4329,6 +4386,8 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     delete track.streamUrl;
     delete track.resolvedYtId;
     delete track._cachedId;
+    delete track.exact;
+    delete track._fromSearch;
     track.isCached = false;
     if (typeof cachedTrackIds !== 'undefined' && cachedTrackIds instanceof Set) {
       if (track.id) cachedTrackIds.delete(cleanTrackId(track.id));

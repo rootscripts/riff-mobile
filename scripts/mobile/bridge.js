@@ -465,9 +465,10 @@ window.fetch = async (input, init = {}) => {
     if (!urlPath.includes('cacheOnly=1')) {
       window.dispatchEvent(new Event('riff:mobile-loading'));
     }
+    const isExactReq = /(?:[?&])exact=(?:1|true)(?:&|$)/i.test(urlPath);
     const started = Date.now();
     await ready;
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0; attempt < (isExactReq ? 1 : 2); attempt++) {
       try {
         const res = await streamResolver(urlPath, init);
         if (init.signal && init.signal.aborted) throw abortError();
@@ -475,13 +476,13 @@ window.fetch = async (input, init = {}) => {
         break;
       } catch (e) {
         if ((e && e.name === 'AbortError') || (init.signal && init.signal.aborted)) throw abortError();
-        if (attempt === 0 && Date.now() - started < 6000) {
+        if (!isExactReq && attempt === 0 && Date.now() - started < 6000) {
           await new Promise((r) => setTimeout(r, 1200));
           continue;
         }
         return new Response(
-          JSON.stringify({ success: false, error: (e && e.message) || 'Stream extraction failed' }),
-          { status: 500, headers: { 'content-type': 'application/json; charset=utf-8' } }
+          JSON.stringify({ success: false, ...(isExactReq ? { exact: true } : {}), error: (e && e.message) || 'Stream extraction failed' }),
+          { status: isExactReq ? 502 : 500, headers: { 'content-type': 'application/json; charset=utf-8' } }
         );
       }
     }

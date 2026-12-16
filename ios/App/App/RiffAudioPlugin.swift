@@ -33,7 +33,7 @@ public class RiffAudioPlugin: CAPPlugin, CAPBridgedPlugin {
     private var cachedArtworkUrl = ""
     private var bgTask: UIBackgroundTaskIdentifier = .invalid
     private let stateQueue = DispatchQueue(label: "riff.audio.plugin.state")
-    private var scClientId: String? = "tHVbSbDP4TaoMbPppngv6Tdry83vNbMQ"
+    private var scClientId: String? = "7TU25ksePHAUljYcNwlDpH2HcSuW6ILQ"
     private var scClientAt: TimeInterval = 0
     private var scClientWaiters: [(Result<String, Error>) -> Void] = []
     private var ytVisitorData: String?
@@ -1207,18 +1207,21 @@ public class RiffAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                         completion(.failure(NSError(domain: "RiffAudio", code: 3, userInfo: [NSLocalizedDescriptionKey: "Invalid SoundCloud response"])))
                         return
                     }
-                    let policy = track["policy"] as? String ?? ""
+                    let policy = (track["policy"] as? String ?? "").uppercased()
                     let media = track["media"] as? [String: Any] ?? [:]
                     let transcodings = media["transcodings"] as? [[String: Any]] ?? []
-                    if policy == "SNIP" || transcodings.contains(where: { ($0["snipped"] as? Bool) == true }) {
+                    if policy == "SNIP" || policy == "BLOCK" || (track["snipped"] as? Bool) == true {
                         completion(.failure(NSError(domain: "RiffAudio", code: 4, userInfo: [NSLocalizedDescriptionKey: "SoundCloud preview only"])))
                         return
                     }
                     let candidates = transcodings.compactMap { tc -> (tcUrl: String, kind: String?, container: String?, ext: String, rank: Int)? in
                         guard let tcUrl = tc["url"] as? String, (tc["snipped"] as? Bool) != true else { return nil }
                         let fmt = tc["format"] as? [String: Any] ?? [:]
-                        let proto = fmt["protocol"] as? String ?? ""
+                        let proto = (fmt["protocol"] as? String ?? "").lowercased()
                         let mime = (fmt["mime_type"] as? String ?? "").lowercased()
+                        if proto.contains("encrypted") || proto.contains("drm") || proto.contains("fairplay") || mime.contains("encrypted") || mime.contains("drm") || mime.contains("fairplay") {
+                            return nil
+                        }
                         if proto == "progressive" {
                             return (tcUrl, nil, nil, "mp3", 0)
                         }
@@ -1257,7 +1260,10 @@ public class RiffAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                         }
                         guard let tcData = tcData,
                               let tcJson = try? JSONSerialization.jsonObject(with: tcData) as? [String: Any],
-                              let streamUrl = tcJson["url"] as? String else {
+                              let streamUrl = tcJson["url"] as? String,
+                              !streamUrl.contains("/preview/"),
+                              !streamUrl.contains("cf-preview-media"),
+                              streamUrl.range(of: "cbc-encrypted", options: .caseInsensitive) == nil else {
                             completion(.failure(NSError(domain: "RiffAudio", code: 7, userInfo: [NSLocalizedDescriptionKey: "Missing SoundCloud stream URL"])))
                             return
                         }
@@ -1335,7 +1341,7 @@ public class RiffAudioPlugin: CAPPlugin, CAPBridgedPlugin {
                 }
                 let nsHtml = html as NSString
                 let matches = assetRegex.matches(in: html, range: NSRange(location: 0, length: nsHtml.length)).reversed()
-                let urls = Array(matches.compactMap { URL(string: nsHtml.substring(with: $0.range)) }.prefix(5))
+                let urls = Array(matches.compactMap { URL(string: nsHtml.substring(with: $0.range)) }.prefix(8))
 
                 func inspectScript(_ idx: Int) {
                     if idx >= urls.count {

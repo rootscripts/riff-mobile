@@ -294,6 +294,8 @@ let visitorInflight = null;
 const VISITOR_REFRESH_MS = 25 * 60 * 1000;
 const visitorIsFresh = () => !!visitorId && Date.now() - visitorAt < VISITOR_REFRESH_MS;
 
+const timeoutSig = (ms) => (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(ms) : undefined);
+
 async function getVisitorId(force) {
   if (visitorId && !force && visitorIsFresh()) return visitorId;
   if (visitorInflight) return visitorInflight;
@@ -304,7 +306,10 @@ async function getVisitorId(force) {
     ];
     for (const u of urls) {
       try {
-        const r = await netFetch(u, { headers: { 'User-Agent': DESKTOP_UA, 'Accept-Language': 'en-US,en;q=0.9' } });
+        const r = await netFetch(u, {
+          headers: { 'User-Agent': DESKTOP_UA, 'Accept-Language': 'en-US,en;q=0.9' },
+          signal: timeoutSig(4000)
+        });
         if (!r.ok) continue;
         const html = await r.text();
         const m = html.match(/"visitorData"\s*:\s*"([^"]{80,})"/) || html.match(/"VISITOR_DATA"\s*:\s*"([^"]+)"/);
@@ -331,6 +336,7 @@ async function verifyDirectPlayable(streamUrl, ua) {
     const r = await netFetch(streamUrl, {
       method: 'GET',
       headers: { Range: 'bytes=0-1023', 'User-Agent': ua || VOS_UA, Accept: '*/*' },
+      signal: timeoutSig(2200)
     });
     return r.status === 200 || r.status === 206;
   } catch (_) {
@@ -354,13 +360,18 @@ async function youtubeHlsAudio(id) {
       Origin: 'https://www.youtube.com',
     };
     if (visitor) headers['X-Goog-Visitor-Id'] = visitor;
-    const j = await (await netFetch('https://www.youtube.com/youtubei/v1/player?prettyPrint=false', { method: 'POST', headers, body: JSON.stringify(body) })).json();
+    const j = await (await netFetch('https://www.youtube.com/youtubei/v1/player?prettyPrint=false', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+      signal: timeoutSig(4000)
+    })).json();
     const master = j.streamingData && j.streamingData.hlsManifestUrl;
     if (!master) {
       if (j.playabilityStatus && j.playabilityStatus.status === 'LOGIN_REQUIRED' && !force && !visitorIsFresh()) continue;
       throw new Error((j.playabilityStatus && j.playabilityStatus.reason) || 'no HLS stream');
     }
-    const m3u = await (await netFetch(master, { headers: { 'User-Agent': VOS_UA } })).text();
+    const m3u = await (await netFetch(master, { headers: { 'User-Agent': VOS_UA }, signal: timeoutSig(4000) })).text();
     const pick = (itag) => (m3u.match(new RegExp(`#EXT-X-MEDIA:[^\\n]*URI="([^"]+/itag/${itag}/[^"]*)"`)) || [])[1];
     const playlist = pick(234) || pick(233);
     if (!playlist) throw new Error('no audio rendition');
@@ -410,6 +421,7 @@ async function rawYoutubeDirectAudio(id) {
       method: 'POST',
       headers,
       body: JSON.stringify({ context: ctx, videoId: id, contentCheckOk: true, racyCheckOk: true }),
+      signal: timeoutSig(3500)
     });
     if (!r.ok) throw new Error('status ' + r.status);
     const j = await r.json();
@@ -510,33 +522,44 @@ async function youtubeAudio(id) {
   throw lastErr || new Error('could not extract audio stream');
 }
 
-let scClientId = 'tHVbSbDP4TaoMbPppngv6Tdry83vNbMQ';
+let scClientId = '7TU25ksePHAUljYcNwlDpH2HcSuW6ILQ';
 let scClientIdTs = 0;
+let scClientIdInflight = null;
 async function scId(force) {
-  if (!force && scClientId && (Date.now() - scClientIdTs < 30 * 60 * 1000)) return scClientId;
-  try {
-    const html = await (await netFetch('https://soundcloud.com/', { headers: { 'User-Agent': DESKTOP_UA } })).text();
-    const scripts = [...html.matchAll(/<script[^>]+src="(https:\/\/a-v2\.sndcdn\.com\/assets\/[^"]+\.js)"/g)].map((m) => m[1]);
-    for (let i = scripts.length - 1; i >= Math.max(0, scripts.length - 5); i--) {
-      try {
-        const js = await (await netFetch(scripts[i])).text();
-        const m = js.match(/client_id\s*[:=]\s*["']([a-zA-Z0-9]{20,})["']/);
-        if (m && m[1]) {
-          scClientId = m[1];
-          scClientIdTs = Date.now();
-          return scClientId;
-        }
-      } catch (_) {}
-    }
-  } catch (_) {}
-  if (scClientId) return scClientId;
-  throw new Error('SoundCloud client id not found');
+  if (!force && scClientId && scClientIdTs > 0 && (Date.now() - scClientIdTs < 30 * 60 * 1000)) return scClientId;
+  if (scClientIdInflight) return scClientIdInflight;
+  scClientIdInflight = (async () => {
+    try {
+      const html = await (await netFetch('https://soundcloud.com/', {
+        headers: { 'User-Agent': DESKTOP_UA },
+        signal: AbortSignal.timeout(3500)
+      })).text();
+      const scripts = [...html.matchAll(/<script[^>]+src="(https:\/\/a-v2\.sndcdn\.com\/assets\/[^"]+\.js)"/g)].map((m) => m[1]);
+      for (let i = scripts.length - 1; i >= Math.max(0, scripts.length - 8); i--) {
+        try {
+          const js = await (await netFetch(scripts[i], { signal: AbortSignal.timeout(3500) })).text();
+          const m = js.match(/client_id\s*[:=]\s*["']([a-zA-Z0-9]{20,})["']/);
+          if (m && m[1]) {
+            scClientId = m[1];
+            scClientIdTs = Date.now();
+            return scClientId;
+          }
+        } catch (_) {}
+      }
+    } catch (_) {}
+    if (scClientId) return scClientId;
+    throw new Error('SoundCloud client id not found');
+  })().finally(() => { scClientIdInflight = null; });
+  return scClientIdInflight;
 }
 
 async function scApi(path) {
   for (const force of [false, true]) {
     const id = await scId(force);
-    const r = await netFetch(`https://api-v2.soundcloud.com${path}${path.includes('?') ? '&' : '?'}client_id=${id}`, { headers: { 'User-Agent': DESKTOP_UA } });
+    const r = await netFetch(`https://api-v2.soundcloud.com${path}${path.includes('?') ? '&' : '?'}client_id=${id}`, {
+      headers: { 'User-Agent': DESKTOP_UA },
+      signal: AbortSignal.timeout(4000)
+    });
     if (r.status === 401 || r.status === 403) continue;
     if (!r.ok) throw new Error(`SoundCloud ${r.status}`);
     return r.json();
@@ -571,7 +594,7 @@ const scEntry = (t) => {
   };
 };
 
-const isPreview = (t) => t.policy === 'SNIP' || ((t.media && t.media.transcodings) || []).some((x) => x.snipped);
+const isPreview = (t) => !t || t.policy === 'SNIP' || t.policy === 'BLOCK' || t.snipped === true;
 const isPlayable = (t) => !isPreview(t) && scCandidates((t.media && t.media.transcodings) || []).length > 0;
 
 async function soundcloudSearch(query, limit) {
@@ -605,16 +628,19 @@ async function scCanonicalUrl(pageUrl) {
 
 function scCandidates(list) {
   const mime = (x) => String((x.format && x.format.mime_type) || '').toLowerCase();
-  const proto = (x) => String((x.format && x.format.protocol) || '');
+  const proto = (x) => String((x.format && x.format.protocol) || '').toLowerCase();
   const kind = (x) => {
-    if (proto(x) === 'progressive') return { rank: 0, ext: 'mp3' };
-    if (proto(x) !== 'hls') return null;
-    if (/audio\/mpeg(?!url)/.test(mime(x))) return { rank: 1, kind: 'hls', container: 'mp3', ext: 'mp3' };
-    if (/audio\/mp4|mp4a|aac/.test(mime(x))) return { rank: 2, kind: 'hls', container: 'fmp4', ext: 'm4a' };
+    const p = proto(x);
+    const m = mime(x);
+    if (/encrypted|cbc|ctr|drm|fairplay/i.test(p) || /encrypted|cbc|ctr|drm|fairplay/i.test(m)) return null;
+    if (p === 'progressive') return { rank: 0, ext: 'mp3' };
+    if (p !== 'hls') return null;
+    if (/audio\/mpeg(?!url)/.test(m)) return { rank: 1, kind: 'hls', container: 'mp3', ext: 'mp3' };
+    if (/audio\/mp4|mp4a|aac/.test(m)) return { rank: 2, kind: 'hls', container: 'fmp4', ext: 'm4a' };
     return null;
   };
   return list
-    .filter((x) => x && x.url && !x.snipped)
+    .filter((x) => x && x.url && x.snipped !== true)
     .map((x) => ({ tc: x, ...kind(x) }))
     .filter((c) => c.rank !== undefined)
     .sort((a, b) => a.rank - b.rank);
@@ -643,7 +669,7 @@ async function soundcloudAudio(pageUrl) {
   for (const c of candidates) {
     try {
       const { url } = await scApi(c.tc.url.replace('https://api-v2.soundcloud.com', '') + auth);
-      if (!url || url.includes('/preview/') || url.includes('cf-preview-media')) throw new Error('no SoundCloud stream URL');
+      if (!url || url.includes('/preview/') || url.includes('cf-preview-media') || /cbc-encrypted/i.test(url)) throw new Error('no SoundCloud stream URL');
       const headers = { 'User-Agent': DESKTOP_UA };
       return c.kind === 'hls' ? { kind: 'hls', container: c.container, url, headers, ext: c.ext, ...info } : { url, headers, ext: c.ext, ...info };
     } catch (e) { lastErr = e; }

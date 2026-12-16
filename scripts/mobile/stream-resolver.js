@@ -1,3 +1,4 @@
+const { normalizeSearch, tokenizeSearch } = require('../../search-text');
 const AUDIO_EXTS = ['.webm', '.opus', '.m4a', '.mp3', '.aac'];
 const SYNTHETIC_ID_RE = /^(cand_|dz_|it_|sp_|ym_|alb_|local_|track_|dz-|it-|sp-|sc_|sc-|gn_|lfm_|mb_|ia_|tt_|vk_|trk_|riff-|spotify:)/i;
 const FOREIGN_PLATFORM_SET = new Set(['spotify', 'soundcloud', 'local', 'deezer', 'apple', 'yandex', 'tiktok', 'vk']);
@@ -11,22 +12,23 @@ const SEARCH_STOPWORDS = new Set([
   'was', 'you', 'we', 'do', 'so', 'no', 'from', 'as', 'that', 'this'
 ]);
 const VARIANT_MODIFIER_PATTERNS = [
-  { key: 'remix', re: /\b(?:remix|rmx)\b|リミックス/i },
-  { key: 'instrumental', re: /\b(?:instrumental|off[\s-]*vocal|backing\s*track|minus\s*one)\b|\(\s*inst\.?\s*\)|\[\s*inst\.?\s*\]|オフボーカル|インスト/i },
-  { key: 'karaoke', re: /\bkaraoke\b|カラオケ/i },
-  { key: 'sped up', re: /\b(?:sped\s*up|speed\s*up|spedups?)\b/i },
-  { key: 'slowed', re: /\bslowed\b/i },
-  { key: 'reverb', re: /\breverb\b/i },
-  { key: 'nightcore', re: /\b(?:nightcore|daycore)\b/i },
-  { key: 'cover', re: /\b(?:cover|tribute)\b|歌ってみた|弾いてみた|カバー/i },
-  { key: 'live', re: /\blive\b/i },
-  { key: 'acoustic', re: /\b(?:acoustic|unplugged)\b/i },
+  { key: 'remix', re: /\b(?:remix|rmx|ремикс)\b|リミックス/i },
+  { key: 'instrumental', re: /\b(?:instrumental|off[\s-]*vocal|backing\s*track|minus\s*one|минус)\b|\bинструментал\b|\(\s*inst\.?\s*\)|\[\s*inst\.?\s*\]|オフボーカル|インスト/i },
+  { key: 'karaoke', re: /\b(?:karaoke|караоке)\b|カラオケ/i },
+  { key: 'sped up', re: /\b(?:sped\s*up|speed\s*up|spedups?|ускоренн\p{L}*|ускор\p{L}*)\b/iu },
+  { key: 'slowed', re: /\b(?:slowed|slowed\s*down|замедленн\p{L}*|замедл\p{L}*)\b/iu },
+  { key: 'reverb', re: /\b(?:reverb|реверб)\b/i },
+  { key: 'nightcore', re: /\b(?:nightcore|daycore|найткор)\b/i },
+  { key: 'cover', re: /\b(?:cover|tribute|кавер|трибьют|перевод|на\s+русском)\b|歌ってみた|弾いてみた|カバー/i },
+  { key: 'live', re: /\b(?:live|concert|лайв|концерт)\b/i },
+  { key: 'acoustic', re: /\b(?:acoustic|unplugged|акусти\p{L}*)\b/iu },
   { key: '8d', re: /\b8d\b/i },
-  { key: 'bass boosted', re: /\bbass\s*boost(?:ed)?\b/i },
-  { key: 'mashup', re: /\b(?:mashup|bootleg)\b/i },
+  { key: 'bass boosted', re: /\bbass\s*boost(?:ed)?\b|\bбуст\b/i },
+  { key: 'mashup', re: /\b(?:mashup|bootleg|megamix|мешап)\b/i },
   { key: 'lofi', re: /\blo[\s-]*fi\b/i },
   { key: 'type beat', re: /\btype\s*beat\b/i },
-  { key: 'hardstyle', re: /\bhardstyle\b/i }
+  { key: 'hardstyle', re: /\bhardstyle\b/i },
+  { key: 'snippet', re: /\b(?:snippet|last\s*part|loop|teaser|отрывок|сниппет|слив)\b/i }
 ];
 const CYR_LAT = {
   а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z',
@@ -126,7 +128,7 @@ function splitQueryDash(raw) {
   return { left, right };
 }
 
-function foldArtistText(str) {
+function foldText(str) {
   return String(str || '').toLowerCase()
     .replace(/\s*-\s*topic$/i, '')
     .replace(/\bvevo$/i, '')
@@ -135,21 +137,53 @@ function foldArtistText(str) {
     .split('')
     .map((ch) => (CYR_LAT[ch] !== undefined ? CYR_LAT[ch] : ch))
     .join('')
+    .replace(/ks/g, 'x')
+    .replace(/kh/g, 'h')
+    .replace(/([a-z])1([a-z])/g, '$1i$2')
+    .replace(/([a-z])0([a-z])/g, '$1o$2')
+    .replace(/([a-z])3([a-z])/g, '$1e$2')
+    .replace(/([a-z])4([a-z])/g, '$1a$2')
     .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/(?:yi|yj|yy|iy|ij|ii)\b/g, 'y')
     .replace(/\s+/g, ' ')
     .trim();
 }
+const foldArtistText = foldText;
+
+function editDist(a, b) {
+  if (a === b) return 0;
+  const m = a.length;
+  const n = b.length;
+  if (!m) return n;
+  if (!n) return m;
+  if (Math.abs(m - n) > 2) return 9;
+  const dp = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    let prev = dp[0];
+    dp[0] = i;
+    for (let j = 1; j <= n; j++) {
+      const tmp = dp[j];
+      dp[j] = a[i - 1] === b[j - 1] ? prev : 1 + Math.min(prev, dp[j], dp[j - 1]);
+      prev = tmp;
+    }
+  }
+  return dp[n];
+}
 
 function sameArtistName(a, b) {
-  const fa = foldArtistText(a);
-  const fb = foldArtistText(b);
-  if (fa && fb) {
-    if (fa === fb) return true;
-    if (fa.replace(/\s+/g, '') === fb.replace(/\s+/g, '')) return true;
+  const fa = foldText(a);
+  const fb = foldText(b);
+  if (!fa || !fb) {
+    const ua = String(a || '').normalize('NFKC').toLowerCase().replace(/\s*-\s*topic$/i, '').replace(/[^\p{L}\p{N}]/gu, '');
+    const ub = String(b || '').normalize('NFKC').toLowerCase().replace(/\s*-\s*topic$/i, '').replace(/[^\p{L}\p{N}]/gu, '');
+    return Boolean(ua && ub && ua === ub);
   }
-  const ua = String(a || '').normalize('NFKC').toLowerCase().replace(/\s*-\s*topic$/i, '').replace(/[^\p{L}\p{N}]/gu, '');
-  const ub = String(b || '').normalize('NFKC').toLowerCase().replace(/\s*-\s*topic$/i, '').replace(/[^\p{L}\p{N}]/gu, '');
-  return Boolean(ua && ub && ua === ub);
+  if (fa === fb) return true;
+  const ca = fa.replace(/\s+/g, '');
+  const cb = fb.replace(/\s+/g, '');
+  if (ca === cb) return true;
+  const maxD = Math.min(ca.length, cb.length) >= 5 ? 1 : 0;
+  return maxD > 0 && editDist(ca, cb) <= maxD;
 }
 
 function artistMatchesTarget(trackArtist, targetArtist) {
@@ -257,8 +291,106 @@ function abortError() {
   return new DOMException('The operation was aborted.', 'AbortError');
 }
 
-function scoreImportedCandidate(targetTitle, targetArtist, targetDur, cand) {
+const STREAM_VARIANT_MARKERS = [
+  'slowed',
+  'reverb',
+  'nightcore',
+  'sped up',
+  'speed up',
+  'karaoke',
+  'instrumental',
+  'backing track',
+  'off vocal',
+  'cover',
+  'tribute',
+  '8d',
+  'lofi',
+  'lo-fi',
+  'chopped',
+  'screwed',
+  'bass boosted',
+  'mashup',
+  'megamix',
+  'live',
+  'concert',
+  'acoustic',
+  'tiny desk',
+  'a capella',
+  'acapella',
+  'snippet',
+  'last part',
+  'extended',
+  'slowed down',
+  'sad version',
+  'piano',
+  'guitar',
+  'violin',
+  'music box',
+  'chiptune',
+  '8-bit',
+  '8bit',
+  'reaction',
+  'review',
+  'explained',
+  'tutorial',
+  'breakdown',
+  '1 hour',
+  '10 hours',
+  'перевод',
+  'на русском',
+  'кавер',
+  'минус',
+  'караоке',
+  'замедленная',
+  'ускоренная',
+  'лайв',
+  'концерт',
+  'акустика',
+  'акустическая',
+  'ремикс',
+  'мешап',
+  'буст',
+  'отрывок',
+  'сниппет',
+  'слив',
+  '歌ってみた',
+  'リミックス'
+];
+
+const BAD_CHANNEL_MARKERS = [
+  'karaoke', 'sing king', 'karafun', 'zzang', 'tribute', 'backing track',
+  'instrumental', 'nightcore', '8d audio', 'piano cover', 'guitar cover',
+  'lullaby', 'music box', 'караоке', 'минус', 'перевод', 'кавер'
+];
+
+const HARMLESS_TITLE_DECORATIONS = new Set([
+  'official', 'audio', 'video', 'music', 'lyric', 'lyrics', 'visualizer', 'visualiser',
+  'feat', 'ft', 'featuring', 'with', 'prod', 'by', 'explicit', 'clean', 'hq', 'hd', '4k',
+  'uhd', 'remaster', 'remastered', 'version', 'ver', 'single', 'album', 'topic', 'vevo',
+  'официальное', 'аудио', 'видео', 'клип', 'текст', 'слова'
+]);
+
+const STOPWORDS_MATCH = new Set(['a', 'an', 'the', 'of', 'in', 'on', 'to', 'for', 'by', 'is', 'it', 'and', 'or']);
+
+function textHasVariantMarker(normStr, tokens, marker) {
+  if (!normStr || !marker) return false;
+  if (/[^\x00-\x7f]/.test(marker) && !/[a-zа-яё]/i.test(marker)) {
+    return normStr.includes(marker);
+  }
+  const padded = ' ' + tokens.join(' ') + ' ';
+  const normMarker = normalizeSearch(marker).normalize('NFC').replace(/\s+/g, ' ').trim();
+  const foldMarker = foldText(marker);
+  if (normMarker && padded.includes(' ' + normMarker + ' ')) return true;
+  if (foldMarker) {
+    const foldPadded = ' ' + foldText(tokens.join(' ')) + ' ';
+    if (foldPadded.includes(' ' + foldMarker + ' ')) return true;
+  }
+  return false;
+}
+
+function scoreStreamCandidate(targetTitle, targetArtist, targetDur, cand) {
   if (!cand || !cand.title) return -999;
+
   const norm = (s) => String(s || '')
     .normalize('NFKC')
     .toLowerCase()
@@ -266,110 +398,166 @@ function scoreImportedCandidate(targetTitle, targetArtist, targetDur, cand) {
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+  const tokenizeFolded = (s) => foldText(s).split(' ').filter(Boolean);
 
-  let effTitleRaw = String(targetTitle || '').trim();
-  let effArtistRaw = String(targetArtist || '').trim();
+  let rawTargetTitle = String(targetTitle || '').trim();
+  let rawTargetArtist = stripYoutubeTopic(String(targetArtist || '').trim());
+
   const rawArtistList = [
     cand.artist,
+    cand.author,
     cand.uploader,
     cand.channel,
     Array.isArray(cand.artists) ? cand.artists.join(', ') : ''
   ].filter(Boolean);
-  const rawCandArtistJoined = rawArtistList.join(' ');
-  const candIsTopic = Boolean(cand.isTopic || /\s*-\s*Topic\b/i.test(rawCandArtistJoined));
-  const candArtistRaw = stripYoutubeTopic(cand.artist || cand.uploader || cand.channel || (Array.isArray(cand.artists) ? cand.artists.join(', ') : ''));
+  const rawCandAuthor = String(cand.artist || cand.author || cand.uploader || cand.channel || (Array.isArray(cand.artists) ? cand.artists.join(', ') : '') || '').trim();
   const candArtistAll = rawArtistList.map((a) => stripYoutubeTopic(String(a))).join(' ').trim();
+  const strippedCandAuthor = stripYoutubeTopic(candArtistAll || rawCandAuthor).replace(/\s*vevo$/i, '').trim();
+  const candIsTopic = Boolean(cand.isTopic || /\s*-\s*Topic\b/i.test(rawArtistList.join(' ')));
+  const candTitleRaw = String(cand.title || '').trim();
 
-  const cTitle = norm(cand.title);
-  const cArtist = norm(candArtistAll || candArtistRaw);
-  const cFull = `${cArtist} ${cTitle}`.trim();
-
-  if (!effArtistRaw) {
-    const dash = splitQueryDash(effTitleRaw);
+  if (!rawTargetArtist || /^unknown\s+artist$/i.test(rawTargetArtist)) {
+    const dash = splitQueryDash(rawTargetTitle);
     if (dash) {
-      if (artistMatchesTarget(candArtistAll || candArtistRaw, dash.right)) {
-        effArtistRaw = dash.right;
-        effTitleRaw = dash.left;
-      } else if (artistMatchesTarget(candArtistAll || candArtistRaw, dash.left)) {
-        effArtistRaw = dash.left;
-        effTitleRaw = dash.right;
-      } else if (matchesArtistToken(cFull, norm(dash.right))) {
-        effArtistRaw = dash.right;
-        effTitleRaw = dash.left;
-      } else if (matchesArtistToken(cFull, norm(dash.left))) {
-        effArtistRaw = dash.left;
-        effTitleRaw = dash.right;
+      const cFullSimple = norm(`${candArtistAll || rawCandAuthor} ${candTitleRaw}`);
+      if (artistMatchesTarget(candArtistAll || rawCandAuthor, dash.right)) {
+        rawTargetArtist = dash.right;
+        rawTargetTitle = dash.left;
+      } else if (artistMatchesTarget(candArtistAll || rawCandAuthor, dash.left)) {
+        rawTargetArtist = dash.left;
+        rawTargetTitle = dash.right;
+      } else if (matchesArtistToken(cFullSimple, norm(dash.right))) {
+        rawTargetArtist = dash.right;
+        rawTargetTitle = dash.left;
       } else {
-        effArtistRaw = dash.left;
-        effTitleRaw = dash.right;
+        rawTargetArtist = dash.left;
+        rawTargetTitle = dash.right;
       }
     }
   }
 
-  const tTitle = norm(effTitleRaw);
-  const tArtistParts = String(effArtistRaw || '')
-    .split(/[,;&\/×]|\s+(?:feat\.?|ft\.?|with|x)\s+/i)
-    .map((s) => s.trim())
-    .filter(Boolean);
-  const tArtistPrim = tArtistParts[0] || effArtistRaw;
-  const tArtist = norm(effArtistRaw);
-  const tArtistPrimNorm = norm(tArtistPrim);
+  const targetTitleTokens = tokenizeSearch(rawTargetTitle);
+  const candTitleTokens = tokenizeSearch(candTitleRaw);
+  const targetTitleFold = tokenizeFolded(rawTargetTitle);
+  const candTitleFold = tokenizeFolded(candTitleRaw);
+  if ((!targetTitleTokens.length && !targetTitleFold.length) || (!candTitleTokens.length && !candTitleFold.length)) return -999;
 
-  if (!tTitle || !cTitle) return -999;
+  const isGenericTargetArtist = !rawTargetArtist || /^unknown\s+artist$/i.test(rawTargetArtist);
+  const targetArtistTokens = isGenericTargetArtist ? [] : tokenizeSearch(rawTargetArtist);
+  const targetArtistFold = isGenericTargetArtist ? [] : tokenizeFolded(rawTargetArtist);
 
-  const hasTargetArtist = Boolean(tArtist && tArtist !== 'unknown artist');
-  const cArtistTokens = new Set(cArtist.split(' ').filter(Boolean));
-  const cFullTokens = new Set(cFull.split(' ').filter(Boolean));
-  const fCandArtist = foldArtistText(candArtistAll || candArtistRaw);
-  const fCandFull = foldArtistText(`${candArtistAll || candArtistRaw} ${cand.title}`);
-  const fCandArtistTokens = new Set(fCandArtist.split(' ').filter(Boolean));
-  const fCandFullTokens = new Set(fCandFull.split(' ').filter(Boolean));
+  const candAuthorTokens = tokenizeSearch(strippedCandAuthor);
+  const candAuthorFold = tokenizeFolded(strippedCandAuthor);
+  const candAuthorJoinedNorm = candAuthorTokens.join(' ');
+  const candAuthorFoldJoined = candAuthorFold.join(' ');
+  const candTitleSet = new Set(candTitleTokens);
+  const candTitleFoldSet = new Set(candTitleFold);
+  const candAuthorSet = new Set(candAuthorTokens);
+  const candAuthorFoldSet = new Set(candAuthorFold);
 
-  const tArtistTokens = (tArtistPrimNorm || tArtist).split(' ').filter(Boolean);
-  const fTargetArtistTokens = foldArtistText(tArtistPrim || effArtistRaw).split(' ').filter(Boolean);
+  const hasTitleToken = (tok, fTok) => candTitleSet.has(tok) || (fTok && candTitleFoldSet.has(fTok));
+  const hasAuthorToken = (tok, fTok) => candAuthorSet.has(tok) || (fTok && candAuthorFoldSet.has(fTok));
 
-  const artistDirectMatch = Boolean(
-    hasTargetArtist && (
-      artistMatchesTarget(candArtistRaw, effArtistRaw) ||
-      artistMatchesTarget(candArtistAll, tArtistPrim) ||
-      tArtistParts.some((p) => artistMatchesTarget(candArtistAll || candArtistRaw, p)) ||
-      cArtist === tArtist ||
-      cArtist === tArtistPrimNorm ||
-      matchesArtistToken(cArtist, tArtist) ||
-      matchesArtistToken(cArtist, tArtistPrimNorm)
-    )
-  );
+  let score = 0;
 
-  let artistTokenRatio = 0;
-  if (hasTargetArtist && !artistDirectMatch) {
-    if (tArtistTokens.length > 0) {
-      const uHits = tArtistTokens.filter((w) => cArtistTokens.has(w) || (w.length >= 3 && cArtist.includes(w))).length;
-      artistTokenRatio = Math.max(artistTokenRatio, uHits / tArtistTokens.length);
-    }
-    if (fTargetArtistTokens.length > 0) {
-      const fHits = fTargetArtistTokens.filter((w) => fCandArtistTokens.has(w) || (w.length >= 3 && fCandArtist.includes(w))).length;
-      artistTokenRatio = Math.max(artistTokenRatio, fHits / fTargetArtistTokens.length);
+  const reqFullText = `${rawTargetTitle} ${rawTargetArtist}`;
+  const reqFullNorm = normalizeSearch(reqFullText).normalize('NFC');
+  const reqFullTokens = [...targetTitleTokens, ...targetArtistTokens];
+  const candFullText = `${candTitleRaw} ${strippedCandAuthor}`;
+  const candFullNorm = normalizeSearch(candFullText).normalize('NFC');
+  const candFullTokens = [...candTitleTokens, ...candAuthorTokens];
+  const authorLower = `${rawArtistList.join(' ')} ${strippedCandAuthor}`.toLowerCase();
+
+  for (const chMark of BAD_CHANNEL_MARKERS) {
+    if (authorLower.includes(chMark) && !textHasVariantMarker(reqFullNorm, reqFullTokens, chMark)) {
+      return -999;
     }
   }
 
-  const artistInTitle = Boolean(
-    hasTargetArtist && !artistDirectMatch && artistTokenRatio < 0.5 && (
-      matchesArtistToken(cTitle, tArtist) ||
-      matchesArtistToken(cTitle, tArtistPrimNorm) ||
-      tArtistParts.some((p) => {
-        const np = norm(p);
-        return np && (matchesArtistToken(cTitle, np) || (np.length >= 3 && cTitle.includes(np)));
-      }) ||
-      (tArtistTokens.length > 0 && tArtistTokens.every((w) => cFullTokens.has(w))) ||
-      (fTargetArtistTokens.length > 0 && fTargetArtistTokens.every((w) => fCandFullTokens.has(w)))
-    )
-  );
+  const candByArtistRe = /\(\s*by\s+[^)]+\)|\[\s*by\s+[^\]]+\]|\bmade\s+famous\s+by\b|\boriginally\s+performed\s+by\b/i;
+  if (candByArtistRe.test(candTitleRaw) && !candByArtistRe.test(rawTargetTitle)) {
+    score -= 160;
+  }
 
-  const artistMatchedInArtist = artistDirectMatch || artistTokenRatio >= 0.5;
-  const artistMatched = artistMatchedInArtist || artistInTitle;
+  let artistMatchedInArtist = false;
+  let artistMatched = !isGenericTargetArtist ? false : true;
+  if (targetArtistTokens.length > 0 || targetArtistFold.length > 0) {
+    const primaryPart = rawTargetArtist.split(/[,;&\/×]|\s+(?:feat\.?|ft\.?|with|x)\s+/i)[0] || rawTargetArtist;
+    const primaryArtistTokens = tokenizeSearch(primaryPart);
+    const primaryArtistFold = tokenizeFolded(primaryPart);
+    const targetArtistJoined = targetArtistTokens.join(' ');
+    const targetArtistFoldJoined = targetArtistFold.join(' ');
+    const primaryArtistJoined = primaryArtistTokens.join(' ');
+    const primaryArtistFoldJoined = primaryArtistFold.join(' ');
+    const candAuthorParts = strippedCandAuthor
+      .split(/[,;&\/×]|\s+(?:feat\.?|ft\.?|with|x)\s+/i)
+      .map((p) => tokenizeSearch(p).join(' '))
+      .filter(Boolean);
+    const candAuthorFoldParts = strippedCandAuthor
+      .split(/[,;&\/×]|\s+(?:feat\.?|ft\.?|with|x)\s+/i)
+      .map((p) => tokenizeFolded(p).join(' '))
+      .filter(Boolean);
 
-  const variantCheck = checkVariantFlags(`${effTitleRaw} ${effArtistRaw}`, cand.title, candArtistAll || candArtistRaw);
-  const crossScript = isCrossScriptTitle(effTitleRaw, cand.title);
+    const isExactAuthor = Boolean(
+      sameArtistName(strippedCandAuthor, rawTargetArtist) ||
+      sameArtistName(strippedCandAuthor, primaryPart) ||
+      artistMatchesTarget(strippedCandAuthor, rawTargetArtist) ||
+      artistMatchesTarget(strippedCandAuthor, primaryPart) ||
+      (candAuthorJoinedNorm && (candAuthorJoinedNorm === targetArtistJoined || (primaryArtistJoined && candAuthorJoinedNorm === primaryArtistJoined))) ||
+      (candAuthorFoldJoined && (candAuthorFoldJoined === targetArtistFoldJoined || (primaryArtistFoldJoined && candAuthorFoldJoined === primaryArtistFoldJoined))) ||
+      (primaryArtistJoined && candAuthorParts.includes(primaryArtistJoined)) ||
+      (targetArtistJoined && candAuthorParts.includes(targetArtistJoined)) ||
+      (primaryArtistFoldJoined && candAuthorFoldParts.includes(primaryArtistFoldJoined)) ||
+      (targetArtistFoldJoined && candAuthorFoldParts.includes(targetArtistFoldJoined))
+    );
+
+    const authorHitCount = targetArtistTokens.filter((tok, idx) => hasAuthorToken(tok, targetArtistFold[idx] || foldText(tok))).length;
+    const primaryAuthorAllMatched = primaryArtistTokens.length > 0 && primaryArtistTokens.every((tok, idx) => hasAuthorToken(tok, primaryArtistFold[idx] || foldText(tok)));
+    const hasPartialAuthorMatch = Boolean(
+      primaryAuthorAllMatched ||
+      (targetArtistTokens.length >= 2 && authorHitCount >= 1 && (authorHitCount / targetArtistTokens.length) >= 0.5)
+    );
+
+    const titleArtistHits = targetArtistTokens.filter((tok, idx) => hasTitleToken(tok, targetArtistFold[idx] || foldText(tok))).length;
+    const primaryTitleAllMatched = primaryArtistTokens.length > 0 && primaryArtistTokens.every((tok, idx) => hasTitleToken(tok, primaryArtistFold[idx] || foldText(tok)));
+    const hasArtistPrefixSep = candTitleRaw.includes(' - ') || candTitleRaw.includes(' — ') || candTitleRaw.includes(' – ');
+    const artistMatchedInTitle = Boolean(
+      (targetArtistTokens.length > 0 && targetArtistTokens.every((tok, idx) => hasTitleToken(tok, targetArtistFold[idx] || foldText(tok)))) ||
+      primaryTitleAllMatched ||
+      (targetArtistTokens.length >= 2 && titleArtistHits / targetArtistTokens.length >= 0.65)
+    );
+
+    if (isExactAuthor) {
+      score += 75;
+      artistMatchedInArtist = true;
+      artistMatched = true;
+    } else if (hasPartialAuthorMatch) {
+      score += 55;
+      artistMatchedInArtist = true;
+      artistMatched = true;
+    } else if (artistMatchedInTitle) {
+      score += hasArtistPrefixSep ? 40 : 20;
+      artistMatched = true;
+    } else {
+      return -999;
+    }
+  }
+
+  const tTokens = targetTitleTokens.length ? targetTitleTokens : targetTitleFold;
+  const tFold = targetTitleFold.length ? targetTitleFold : tTokens.map(foldText);
+  const meaningfulPairs = [];
+  for (let i = 0; i < tTokens.length; i++) {
+    const tok = tTokens[i];
+    const fTok = tFold[i] || foldText(tok);
+    if (!STOPWORDS_MATCH.has(tok) && (tok.length > 1 || /\d/.test(tok))) {
+      meaningfulPairs.push({ tok, fTok });
+    }
+  }
+  const activePairs = meaningfulPairs.length > 0
+    ? meaningfulPairs
+    : tTokens.map((tok, i) => ({ tok, fTok: tFold[i] || foldText(tok) }));
+
+  const crossScript = isCrossScriptTitle(rawTargetTitle, candTitleRaw);
   const isOfficial = Boolean(
     cand.isYtmSong || cand.isOfficialSong || candIsTopic || cand.isOfficialArtist || cand.platform === 'ytmusic'
   );
@@ -377,64 +565,70 @@ function scoreImportedCandidate(targetTitle, targetArtist, targetDur, cand) {
   const tDur = Number(targetDur) || 0;
   const cDur = Number(cand.duration) || 0;
   const reasonableDur = !cDur || (cDur >= 45 && cDur <= 600);
+  const variantCheck = checkVariantFlags(reqFullText, candTitleRaw, strippedCandAuthor);
 
-  let score = 0;
-
-  if (hasTargetArtist) {
-    if (artistDirectMatch) score += 65;
-    else if (artistTokenRatio >= 0.5) score += Math.round(artistTokenRatio * 50);
-    else if (artistInTitle) score += 30;
-    else score -= 100;
-  }
-
-  let cTitleClean = cTitle;
-  if (hasTargetArtist && tArtistPrimNorm && cTitleClean !== tArtistPrimNorm) {
-    if (cTitleClean.startsWith(`${tArtistPrimNorm} `)) cTitleClean = cTitleClean.slice(tArtistPrimNorm.length).trim();
-    else if (cTitleClean.endsWith(` ${tArtistPrimNorm}`)) cTitleClean = cTitleClean.slice(0, -tArtistPrimNorm.length).trim();
-  }
-
-  const cTitleTokens = new Set(cTitleClean.split(' ').filter(Boolean));
-  const tTitleTokens = tTitle.split(' ').filter(Boolean);
-  const titleExact = cTitle === tTitle || cTitleClean === tTitle;
-  const titleContained = titleExact
-    || (` ${cTitleClean} `).includes(` ${tTitle} `)
-    || (` ${tTitle} `).includes(` ${cTitleClean} `)
-    || (NON_LATIN_SCRIPT_RE.test(tTitle) && tTitle.length >= 2 && (cTitleClean.includes(tTitle) || tTitle.includes(cTitleClean)));
-
-  if (titleExact) {
-    score += 65;
-  } else if (titleContained) {
-    score += 48;
-  } else {
-    let ratio = 0;
-    if (tTitleTokens.length > 0) {
-      const hits = tTitleTokens.filter((w) => cTitleTokens.has(w) || (w.length >= 3 && cTitleClean.includes(w))).length;
-      ratio = hits / tTitleTokens.length;
-    }
-    if (ratio === 0 && NON_LATIN_SCRIPT_RE.test(tTitle) && NON_LATIN_SCRIPT_RE.test(cTitleClean)) {
-      const tChars = Array.from(tTitle.replace(/\s+/g, ''));
-      const cCharSet = new Set(Array.from(cTitleClean.replace(/\s+/g, '')));
-      if (tChars.length > 0) {
-        const cHits = tChars.filter((ch) => cCharSet.has(ch)).length;
-        ratio = cHits / tChars.length;
-      }
-    }
-    if (ratio >= 0.5) {
-      score += Math.round(ratio * 45);
-    } else if (ratio > 0) {
-      score += Math.round(ratio * 18);
-    } else if (crossScript && artistMatchedInArtist && isOfficial && !cand.fromArtistCard && reasonableDur && !variantCheck.unwanted) {
-      if (cand.isTopResult || ytmRank === 0) score += 40;
-      else if (ytmRank === 1 && (!tDur || (cDur > 30 && Math.abs(tDur - cDur) <= 10))) score += 25;
-      else if (tDur > 30 && cDur > 30 && Math.abs(tDur - cDur) <= 5) score += 20;
-      else score -= 50;
+  const titleHitCount = activePairs.filter(({ tok, fTok }) => hasTitleToken(tok, fTok)).length;
+  if (titleHitCount === 0) {
+    if (crossScript && !/[а-яё]/i.test(rawTargetTitle) && artistMatchedInArtist && isOfficial && !cand.fromArtistCard && reasonableDur && !variantCheck.unwanted && (cand.isTopResult || ytmRank === 0)) {
+      score += 35;
     } else {
-      score -= 50;
+      return -999;
+    }
+  } else {
+    const titleRatio = titleHitCount / activePairs.length;
+    score += Math.round(titleRatio * 60);
+    if (activePairs.length >= 2 && titleRatio < 0.5) {
+      score -= 90;
+    } else if (activePairs.length >= 3 && titleRatio < 0.7) {
+      score -= 45;
     }
   }
 
-  if (variantCheck.unwanted) score -= 60;
-  else if (variantCheck.requestedMatched) score += 20;
+  const targetCombinedSet = new Set([
+    ...targetTitleTokens, ...targetTitleFold,
+    ...targetArtistTokens, ...targetArtistFold
+  ]);
+  const candTitleNoParensFeat = candTitleRaw
+    .replace(/\(\s*(?:feat\.?|ft\.?|featuring|with|prod\.?)[^)]*\)/gi, ' ')
+    .replace(/\[\s*(?:feat\.?|ft\.?|featuring|with|prod\.?)[^\]]*\]/gi, ' ');
+  const candCoreTitleTokens = tokenizeSearch(candTitleNoParensFeat);
+  let extraTokens = 0;
+  for (const tok of candCoreTitleTokens) {
+    const fTok = foldText(tok);
+    if (targetCombinedSet.has(tok) || (fTok && targetCombinedSet.has(fTok))) continue;
+    if (HARMLESS_TITLE_DECORATIONS.has(tok) || (fTok && HARMLESS_TITLE_DECORATIONS.has(fTok))) continue;
+    if (STOPWORDS_MATCH.has(tok)) continue;
+    if (/^\d{4}$/.test(tok)) continue;
+    extraTokens++;
+  }
+  if (extraTokens > 0) {
+    score -= Math.min(extraTokens * 22, 88);
+  }
+
+  let variantPenalty = 0;
+  let variantMatches = 0;
+  for (const marker of STREAM_VARIANT_MARKERS) {
+    const reqHasMarker = textHasVariantMarker(reqFullNorm, reqFullTokens, marker);
+    const candHasMarker = textHasVariantMarker(candFullNorm, candFullTokens, marker);
+    if (!reqHasMarker && candHasMarker) {
+      variantPenalty += 120;
+    } else if (reqHasMarker && candHasMarker) {
+      variantMatches += 1;
+    } else if (reqHasMarker && !candHasMarker) {
+      score -= 60;
+    }
+  }
+  if (!variantMatches && variantCheck.requestedMatched) variantMatches = 1;
+  if (!variantPenalty && variantCheck.unwanted) variantPenalty = 120;
+  score -= Math.min(variantPenalty, 240);
+  if (variantMatches > 0) score += 30;
+
+  if (cand.isYtmSong || cand.isOfficialSong || candIsTopic || cand.isOfficialArtist) {
+    score += 20;
+  }
+  if (cand.isTopResult && !cand.fromArtistCard && artistMatched) {
+    score += 12;
+  }
 
   if (tDur > 45 && cDur > 0 && cDur < 30) {
     score -= 80;
@@ -442,17 +636,16 @@ function scoreImportedCandidate(targetTitle, targetArtist, targetDur, cand) {
     const diff = Math.abs(tDur - cDur);
     if (diff <= 5) score += 25;
     else if (diff <= 12) score += 10;
-    else if (diff > 20) score -= 40;
-  }
-
-  if (cand.isYtmSong || cand.isOfficialSong || candIsTopic || cand.isOfficialArtist) {
-    score += 20;
-  }
-  if (cand.isTopResult && !cand.fromArtistCard && (artistMatched || !hasTargetArtist)) {
-    score += 10;
+    else if (diff > 120 || (tDur > 30 && (cDur > tDur * 2.5 + 30 || tDur > cDur * 2.5 + 30))) score -= 220;
+    else if (diff > 40) score -= 120;
+    else if (diff > 20) score -= 45;
   }
 
   return score;
+}
+
+function scoreImportedCandidate(targetTitle, targetArtist, targetDur, cand) {
+  return scoreStreamCandidate(targetTitle, targetArtist, targetDur, cand);
 }
 
 module.exports = function createStreamResolver({ fs, childProcess, extract, crypto, port, onCacheInvalidate }) {
@@ -563,20 +756,22 @@ module.exports = function createStreamResolver({ fs, childProcess, extract, cryp
     };
   }
 
-  function buildSuccess(cachedId, resolvedId, sourceMeta, title = '', artist = '', cacheBust = false) {
+  function buildSuccess(cachedId, resolvedId, sourceMeta, title = '', artist = '', cacheBust = false, isExact = false) {
     const bustSuffix = cacheBust ? `&t=${Date.now()}` : '';
+    const exactSuffix = isExact ? '&exact=1' : '';
     return jsonResponse({
       success: true,
       isLocal: true,
       cachedId,
       resolvedId,
       sourceMeta,
-      streamUrl: `http://127.0.0.1:${port}/api/local-track?id=${encodeURIComponent(cachedId)}&title=${encodeURIComponent(title || '')}&artist=${encodeURIComponent(artist || '')}${bustSuffix}`,
+      streamUrl: `http://127.0.0.1:${port}/api/local-track?id=${encodeURIComponent(cachedId)}&title=${encodeURIComponent(title || '')}&artist=${encodeURIComponent(artist || '')}${exactSuffix}${bustSuffix}`,
     });
   }
 
   async function searchProviderCandidates(prov, queries, { scoreTitleArg, artist, duration, blockedIds, triedTargets, cleanRawId }) {
     const merged = new Map();
+
     const addHits = (hits) => {
       for (const rawItem of (hits || [])) {
         if (!rawItem) continue;
@@ -645,8 +840,8 @@ module.exports = function createStreamResolver({ fs, childProcess, extract, cryp
 
     const sorted = Array.from(merged.values()).sort((a, b) => b.score - a.score);
     return {
-      good: sorted.filter((c) => c.score >= 25).slice(0, 3),
-      reserve: sorted.filter((c) => c.score > -40 && c.score < 25).slice(0, 2),
+      good: sorted.filter((c) => c.score >= 55).slice(0, 3),
+      reserve: sorted.filter((c) => c.score >= 25 && c.score < 55).slice(0, 2),
     };
   }
 
@@ -701,25 +896,30 @@ module.exports = function createStreamResolver({ fs, childProcess, extract, cryp
     const exactMetaKey = metaKey(artist, title);
     const metaCacheId = getMetaCacheId(artist, title);
     if (!forceReset && !bust && !forceProvider) {
-      const cached = findCachedByMeta(meta, rawId, url, title, artist);
+      const cached = exact
+        ? (() => {
+            const direct = findCachedTrackPath(rawId) || (!isSc && ytExactId ? findCachedTrackPath(ytExactId) : null);
+            return direct ? { ...direct, entry: meta[direct.id] || null } : null;
+          })()
+        : findCachedByMeta(meta, rawId, url, title, artist);
       if (cached) {
         fs._register(cached.path, fs.statSync(cached.path).size);
-        const savedSrc = getSavedTrackSource(meta, artist, title);
-        const sourceMeta = savedSrc?.sourceMeta || cached.entry || {
-          id: savedSrc?.resolvedId || cached.id,
-          resolvedId: savedSrc?.resolvedId || cached.id,
+        const savedSrc = exact ? null : getSavedTrackSource(meta, artist, title);
+        const sourceMeta = (savedSrc && savedSrc.sourceMeta) || cached.entry || {
+          id: (savedSrc && savedSrc.resolvedId) || cached.id,
+          resolvedId: (savedSrc && savedSrc.resolvedId) || cached.id,
           title,
           artist,
           duration,
           thumbnail,
-          platform: savedSrc?.platform || platform,
-          url: savedSrc?.url || url,
+          platform: (savedSrc && savedSrc.platform) || platform,
+          url: (savedSrc && savedSrc.url) || url,
         };
-        return buildSuccess(cached.id, sourceMeta.resolvedId || cached.id, sourceMeta, title, artist, false);
+        return buildSuccess(cached.id, sourceMeta.resolvedId || cached.id, sourceMeta, title, artist, false, exact);
       }
     } else {
       removeCachedTrackFiles(rawId);
-      if (metaCacheId) removeCachedTrackFiles(metaCacheId);
+      if (!exact && metaCacheId) removeCachedTrackFiles(metaCacheId);
     }
 
     if (params.get('cacheOnly') === '1') {
@@ -727,7 +927,7 @@ module.exports = function createStreamResolver({ fs, childProcess, extract, cryp
     }
 
     const dedupeBase = sanitizeId(rawId) || ytExactId || metaCacheId || crypto.createHash('md5').update(`${platform}:${url}:${q}:${artist}:${title}`).digest('hex').slice(0, 16);
-    const dedupeKey = `${dedupeBase}:${forceReset ? 'r' : ''}:${bust ? 'b' : ''}:${forceProvider}:${blockedIds.size}`;
+    const dedupeKey = `${dedupeBase}:${exact ? 'e' : ''}:${exactSrc}:${forceReset ? 'r' : ''}:${bust ? 'b' : ''}:${forceProvider}:${blockedIds.size}`;
     if (!forceReset && !bust && !forceProvider && inflight.has(dedupeKey)) {
       const wait = inflight.get(dedupeKey);
       if (!init.signal) return wait;
@@ -745,7 +945,7 @@ module.exports = function createStreamResolver({ fs, childProcess, extract, cryp
       let lastErr = null;
 
       const tryDownloadCandidate = async (cand) => {
-        const cachedId = (forceReset || forceProvider)
+        const cachedId = (!exact && (forceReset || forceProvider))
           ? (sanitizeId(cand.resolvedId) || sanitizeId(rawId) || dedupeBase)
           : (sanitizeId(rawId) || sanitizeId(cand.resolvedId) || dedupeBase);
 
@@ -762,7 +962,7 @@ module.exports = function createStreamResolver({ fs, childProcess, extract, cryp
               platform: cand.platform || platform,
               url: cand.target,
             };
-            return buildSuccess(cachedId, sourceMeta.resolvedId, sourceMeta, title, artist, false);
+            return buildSuccess(cachedId, sourceMeta.resolvedId, sourceMeta, title, artist, false, exact);
           }
         } else {
           removeCachedTrackFiles(cachedId);
@@ -805,7 +1005,7 @@ module.exports = function createStreamResolver({ fs, childProcess, extract, cryp
           sourceMeta,
           cachedAt: Date.now(),
         };
-        if (exactMetaKey) {
+        if (!exact && exactMetaKey) {
           if (!freshMeta.__sources || typeof freshMeta.__sources !== 'object') freshMeta.__sources = {};
           freshMeta.__sources[exactMetaKey] = {
             resolvedId,
@@ -824,36 +1024,38 @@ module.exports = function createStreamResolver({ fs, childProcess, extract, cryp
           }
         }
 
-        return buildSuccess(cachedId, resolvedId, sourceMeta, resolvedTitle, resolvedArtist, forceReset || bust || Boolean(forceProvider));
+        return buildSuccess(cachedId, resolvedId, sourceMeta, resolvedTitle, resolvedArtist, forceReset || bust || Boolean(forceProvider), exact);
       };
 
-      if (!forceReset && !forceProvider && hasExactId && !blockedIds.has(ytExactId || cleanRawId) && !blockedIds.has(url)) {
-        const directCand = hasNativeSc
-          ? {
-              target: url || `https://api.soundcloud.com/tracks/${cleanRawId}`,
-              resolvedId: cleanRawId || crypto.createHash('md5').update(url).digest('hex').slice(0, 12),
-              platform: 'soundcloud',
-            }
-          : {
-              target: `https://www.youtube.com/watch?v=${ytExactId}`,
-              resolvedId: ytExactId,
-              platform: platform === 'ytmusic' ? 'ytmusic' : 'youtube',
-            };
-        triedTargets.add(directCand.target);
-        try {
-          return await tryDownloadCandidate(directCand);
-        } catch (err) {
-          if ((err && err.name === 'AbortError') || (init.signal && init.signal.aborted)) throw abortError();
-          lastErr = err;
-          if (directCand.resolvedId) blockedIds.add(String(directCand.resolvedId));
-          blockedIds.add(directCand.target);
-          if (exact) {
-            return jsonResponse({ success: false, exact: true, error: (lastErr && lastErr.message) || 'could not extract exact audio stream' }, 502);
+      if (!forceReset && !forceProvider && hasExactId) {
+        if (!blockedIds.has(ytExactId || cleanRawId) && !blockedIds.has(url)) {
+          const directCand = hasNativeSc
+            ? {
+                target: url || `https://api.soundcloud.com/tracks/${cleanRawId}`,
+                resolvedId: cleanRawId || crypto.createHash('md5').update(url).digest('hex').slice(0, 12),
+                platform: 'soundcloud',
+              }
+            : {
+                target: `https://www.youtube.com/watch?v=${ytExactId}`,
+                resolvedId: ytExactId,
+                platform: platform === 'ytmusic' ? 'ytmusic' : 'youtube',
+              };
+          triedTargets.add(directCand.target);
+          try {
+            return await tryDownloadCandidate(directCand);
+          } catch (err) {
+            if ((err && err.name === 'AbortError') || (init.signal && init.signal.aborted)) throw abortError();
+            lastErr = err;
+            if (directCand.resolvedId) blockedIds.add(String(directCand.resolvedId));
+            blockedIds.add(directCand.target);
           }
+        }
+        if (exact) {
+          return jsonResponse({ success: false, exact: true, error: (lastErr && lastErr.message) || 'could not extract exact audio stream' }, 502);
         }
       }
 
-      if (!forceReset && !bust && !forceProvider && exactMetaKey) {
+      if (!exact && !forceReset && !bust && !forceProvider && exactMetaKey) {
         const savedSrc = getSavedTrackSource(meta, artist, title);
         if (savedSrc) {
           const savedId = String(savedSrc.resolvedId || '').trim();
@@ -906,7 +1108,7 @@ module.exports = function createStreamResolver({ fs, childProcess, extract, cryp
       }
 
       const reserveCandidates = [];
-      if (queries.length > 0) {
+      if (!(exact && hasExactId) && queries.length > 0) {
         for (const prov of providerOrder) {
           if (init.signal && init.signal.aborted) throw abortError();
           const { good, reserve } = await searchProviderCandidates(prov, queries, {

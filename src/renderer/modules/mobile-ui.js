@@ -735,8 +735,9 @@
         if (typeof window.recordSearchTrack === 'function') {
           try { window.recordSearchTrack(topTrack); } catch (_) {}
         }
+        if (typeof window.setExact === 'function') window.setExact(topTrack);
         if (typeof window.playTrack === 'function') {
-          window.playTrack(topTrack, tracks, 0);
+          window.playTrack(topTrack, tracks, 0, 'search');
         }
         closeMobileSearch();
       });
@@ -767,8 +768,9 @@
           if (typeof window.recordSearchTrack === 'function') {
             try { window.recordSearchTrack(tr); } catch (_) {}
           }
+          if (typeof window.setExact === 'function') window.setExact(tr);
           if (typeof window.playTrack === 'function') {
-            window.playTrack(tr, tracks, realIdx);
+            window.playTrack(tr, tracks, realIdx, 'search');
           }
           closeMobileSearch();
         });
@@ -805,6 +807,7 @@
         const rawTracks = Array.isArray(data && data.tracks) ? data.tracks : (Array.isArray(data && data.results) ? data.results : []);
         const filteredTracks = searchPlat === 'rifflibrary' ? rawTracks : rawTracks.filter((tr) => tr && tr.platform === searchPlat);
         const tracks = filteredTracks.length ? filteredTracks : rawTracks;
+        if (typeof window.markSearch === 'function') window.markSearch(tracks);
         renderPopupTracks(tracks, q);
       } catch (err) {
         if (token !== popupToken || (err && err.name === 'AbortError')) return;

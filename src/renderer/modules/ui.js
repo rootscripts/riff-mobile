@@ -15,6 +15,114 @@ var trimDraft = window.trimDraft || null;
 window.trimDraft = trimDraft;
 var customThemes = window.customThemes || [];
 window.customThemes = customThemes;
+var exactRef = null;
+var searchSet = new WeakSet();
+window.searchSet = searchSet;
+
+function markSearch(list) {
+  if (!Array.isArray(list)) return;
+  for (let i = 0; i < list.length; i++) {
+    const t = list[i];
+    if (t && typeof t === 'object') {
+      searchSet.add(t);
+      try { Object.defineProperty(t, '_fromSearch', { value: true, enumerable: false, configurable: true, writable: true }); } catch (_) { t._fromSearch = true; }
+      if (hasNativeId(t.id, t.url, t.source || t.platform)) {
+        t.exact = true;
+        if (!t.source && t.platform) t.source = t.platform;
+      }
+    }
+  }
+}
+
+function setExact(track) {
+  if (!track) {
+    exactRef = null;
+    if (typeof state !== 'undefined' && state && state.currentTrackContext === 'search') {
+      state.currentTrackContext = null;
+    }
+    return;
+  }
+  if (!hasNativeId(track.id, track.url, track.source || track.platform)) {
+    exactRef = null;
+    return;
+  }
+  exactRef = {
+    exact: true,
+    id: String(track.id || ''),
+    url: String(track.url || ''),
+    source: String(track.source || track.platform || (typeof state !== 'undefined' && state.platform) || 'ytmusic'),
+    ts: Date.now()
+  };
+}
+
+function hasNativeId(id, url, plat) {
+  const s = String(id || '').trim();
+  const u = String(url || '').trim();
+  const p = String(plat || '').toLowerCase();
+  if (p === 'soundcloud' || /soundcloud\.com/i.test(u)) {
+    return /^https?:\/\/.*soundcloud\.com/i.test(u) || /^\d{6,}$/.test(s);
+  }
+  if (/^(cand_|dz_|it_|sp_|ym_|alb_|local_|track_|dz-|it-|sp-|sc_|sc-|gn_|lfm_|mb_|ia_|tt_|vk_|trk_|riff-|spotify:)/i.test(s)) return false;
+  return /^[a-zA-Z0-9_-]{11}$/.test(s) || /(?:v=|youtu\.be\/|\/embed\/|\/v\/)([a-zA-Z0-9_-]{11})/.test(u);
+}
+
+if (!window._riffExactFetch && typeof window.fetch === 'function') {
+  window._riffExactFetch = true;
+  const origFetch = window.fetch.bind(window);
+  window.fetch = function(input, init) {
+    try {
+      const raw = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+      if (raw && raw.includes('/api/stream-info')) {
+        const u = new URL(raw, window.location.href);
+        if (u.searchParams.get('resetSource') !== '1' && u.searchParams.get('switchSource') !== '1') {
+          const reqId = u.searchParams.get('id') || '';
+          const reqUrl = u.searchParams.get('url') || '';
+          const reqPlat = u.searchParams.get('source') || u.searchParams.get('platform') || '';
+          const ctx = typeof state !== 'undefined' && state ? state.currentTrackContext : null;
+          if (exactRef && ctx && ctx !== 'search') exactRef = null;
+          const allowExactCtx = !ctx || ctx === 'search' || ctx === 'queue';
+          const cur = typeof state !== 'undefined' && state ? state.currentTrack : null;
+          const pool = [cur, ...(typeof state !== 'undefined' && state && Array.isArray(state.queue) ? state.queue : [])];
+          const hit = pool.find(t => t && ((t.id && reqId === String(t.id)) || (t.url && reqUrl === String(t.url))));
+          const isExplicitExact = Boolean(
+            u.searchParams.get('exact') === '1' ||
+            u.searchParams.get('exact') === 'true'
+          );
+          let meta = null;
+          if (allowExactCtx) {
+            const hitFromSearch = Boolean(hit && (hit._fromSearch === true || searchSet.has(hit)));
+            if (exactRef && ctx === 'search' && (Date.now() - exactRef.ts < 8000) && (!reqId || reqId === exactRef.id)) {
+              meta = exactRef;
+            } else if (hit && ((ctx === 'queue' && hit.exact === true && hitFromSearch) || (ctx === 'search' && (hit.exact === true || hitFromSearch || hasNativeId(hit.id, hit.url, hit.source || hit.platform))))) {
+              meta = {
+                exact: true,
+                id: String(hit.id || reqId),
+                url: String(hit.url || reqUrl),
+                source: String(hit.source || hit.platform || reqPlat || (state && state.platform) || 'ytmusic')
+              };
+            } else if ((isExplicitExact || ctx === 'search') && hasNativeId(reqId, reqUrl, reqPlat)) {
+              meta = { exact: true, id: reqId, url: reqUrl, source: reqPlat };
+            }
+          } else {
+            u.searchParams.delete('exact');
+          }
+          if (meta && meta.exact) {
+            u.searchParams.set('exact', '1');
+            if (meta.id) u.searchParams.set('id', meta.id);
+            if (meta.url) u.searchParams.set('url', meta.url);
+            if (meta.source) {
+              u.searchParams.set('source', meta.source);
+              u.searchParams.set('platform', meta.source);
+            }
+            const nextUrl = u.toString();
+            input = typeof input === 'string' ? nextUrl : new Request(nextUrl, input);
+          }
+        }
+      }
+    } catch (_) {}
+    return origFetch(input, init);
+  };
+}
 
   var LiquidMotion = {
     setAnchor(element, triggerEl, axis = 'x') {
@@ -2161,7 +2269,8 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
           }).catch(() => {});
         }
         card.addEventListener('click', () => {
-          playTrack(topTrack, tracks, 0);
+          setExact(topTrack);
+          playTrack(topTrack, tracks, 0, 'search');
         });
       }
     }
@@ -2256,6 +2365,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       const filteredTracks = searchPlat === 'rifflibrary' ? data.tracks : data.tracks.filter(tr => tr && tr.platform === searchPlat);
       const rawTracks = filteredTracks.length ? filteredTracks : data.tracks;
       data.tracks = rankSearchTracks(query, rawTracks);
+      markSearch(data.tracks);
       state.searchResults = data.tracks;
       state.searchOffset = data.tracks.length;
       state.searchHasMore = !!data.hasMore;
@@ -2298,6 +2408,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
               if (moreData && moreData.success && Array.isArray(moreData.tracks) && moreData.tracks.length > 0) {
                 const filteredMore = searchPlat === 'rifflibrary' ? moreData.tracks : moreData.tracks.filter(tr => tr && tr.platform === searchPlat);
                 const moreTracks = filteredMore.length ? filteredMore : moreData.tracks;
+                markSearch(moreTracks);
                 const currentCanonicalId = state.currentTrack ? getTrackCanonicalId(state.currentTrack) : '';
                 const startIdx = (state.searchResults || []).length;
                 state.searchResults = (state.searchResults || []).concat(moreTracks);
@@ -3547,7 +3658,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
         </button>` : ''}
       </div>
-      <span class="track-row-duration">${formatDuration(track.duration)}</span>
+      <span class="track-row-duration">${Number(track.duration) > 0 ? formatDuration(track.duration) : ''}</span>
       `;
 
         const thumbImg = row.querySelector('img.track-row-thumb');
@@ -3657,10 +3768,12 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
             state.isRadioQueue = false;
             state.queue = [...tracks];
             recordSearchTrack(track);
+            setExact(track);
             playTrack(track, tracks, idx, 'search');
             row.blur();
             return;
           }
+          setExact(null);
           let clickIndex = idx;
           let currentList = tracks;
           if (context === 'favorites') {
@@ -10773,6 +10886,7 @@ function bindCoverHoldZoom(wrapEl) {
       const curIdx = (typeof idx === 'number') ? idx : parseInt(card.dataset.index, 10);
       const focusedIndex = (row && typeof row._focusedIndex === 'number') ? row._focusedIndex : 0;
       if (curIdx === focusedIndex) {
+        setExact(null);
         if (mode === 'wave') {
           state.isRadioQueue = true;
           state.myWaveActive = true;
@@ -11404,6 +11518,7 @@ function bindCoverHoldZoom(wrapEl) {
       text.appendChild(sub);
       tile.appendChild(text);
       tile.addEventListener('click', () => {
+        setExact(null);
         playTrack(track);
       });
       container.appendChild(tile);
@@ -11920,6 +12035,7 @@ function bindCoverHoldZoom(wrapEl) {
     rowEl.addEventListener('click', (e) => {
       if (e.target && e.target.closest('.home-compact-menu-btn')) return;
       state.isRadioQueue = false;
+      setExact(null);
       playTrack(track, [...list], idx);
       setTimeout(syncHomeCompactPlayingState, 40);
     });
@@ -12021,6 +12137,7 @@ function bindCoverHoldZoom(wrapEl) {
         isExplicit: isTrackExplicit(track),
         onClick: () => {
           state.isRadioQueue = false;
+          setExact(null);
           playTrack(track, [...filteredTracks], idx);
         }
       });
@@ -16922,5 +17039,8 @@ window.updatePlayPauseButton = updatePlayPauseButton;
 window.formatDuration = formatDuration;
 window.goHome = goHome;
 window.performSearch = performSearch;
+window.setExact = setExact;
+window.markSearch = markSearch;
+window.hasNativeId = hasNativeId;
 if (typeof addTrackToQueue === 'function') window.addTrackToQueue = addTrackToQueue;
 
