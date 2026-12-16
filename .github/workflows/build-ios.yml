@@ -44,11 +44,7 @@ jobs:
           else
             node scripts/setup-ios.mjs
           fi
-          if [ "${{ steps.pods-cache.outputs.cache-hit }}" = "true" ] && [ -f "ios/App/Pods/Manifest.lock" ]; then
-            npx cap copy ios
-          else
-            npx cap sync ios
-          fi
+          npx cap sync ios
 
       - name: Build unsigned archive
         run: |
