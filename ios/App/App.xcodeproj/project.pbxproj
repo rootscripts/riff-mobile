@@ -13,7 +13,7 @@
 		50B271D11FEDC1A000F3C39B = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B; };
 		9548141C22F4B85A00D314F7 = {isa = PBXBuildFile; fileRef = 9548141B22F4B85A00D314F7; };
 		A1B2C3D42000000100000001 = {isa = PBXBuildFile; fileRef = A1B2C3D42000000200000001; };
-		2FAD9763203C412B000D30F8 = {isa = PBXFileReference; lastKnownFileType = text.xml; name = config.xml; path = App/config.xml; sourceTree = "<group>"; };
+		2FAD9763203C412B000D30F8 = {isa = PBXFileReference; lastKnownFileType = text.xml; name = config.xml; path = config.xml; sourceTree = "<group>"; };
 		50379B222058CBB4000EE86E = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
 		504EC3041FED79650016851F = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		504EC3061FED79650016851F = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
