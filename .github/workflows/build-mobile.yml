@@ -81,7 +81,7 @@ jobs:
 
   build-ios:
     name: Build iOS IPA (Unsigned)
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     env:
       ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
     steps:
@@ -95,24 +95,39 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --prefer-offline --no-audit --no-fund
+
+      - name: Cache CocoaPods
+        id: pods-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ios/App/Pods
+            ios/App/Podfile.lock
+            ~/.cocoapods/repos
+            ~/Library/Caches/CocoaPods
+          key: pods-${{ runner.os }}-${{ hashFiles('ios/App/Podfile', 'package-lock.json') }}
+          restore-keys: |
+            pods-${{ runner.os }}-
 
       - name: Prepare web assets & sync Capacitor iOS
         run: |
-          if npm run | grep -q "build:mobile"; then npm run build:mobile; elif npm run | grep -q "cap:sync"; then npm run cap:sync; fi
+          npm run build:mobile
           if [ -f "scripts/setup-ios.mjs" ]; then
-            node scripts/setup-ios.mjs --bootstrap
+            if [ ! -f "ios/App/App.xcworkspace/contents.xcworkspacedata" ] || [ ! -f "ios/App/App.xcodeproj/project.pbxproj" ]; then
+              node scripts/setup-ios.mjs --bootstrap
+            else
+              node scripts/setup-ios.mjs
+            fi
           fi
-          npx cap sync ios
+          if [ "${{ steps.pods-cache.outputs.cache-hit }}" = "true" ] && [ -f "ios/App/Pods/Manifest.lock" ]; then
+            npx cap copy ios
+          else
+            npx cap sync ios
+          fi
           if [ ! -f "ios/App/App/config.xml" ]; then
             mkdir -p ios/App/App
             touch ios/App/App/config.xml
-          fi
-
-      - name: Install CocoaPods if Podfile exists
-        run: |
-          if [ -f "ios/App/Podfile" ]; then
-            cd ios/App && pod install
           fi
 
       - name: Build Unsigned iOS App & Package IPA
@@ -124,6 +139,7 @@ jobs:
             -sdk iphoneos \
             -archivePath ios/App/build/App.xcarchive \
             archive \
+            COMPILER_INDEX_STORE_ENABLE=NO \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_IDENTITY="" \
