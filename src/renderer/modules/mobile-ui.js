@@ -998,21 +998,7 @@
           <h2 class="mobile-lib-title">${escapeHtml(trLib('Your Library'))}</h2>
           <div class="mobile-lib-header-actions">
             <div class="mobile-lib-create-wrap" id="mobile-lib-create-wrap">
-              <button type="button" class="mobile-lib-create-btn" id="btn-mobile-lib-create" aria-haspopup="menu" aria-expanded="false">${createPlusSvg}<span>${escapeHtml(trLib('Create'))}</span></button>
-              <div class="mobile-lib-create-menu" id="mobile-lib-create-menu" role="menu">
-                <button type="button" class="mobile-lib-create-menu-item" role="menuitem" data-create-action="playlist">
-                  <span class="mobile-lib-create-menu-ico">${createPlaylistMenuSvg}</span>
-                  <span>${escapeHtml(trLib('Create playlist'))}</span>
-                </button>
-                <button type="button" class="mobile-lib-create-menu-item" role="menuitem" data-create-action="import">
-                  <span class="mobile-lib-create-menu-ico">${createImportMenuSvg}</span>
-                  <span>${escapeHtml(trLib('Import'))}</span>
-                </button>
-                <button type="button" class="mobile-lib-create-menu-item" role="menuitem" data-create-action="folder">
-                  <span class="mobile-lib-create-menu-ico">${createFolderMenuSvg}</span>
-                  <span>${escapeHtml(trLib('Create folder'))}</span>
-                </button>
-              </div>
+              <button type="button" class="mobile-lib-create-btn" id="btn-mobile-lib-create" aria-haspopup="dialog">${createPlusSvg}<span>${escapeHtml(trLib('Create'))}</span></button>
             </div>
           </div>
         </div>
@@ -1044,24 +1030,15 @@
         });
       }
 
-      const createWrap = viewLib.querySelector('#mobile-lib-create-wrap');
       const createBtn = viewLib.querySelector('#btn-mobile-lib-create');
-      const createMenu = viewLib.querySelector('#mobile-lib-create-menu');
       const sortDropdown = viewLib.querySelector('#mobile-lib-sort-dropdown');
       const sortBtn = viewLib.querySelector('#btn-mobile-lib-sort');
       const sortMenu = viewLib.querySelector('#mobile-lib-sort-menu');
-
-      const closeCreateMenu = () => {
-        if (!createWrap) return;
-        createWrap.classList.remove('open');
-        if (createBtn) createBtn.setAttribute('aria-expanded', 'false');
-      };
 
       if (sortBtn && sortDropdown && sortMenu) {
         sortBtn.addEventListener('click', (e) => {
           e.preventDefault();
           e.stopPropagation();
-          closeCreateMenu();
           sortDropdown.classList.remove('open');
           if (typeof window.openMobileActionBottomSheet === 'function') {
             const options = Array.from(sortMenu.querySelectorAll('.m3-dropdown-option'));
@@ -1104,43 +1081,68 @@
         });
       }
 
-      if (createWrap && createBtn && createMenu) {
+      if (createBtn) {
         createBtn.addEventListener('click', (e) => {
+          e.preventDefault();
           e.stopPropagation();
           if (sortDropdown) sortDropdown.classList.remove('open');
-          const willOpen = !createWrap.classList.contains('open');
-          createWrap.classList.toggle('open', willOpen);
-          createBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-        });
-
-        createMenu.querySelectorAll('.mobile-lib-create-menu-item').forEach(item => {
-          item.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const action = item.dataset.createAction;
-            closeCreateMenu();
-            if (action === 'playlist') {
-              const btnNewPlaylist = document.getElementById('btn-new-playlist') || document.getElementById('btn-sb-new-playlist') || document.getElementById('btn-popover-playlist');
-              if (btnNewPlaylist) btnNewPlaylist.click();
-            } else if (action === 'import') {
-              const btnImport = document.getElementById('btn-popover-import') || document.getElementById('btn-sb-import-promo-open') || document.getElementById('btn-import-playlist');
-              if (btnImport) btnImport.click();
-            } else if (action === 'folder') {
-              if (typeof window.createPlaylistFolder === 'function') {
-                window.createPlaylistFolder('', [], true);
+          const openCpmTab = (tabName) => {
+            if (tabName === 'import' && typeof window.openImportModal === 'function') {
+              window.openImportModal();
+              return;
+            }
+            if (typeof window.openCreatePlaylistModal === 'function') {
+              window.openCreatePlaylistModal(tabName);
+              return;
+            }
+            const cpm = document.getElementById('create-playlist-modal');
+            if (cpm) {
+              const tabBtn = cpm.querySelector(`#cpm-tabs button[data-cpm-tab="${tabName}"]`);
+              if (tabBtn) tabBtn.click();
+              if (typeof window.openModal === 'function') {
+                window.openModal(cpm);
+              } else {
+                cpm.classList.remove('hidden');
+                cpm.classList.add('visible');
+              }
+              return;
+            }
+            if (tabName === 'import') {
+              const btnFallbackImport = document.getElementById('btn-sb-import-promo-open') || document.getElementById('btn-import-playlist');
+              if (btnFallbackImport) btnFallbackImport.click();
+            } else {
+              const btnNew = document.getElementById('btn-new-playlist') || document.getElementById('btn-sb-new-playlist');
+              if (btnNew) btnNew.click();
+            }
+          };
+          const sheetItems = [
+            {
+              id: 'create-playlist',
+              label: trLib('Create playlist'),
+              icon: createPlaylistMenuSvg,
+              action: () => openCpmTab('new')
+            },
+            {
+              id: 'import-playlist',
+              label: trLib('Import'),
+              icon: createImportMenuSvg,
+              action: () => openCpmTab('import')
+            },
+            {
+              id: 'create-folder',
+              label: trLib('Create folder'),
+              icon: createFolderMenuSvg,
+              action: () => {
+                if (typeof window.createPlaylistFolder === 'function') {
+                  window.createPlaylistFolder('', [], true);
+                }
               }
             }
-          });
-        });
-
-        document.addEventListener('click', (e) => {
-          if (!createWrap.contains(e.target)) {
-            closeCreateMenu();
-          }
-        });
-
-        document.addEventListener('keydown', (e) => {
-          if (e.key === 'Escape' && createWrap.classList.contains('open')) {
-            closeCreateMenu();
+          ];
+          if (typeof window.openMobileActionBottomSheet === 'function') {
+            window.openMobileActionBottomSheet(sheetItems, trLib('Create'));
+          } else {
+            openCpmTab('new');
           }
         });
       }
@@ -6098,7 +6100,9 @@
     document.addEventListener('click', (e) => {
       if (!isMobile()) return;
       if (railDrawer.classList.contains('open') && !railDrawer.classList.contains('hidden')) {
-        if (!railDrawer.contains(e.target) && !e.target.closest('#btn-mobile-nav-presets') && !e.target.closest('#btn-toggle-presets-drawer') && !e.target.closest('#btn-sb-presets') && !e.target.closest('#btn-tvk-presets')) {
+        const path = typeof e.composedPath === 'function' ? e.composedPath() : [];
+        const inDrawer = railDrawer.contains(e.target) || path.includes(railDrawer);
+        if (!inDrawer && !e.target.closest('#btn-mobile-nav-presets') && !e.target.closest('#btn-toggle-presets-drawer') && !e.target.closest('#btn-sb-presets') && !e.target.closest('#btn-tvk-presets')) {
           const closeBtn = document.getElementById('btn-close-rail-drawer');
           if (closeBtn) {
             closeBtn.click();
@@ -6189,10 +6193,18 @@
       }
 
       document.body.classList.add('keyboard-open');
+      const visibleH = Math.max(180, Math.min(vvH, fullH - kbH));
+      document.documentElement.style.setProperty('--kb-height', `${kbH}px`);
+      document.documentElement.style.setProperty('--kb-visible-h', `${Math.round(visibleH)}px`);
 
       const backdrop = getModalBackdropForInput(active);
       if (!backdrop || backdrop.classList.contains('hidden')) {
-        if (activeBackdrop) resetModalKeyboardShift();
+        if (activeBackdrop) {
+          resetModalKeyboardShift();
+          document.body.classList.add('keyboard-open');
+          document.documentElement.style.setProperty('--kb-height', `${kbH}px`);
+          document.documentElement.style.setProperty('--kb-visible-h', `${Math.round(visibleH)}px`);
+        }
         return;
       }
 
@@ -6204,11 +6216,7 @@
       activeBackdrop = backdrop;
       activeCard = card;
 
-      const visibleH = Math.max(180, Math.min(vvH, fullH - kbH));
       const maxCardH = Math.max(160, Math.round(visibleH - 24));
-
-      document.documentElement.style.setProperty('--kb-height', `${kbH}px`);
-      document.documentElement.style.setProperty('--kb-visible-h', `${Math.round(visibleH)}px`);
       document.body.classList.add('keyboard-modal-open');
 
       backdrop.classList.add('is-kb-shifted');
@@ -9010,16 +9018,6 @@
           }
         }
 
-        if (typeof window.showToast === 'function' && (addedCount > 0 || removedCount > 0)) {
-          if (addedCount > 0 && removedCount === 0) {
-            window.showToast(ru ? 'Сохранено' : 'Saved', 'success');
-          } else if (removedCount > 0 && addedCount === 0) {
-            window.showToast(ru ? 'Удалено из выбранных списков' : 'Removed from selected lists', 'info');
-          } else {
-            window.showToast(ru ? 'Изменения сохранены' : 'Changes saved', 'success');
-          }
-        }
-
         closeMobileSwipeAddSheet();
       };
     }
@@ -9095,14 +9093,6 @@
       }
       const nowFav = !wasFav;
       syncVisibleFavRowHearts(track, nowFav);
-      if (typeof window.showToast === 'function') {
-        window.showToast(
-          nowFav
-            ? (ru ? 'Добавлено в Любимые треки' : 'Added to Liked Songs')
-            : (ru ? 'Удалено из Любимых треков' : 'Removed from Liked Songs'),
-          nowFav ? 'success' : 'info'
-        );
-      }
       return;
     }
     if (action === 'block') {

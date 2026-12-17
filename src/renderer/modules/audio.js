@@ -81,38 +81,30 @@ async function recoverCurrentStreamOnce(resumePos, myToken) {
         return;
       }
 
-  var d = null;
+      const failingSrc = el.nativeAudio?.getAttribute('src') || '';
+      const wasMissingLocalCache = failingSrc.includes('/api/local-track');
+      if (wasMissingLocalCache) {
+        cur.isCached = false;
+        delete cur._cachedId;
+        try {
+          const cid = cleanTrackId(cur.id || '');
+          if (cid && typeof cachedTrackIds !== 'undefined' && cachedTrackIds) cachedTrackIds.delete(cid);
+          if (cur.id && typeof cachedTrackIds !== 'undefined' && cachedTrackIds) cachedTrackIds.delete(cur.id);
+        } catch (_) {}
+      }
+
+      var d = null;
       const isExactTrack = isTrackExactFromSearch(cur);
       const maxRetries = isExactTrack ? 1 : 2;
-      cur._retryCount = (cur._retryCount || 0) + 1;
-      if (cur._retryCount > maxRetries) {
-        cur._gaveUp = true;
-        cur._unavailNotice = true;
-        recordFailedTrack(cur);
-        state.isLoadingTrack = false;
-        state.isPlaying = false;
-        document.body.classList.remove('is-playing');
-        updatePlayPauseButton(false, false);
-        setPlayPauseState(false, false);
-        window.__riffLogError?.('ERROR', `Stream failed [stage=${cur._retryCount}] id=${cur.id || ''} title="${cur.title || ''}" mediaErr=${el.nativeAudio?.error?.code || 'none'} src=${(el.nativeAudio?.getAttribute('src') || '').slice(0, 120)} apiErr=${d?.error || 'none'}`);
-        resetAudioBufferUI();
-        try {
-          if (el.nativeAudio) {
-            el.nativeAudio.pause();
-            el.nativeAudio.removeAttribute('src');
-          }
-        } catch (_) {}
-        const now = Date.now();
-        if (now - lastStreamErrorToastTime > 5000) {
-          lastStreamErrorToastTime = now;
-          showToast('Could not load audio stream', 'error');
-        }
-        return;
+      if (!wasMissingLocalCache) {
+        cur._retryCount = (cur._retryCount || 0) + 1;
+      } else if (!cur._retryCount) {
+        cur._retryCount = 1;
       }
 
       resetAudioBufferUI();
       if (typeof window.ensureCellularStreamingAllowed === 'function') {
-        const cellRes = await window.ensureCellularStreamingAllowed(cur, { ignoreCached: isExactTrack || cur._retryCount >= 2 });
+        const cellRes = await window.ensureCellularStreamingAllowed(cur, { ignoreCached: isExactTrack || cur._retryCount >= 2 || wasMissingLocalCache });
         if (myToken !== state.loadToken) return;
         if (!cellRes || !cellRes.allowed) {
           state.isLoadingTrack = false;
@@ -127,68 +119,77 @@ async function recoverCurrentStreamOnce(resumePos, myToken) {
       delete cur._preloadedStreamUrl;
       state.isLoadingTrack = true;
 
-      try {
-        const qQuality = encodeURIComponent(localStorage.getItem('riff_audio_quality') || 'medium');
-        const qSearch = encodeURIComponent(cur.searchQuery || ((cur.artist ? cur.artist + ' - ' : '') + (cur.title || '')));
-        const safeVideoId = isExactTrack
-          ? (String(cur.platform || '').toLowerCase() === 'soundcloud' ? '' : extractSafeYtId({ ...cur, resolvedYtId: '' }))
-          : extractSafeYtId(cur);
-        const isRiffStream = localStorage.getItem('riff_library_streaming') === '1' ? '&riffStream=1' : '';
-        const forceYtDlpParam = isExactTrack
-          ? '&forceYtDlp=1'
-          : ((cur._retryCount >= 2) ? '&forceYtDlp=1&resetSource=1' : '');
-        const exactParam = isExactTrack ? '&exact=1' : '';
-        const prevFailedId = (!isExactTrack && cur._retryCount >= 2) ? (cur._sourceMeta?.id || cur.resolvedYtId || '') : '';
-        const blockedParam = prevFailedId ? `&blocked=${encodeURIComponent(prevFailedId)}` : '';
-        const retryTimeoutMs = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()
-          ? ((isExactTrack || cur._retryCount >= 2) ? 90000 : 60000)
-          : ((isExactTrack || cur._retryCount >= 2) ? 16000 : 10000);
-        const reqId = isExactTrack ? (cur.id || '') : (cur.resolvedYtId || cur.id || '');
-        const retryUrl = `http://127.0.0.1:${state.serverPort}/api/stream-info?url=${encodeURIComponent(cur.url || '')}&id=${encodeURIComponent(reqId)}&videoId=${encodeURIComponent(safeVideoId)}&platform=${encodeURIComponent(cur.platform || state.platform)}&title=${encodeURIComponent(cur.title || '')}&artist=${encodeURIComponent(cur.artist || '')}&duration=${encodeURIComponent(cur.duration || 0)}&quality=${qQuality}&q=${qSearch}${forceYtDlpParam}${exactParam}${blockedParam}${isRiffStream}&bust=${Date.now()}`;
-        const r = await fetch(retryUrl, { signal: AbortSignal.timeout(retryTimeoutMs) });
-        d = await r.json();
+      while (cur._retryCount <= maxRetries) {
         if (myToken !== state.loadToken) return;
-        if (d && d.success && d.streamUrl) {
-          cur._preloadedStreamUrl = d.streamUrl;
-          if (d.sourceMeta) cur._sourceMeta = d.sourceMeta;
-          cur._sourceCycleProvider = normalizeCycleProvider(d.sourceMeta?.platform || cur.platform);
-          if (hlsInstance) {
-            try { hlsInstance.destroy(); } catch (_) {}
-            hlsInstance = null;
-          }
-          try { el.nativeAudio.pause(); } catch (_) {}
-          const restoreSeek = () => {
-            if (resumePos > 1 && Number.isFinite(resumePos) && el.nativeAudio) {
-              try { el.nativeAudio.currentTime = resumePos; } catch (_) {}
+        d = null;
+        try {
+          const qQuality = encodeURIComponent(localStorage.getItem('riff_audio_quality') || 'medium');
+          const qSearch = encodeURIComponent(cur.searchQuery || ((cur.artist ? cur.artist + ' - ' : '') + (cur.title || '')));
+          const safeVideoId = isExactTrack
+            ? (String(cur.platform || '').toLowerCase() === 'soundcloud' ? '' : extractSafeYtId({ ...cur, resolvedYtId: '' }))
+            : extractSafeYtId(cur);
+          const isRiffStream = localStorage.getItem('riff_library_streaming') === '1' ? '&riffStream=1' : '';
+          const curProvider = normalizeCycleProvider(cur._sourceMeta?.platform || cur._sourceCycleProvider || cur.platform);
+          const forceProviderParam = (!isExactTrack && cur._retryCount >= 2 && curProvider !== 'soundcloud')
+            ? '&forceProvider=soundcloud'
+            : '';
+          const forceYtDlpParam = isExactTrack
+            ? '&forceYtDlp=1'
+            : ((cur._retryCount >= 2 && !forceProviderParam) ? '&forceYtDlp=1&resetSource=1' : ((cur._retryCount >= 2 || wasMissingLocalCache) ? '&resetSource=1' : ''));
+          const exactParam = isExactTrack ? '&exact=1' : '';
+          const prevFailedId = (!isExactTrack && cur._retryCount >= 2) ? (cur._sourceMeta?.id || cur.resolvedYtId || '') : '';
+          const blockedParam = prevFailedId ? `&blocked=${encodeURIComponent(prevFailedId)}` : '';
+          const retryTimeoutMs = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()
+            ? ((isExactTrack || cur._retryCount >= 2) ? 90000 : 60000)
+            : ((isExactTrack || cur._retryCount >= 2) ? 16000 : 12000);
+          const reqId = isExactTrack ? (cur.id || '') : (cur.resolvedYtId || cur.id || '');
+          const retryUrl = `http://127.0.0.1:${state.serverPort}/api/stream-info?url=${encodeURIComponent(cur.url || '')}&id=${encodeURIComponent(reqId)}&videoId=${encodeURIComponent(safeVideoId)}&platform=${encodeURIComponent(cur.platform || state.platform)}&title=${encodeURIComponent(cur.title || '')}&artist=${encodeURIComponent(cur.artist || '')}&duration=${encodeURIComponent(cur.duration || 0)}&quality=${qQuality}&q=${qSearch}${forceYtDlpParam}${exactParam}${forceProviderParam}${blockedParam}${isRiffStream}&bust=${Date.now()}`;
+          const r = await fetch(retryUrl, { signal: AbortSignal.timeout(retryTimeoutMs) });
+          d = await r.json();
+          if (myToken !== state.loadToken) return;
+          if (d && d.success && d.streamUrl) {
+            cur._preloadedStreamUrl = d.streamUrl;
+            if (d.sourceMeta) cur._sourceMeta = d.sourceMeta;
+            cur._sourceCycleProvider = normalizeCycleProvider(d.sourceMeta?.platform || cur.platform);
+            if (hlsInstance) {
+              try { hlsInstance.destroy(); } catch (_) {}
+              hlsInstance = null;
             }
-          };
-          if (d.isHls && window.Hls && Hls.isSupported()) {
-            hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: true, maxBufferLength: 10, maxMaxBufferLength: 20, maxBufferSize: 4 * 1024 * 1024 });
-            bindHlsBufferEvents(hlsInstance, myToken);
-            hlsInstance.on(Hls.Events.ERROR, (_, errData) => {
-              if (errData && errData.fatal) {
-                if (errData.type === Hls.ErrorTypes.NETWORK_ERROR) hlsInstance.startLoad();
-                else if (errData.type === Hls.ErrorTypes.MEDIA_ERROR) hlsInstance.recoverMediaError();
+            try { el.nativeAudio.pause(); } catch (_) {}
+            const restoreSeek = () => {
+              if (resumePos > 1 && Number.isFinite(resumePos) && el.nativeAudio) {
+                try { el.nativeAudio.currentTime = resumePos; } catch (_) {}
               }
-            });
-            hlsInstance.loadSource(d.streamUrl);
-            hlsInstance.attachMedia(el.nativeAudio);
-            hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
-              if (myToken === state.loadToken) {
-                restoreSeek();
-                playSmooth();
-                updateAudioBufferUI();
-              }
-            });
-          } else {
-            el.nativeAudio.src = d.streamUrl;
-            restoreSeek();
-            playSmooth();
-            updateAudioBufferUI(true);
+            };
+            if (d.isHls && window.Hls && Hls.isSupported()) {
+              hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: true, maxBufferLength: 10, maxMaxBufferLength: 20, maxBufferSize: 4 * 1024 * 1024 });
+              bindHlsBufferEvents(hlsInstance, myToken);
+              hlsInstance.on(Hls.Events.ERROR, (_, errData) => {
+                if (errData && errData.fatal) {
+                  if (errData.type === Hls.ErrorTypes.NETWORK_ERROR) hlsInstance.startLoad();
+                  else if (errData.type === Hls.ErrorTypes.MEDIA_ERROR) hlsInstance.recoverMediaError();
+                }
+              });
+              hlsInstance.loadSource(d.streamUrl);
+              hlsInstance.attachMedia(el.nativeAudio);
+              hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+                if (myToken === state.loadToken) {
+                  restoreSeek();
+                  playSmooth();
+                  updateAudioBufferUI();
+                }
+              });
+            } else {
+              el.nativeAudio.src = d.streamUrl;
+              restoreSeek();
+              playSmooth();
+              updateAudioBufferUI(true);
+            }
+            return;
           }
-          return;
-        }
-      } catch (_) {}
+        } catch (_) {}
+        cur._retryCount = (cur._retryCount || 0) + 1;
+      }
 
       resetAudioBufferUI();
       cur._gaveUp = true;
@@ -232,6 +233,7 @@ function watchPlaybackStall() {
         if (syncState && syncState.active) return;
         if (token !== state.loadToken) return;
         if (state.isLoadingTrack) {
+          if (!el.nativeAudio || !el.nativeAudio.getAttribute('src')) return;
           recoverCurrentStream((el.nativeAudio && Number.isFinite(el.nativeAudio.currentTime)) ? el.nativeAudio.currentTime : 0);
           return;
         }
@@ -587,7 +589,9 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
   document.addEventListener('click', (e) => {
     if (openDrawerState && railDrawer) {
       const btnSbPresets = document.getElementById('btn-sb-presets');
-      if (!railDrawer.contains(e.target) &&
+      const path = typeof e.composedPath === 'function' ? e.composedPath() : [];
+      const inDrawer = railDrawer.contains(e.target) || path.includes(railDrawer);
+      if (!inDrawer &&
         (!btnTogglePresets || !btnTogglePresets.contains(e.target)) &&
         (!btnTogglePlaylists || !btnTogglePlaylists.contains(e.target)) &&
         (!btnSbPresets || !btnSbPresets.contains(e.target))) {
@@ -1913,9 +1917,15 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     }
     state._skipRecordedFor = null;
 
+    clearPlaybackStallTimer();
+    activeStreamRecovery = null;
     if (el.nativeAudio && !crossfadeFadeInPending) {
       try {
         if (!el.nativeAudio.paused) el.nativeAudio.pause();
+        if (el.nativeAudio.getAttribute('src')) {
+          el.nativeAudio.removeAttribute('src');
+          el.nativeAudio.load();
+        }
         el.nativeAudio.currentTime = 0;
       } catch (_) {}
     }
@@ -4447,7 +4457,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
             sourceMeta: track._sourceMeta
           })
         }).catch(() => {});
-        showToast(`${typeof t === 'function' ? t('Audio source updated!') : 'Audio source updated!'} (${providerLabels[resolvedProv]}: ${track._sourceMeta.title || track.title || ''})`);
         if (state.currentTrack && isSameTrack(state.currentTrack, track)) {
           playTrack(track, state.queue, state.queueIndex, state.currentTrackContext);
         }
@@ -4558,6 +4567,20 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
   function renderQueueView() {
     updateQueueBadge();
+    const viewRadioBtn = document.getElementById('btn-view-queue-start-radio');
+    if (viewRadioBtn) {
+      viewRadioBtn.classList.remove('hidden');
+      viewRadioBtn.style.display = '';
+      viewRadioBtn.classList.toggle('is-loading', Boolean(state._trackRadioLoading));
+      if (!viewRadioBtn._radioBound) {
+        viewRadioBtn._radioBound = true;
+        viewRadioBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (typeof triggerQueueStartRadio === 'function') triggerQueueStartRadio();
+        });
+      }
+    }
     if (!el.queueTracksList) return;
     renderTracks(el.queueTracksList, state.queue, 'queue');
 
@@ -4830,8 +4853,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
             }
             await applyI18n(prevLang);
             showToast('Could not translate interface', 'error');
-          } else {
-            showToast(item.code === 'en' ? 'Language switched to English' : 'Language changed', 'success');
           }
         });
         frag.appendChild(btn);
@@ -4961,7 +4982,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         if (state.discordRpcEnabled && state.isPlaying && state.currentTrack) {
           sendDiscordRpcUpdate(state.currentTrack, true);
         }
-        showToast('Discord RPC reconnected', 'info');
       }
     });
   }
@@ -5112,7 +5132,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
               localStorage.setItem('riff_lastfm_sk', sData.sessionKey);
               localStorage.setItem('riff_lastfm_user', sData.username);
               syncLastFmUI();
-              if (typeof showToast === 'function') showToast('Connected to Last.fm as @' + sData.username, 'info');
               closeLastFmModal();
             }
           } catch (_) {}
@@ -5184,7 +5203,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
             statusEl.classList.remove('hidden');
           }
           syncLastFmUI();
-          if (typeof showToast === 'function') showToast(`Connected to Last.fm as @${lastfmState.username}`, 'info');
         } else {
           if (statusEl) {
             statusEl.textContent = data.error || 'Authentication failed';
@@ -5216,7 +5234,6 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         statusEl.classList.add('hidden');
       }
       syncLastFmUI();
-      if (typeof showToast === 'function') showToast('Disconnected from Last.fm', 'info');
     });
   }
 

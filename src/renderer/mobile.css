@@ -2905,6 +2905,9 @@
 
   html body .mobile-lib-create-menu,
   .mobile-lib-create-menu {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
     position: absolute !important;
     top: calc(100% + 6px) !important;
     right: 0 !important;
@@ -2919,7 +2922,6 @@
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
-    display: flex !important;
     flex-direction: column !important;
     gap: 2px !important;
     z-index: 260 !important;
@@ -3497,9 +3499,9 @@
     color: var(--md-sys-color-on-surface) !important;
     white-space: nowrap !important;
     overflow: hidden !important;
-    text-overflow: clip !important;
-    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 18px), transparent 100%) !important;
-    mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 18px), transparent 100%) !important;
+    text-overflow: ellipsis !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
   }
 
   #view-library .mobile-lib-card-sub,
@@ -3514,10 +3516,10 @@
     color: var(--md-sys-color-on-surface-variant) !important;
     white-space: nowrap !important;
     overflow: hidden !important;
-    text-overflow: clip !important;
+    text-overflow: ellipsis !important;
     max-width: 100% !important;
-    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 14px), transparent 100%) !important;
-    mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 14px), transparent 100%) !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
   }
 
   .pl-folder-group.mobile-lib-folder {
@@ -3680,11 +3682,11 @@
     color: var(--md-sys-color-on-surface) !important;
     white-space: nowrap !important;
     overflow: hidden !important;
-    text-overflow: clip !important;
+    text-overflow: ellipsis !important;
     min-width: 0 !important;
     flex: 1 1 auto !important;
-    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 18px), transparent 100%) !important;
-    mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 18px), transparent 100%) !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
   }
 
   .pl-folder-group.mobile-lib-folder .pl-folder-count {
@@ -3695,9 +3697,9 @@
     color: var(--md-sys-color-on-surface-variant) !important;
     white-space: nowrap !important;
     overflow: hidden !important;
-    text-overflow: clip !important;
-    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 14px), transparent 100%) !important;
-    mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 14px), transparent 100%) !important;
+    text-overflow: ellipsis !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
   }
 
   .pl-folder-group.mobile-lib-folder .pl-folder-more-btn {
@@ -5231,9 +5233,46 @@
     border: none !important;
   }
 
+  #rail-drawer .inline-preset-save-row {
+    background: #222222 !important;
+    padding: 10px !important;
+    border-radius: 12px !important;
+    margin-bottom: 10px !important;
+    gap: 8px !important;
+  }
+
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #rail-drawer .inline-preset-save-row {
+    background: #f0f0f0 !important;
+  }
+
+  #rail-drawer .inline-preset-input {
+    background: #2b2b2b !important;
+    color: var(--md-sys-color-on-surface) !important;
+    height: 38px !important;
+    padding: 0 12px !important;
+    border-radius: 10px !important;
+    font-size: calc(14px * var(--font-scale, 1)) !important;
+  }
+
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #rail-drawer .inline-preset-input {
+    background: #ffffff !important;
+  }
+
+  #rail-drawer .inline-preset-btn {
+    height: 36px !important;
+    font-size: calc(13.5px * var(--font-scale, 1)) !important;
+  }
+
   #rail-drawer.in-tvk .presets-chips-container {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
     max-height: calc(min(60dvh, 440px) - 86px) !important;
     padding: 4px 0 8px 0 !important;
+  }
+
+  body.keyboard-open #rail-drawer.open:not(.hidden),
+  body.keyboard-open #rail-drawer.in-tvk.open:not(.hidden) {
+    bottom: calc(var(--kb-height, 0px) + 8px) !important;
   }
 
   .preset-chip {
@@ -17664,15 +17703,31 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
   html body.mobile-view-library .main-content,
   html body #view-library,
   html body #view-library.active,
-  html body #view-library #mobile-lib-list {
+  html body #view-library #mobile-lib-list,
+  html body #view-library #mobile-lib-folder-grid-view,
+  html body #view-library .mobile-lib-card,
+  html body #view-library .mobile-lib-card-art,
+  html body #view-library .mobile-lib-card-meta,
+  html body #view-library .mobile-lib-card-title,
+  html body #view-library .mobile-lib-card-sub,
+  html body #view-library .pl-folder-group.mobile-lib-folder,
+  html body #view-library .pl-folder-name,
+  html body #view-library .pl-folder-count {
     -webkit-mask-image: none !important;
     mask-image: none !important;
+    opacity: 1 !important;
   }
 
   html body #view-library::before,
   html body #view-library::after,
   html body #view-library #mobile-lib-list::before,
-  html body #view-library #mobile-lib-list::after {
+  html body #view-library #mobile-lib-list::after,
+  html body #view-library #mobile-lib-folder-grid-view::before,
+  html body #view-library #mobile-lib-folder-grid-view::after,
+  html body #view-library .mobile-lib-card::before,
+  html body #view-library .mobile-lib-card::after,
+  html body #view-library .mobile-lib-card-art::before,
+  html body #view-library .mobile-lib-card-art::after {
     display: none !important;
     content: none !important;
     background: none !important;
@@ -18340,7 +18395,7 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
     gap: 2px !important;
   }
 
-  html body :is(#view-favorites, #view-local, #view-playlist-detail, #favorites-tracks-list, #local-tracks-list, #playlist-tracks-list) .track-row .track-row-actions > .btn-row-more {
+  html body :is(#view-favorites, #view-local, #view-playlist-detail, #view-history, #view-queue, #favorites-tracks-list, #local-tracks-list, #playlist-tracks-list, #history-tracks-list, #queue-tracks-list) .track-row .track-row-actions > .btn-row-more {
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -18358,6 +18413,11 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
+  }
+
+  html body :is(#view-favorites, #view-local, #view-playlist-detail, #view-history, #view-queue, #favorites-tracks-list, #local-tracks-list, #playlist-tracks-list, #history-tracks-list, #queue-tracks-list) .track-row .track-row-actions > .btn-row-more::after {
+    content: none !important;
+    display: none !important;
   }
 
   html body #view-local .track-row .track-row-actions > .btn-row-remove-local,

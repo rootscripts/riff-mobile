@@ -93,6 +93,7 @@ window.HomeCache = HomeCache;
       const res = await fetch(`http://127.0.0.1:${port}/api/offline-library`);
       const data = await res.json();
       if (data && data.success && Array.isArray(data.tracks)) {
+        cachedTrackIds.clear();
         for (const t of data.tracks) {
           if (t.cleanId) cachedTrackIds.add(t.cleanId);
           if (t.id) {
@@ -101,6 +102,7 @@ window.HomeCache = HomeCache;
             cachedTrackIds.add(t.id);
           }
         }
+        window._cachedTrackIdsLoaded = true;
       }
     } catch (_) {}
   }
@@ -108,11 +110,16 @@ window.HomeCache = HomeCache;
 
   function isTrackLocallyCached(t) {
     if (!t) return false;
-    if (t.isCached || (typeof isStaticTikTokTrack === 'function' && isStaticTikTokTrack(t))) return true;
+    if (typeof isStaticTikTokTrack === 'function' && isStaticTikTokTrack(t)) return true;
     const cid = typeof cleanTrackId === 'function' ? cleanTrackId(t.id) : String(t.id || '').replace(/[^a-zA-Z0-9_-]/g, '_');
-    if (cid && cachedTrackIds.has(cid)) return true;
-    if (t.id && cachedTrackIds.has(t.id)) return true;
-    return false;
+    const cachedCid = t._cachedId ? (typeof cleanTrackId === 'function' ? cleanTrackId(t._cachedId) : String(t._cachedId).replace(/[^a-zA-Z0-9_-]/g, '_')) : '';
+    const inSet = Boolean((cid && cachedTrackIds.has(cid)) || (t.id && cachedTrackIds.has(t.id)) || (cachedCid && cachedTrackIds.has(cachedCid)));
+    if (inSet) return true;
+    if (window._cachedTrackIdsLoaded) {
+      if (t.isCached) t.isCached = false;
+      return false;
+    }
+    return Boolean(t.isCached);
   }
   window.isTrackLocallyCached = isTrackLocallyCached;
 
@@ -1747,9 +1754,6 @@ window.HomeCache = HomeCache;
       if (typeof saveLocalTracks === 'function') saveLocalTracks();
     } catch (_) {}
     renderLocalFiles();
-    if (added > 0) {
-      showToast(`Added ${added} track${added === 1 ? '' : 's'}`);
-    }
   }
 
   async function addLocalFolder() {
@@ -1996,7 +2000,6 @@ window.HomeCache = HomeCache;
     btnRescanLocal.addEventListener('click', () => {
       localRescanDone = false;
       renderLocalFiles(true);
-      if (typeof showToast === 'function') showToast(typeof t === 'function' ? t('Library refreshed') : 'Library refreshed', 'info');
     });
   }
 
@@ -2099,7 +2102,6 @@ window.HomeCache = HomeCache;
       await Promise.all([worker(), worker()]);
 
       await renderLocalView(true);
-      showToast(`Added ${items.length} tracks`);
     } catch (e) {
       console.warn('Import audio files error:', e);
     }
@@ -3095,7 +3097,6 @@ window.HomeCache = HomeCache;
     if (activeMobileFolderId && String(activeMobileFolderId) === targetId) activeMobileFolderId = null;
     savePlaylistFolders(next, true);
     if (typeof applyMobileLibraryFolderView === 'function') applyMobileLibraryFolderView();
-    showToast(typeof t === 'function' ? t('Folder deleted') : 'Folder deleted', 'info');
   }
 
   function movePlaylistToFolder(playlistId, targetFolderId) {
@@ -3118,11 +3119,6 @@ window.HomeCache = HomeCache;
       }
     }
     savePlaylistFolders(folders, true);
-    if (targetFolder) {
-      showToast(`Moved to "${targetFolder.name}"`, 'info');
-    } else if (prevFolder) {
-      showToast(typeof t === 'function' ? t('Removed from folder') : 'Removed from folder', 'info');
-    }
     return true;
   }
 
@@ -4683,7 +4679,6 @@ window.HomeCache = HomeCache;
           e.stopPropagation();
           if (isAlreadySaved) return;
           if (pl._loadingTracks || !Array.isArray(pl.tracks) || pl.tracks.length === 0) {
-            showToast(typeof t === 'function' ? t('Loading playlist...') : 'Loading playlist...', 'info');
             return;
           }
           const savedPl = createPlaylist(pl.name || 'Community Playlist', pl.tracks, pl.cover || '', {
@@ -4696,7 +4691,6 @@ window.HomeCache = HomeCache;
           });
           if (savedPl) {
             if (state.previewPlaylists) delete state.previewPlaylists[pl.id];
-            showToast(typeof t === 'function' ? t('Playlist added to your library') : 'Playlist added to your library', 'success');
             openPlaylistDetail(savedPl.id);
           }
         };
@@ -5275,11 +5269,6 @@ window.HomeCache = HomeCache;
       }
     }
 
-    if (stampedList.length === 1) {
-      showToast(`Added to "${pl.name}"`, 'success');
-    } else {
-      showToast(`Added ${stampedList.length} tracks to "${pl.name}"`, 'success');
-    }
     return true;
   }
   window.addTracksToPlaylistWithDuplicateCheck = addTracksToPlaylistWithDuplicateCheck;
@@ -6196,7 +6185,6 @@ window.HomeCache = HomeCache;
     btnCcSave.addEventListener('click', () => {
       if (!trackToDownload) return;
       saveTrackTrim(trackToDownload, trimDraft.start, trimDraft.end, trimDraft.dur);
-      showToast('Track trim saved (' + formatPreciseTime(trimDraft.start) + ' – ' + formatPreciseTime(trimDraft.end) + ')');
       const btnCcReset = document.getElementById('btn-cc-reset');
       if (btnCcReset) btnCcReset.classList.remove('hidden');
       if (isSameTrack(state.currentTrack, trackToDownload) && el.nativeAudio) {
@@ -6221,7 +6209,6 @@ window.HomeCache = HomeCache;
       trimDraft.end = trimDraft.dur;
       updateTrimmerUI();
       btnCcReset.classList.add('hidden');
-      showToast('Track trim removed');
     });
   }
 
@@ -8090,7 +8077,6 @@ window.HomeCache = HomeCache;
         await fetchPersonalVibe(true);
         await generateDailyMixes(true);
         btnResetRecommendations.disabled = false;
-        showToast('Recommendations reset', 'success');
       } catch (err) {
         console.error('Failed to reset recommendations:', err);
       } finally {
@@ -8450,7 +8436,6 @@ window.HomeCache = HomeCache;
     }
     try { localStorage.setItem(SIDEBAR_PINNED_TRACKS_KEY, JSON.stringify(list.slice(0, 50))); } catch (_) {}
     renderSidebarLibraryFeed();
-    showToast(pinned ? 'Pinned to sidebar' : 'Unpinned from sidebar', 'info');
     return pinned;
   }
   window.getSidebarPinnedTracks = getSidebarPinnedTracks;
@@ -8491,7 +8476,6 @@ window.HomeCache = HomeCache;
     }
     try { localStorage.setItem(SIDEBAR_LIBRARY_TRACKS_KEY, JSON.stringify(list.slice(0, 200))); } catch (_) {}
     renderSidebarLibraryFeed();
-    showToast(added ? t('Added to library') : t('Removed from library'), 'info');
     return added;
   }
   window.getSidebarLibraryTracks = getSidebarLibraryTracks;

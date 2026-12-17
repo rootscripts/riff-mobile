@@ -292,43 +292,38 @@ function abortError() {
 }
 
 const STREAM_VARIANT_MARKERS = [
-  'slowed',
+  ['slowed', 'slowed down', 'замедленная', 'замедл'],
   'reverb',
   'nightcore',
-  'sped up',
-  'speed up',
-  'karaoke',
-  'instrumental',
+  ['sped up', 'speed up', 'ускоренная', 'ускор'],
+  ['karaoke', 'караоке'],
+  ['instrumental', 'минус'],
   'backing track',
   'off vocal',
-  'cover',
+  ['cover', 'кавер'],
   'tribute',
   '8d',
-  'lofi',
-  'lo-fi',
+  ['lofi', 'lo-fi'],
   'chopped',
   'screwed',
   'bass boosted',
-  'mashup',
+  ['mashup', 'мешап'],
   'megamix',
-  'live',
-  'concert',
-  'acoustic',
+  ['live', 'лайв'],
+  ['concert', 'концерт'],
+  ['acoustic', 'акустика', 'акустическая'],
   'tiny desk',
-  'a capella',
-  'acapella',
-  'snippet',
+  ['a capella', 'acapella'],
+  ['snippet', 'сниппет', 'отрывок'],
   'last part',
   'extended',
-  'slowed down',
   'sad version',
   'piano',
   'guitar',
   'violin',
   'music box',
   'chiptune',
-  '8-bit',
-  '8bit',
+  ['8-bit', '8bit'],
   'reaction',
   'review',
   'explained',
@@ -338,20 +333,8 @@ const STREAM_VARIANT_MARKERS = [
   '10 hours',
   'перевод',
   'на русском',
-  'кавер',
-  'минус',
-  'караоке',
-  'замедленная',
-  'ускоренная',
-  'лайв',
-  'концерт',
-  'акустика',
-  'акустическая',
-  'ремикс',
-  'мешап',
+  ['ремикс', 'remix'],
   'буст',
-  'отрывок',
-  'сниппет',
   'слив',
   '歌ってみた',
   'リミックス'
@@ -372,7 +355,7 @@ const HARMLESS_TITLE_DECORATIONS = new Set([
 
 const STOPWORDS_MATCH = new Set(['a', 'an', 'the', 'of', 'in', 'on', 'to', 'for', 'by', 'is', 'it', 'and', 'or']);
 
-function textHasVariantMarker(normStr, tokens, marker) {
+function textHasSingleVariantMarker(normStr, tokens, marker) {
   if (!normStr || !marker) return false;
   if (/[^\x00-\x7f]/.test(marker) && !/[a-zа-яё]/i.test(marker)) {
     return normStr.includes(marker);
@@ -386,6 +369,17 @@ function textHasVariantMarker(normStr, tokens, marker) {
     if (foldPadded.includes(' ' + foldMarker + ' ')) return true;
   }
   return false;
+}
+
+function textHasVariantMarker(normStr, tokens, marker) {
+  if (Array.isArray(marker)) return marker.some((m) => textHasSingleVariantMarker(normStr, tokens, m));
+  return textHasSingleVariantMarker(normStr, tokens, marker);
+}
+
+function isVariantQualifierTail(tokens, idx) {
+  const cur = tokens && tokens[idx];
+  const prev = idx > 0 ? tokens[idx - 1] : '';
+  return (cur === 'down' && prev === 'slowed') || (cur === 'up' && (prev === 'sped' || prev === 'speed'));
 }
 
 function scoreStreamCandidate(targetTitle, targetArtist, targetDur, cand) {
@@ -549,6 +543,7 @@ function scoreStreamCandidate(targetTitle, targetArtist, targetDur, cand) {
   for (let i = 0; i < tTokens.length; i++) {
     const tok = tTokens[i];
     const fTok = tFold[i] || foldText(tok);
+    if (isVariantQualifierTail(tTokens, i)) continue;
     if (!STOPWORDS_MATCH.has(tok) && (tok.length > 1 || /\d/.test(tok))) {
       meaningfulPairs.push({ tok, fTok });
     }
@@ -567,7 +562,11 @@ function scoreStreamCandidate(targetTitle, targetArtist, targetDur, cand) {
   const reasonableDur = !cDur || (cDur >= 45 && cDur <= 600);
   const variantCheck = checkVariantFlags(reqFullText, candTitleRaw, strippedCandAuthor);
 
-  const titleHitCount = activePairs.filter(({ tok, fTok }) => hasTitleToken(tok, fTok)).length;
+  const titleHitCount = activePairs.filter(({ tok, fTok }) => (
+    hasTitleToken(tok, fTok) ||
+    (tok === 'sped' && hasTitleToken('speed', 'speed')) ||
+    (tok === 'speed' && hasTitleToken('sped', 'sped'))
+  )).length;
   if (titleHitCount === 0) {
     if (crossScript && !/[а-яё]/i.test(rawTargetTitle) && artistMatchedInArtist && isOfficial && !cand.fromArtistCard && reasonableDur && !variantCheck.unwanted && (cand.isTopResult || ytmRank === 0)) {
       score += 35;
@@ -593,9 +592,12 @@ function scoreStreamCandidate(targetTitle, targetArtist, targetDur, cand) {
     .replace(/\[\s*(?:feat\.?|ft\.?|featuring|with|prod\.?)[^\]]*\]/gi, ' ');
   const candCoreTitleTokens = tokenizeSearch(candTitleNoParensFeat);
   let extraTokens = 0;
-  for (const tok of candCoreTitleTokens) {
+  for (let ci = 0; ci < candCoreTitleTokens.length; ci++) {
+    const tok = candCoreTitleTokens[ci];
     const fTok = foldText(tok);
     if (targetCombinedSet.has(tok) || (fTok && targetCombinedSet.has(fTok))) continue;
+    if ((tok === 'sped' && targetCombinedSet.has('speed')) || (tok === 'speed' && targetCombinedSet.has('sped'))) continue;
+    if (isVariantQualifierTail(candCoreTitleTokens, ci)) continue;
     if (HARMLESS_TITLE_DECORATIONS.has(tok) || (fTok && HARMLESS_TITLE_DECORATIONS.has(fTok))) continue;
     if (STOPWORDS_MATCH.has(tok)) continue;
     if (/^\d{4}$/.test(tok)) continue;
@@ -648,8 +650,136 @@ function scoreImportedCandidate(targetTitle, targetArtist, targetDur, cand) {
   return scoreStreamCandidate(targetTitle, targetArtist, targetDur, cand);
 }
 
+function scoreFallbackSoundCloud(targetTitle, targetArtist, targetDur, cand) {
+  if (!cand) return -999;
+  const tokenizeFolded = (s) => foldText(s).split(' ').filter(Boolean);
+  let rawTargetTitle = String(targetTitle || '').trim();
+  let rawTargetArtist = stripYoutubeTopic(String(targetArtist || '').trim());
+
+  const candTitleRaw = String(cand.title || '').trim();
+  const rawCandAuthor = String(cand.artist || cand.author || cand.uploader || cand.channel || '').trim();
+  const strippedCandAuthor = stripYoutubeTopic(rawCandAuthor).replace(/\s*vevo$/i, '').trim();
+
+  if (!rawTargetArtist || /^unknown\s+artist$/i.test(rawTargetArtist)) {
+    const dash = splitQueryDash(rawTargetTitle);
+    if (dash) {
+      if (artistMatchesTarget(strippedCandAuthor, dash.right)) {
+        rawTargetArtist = dash.right;
+        rawTargetTitle = dash.left;
+      } else {
+        rawTargetArtist = dash.left;
+        rawTargetTitle = dash.right;
+      }
+    }
+  }
+
+  const targetTitleTokens = tokenizeSearch(rawTargetTitle);
+  const targetTitleFold = tokenizeFolded(rawTargetTitle);
+  const candTitleTokens = tokenizeSearch(candTitleRaw);
+  const candTitleFold = tokenizeFolded(candTitleRaw);
+  if ((!targetTitleTokens.length && !targetTitleFold.length) || (!candTitleTokens.length && !candTitleFold.length)) {
+    return -999;
+  }
+
+  const tDur = Number(targetDur) || 0;
+  const cDur = Number(cand.duration) || 0;
+  if (cDur > 0 && cDur < 25 && (!tDur || tDur >= 35)) return -999;
+
+  const isGenericArtist = !rawTargetArtist || /^unknown\s+artist$/i.test(rawTargetArtist);
+  const targetArtistTokens = isGenericArtist ? [] : tokenizeSearch(rawTargetArtist);
+  const targetArtistFold = isGenericArtist ? [] : tokenizeFolded(rawTargetArtist);
+  const reqFullNorm = normalizeSearch(`${rawTargetTitle} ${rawTargetArtist}`).normalize('NFC');
+  const reqFullTokens = [...targetTitleTokens, ...targetArtistTokens];
+  const authorLower = strippedCandAuthor.toLowerCase();
+
+  for (const chMark of BAD_CHANNEL_MARKERS) {
+    if (authorLower.includes(chMark) && !textHasVariantMarker(reqFullNorm, reqFullTokens, chMark)) {
+      return -999;
+    }
+  }
+
+  const candTitleSet = new Set(candTitleTokens);
+  const candTitleFoldSet = new Set(candTitleFold);
+  const tTokens = targetTitleTokens.length ? targetTitleTokens : targetTitleFold;
+  const tFold = targetTitleFold.length ? targetTitleFold : tTokens.map(foldText);
+  const meaningfulPairs = [];
+  for (let i = 0; i < tTokens.length; i++) {
+    const tok = tTokens[i];
+    const fTok = tFold[i] || foldText(tok);
+    if (isVariantQualifierTail(tTokens, i)) continue;
+    if (!STOPWORDS_MATCH.has(tok) && (tok.length > 1 || /\d/.test(tok))) {
+      meaningfulPairs.push({ tok, fTok });
+    }
+  }
+  const activePairs = meaningfulPairs.length > 0
+    ? meaningfulPairs
+    : tTokens.map((tok, i) => ({ tok, fTok: tFold[i] || foldText(tok) }));
+
+  const titleHitCount = activePairs.filter(({ tok, fTok }) => {
+    if (candTitleSet.has(tok) || (fTok && candTitleFoldSet.has(fTok))) return true;
+    if (tok === 'sped' && candTitleSet.has('speed')) return true;
+    if (tok === 'speed' && candTitleSet.has('sped')) return true;
+    return false;
+  }).length;
+  const ratio = activePairs.length > 0 ? (titleHitCount / activePairs.length) : 0;
+  if (activePairs.length <= 2 ? titleHitCount < activePairs.length : ratio < 0.6) {
+    return -999;
+  }
+
+  const candAuthorTokens = tokenizeSearch(strippedCandAuthor);
+  const candAuthorFold = tokenizeFolded(strippedCandAuthor);
+  const candCombinedSet = new Set([...candTitleTokens, ...candAuthorTokens]);
+  const candCombinedFoldSet = new Set([...candTitleFold, ...candAuthorFold]);
+  const artistMatched = !isGenericArtist && targetArtistTokens.length > 0 && (
+    sameArtistName(strippedCandAuthor, rawTargetArtist) ||
+    artistMatchesTarget(strippedCandAuthor, rawTargetArtist) ||
+    targetArtistTokens.filter((tok, idx) => candCombinedSet.has(tok) || (targetArtistFold[idx] && candCombinedFoldSet.has(targetArtistFold[idx]))).length >= Math.ceil(targetArtistTokens.length * 0.5)
+  );
+
+  let score = Math.round(ratio * 100);
+  if (artistMatched) score += 90;
+  if (tDur > 0 && cDur > 0) {
+    const diff = Math.abs(tDur - cDur);
+    if (diff <= 15) score += 45;
+    else if (diff <= 35) score += 35;
+    else if (cDur > tDur * 2.8 + 45 || tDur > cDur * 2.8 + 45) score -= 45;
+  }
+
+  const combinedTargetSet = new Set([...targetTitleTokens, ...targetTitleFold, ...targetArtistTokens, ...targetArtistFold]);
+  let extraWords = 0;
+  for (let i = 0; i < candTitleTokens.length; i++) {
+    const tok = candTitleTokens[i];
+    const fTok = foldText(tok);
+    if (combinedTargetSet.has(tok) || (fTok && combinedTargetSet.has(fTok)) || STOPWORDS_MATCH.has(tok)) continue;
+    if (isVariantQualifierTail(candTitleTokens, i) && combinedTargetSet.has(candTitleTokens[i - 1])) continue;
+    extraWords++;
+  }
+  if (activePairs.length === 1 && !artistMatched && extraWords > 0) {
+    score -= 55;
+  } else if (extraWords > 0) {
+    score -= Math.min(extraWords * 5, 25);
+  }
+
+  const candFullLower = `${candTitleRaw} ${strippedCandAuthor}`.toLowerCase();
+  const reqFullLower = `${rawTargetTitle} ${rawTargetArtist}`.toLowerCase();
+  const hasUnrequested = (re) => re.test(candFullLower) && !re.test(reqFullLower);
+
+  if (hasUnrequested(/\b(karaoke|snippet|explained|tutorial|reaction|караоке|сниппет|отрывок|обзор)\b/i)) {
+    return score - 160;
+  }
+  if (hasUnrequested(/\b(instrumental|минус|a\s*capella|acapella)\b/i)) score -= 130;
+  if (hasUnrequested(/\b(cover|live|acoustic|piano|guitar|кавер|лайв|акуст)\b/i)) score -= 85;
+  if (hasUnrequested(/\b(remix|nightcore|bass\s*boost|reverb|edit|mashup|8d|lofi|lo-fi|ремикс|мешап)\b/i)) score -= 55;
+  if (hasUnrequested(/(speed\s*up|sped\s*up|slowed|nightcore|ускорен|замедлен)/i)) score -= 35;
+
+  return Math.max(10, score);
+}
+
 module.exports = function createStreamResolver({ fs, childProcess, extract, crypto, port, onCacheInvalidate }) {
   const inflight = new Map();
+  if (extract && typeof extract.warmSession === 'function') {
+    Promise.resolve().then(() => { try { extract.warmSession(); } catch (_) {} });
+  }
 
   function getMetaCacheId(artist, title) {
     const key = metaKey(artist, title);
@@ -769,8 +899,10 @@ module.exports = function createStreamResolver({ fs, childProcess, extract, cryp
     });
   }
 
-  async function searchProviderCandidates(prov, queries, { scoreTitleArg, artist, duration, blockedIds, triedTargets, cleanRawId }) {
+  async function searchProviderCandidates(prov, queries, { scoreTitleArg, artist, duration, blockedIds, triedTargets, cleanRawId, prefetchedPrimary = null }) {
     const merged = new Map();
+    const scLastResortMap = new Map();
+    const searchedQueries = new Set();
 
     const addHits = (hits) => {
       for (const rawItem of (hits || [])) {
@@ -780,13 +912,24 @@ module.exports = function createStreamResolver({ fs, childProcess, extract, cryp
           const scId = sanitizeId(rawItem.id) || cleanRawId;
           if (!tUrl || blockedIds.has(String(rawItem.id || '')) || blockedIds.has(tUrl) || triedTargets.has(tUrl) || merged.has(tUrl)) continue;
           const item = { ...rawItem, id: scId, webpage_url: tUrl, platform: 'soundcloud' };
-          merged.set(tUrl, {
+          const scScore = scoreImportedCandidate(scoreTitleArg, artist, duration, item);
+          const candEntry = {
             target: tUrl,
             resolvedId: scId,
             platform: 'soundcloud',
             match: item,
-            score: scoreImportedCandidate(scoreTitleArg, artist, duration, item),
-          });
+            score: scScore,
+          };
+          merged.set(tUrl, candEntry);
+          if (scScore < 25) {
+            const fbScore = scoreFallbackSoundCloud(scoreTitleArg, artist, duration, item);
+            if (fbScore >= 10) {
+              const prevFb = scLastResortMap.get(tUrl);
+              if (!prevFb || fbScore > prevFb.score) {
+                scLastResortMap.set(tUrl, { ...candEntry, score: fbScore });
+              }
+            }
+          }
         } else {
           const vid = extractYtId(rawItem.id || rawItem.webpage_url);
           const tUrl = vid ? `https://www.youtube.com/watch?v=${vid}` : '';
@@ -810,8 +953,9 @@ module.exports = function createStreamResolver({ fs, childProcess, extract, cryp
       }
     };
 
-    const runQuery = async (queryStr) => {
-      if (!queryStr) return;
+    const runQuery = async (queryStr, isPrimary = false) => {
+      if (!queryStr || searchedQueries.has(queryStr)) return;
+      searchedQueries.add(queryStr);
       if (prov === 'ytm') {
         const raw = await extract.ytMusicSearch(queryStr, 8).catch(() => []);
         addHits((raw || []).map((item, idx) => ({
@@ -821,27 +965,44 @@ module.exports = function createStreamResolver({ fs, childProcess, extract, cryp
           ytmRank: typeof item.ytmRank === 'number' ? item.ytmRank : idx,
         })));
       } else if (prov === 'soundcloud') {
-        const raw = await extract.soundcloudSearch(queryStr, 10).catch(() => []);
+        const raw = (isPrimary && prefetchedPrimary)
+          ? await prefetchedPrimary.catch(() => [])
+          : await extract.soundcloudSearch(queryStr, 25).catch(() => []);
         addHits(raw);
       } else {
-        const raw = await extract.youtubeSearch(queryStr, 12).catch(() => []);
+        const raw = (isPrimary && prefetchedPrimary)
+          ? await prefetchedPrimary.catch(() => [])
+          : await extract.youtubeSearch(queryStr, 12).catch(() => []);
         addHits(raw);
       }
     };
 
-    if (queries[0]) await runQuery(queries[0]);
+    if (queries[0]) await runQuery(queries[0], true);
     let bestScore = -Infinity;
     for (const c of merged.values()) {
       if (c.score > bestScore) bestScore = c.score;
     }
     if (queries[1] && (merged.size < 2 || bestScore < 45)) {
       await runQuery(queries[1]);
+      for (const c of merged.values()) {
+        if (c.score > bestScore) bestScore = c.score;
+      }
+    }
+    if (prov === 'soundcloud' && (!merged.size || bestScore < 55)) {
+      const strippedTitle = normalizeInnertubeQuery(String(scoreTitleArg || '').replace(/\s*\([^)]*\)|\s*\[[^\]]*\]/g, '').trim());
+      const dashParts = splitQueryDash(strippedTitle);
+      const tertiaryQ = (dashParts && dashParts.right) ? dashParts.right : strippedTitle;
+      if (tertiaryQ && !searchedQueries.has(tertiaryQ)) {
+        await runQuery(tertiaryQ);
+      }
     }
 
     const sorted = Array.from(merged.values()).sort((a, b) => b.score - a.score);
+    const lastResort = Array.from(scLastResortMap.values()).sort((a, b) => b.score - a.score).slice(0, 4);
     return {
       good: sorted.filter((c) => c.score >= 55).slice(0, 3),
       reserve: sorted.filter((c) => c.score >= 25 && c.score < 55).slice(0, 2),
+      lastResort,
     };
   }
 
@@ -944,7 +1105,8 @@ module.exports = function createStreamResolver({ fs, childProcess, extract, cryp
       const triedTargets = new Set();
       let lastErr = null;
 
-      const tryDownloadCandidate = async (cand) => {
+      const tryDownloadCandidate = async (cand, dlOpts = {}) => {
+        const isFallbackMatch = Boolean(dlOpts && dlOpts.isFallbackMatch);
         const cachedId = (!exact && (forceReset || forceProvider))
           ? (sanitizeId(cand.resolvedId) || sanitizeId(rawId) || dedupeBase)
           : (sanitizeId(rawId) || sanitizeId(cand.resolvedId) || dedupeBase);
@@ -1005,7 +1167,7 @@ module.exports = function createStreamResolver({ fs, childProcess, extract, cryp
           sourceMeta,
           cachedAt: Date.now(),
         };
-        if (!exact && exactMetaKey) {
+        if (!exact && exactMetaKey && !isFallbackMatch) {
           if (!freshMeta.__sources || typeof freshMeta.__sources !== 'object') freshMeta.__sources = {};
           freshMeta.__sources[exactMetaKey] = {
             resolvedId,
@@ -1027,6 +1189,15 @@ module.exports = function createStreamResolver({ fs, childProcess, extract, cryp
         return buildSuccess(cachedId, resolvedId, sourceMeta, resolvedTitle, resolvedArtist, forceReset || bust || Boolean(forceProvider), exact);
       };
 
+      if (forceProvider === 'ytm' || forceProvider === 'youtube') {
+        if (typeof extract.resetYtBotBlocked === 'function') extract.resetYtBotBlocked();
+      }
+      let ytBotCheckHit = false;
+      const isYtBotFailure = (err) => {
+        if (typeof extract.isYtBotError === 'function' && extract.isYtBotError(err)) return true;
+        return typeof extract.isYtBotBlocked === 'function' && extract.isYtBotBlocked();
+      };
+
       if (!forceReset && !forceProvider && hasExactId) {
         if (!blockedIds.has(ytExactId || cleanRawId) && !blockedIds.has(url)) {
           const directCand = hasNativeSc
@@ -1046,6 +1217,7 @@ module.exports = function createStreamResolver({ fs, childProcess, extract, cryp
           } catch (err) {
             if ((err && err.name === 'AbortError') || (init.signal && init.signal.aborted)) throw abortError();
             lastErr = err;
+            if (!hasNativeSc && isYtBotFailure(err)) ytBotCheckHit = true;
             if (directCand.resolvedId) blockedIds.add(String(directCand.resolvedId));
             blockedIds.add(directCand.target);
           }
@@ -1068,7 +1240,7 @@ module.exports = function createStreamResolver({ fs, childProcess, extract, cryp
               platform: 'soundcloud',
               savedSourceMeta: savedSrc.sourceMeta || null,
             };
-          } else {
+          } else if (!(ytBotCheckHit || (typeof extract.isYtBotBlocked === 'function' && extract.isYtBotBlocked()))) {
             const savedYt = extractYtId(savedId) || extractYtId(savedUrl);
             if (savedYt && !blockedIds.has(savedYt)) {
               savedCand = {
@@ -1086,6 +1258,7 @@ module.exports = function createStreamResolver({ fs, childProcess, extract, cryp
             } catch (err) {
               if ((err && err.name === 'AbortError') || (init.signal && init.signal.aborted)) throw abortError();
               lastErr = err;
+              if (savedCand.platform !== 'soundcloud' && isYtBotFailure(err)) ytBotCheckHit = true;
               if (savedCand.resolvedId) blockedIds.add(String(savedCand.resolvedId));
               blockedIds.add(savedCand.target);
             }
@@ -1108,18 +1281,34 @@ module.exports = function createStreamResolver({ fs, childProcess, extract, cryp
       }
 
       const reserveCandidates = [];
+      const scLastResortCandidates = [];
       if (!(exact && hasExactId) && queries.length > 0) {
+        const primaryQ = queries[0];
+        const canPrefetch = !forceProvider && primaryQ;
+        const warmScPromise = (canPrefetch && providerOrder.includes('soundcloud'))
+          ? extract.soundcloudSearch(primaryQ, 25).catch(() => [])
+          : null;
+        const warmYtPromise = (canPrefetch && providerOrder.includes('youtube') && !(ytBotCheckHit || (typeof extract.isYtBotBlocked === 'function' && extract.isYtBotBlocked())))
+          ? extract.youtubeSearch(primaryQ, 12).catch(() => [])
+          : null;
         for (const prov of providerOrder) {
           if (init.signal && init.signal.aborted) throw abortError();
-          const { good, reserve } = await searchProviderCandidates(prov, queries, {
+          const isYtProv = prov === 'ytm' || prov === 'youtube';
+          if (isYtProv && forceProvider !== prov && (ytBotCheckHit || (typeof extract.isYtBotBlocked === 'function' && extract.isYtBotBlocked()))) {
+            continue;
+          }
+          const prefetchedPrimary = prov === 'soundcloud' ? warmScPromise : (prov === 'youtube' ? warmYtPromise : null);
+          const { good, reserve, lastResort } = await searchProviderCandidates(prov, queries, {
             scoreTitleArg,
             artist,
             duration,
             blockedIds,
             triedTargets,
             cleanRawId,
+            prefetchedPrimary,
           });
           if (reserve && reserve.length) reserveCandidates.push(...reserve);
+          if (lastResort && lastResort.length) scLastResortCandidates.push(...lastResort);
           for (const cand of good) {
             if (init.signal && init.signal.aborted) throw abortError();
             if (triedTargets.has(cand.target)) continue;
@@ -1131,12 +1320,20 @@ module.exports = function createStreamResolver({ fs, childProcess, extract, cryp
               lastErr = err;
               if (cand.resolvedId) blockedIds.add(String(cand.resolvedId));
               blockedIds.add(cand.target);
+              if (isYtProv && isYtBotFailure(err)) {
+                ytBotCheckHit = true;
+                if (forceProvider !== prov) break;
+              }
             }
           }
         }
 
         const sortedReserve = reserveCandidates
-          .filter((c) => c && c.target && !triedTargets.has(c.target))
+          .filter((c) => {
+            if (!c || !c.target || triedTargets.has(c.target)) return false;
+            if (c.platform !== 'soundcloud' && (ytBotCheckHit || (typeof extract.isYtBotBlocked === 'function' && extract.isYtBotBlocked()))) return false;
+            return true;
+          })
           .sort((a, b) => b.score - a.score)
           .slice(0, 2);
         for (const cand of sortedReserve) {
@@ -1147,6 +1344,23 @@ module.exports = function createStreamResolver({ fs, childProcess, extract, cryp
           } catch (err) {
             if ((err && err.name === 'AbortError') || (init.signal && init.signal.aborted)) throw abortError();
             lastErr = err;
+          }
+        }
+
+        if (!exact) {
+          const sortedLastResort = scLastResortCandidates
+            .filter((c) => c && c.target && !triedTargets.has(c.target))
+            .sort((a, b) => b.score - a.score)
+            .slice(0, 4);
+          for (const cand of sortedLastResort) {
+            if (init.signal && init.signal.aborted) throw abortError();
+            triedTargets.add(cand.target);
+            try {
+              return await tryDownloadCandidate(cand, { isFallbackMatch: true });
+            } catch (err) {
+              if ((err && err.name === 'AbortError') || (init.signal && init.signal.aborted)) throw abortError();
+              lastErr = err;
+            }
           }
         }
       }

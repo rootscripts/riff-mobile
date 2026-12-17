@@ -1600,7 +1600,6 @@
       btnGoogleFallback.title = 'Open Google sign-in in your default browser';
       btnGoogleFallback.addEventListener('click', () => {
         openGoogleLoginFallback();
-        showToast('Opened Google sign-in in browser.', 'info');
       });
       btnGoogleLogin.parentNode.insertBefore(btnGoogleFallback, googleLoginStatus);
     }
@@ -1619,7 +1618,6 @@
       btnAdvYtFallback.title = 'Open Google sign-in in your default browser';
       btnAdvYtFallback.addEventListener('click', () => {
         openGoogleLoginFallback();
-        showToast('Opened Google sign-in in browser.', 'info');
       });
       advLogin.parentNode.appendChild(btnAdvYtFallback);
     }
@@ -1634,7 +1632,6 @@
       btnYtPlaybackFallback.title = 'Open Google sign-in in your default browser';
       btnYtPlaybackFallback.addEventListener('click', () => {
         openGoogleLoginFallback();
-        showToast('Opened Google sign-in in browser.', 'info');
       });
       btnYoutubePlaybackLogin.parentNode.appendChild(btnYtPlaybackFallback);
     }
@@ -1877,7 +1874,6 @@
       checkYoutubePlaybackAuthStatus();
     } else {
       openGoogleLoginFallback();
-      showToast('Opening Google sign-in in your default browser...', 'info');
     }
   }
 
@@ -1917,7 +1913,6 @@
       googleUser = null;
       updateGoogleAuthUI();
       checkYoutubePlaybackAuthStatus();
-      showToast('Signed out of YouTube', 'info');
     });
   }
 
@@ -1934,7 +1929,6 @@
         if (result && result.success) {
           updateYoutubePlaybackAuthUI(false);
           checkGoogleAuthStatus();
-          showToast('YouTube playback session removed from this device.', 'info');
         } else {
           showToast((result && result.error) || 'Could not sign out of YouTube playback.', 'error');
         }

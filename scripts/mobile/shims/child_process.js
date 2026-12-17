@@ -81,7 +81,7 @@ async function fetchAll(urls, headers, signal) {
           break;
         } catch (e) {
           if (attempt >= 2 || failed || (signal && signal.aborted) || (e.status >= 400 && e.status < 500)) throw (failed = failed || e);
-          await new Promise((res) => setTimeout(res, 600 * (attempt + 1)));
+          await new Promise((res) => setTimeout(res, 250 * (attempt + 1)));
         }
       }
     }
@@ -137,17 +137,29 @@ async function downloadAudioToTemplate(template, target, signal) {
     await store.writeBytes(out, bytes);
     size = bytes.length;
   } else {
-    try {
-      size = await store.download(audio.url, out, audio.headers || { 'User-Agent': 'Mozilla/5.0' }, { size: audio.size || 0, signal });
-    } catch (e) {
-      const yid = typeof ex.ytId === 'function' ? ex.ytId(target) : null;
-      if ((signal && signal.aborted) || !yid || typeof ex.youtubeHlsAudio !== 'function') throw e;
-      const hlsAudio = await ex.youtubeHlsAudio(yid);
-      const bytes = await downloadHls(hlsAudio.url, hlsAudio.headers, signal, hlsAudio.container);
-      ext = hlsAudio.ext || 'aac';
-      out = named(ext);
-      await store.writeBytes(out, bytes);
-      size = bytes.length;
+    let rangedBytes = null;
+    if (audio.size > 0 && /googlevideo\.com/i.test(String(audio.url || ''))) {
+      rangedBytes = await downloadRanges(audio.url, audio.headers || { 'User-Agent': 'Mozilla/5.0' }, signal, audio.size).catch((e) => {
+        if (signal && signal.aborted) throw e;
+        return null;
+      });
+    }
+    if (rangedBytes) {
+      await store.writeBytes(out, rangedBytes);
+      size = rangedBytes.length;
+    } else {
+      try {
+        size = await store.download(audio.url, out, audio.headers || { 'User-Agent': 'Mozilla/5.0' }, { size: audio.size || 0, signal });
+      } catch (e) {
+        const yid = typeof ex.ytId === 'function' ? ex.ytId(target) : null;
+        if ((signal && signal.aborted) || !yid || typeof ex.youtubeHlsAudio !== 'function') throw e;
+        const hlsAudio = await ex.youtubeHlsAudio(yid);
+        const bytes = await downloadHls(hlsAudio.url, hlsAudio.headers, signal, hlsAudio.container);
+        ext = hlsAudio.ext || 'aac';
+        out = named(ext);
+        await store.writeBytes(out, bytes);
+        size = bytes.length;
+      }
     }
   }
   fs._register(out, size);

@@ -149,8 +149,15 @@ module.exports = {
     if (signal && signal.aborted) throw new Error('download cancelled');
     const loc = where(vpath);
     await ensureDir(path.dirname(loc.path), loc.directory);
+    let reqHeaders = { ...(headers || {}) };
+    try {
+      const parsedUrl = new URL(String(url || ''));
+      const isGv = (parsedUrl.hostname || '').toLowerCase().endsWith('googlevideo.com');
+      const hasRange = Object.keys(reqHeaders).some((k) => k.toLowerCase() === 'range');
+      if (isGv && !hasRange) reqHeaders.Range = 'bytes=0-';
+    } catch (_) {}
     if (!Capacitor.isNativePlatform()) {
-      const r = await globalThis.__riffFetch(url, { headers, signal });
+      const r = await globalThis.__riffFetch(url, { headers: reqHeaders, signal });
       if (!r.ok) throw new Error(`download failed: ${r.status}`);
       const bytes = new Uint8Array(await r.arrayBuffer());
       await Filesystem.writeFile({ ...loc, data: b64FromBytes(bytes), recursive: true });
@@ -162,7 +169,7 @@ module.exports = {
         const res = await riffMedia.downloadFile({
           url,
           path: loc.path,
-          headers,
+          headers: reqHeaders,
           size: Number(opts && opts.size) || 0,
         });
         if (signal && signal.aborted) {
@@ -174,7 +181,7 @@ module.exports = {
         return st.size || 0;
       }
     }
-    await Filesystem.downloadFile({ url, ...loc, recursive: true, headers, connectTimeout: 15000, readTimeout: 30000 });
+    await Filesystem.downloadFile({ url, ...loc, recursive: true, headers: reqHeaders, connectTimeout: 8000, readTimeout: 12000 });
     if (signal && signal.aborted) {
       try { await Filesystem.deleteFile(loc); } catch (_) {}
       throw new Error('download cancelled');
