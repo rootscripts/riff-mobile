@@ -5917,7 +5917,7 @@
     background: transparent !important;
     background-image: none !important;
     border-radius: 0 !important;
-    padding: 8px 12px 24px 12px !important;
+    padding: 12px 10px 24px 10px !important;
     margin: 0 !important;
     width: 100% !important;
     box-sizing: border-box !important;
@@ -5933,8 +5933,9 @@
 
   html body #view-artist .artist-compact-header {
     display: flex !important;
-    flex-direction: column !important;
-    gap: 12px !important;
+    flex-direction: row !important;
+    align-items: flex-start !important;
+    gap: 10px !important;
     width: 100% !important;
     padding: env(safe-area-inset-top, 0px) 0 14px 0 !important;
     margin: 0 !important;
@@ -5944,9 +5945,11 @@
   html body #view-artist .artist-compact-topbar {
     display: flex !important;
     align-items: center !important;
-    gap: 10px !important;
-    min-height: 36px !important;
-    width: 100% !important;
+    justify-content: center !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-height: 0 !important;
+    padding-top: 2px !important;
   }
 
   html body #view-artist .btn-back-artist,
@@ -5961,7 +5964,7 @@
     min-width: 34px !important;
     min-height: 34px !important;
     padding: 0 !important;
-    border-radius: 50% !important;
+    border-radius: 10px !important;
     background: rgba(255, 255, 255, 0.08) !important;
     border: none !important;
     outline: none !important;
@@ -5971,6 +5974,7 @@
     align-items: center !important;
     justify-content: center !important;
     flex-shrink: 0 !important;
+    transition: background-color 140ms ease, transform 120ms cubic-bezier(0.2, 0, 0, 1) !important;
   }
 
   html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-artist .btn-back-artist {
@@ -5982,32 +5986,23 @@
     stroke: currentColor !important;
   }
 
-  html body #view-artist .artist-topbar-title {
-    font-size: calc(15px * var(--font-scale, 1)) !important;
-    font-weight: 600 !important;
-    color: var(--md-sys-color-on-surface) !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    min-width: 0 !important;
-  }
-
   html body #view-artist .artist-compact-body {
     display: flex !important;
     flex-direction: row !important;
     align-items: center !important;
-    gap: 14px !important;
-    width: 100% !important;
+    gap: 12px !important;
+    flex: 1 1 0% !important;
+    width: auto !important;
     min-width: 0 !important;
   }
 
   html body #view-artist .artist-compact-avatar-wrap {
     position: relative !important;
-    width: clamp(96px, 25vw, 112px) !important;
-    height: clamp(96px, 25vw, 112px) !important;
-    min-width: clamp(96px, 25vw, 112px) !important;
-    min-height: clamp(96px, 25vw, 112px) !important;
-    flex: 0 0 clamp(96px, 25vw, 112px) !important;
+    width: clamp(88px, 23vw, 108px) !important;
+    height: clamp(88px, 23vw, 108px) !important;
+    min-width: clamp(88px, 23vw, 108px) !important;
+    min-height: clamp(88px, 23vw, 108px) !important;
+    flex: 0 0 clamp(88px, 23vw, 108px) !important;
     border-radius: 50% !important;
     overflow: hidden !important;
     background: var(--md-sys-color-surface-container-high, #242424) !important;
@@ -6033,7 +6028,7 @@
   html body #view-artist #artist-main-content {
     display: flex !important;
     flex-direction: column !important;
-    gap: 12px !important;
+    gap: 14px !important;
     padding: 0 !important;
     margin: 0 !important;
     background: transparent !important;
@@ -6055,36 +6050,135 @@
     flex-direction: column !important;
     gap: 8px !important;
     margin: 0 !important;
-    padding: 12px !important;
-    border-radius: 14px !important;
-    background: color-mix(in srgb, rgba(255, 255, 255, 0.05) var(--ui-alpha, 100%), transparent) !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
     box-sizing: border-box !important;
     width: 100% !important;
   }
 
   html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-artist .artist-section {
-    background: rgba(0, 0, 0, 0.035) !important;
+    background: transparent !important;
   }
 
   html body #view-artist .artist-section-header {
-    padding: 2px 2px 4px 2px !important;
+    padding: 0 4px !important;
     margin: 0 !important;
+    min-height: 30px !important;
   }
 
   html body #view-artist .artist-section-title {
-    font-size: calc(17px * var(--font-scale, 1)) !important;
-    font-weight: 700 !important;
+    font-family: var(--font-family) !important;
+    font-size: calc(15.5px * var(--font-scale, 1)) !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.015em !important;
   }
 
-  html body #view-artist .artist-albums-shelf,
-  html body #view-artist .artist-similar-shelf {
+  html body #view-artist .artist-section-arrow-btn {
+    width: 30px !important;
+    height: 30px !important;
+    border-radius: 8px !important;
+  }
+
+  html body #view-artist .artist-section :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) {
+    position: relative !important;
+    background: color-mix(in srgb, rgba(255, 255, 255, 0.05) var(--ui-alpha, 100%), transparent) !important;
+    border-radius: 12px !important;
+    padding: 6px !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  html body #view-artist .artist-section :is(#artist-albums-shelf, #artist-similar-shelf) {
     width: 100% !important;
     max-width: 100% !important;
     margin: 0 !important;
-    padding: 2px 0 4px 0 !important;
+    padding: 10px !important;
     gap: 12px !important;
+    border-radius: 12px !important;
+    background: color-mix(in srgb, rgba(255, 255, 255, 0.05) var(--ui-alpha, 100%), transparent) !important;
     -webkit-mask-image: none !important;
     mask-image: none !important;
+    box-sizing: border-box !important;
+  }
+
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-artist .artist-section :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list, #artist-albums-shelf, #artist-similar-shelf) {
+    background: rgba(0, 0, 0, 0.035) !important;
+  }
+
+  html body #view-artist .artist-section :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list, #artist-albums-shelf, #artist-similar-shelf):empty {
+    background: transparent !important;
+    padding: 0 !important;
+  }
+
+  html body #view-artist .artist-albums-shelf .search-album-card {
+    width: 138px !important;
+    min-width: 138px !important;
+    max-width: 138px !important;
+    flex: 0 0 138px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+
+  html body #view-artist .artist-albums-shelf .search-album-cover-box,
+  html body #view-artist .artist-albums-shelf .search-album-cover {
+    width: 138px !important;
+    height: 138px !important;
+    min-width: 138px !important;
+    min-height: 138px !important;
+    max-width: 138px !important;
+    max-height: 138px !important;
+    border-radius: 8px !important;
+    flex: 0 0 138px !important;
+  }
+
+  html body #view-artist :is(.artist-albums-shelf, .artist-albums-grid) .search-album-info {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 2px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  html body #view-artist :is(.artist-albums-shelf, .artist-albums-grid) .search-album-title {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+    margin-top: 6px !important;
+    font-size: calc(13px * var(--font-scale, 1)) !important;
+  }
+
+  html body #view-artist :is(.artist-albums-shelf, .artist-albums-grid) :is(.search-album-sub, .search-album-artist) {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+    font-size: calc(11.5px * var(--font-scale, 1)) !important;
+  }
+
+  html body #view-artist .artist-albums-grid .search-album-card {
+    min-width: 0 !important;
+    overflow: hidden !important;
   }
 
   html body #view-artist .artist-category-detail {
@@ -6221,10 +6315,10 @@
   html body #view-artist #artist-profile-name,
   .artist-title,
   #artist-profile-name {
-    font-size: calc(clamp(20px, 5.4vw, 26px) * var(--font-scale, 1)) !important;
-    font-weight: 800 !important;
-    line-height: 1.12 !important;
-    letter-spacing: -0.025em !important;
+    font-size: calc(clamp(20px, 5.2vw, 24px) * var(--font-scale, 1)) !important;
+    font-weight: 700 !important;
+    line-height: 1.15 !important;
+    letter-spacing: -0.02em !important;
     text-align: left !important;
     color: var(--md-sys-color-on-surface) !important;
     text-shadow: none !important;
@@ -6296,8 +6390,9 @@
   html body #view-artist .artist-action-buttons {
     display: flex !important;
     align-items: center !important;
+    justify-content: flex-start !important;
     flex-wrap: wrap !important;
-    gap: 8px !important;
+    gap: 6px !important;
     margin-top: 6px !important;
     width: 100% !important;
   }
@@ -6306,25 +6401,26 @@
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    gap: 6px !important;
+    gap: 5px !important;
     width: auto !important;
-    min-width: 84px !important;
+    min-width: 0 !important;
     height: 36px !important;
     min-height: 36px !important;
     max-height: 36px !important;
-    padding: 0 18px !important;
+    padding: 0 14px 0 11px !important;
     margin: 0 !important;
-    border-radius: 9999px !important;
+    border-radius: 10px !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
-    background: #e5e5e5 !important;
-    color: #111111 !important;
-    font-size: calc(13.5px * var(--font-scale, 1)) !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-size: calc(13px * var(--font-scale, 1)) !important;
     font-weight: 600 !important;
     line-height: 1 !important;
     white-space: nowrap !important;
     flex-shrink: 0 !important;
+    transition: opacity 140ms ease, transform 120ms cubic-bezier(0.2, 0, 0, 1) !important;
   }
 
   html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-artist #btn-play-artist.artist-play-pill {
@@ -6346,7 +6442,7 @@
     min-height: 36px !important;
     max-width: 36px !important;
     max-height: 36px !important;
-    border-radius: 50% !important;
+    border-radius: 10px !important;
     background: rgba(255, 255, 255, 0.08) !important;
     color: var(--md-sys-color-on-surface) !important;
     display: inline-flex !important;
@@ -6355,6 +6451,15 @@
     padding: 0 !important;
     margin: 0 !important;
     flex-shrink: 0 !important;
+    transition: background-color 140ms ease, color 140ms ease, transform 120ms cubic-bezier(0.2, 0, 0, 1) !important;
+  }
+
+  html body:not(.disable-animations) #view-artist :is(#btn-play-artist.artist-play-pill, .artist-follow-btn, .artist-share-btn, .artist-block-btn, .artist-bio-btn, .btn-back-artist):active {
+    transform: scale(0.96) !important;
+  }
+
+  html body.disable-animations #view-artist :is(#btn-play-artist.artist-play-pill, .artist-follow-btn, .artist-share-btn, .artist-block-btn, .artist-bio-btn, .btn-back-artist) {
+    transition: none !important;
   }
 
   html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-artist :is(.artist-follow-btn, .artist-share-btn, .artist-block-btn, .artist-bio-btn) {
@@ -6362,7 +6467,7 @@
   }
 
   html body #view-artist .artist-share-btn {
-    margin-left: auto !important;
+    margin-left: 0 !important;
   }
 
   html body #view-artist .artist-bio-btn.hidden {
@@ -6460,11 +6565,10 @@
   }
 
   html body #view-artist .tracks-list {
-    padding: 0 !important;
+    position: relative !important;
     width: 100% !important;
     max-width: 100% !important;
     box-sizing: border-box !important;
-    background: transparent !important;
   }
 
   html body #view-artist .artist-section-header {
@@ -6519,7 +6623,7 @@
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
-    border-radius: 50% !important;
+    border-radius: 10px !important;
     background: transparent !important;
     background-color: transparent !important;
     background-image: none !important;
@@ -11182,6 +11286,18 @@
     margin-right: 7px !important;
     opacity: 1 !important;
     transform: none !important;
+  }
+
+  html body #view-artist .track-row .mobile-title-eq-bars,
+  html body #view-artist .track-row.playing .mobile-title-eq-bars,
+  html body #view-artist .track-row .sp-playing-bars,
+  html body #view-artist .track-row.playing .sp-playing-bars {
+    display: none !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: 0 !important;
+    margin: 0 !important;
+    opacity: 0 !important;
   }
 
   html body .tv-karaoke .lyric-line.gradient-line .lyric-fill,

@@ -1639,7 +1639,6 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
         <span></span>
         <span class="sp-th-title" data-i18n>Title</span>
         <span class="sp-th-album" data-i18n>Album</span>
-        <span class="sp-th-plays" data-i18n-fixed title="Plays">▶</span>
         <span></span>
         <span class="sp-th-dur">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -2111,12 +2110,10 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     const btnBlock = document.getElementById('btn-artist-block');
     const btnPlayArtist = document.getElementById('btn-play-artist');
     const btnShareArtist = document.getElementById('btn-artist-share');
-    const topbarTitle = document.getElementById('artist-topbar-title');
     const avatarFallback = document.getElementById('artist-avatar-fallback');
 
     const resolvedTitle = artistData.name || cleanName;
     if (el.artistProfileName) el.artistProfileName.textContent = resolvedTitle;
-    if (topbarTitle) topbarTitle.textContent = resolvedTitle;
 
     if (btnPlayArtist) {
       btnPlayArtist.onclick = () => {
@@ -2359,13 +2356,6 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
 
     const secAllTracks = document.getElementById('artist-section-all-tracks');
     const allTracksList = document.getElementById('artist-all-tracks-list');
-    const countBadge = document.getElementById('artist-tracks-count-badge');
-
-    if (countBadge) {
-      const lang = localStorage.getItem('riff_ui_lang') || 'en';
-      const trkWord = lang === 'ru' ? 'треков' : 'tracks';
-      countBadge.textContent = allTracks.length ? `${allTracks.length} ${trkWord}` : '';
-    }
 
     if (allTracksList) {
       if (allTracks.length === 0) {
@@ -2415,8 +2405,6 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     if (btnBioModal) btnBioModal.classList.add('hidden');
 
     if (el.artistProfileName) el.artistProfileName.textContent = cleanName;
-    const topbarTitle = document.getElementById('artist-topbar-title');
-    if (topbarTitle) topbarTitle.textContent = cleanName;
     if (el.artistProfileBio) {
       el.artistProfileBio.textContent = '';
       el.artistProfileBio.classList.add('hidden');
