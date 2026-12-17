@@ -1352,11 +1352,57 @@ function splitArtistTokens(rawArtist) {
   return tokens.length ? tokens : [{ type: 'artist', value: str }];
 }
 
+function normalizeArtistMatchKey(rawName) {
+  return String(typeof stripYoutubeTopic === 'function' ? stripYoutubeTopic(rawName) : (rawName || ''))
+    .replace(/ - Topic|VEVO|Official|Records/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+function isSameAsActiveArtistView(candidateName) {
+  const viewArtistNode = (typeof el !== 'undefined' && el && el.viewArtist) || document.getElementById('view-artist');
+  if (!viewArtistNode || !viewArtistNode.classList.contains('active') || state.currentView !== 'artist') return false;
+  const candKey = normalizeArtistMatchKey(candidateName);
+  if (!candKey) return false;
+  const keys = [
+    state.currentArtist,
+    state.currentArtistRequestedName,
+    state.currentArtistData && state.currentArtistData.name,
+    state.currentArtistData && state.currentArtistData._requestedName
+  ].map(normalizeArtistMatchKey).filter(Boolean);
+  return keys.includes(candKey);
+}
+window.isSameAsActiveArtistView = isSameAsActiveArtistView;
+
+function syncArtistOverflowFades(root) {
+  const host = root || document.getElementById('view-artist');
+  if (!host) return;
+  if (!window._artistOverflowResizeBound) {
+    window._artistOverflowResizeBound = true;
+    window.addEventListener('resize', () => {
+      const va = document.getElementById('view-artist');
+      if (va && va.classList.contains('active')) syncArtistOverflowFades(va);
+    }, { passive: true });
+  }
+  requestAnimationFrame(() => {
+    const sel = '#artist-profile-name, .artist-fans-line, .track-row-title, .track-title-text, .track-row-artist, .search-album-title, .search-album-sub, .search-album-artist, .hd-artist-name, .hd-artist-sub';
+    const nodes = host.querySelectorAll(sel);
+    nodes.forEach((node) => {
+      const isOver = node.scrollWidth > (node.clientWidth + 1);
+      node.classList.toggle('is-overflowing', isOver);
+      node.classList.toggle('fade-end', isOver);
+      node.classList.toggle('fade-overflow', isOver);
+    });
+  });
+}
+
 function renderClickableArtists(container, rawArtist, hintTrack = null) {
   rawArtist = stripYoutubeTopic(rawArtist);
   if (!container) return;
   container.innerHTML = '';
   const isLocal = Boolean(hintTrack && (hintTrack.platform === 'local' || hintTrack.source === 'local' || String(hintTrack.id || '').startsWith('local_') || String(hintTrack.url || '').startsWith('file:')));
+  const inArtistView = Boolean(container.closest && container.closest('#view-artist'));
   splitArtistTokens(rawArtist).forEach((tok) => {
     if (tok.type === 'sep') {
       const sep = document.createElement('span');
@@ -1373,8 +1419,14 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
       span.className = 'artist-link-part';
       span.textContent = tok.value;
       span.dataset.artist = tok.value;
+      if (inArtistView && isSameAsActiveArtistView(tok.value)) {
+        span.classList.add('is-same-artist');
+      }
       span.addEventListener('click', (e) => {
         e.stopPropagation();
+        if (isSameAsActiveArtistView(tok.value)) {
+          return;
+        }
         if (tok.value && tok.value.toLowerCase() !== 'unknown artist') {
           if (el.tvKaraoke && !el.tvKaraoke.classList.contains('hidden') && typeof closeTvKaraoke === 'function') closeTvKaraoke();
           openArtistProfile(tok.value, hintTrack || state.currentTrack);
@@ -1465,18 +1517,22 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     const followed = !isFav;
     const btnFollow = document.getElementById('btn-artist-follow');
     const profName = document.getElementById('artist-profile-name');
-    if (btnFollow && profName && profName.textContent.trim().toLowerCase() === lower) {
+    const curProfKey = profName ? normalizeArtistMatchKey(profName.textContent) : '';
+    const curStateKey = state.currentArtist ? normalizeArtistMatchKey(state.currentArtist) : '';
+    if (btnFollow && (curProfKey === lower || curStateKey === lower || isSameAsActiveArtistView(cleanName))) {
       btnFollow.classList.toggle('active', followed);
       btnFollow.classList.toggle('following', followed);
       btnFollow.innerHTML = followed
-        ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>'
-        : '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>';
+        ? '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>'
+        : '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>';
       btnFollow.title = followed ? 'Following' : 'Follow';
       btnFollow.setAttribute('aria-label', followed ? 'Following' : 'Follow');
     }
 
-    if (typeof renderSpotifyHome === 'function') renderSpotifyHome();
-    if (homeMode === 'artists' && typeof renderHomeCarousel === 'function') renderHomeCarousel('artists');
+    try {
+      if (typeof renderSpotifyHome === 'function') renderSpotifyHome();
+      if (typeof homeMode !== 'undefined' && homeMode === 'artists' && typeof renderHomeCarousel === 'function') renderHomeCarousel('artists');
+    } catch (_) {}
 
     return followed;
   }
