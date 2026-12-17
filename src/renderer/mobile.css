@@ -5233,33 +5233,86 @@
     border: none !important;
   }
 
-  #rail-drawer .inline-preset-save-row {
-    background: #222222 !important;
-    padding: 10px !important;
-    border-radius: 12px !important;
-    margin-bottom: 10px !important;
-    gap: 8px !important;
+  #rail-drawer #drawer-section-presets {
+    gap: 0 !important;
   }
 
-  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #rail-drawer .inline-preset-save-row {
-    background: #f0f0f0 !important;
+  #rail-drawer #drawer-section-presets > .inline-preset-save-row {
+    display: grid !important;
+    grid-template-rows: 0fr !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    opacity: 0 !important;
+    transform: translateY(-8px) scale(0.96) !important;
+    transform-origin: top center !important;
+    pointer-events: none !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    transition:
+      grid-template-rows 210ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 210ms cubic-bezier(0.22, 1, 0.36, 1),
+      margin-bottom 210ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+
+  #rail-drawer #drawer-section-presets > .inline-preset-save-row.is-open {
+    grid-template-rows: 1fr !important;
+    opacity: 1 !important;
+    transform: translateY(0) scale(1) !important;
+    pointer-events: auto !important;
+    margin-bottom: 10px !important;
+    transition:
+      grid-template-rows 300ms cubic-bezier(0.34, 1.56, 0.64, 1),
+      opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1),
+      margin-bottom 300ms cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+  }
+
+  #rail-drawer .inline-preset-save-card {
+    background: color-mix(in srgb, var(--md-sys-color-on-surface, #ffffff) 7%, transparent) !important;
+    padding: 10px !important;
+    border-radius: 12px !important;
+    gap: 8px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
   }
 
   #rail-drawer .inline-preset-input {
-    background: #2b2b2b !important;
+    background: color-mix(in srgb, var(--md-sys-color-on-surface, #ffffff) 8%, transparent) !important;
     color: var(--md-sys-color-on-surface) !important;
     height: 38px !important;
     padding: 0 12px !important;
     border-radius: 10px !important;
     font-size: calc(14px * var(--font-scale, 1)) !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
   }
 
-  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #rail-drawer .inline-preset-input {
-    background: #ffffff !important;
+  #rail-drawer .inline-preset-input::placeholder {
+    color: color-mix(in srgb, var(--md-sys-color-on-surface, #ffffff) 58%, transparent) !important;
+    opacity: 1 !important;
+  }
+
+  #rail-drawer .inline-preset-save-actions {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    gap: 8px !important;
+    width: 100% !important;
+    min-width: 0 !important;
   }
 
   #rail-drawer .inline-preset-btn {
+    width: 100% !important;
+    min-width: 0 !important;
     height: 36px !important;
+    padding: 0 8px !important;
+    border-radius: 10px !important;
     font-size: calc(13.5px * var(--font-scale, 1)) !important;
   }
 
