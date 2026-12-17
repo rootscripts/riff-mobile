@@ -6003,11 +6003,11 @@
 
   html body #view-artist .artist-compact-avatar-wrap {
     position: relative !important;
-    width: clamp(76px, 22vw, 96px) !important;
-    height: clamp(76px, 22vw, 96px) !important;
-    min-width: clamp(76px, 22vw, 96px) !important;
-    min-height: clamp(76px, 22vw, 96px) !important;
-    flex: 0 0 clamp(76px, 22vw, 96px) !important;
+    width: clamp(96px, 25vw, 112px) !important;
+    height: clamp(96px, 25vw, 112px) !important;
+    min-width: clamp(96px, 25vw, 112px) !important;
+    min-height: clamp(96px, 25vw, 112px) !important;
+    flex: 0 0 clamp(96px, 25vw, 112px) !important;
     border-radius: 50% !important;
     overflow: hidden !important;
     background: var(--md-sys-color-surface-container-high, #242424) !important;
@@ -6298,26 +6298,71 @@
     align-items: center !important;
     flex-wrap: wrap !important;
     gap: 8px !important;
-    margin-top: 4px !important;
+    margin-top: 6px !important;
     width: 100% !important;
+  }
+
+  html body #view-artist #btn-play-artist.artist-play-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    width: auto !important;
+    min-width: 84px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    max-height: 36px !important;
+    padding: 0 18px !important;
+    margin: 0 !important;
+    border-radius: 9999px !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    background: #e5e5e5 !important;
+    color: #111111 !important;
+    font-size: calc(13.5px * var(--font-scale, 1)) !important;
+    font-weight: 600 !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-artist #btn-play-artist.artist-play-pill {
+    background: #141414 !important;
+    color: #ffffff !important;
+  }
+
+  html body #view-artist #btn-play-artist.artist-play-pill svg {
+    width: 15px !important;
+    height: 15px !important;
+    flex-shrink: 0 !important;
+    display: block !important;
+  }
+
+  html body #view-artist :is(.artist-follow-btn, .artist-share-btn, .artist-block-btn, .artist-bio-btn) {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+    max-width: 36px !important;
+    max-height: 36px !important;
+    border-radius: 50% !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+    color: var(--md-sys-color-on-surface) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    flex-shrink: 0 !important;
+  }
+
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-artist :is(.artist-follow-btn, .artist-share-btn, .artist-block-btn, .artist-bio-btn) {
+    background: rgba(0, 0, 0, 0.06) !important;
   }
 
   html body #view-artist .artist-share-btn {
     margin-left: auto !important;
-  }
-
-  html body #view-artist .artist-play-pill {
-    height: 34px !important;
-    padding: 0 14px !important;
-    font-size: calc(13px * var(--font-scale, 1)) !important;
-  }
-
-  html body #view-artist :is(.artist-follow-btn, .artist-share-btn, .artist-block-btn, .artist-bio-btn) {
-    width: 34px !important;
-    height: 34px !important;
-    min-width: 34px !important;
-    min-height: 34px !important;
-    display: inline-flex !important;
   }
 
   html body #view-artist .artist-bio-btn.hidden {
@@ -6422,18 +6467,35 @@
     background: transparent !important;
   }
 
+  html body #view-artist .artist-section-header {
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+  }
+
   html body #view-artist .artist-tracks-toolbar,
   html body .artist-tracks-toolbar,
   #view-artist .artist-tracks-toolbar,
   .artist-tracks-toolbar {
-    display: flex !important;
+    display: inline-flex !important;
     align-items: center !important;
     justify-content: flex-end !important;
-    gap: 8px !important;
-    width: 100% !important;
+    gap: 4px !important;
+    width: auto !important;
     padding: 0 !important;
     box-sizing: border-box !important;
-    margin: 0 !important;
+    margin: 0 2px 0 auto !important;
+    flex-shrink: 0 !important;
+  }
+
+  html body #view-artist .artist-section-header #artist-search-box.open {
+    width: clamp(110px, 34vw, 168px) !important;
+    max-width: clamp(110px, 34vw, 168px) !important;
+    flex: 0 0 auto !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    max-height: 32px !important;
   }
 
   html body #view-artist .artist-tracks-toolbar #btn-toggle-artist-search,
@@ -6446,18 +6508,18 @@
   html body .artist-tracks-toolbar #artist-sort-trigger,
   #artist-tracks-toolbar #btn-toggle-artist-search,
   #artist-tracks-toolbar #artist-sort-trigger {
-    flex: 0 0 36px !important;
-    width: 36px !important;
-    height: 36px !important;
-    min-width: 36px !important;
-    min-height: 36px !important;
-    max-width: 36px !important;
-    max-height: 36px !important;
+    flex: 0 0 32px !important;
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+    max-width: 32px !important;
+    max-height: 32px !important;
     padding: 0 !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
-    border-radius: 0 !important;
+    border-radius: 50% !important;
     background: transparent !important;
     background-color: transparent !important;
     background-image: none !important;

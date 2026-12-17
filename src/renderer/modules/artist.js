@@ -1811,15 +1811,17 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
   }
 
   function ensureArtistSearchSortToolbar() {
+    const hdrPopular = document.getElementById('artist-hdr-popular');
+    const btnMorePopular = document.getElementById('btn-more-popular');
     const mainContent = document.getElementById('artist-main-content');
     const secPopular = document.getElementById('artist-section-popular');
-    if (!mainContent || !secPopular) return;
+    if (!hdrPopular && (!mainContent || !secPopular)) return;
     let bar = document.getElementById('artist-tracks-toolbar');
     if (!bar) {
       bar = document.createElement('div');
       bar.id = 'artist-tracks-toolbar';
       bar.className = 'playlist-table-toolbar artist-tracks-toolbar';
-      bar.style.cssText = 'padding: 0; margin-bottom: 0; justify-content: flex-end; gap: 6px;';
+      bar.style.cssText = 'padding: 0; margin: 0 4px 0 auto; justify-content: flex-end; align-items: center; gap: 4px; width: auto;';
       bar.innerHTML = `
         <button class="btn-icon-pill sp-quiet-icon-btn" id="btn-toggle-artist-search" type="button" title="Search in artist tracks" aria-label="Search in artist tracks">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -1840,7 +1842,12 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
           </div>
         </div>
       `;
-      mainContent.insertBefore(bar, secPopular);
+      if (hdrPopular) {
+        hdrPopular.insertBefore(bar, btnMorePopular || null);
+      } else {
+        mainContent.insertBefore(bar, secPopular);
+      }
+      bar.addEventListener('click', (e) => e.stopPropagation());
 
       const btnSearch = bar.querySelector('#btn-toggle-artist-search');
       const searchBox = bar.querySelector('#artist-search-box');
