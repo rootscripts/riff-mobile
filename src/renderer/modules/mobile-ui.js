@@ -2140,9 +2140,10 @@
     const observeSearchBoxes = () => {
       const searchBoxes = document.querySelectorAll('.view-search-box');
       searchBoxes.forEach(sb => {
+        if (sb.id === 'artist-search-box' || sb.dataset.managed === '1') return;
         const syncSearch = () => {
           const isOpen = sb.classList.contains('open');
-          const toolbar = sb.closest('.playlist-table-toolbar, .favorites-actions-toolbar, .artist-tracks-toolbar');
+          const toolbar = sb.closest('.playlist-table-toolbar, .favorites-actions-toolbar');
           const actions = sb.closest('.playlist-actions');
           if (toolbar) toolbar.classList.toggle('mobile-search-open', isOpen);
           if (actions) actions.classList.toggle('mobile-search-open', isOpen);
@@ -7754,8 +7755,7 @@
     const pairs = [
       ['playlist-search-box', 'playlist-search-input'],
       ['favorites-search-box', 'favorites-search-input'],
-      ['local-search-box', 'local-search-input'],
-      ['artist-search-box', 'artist-search-input']
+      ['local-search-box', 'local-search-input']
     ];
     const closeSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
 
@@ -7842,7 +7842,7 @@
       window._mobileInlineSearchToggleBound = true;
       document.addEventListener('click', (e) => {
         if (!isMobile()) return;
-        if (e.target.closest('#btn-toggle-playlist-search, #btn-toggle-favorites-search, #btn-toggle-local-search, #btn-toggle-artist-search')) {
+        if (e.target.closest('#btn-toggle-playlist-search, #btn-toggle-favorites-search, #btn-toggle-local-search')) {
           initMobileInlineSearch();
         }
       }, true);

@@ -3653,6 +3653,13 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
 
         const artistEl = row.querySelector('.track-row-artist');
         if (artistEl) renderClickableArtists(artistEl, track.artist, track);
+        if (typeof updateTextFade === 'function') {
+          if (artistEl) updateTextFade(artistEl);
+          const rowTitleEl = row.querySelector('.track-row-title');
+          if (rowTitleEl) updateTextFade(rowTitleEl);
+          const rowTitleTextEl = row.querySelector('.track-title-text');
+          if (rowTitleTextEl) updateTextFade(rowTitleTextEl);
+        }
 
         let prefetchTimer = null;
         row.addEventListener('mouseenter', () => {
@@ -3683,6 +3690,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
           if (!isMobileSelectionActive && e.target.classList.contains('track-row-artist')) {
             e.stopPropagation();
             if (track.platform === 'local' || String(track.id || '').startsWith('local_')) return;
+            if (typeof window.isSameAsActiveArtistView === 'function' && window.isSameAsActiveArtistView(track.artist)) return;
             openArtistProfile(track.artist, track);
             return;
           }
