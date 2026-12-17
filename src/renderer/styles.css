@@ -832,9 +832,7 @@ body.is-window-resizing .platform-switch-container {
 #nav-discover.pressed {
   transform: none !important;
 }
-#nav-discover .ripple-host {
-  display: none !important;
-}
+
 .nav-home-app-icon {
   width: 46px !important;
   height: 46px !important;
@@ -869,9 +867,7 @@ body.is-window-resizing .platform-switch-container {
   cursor: pointer;
   color: var(--md-sys-color-on-surface-variant);
 }
-.app-icon-option .ripple-host {
-  display: none !important;
-}
+
 .app-icon-option-box {
   width: 48px;
   height: 48px;
@@ -2330,27 +2326,40 @@ body.perf .artist-m3-cookie-badge .m3-cookie-shape {
   animation: none !important;
 }
 .artist-fans-line {
-  margin-top: 6px;
-  font-size: 14px;
-  color: var(--artist-fg, #ffffff) !important;
+  margin: 0;
+  font-size: 13px;
+  color: var(--md-sys-color-on-surface-variant) !important;
   text-shadow: none !important;
+}
+.artist-bio-snippet {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--md-sys-color-on-surface-variant);
+  max-width: 640px;
+  cursor: pointer;
+}
+.artist-bio-snippet.hidden {
+  display: none !important;
 }
 .artist-title,
-#artist-profile-name,
-.artist-fans-line {
+#artist-profile-name {
   text-shadow: none !important;
-  color: var(--artist-fg, #ffffff) !important;
+  color: var(--md-sys-color-on-surface) !important;
 }
-#view-artist :is(.btn-back-artist, .artist-follow-btn, .artist-block-btn, .artist-bio-btn) {
-  color: var(--artist-fg, #ffffff) !important;
-  background: color-mix(in srgb, var(--artist-fg-bg, #000000) 28%, transparent) !important;
+#view-artist .btn-back-artist {
+  color: var(--md-sys-color-on-surface) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+body:is(.light, .theme-light, [data-theme="light"]) #view-artist .btn-back-artist {
+  background: rgba(0, 0, 0, 0.06) !important;
 }
 .btn-back-artist svg {
-  stroke: var(--artist-fg, #ffffff) !important;
-}
-.artist-hero-wrap {
-  position: relative;
-  width: 100%;
+  stroke: currentColor !important;
 }
 .artist-about-card {
   position: absolute;
@@ -2422,10 +2431,10 @@ body.perf .artist-about-card {
 #artist-main-content {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 12px;
   text-transform: none;
-  padding: 0 0 32px 0;
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--artist-accent-color, #1e1f22) 42%, transparent) 0px, color-mix(in srgb, var(--artist-accent-color, #1e1f22) 12%, transparent) 42px, transparent 85px) !important;
+  padding: 0;
+  background: transparent !important;
 }
 .artist-tracks-header {
   display: flex;
@@ -2457,16 +2466,17 @@ body.perf .artist-about-card {
 }
 
 #view-artist .tracks-list {
-  padding: 0 28px !important;
+  padding: 0 !important;
+  background: transparent !important;
 }
 
 #view-artist .track-row {
   height: 56px !important;
   min-height: 56px !important;
-  padding: 6px 16px !important;
-  border-radius: 6px !important;
+  padding: 6px 8px !important;
+  border-radius: 8px !important;
   box-sizing: border-box !important;
-  gap: 14px !important;
+  gap: 12px !important;
 }
 #view-artist .track-row:hover {
   background: var(--md-sys-color-surface-container-high) !important;
@@ -2526,19 +2536,26 @@ body.perf .artist-about-card {
 .artist-section {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-bottom: 38px;
+  gap: 8px;
+  margin: 0;
+  padding: 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, rgba(255, 255, 255, 0.05) var(--ui-alpha, 100%), transparent);
+  box-sizing: border-box;
+}
+body:is(.light, .theme-light, [data-theme="light"]) .artist-section {
+  background: rgba(0, 0, 0, 0.035);
 }
 .artist-section-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20px 32px 10px 32px;
+  padding: 2px 4px 6px 4px;
   cursor: pointer;
   user-select: none;
   background: transparent;
   border: none;
-  border-radius: 12px;
+  border-radius: 10px;
   transition: opacity 160ms ease;
 }
 .artist-section-header:hover {

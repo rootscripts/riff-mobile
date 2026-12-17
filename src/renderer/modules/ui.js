@@ -1281,28 +1281,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     if (e.key === 'Escape' && openDrawerState) closeDrawer();
   });
 
-  var RIPPLE_SEL = '.btn-pill-primary, .btn-outline-pill, .btn-icon-pill, .chip-btn, .preset-chip, .theme-mode-btn, .titlebar-btn';
-  document.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || document.body.classList.contains('perf')) return;
-    const el = e.target.closest(RIPPLE_SEL);
-    if (!el || el.disabled || el.closest('#sidebar, .sidebar, #playbar, .playbar, #btn-back-album, .btn-back-artist, #btn-back-playlists, #btn-back-artist-cat, .settings-nav-btn, .audio-tab, .playback-controls, .tvk-controls, .control-btn, .btn-play-pause, #btn-shuffle, #btn-repeat, #btn-prev, #btn-next, #btn-tvk-shuffle, #btn-tvk-prev, #btn-tvk-play, #btn-tvk-next, #btn-tvk-repeat, .track-row, .mix-card, .track-card, .sp-card, .sp-tile, .song-card')) return;
-    const clientX = e.clientX;
-    const clientY = e.clientY;
-    requestAnimationFrame(() => {
-      if (!el.isConnected) return;
-      const r = el.getBoundingClientRect();
-      let host = el.querySelector(':scope > .ripple-host');
-      if (!host) {
-        if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
-        host = document.createElement('span'); host.className = 'ripple-host'; el.appendChild(host);
-      }
-      const size = Math.hypot(Math.max(clientX - r.left, r.right - clientX), Math.max(clientY - r.top, r.bottom - clientY)) * 2;
-      const d = document.createElement('span'); d.className = 'ripple';
-      d.style.cssText = `width:${size}px;height:${size}px;left:${clientX - r.left - size / 2}px;top:${clientY - r.top - size / 2}px`;
-      host.appendChild(d);
-      d.addEventListener('animationend', () => d.remove());
-    });
-  }, true);
+
 
   var rpMarqueeRaf = 0;
 
@@ -4309,11 +4288,23 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     if (state.selectedTracks && state.selectedTracks.size > 0) {
       clearTrackSelection();
     }
+    const viewMap = {
+      discover: el.viewDiscover || document.getElementById('view-discover'),
+      favorites: el.viewFavorites || document.getElementById('view-favorites'),
+      albums: el.viewAlbums || document.getElementById('view-albums'),
+      local: el.viewLocal || document.getElementById('view-local'),
+      history: el.viewHistory || document.getElementById('view-history'),
+      queue: el.viewQueue || document.getElementById('view-queue'),
+      'playlist-detail': el.viewPlaylistDetail || document.getElementById('view-playlist-detail'),
+      album: el.viewAlbum || document.getElementById('view-album'),
+      artist: el.viewArtist || document.getElementById('view-artist')
+    };
+    const targetViewEl = viewMap[viewName] || null;
     if (state.currentView === viewName) {
       if (viewName === 'playlist-detail' && state._activePlaylistDetailId !== state.currentPlaylistId) {
         state._activePlaylistDetailId = state.currentPlaylistId;
-      } else {
-        return;
+      } else if (targetViewEl && targetViewEl.classList.contains('active')) {
+        if (viewName !== 'artist') return;
       }
     }
     if (viewName === 'playlist-detail') {
@@ -4324,19 +4315,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     }
     state.currentView = viewName;
 
-    const viewMap = {
-      discover: el.viewDiscover,
-      favorites: el.viewFavorites,
-      albums: el.viewAlbums,
-      local: el.viewLocal,
-      history: el.viewHistory,
-      queue: el.viewQueue,
-      'playlist-detail': el.viewPlaylistDetail,
-      album: el.viewAlbum,
-      artist: el.viewArtist
-    };
-    const targetViewEl = viewMap[viewName] || null;
-    const allViews = [el.viewDiscover, el.viewFavorites, el.viewAlbums, el.viewLocal, el.viewHistory, el.viewQueue, el.viewPlaylistDetail, el.viewAlbum, el.viewArtist];
+    const allViews = [viewMap.discover, viewMap.favorites, viewMap.albums, viewMap.local, viewMap.history, viewMap.queue, viewMap['playlist-detail'], viewMap.album, viewMap.artist];
     for (let i = 0; i < allViews.length; i++) {
       const v = allViews[i];
       if (!v) continue;
@@ -7224,7 +7203,7 @@ function bindCoverHoldZoom(wrapEl) {
     });
     document.querySelectorAll('#sidebar .nav-item').forEach(item => {
       Array.from(item.children).forEach(child => {
-        if (!child.matches('.nav-indicator, .nav-item-label, .sb-home-banner-content, .sb-home-banner-fx, .ripple-host')) {
+        if (!child.matches('.nav-indicator, .nav-item-label, .sb-home-banner-content, .sb-home-banner-fx')) {
           child.remove();
         }
       });

@@ -908,7 +908,6 @@
 
   html body #mobile-bottom-nav .mobile-nav-btn::before,
   html body #mobile-bottom-nav .mobile-nav-btn::after,
-  html body #mobile-bottom-nav .ripple-host,
   html body #mobile-bottom-nav .nav-active-indicator,
   .mobile-nav-btn::before,
   .mobile-nav-btn::after {
@@ -5908,129 +5907,135 @@
     font-size: calc(12px * var(--font-scale, 1)) !important;
   }
 
-  html body #view-artist .btn-back-artist,
-  html body #view-artist #btn-back-artist,
-  .btn-back-artist,
-  #btn-back-artist {
-    position: absolute !important;
-    top: 12px !important;
-    left: 12px !important;
-    z-index: 10 !important;
-    width: 36px !important;
-    height: 36px !important;
-    min-width: 36px !important;
-    min-height: 36px !important;
-    padding: 0 !important;
-    border-radius: 0 !important;
-    background: transparent !important;
-    background-color: transparent !important;
-    border: none !important;
-    outline: none !important;
-    box-shadow: none !important;
-    color: #ffffff !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-  }
-
-  html body #view-artist .btn-back-artist svg,
-  html body #view-artist #btn-back-artist svg {
-    stroke: #ffffff !important;
+  html body .main-content[data-active-view="artist"] {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    padding-top: 0 !important;
   }
 
   html body #view-artist {
     background: transparent !important;
     background-image: none !important;
     border-radius: 0 !important;
-  }
-
-  html body #view-artist .artist-hero-wrap {
-    width: calc(100% + 20px) !important;
-    max-width: none !important;
-    margin-left: -10px !important;
-    margin-right: -10px !important;
-    border-radius: 0 !important;
-    background: transparent !important;
-    background-image: none !important;
-    box-shadow: none !important;
-  }
-
-  html body #view-artist .artist-hero-wrap::before,
-  html body #view-artist .artist-hero-wrap::after {
-    display: none !important;
-    content: none !important;
-  }
-
-  html body #view-artist .artist-hero.artist-hero,
-  html body #view-artist #artist-hero.artist-hero,
-  html body.no-page-glow #view-artist .artist-hero,
-  .artist-hero {
-    position: relative !important;
+    padding: 8px 12px 24px 12px !important;
+    margin: 0 !important;
     width: 100% !important;
-    height: 260px !important;
-    min-height: 240px !important;
+    box-sizing: border-box !important;
+  }
+
+  html body #view-artist.active {
+    display: block !important;
+    opacity: 1 !important;
+    transform: none !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+
+  html body #view-artist .artist-compact-header {
     display: flex !important;
     flex-direction: column !important;
-    align-items: center !important;
-    justify-content: flex-end !important;
-    padding: 16px 16px 18px 16px !important;
+    gap: 12px !important;
+    width: 100% !important;
+    padding: env(safe-area-inset-top, 0px) 0 14px 0 !important;
+    margin: 0 !important;
     box-sizing: border-box !important;
-    border-radius: 0 !important;
-    background: transparent !important;
-    background-color: transparent !important;
-    background-image: none !important;
+  }
+
+  html body #view-artist .artist-compact-topbar {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    min-height: 36px !important;
+    width: 100% !important;
+  }
+
+  html body #view-artist .btn-back-artist,
+  html body #view-artist #btn-back-artist,
+  .btn-back-artist,
+  #btn-back-artist {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    min-height: 34px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+    border: none !important;
+    outline: none !important;
     box-shadow: none !important;
+    color: var(--md-sys-color-on-surface) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+  }
+
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-artist .btn-back-artist {
+    background: rgba(0, 0, 0, 0.06) !important;
+  }
+
+  html body #view-artist .btn-back-artist svg,
+  html body #view-artist #btn-back-artist svg {
+    stroke: currentColor !important;
+  }
+
+  html body #view-artist .artist-topbar-title {
+    font-size: calc(15px * var(--font-scale, 1)) !important;
+    font-weight: 600 !important;
+    color: var(--md-sys-color-on-surface) !important;
+    white-space: nowrap !important;
     overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    min-width: 0 !important;
+  }
+
+  html body #view-artist .artist-compact-body {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 14px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  html body #view-artist .artist-compact-avatar-wrap {
+    position: relative !important;
+    width: clamp(76px, 22vw, 96px) !important;
+    height: clamp(76px, 22vw, 96px) !important;
+    min-width: clamp(76px, 22vw, 96px) !important;
+    min-height: clamp(76px, 22vw, 96px) !important;
+    flex: 0 0 clamp(76px, 22vw, 96px) !important;
+    border-radius: 50% !important;
+    overflow: hidden !important;
+    background: var(--md-sys-color-surface-container-high, #242424) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
   }
 
   html body #view-artist .artist-hero-img,
-  html body #view-artist #artist-hero-img,
-  html body #view-artist .artist-banner-carousel,
-  html body #view-artist .artist-banner-slide {
-    height: 100% !important;
-    border-radius: 0 !important;
-    filter: none !important;
-  }
-
-  html body #view-artist .artist-hero::before,
-  html body #view-artist #artist-hero::before {
-    display: none !important;
-    content: none !important;
-  }
-
-  html body #view-artist .artist-hero::after,
-  html body #view-artist #artist-hero::after {
-    content: "" !important;
-    position: absolute !important;
-    inset: 0 !important;
+  html body #view-artist #artist-hero-img {
+    position: relative !important;
     width: 100% !important;
     height: 100% !important;
-    background: linear-gradient(
-      to top,
-      var(--page-solid, var(--md-sys-color-background-solid, #121212)) 0%,
-      color-mix(in srgb, var(--page-solid, var(--md-sys-color-background-solid, #121212)) 84%, transparent) 22%,
-      color-mix(in srgb, var(--page-solid, var(--md-sys-color-background-solid, #121212)) 46%, transparent) 52%,
-      color-mix(in srgb, var(--page-solid, var(--md-sys-color-background-solid, #121212)) 14%, transparent) 78%,
-      transparent 100%
-    ) !important;
-    opacity: 1 !important;
-    pointer-events: none !important;
-    z-index: 1 !important;
-  }
-
-  html body #view-artist .artist-banner-controls {
-    top: 14px !important;
-    bottom: auto !important;
-  }
-
-  html body #view-artist .artist-banner-nav {
-    display: none !important;
+    border-radius: 50% !important;
+    object-fit: cover !important;
+    object-position: center center !important;
+    filter: none !important;
   }
 
   html body #view-artist .artist-content-section.artist-content-section,
   html body #view-artist #artist-main-content.artist-content-section,
   html body #view-artist .artist-content-section,
   html body #view-artist #artist-main-content {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+    padding: 0 !important;
+    margin: 0 !important;
     background: transparent !important;
     background-color: transparent !important;
     background-image: none !important;
@@ -6043,6 +6048,61 @@
   html body #view-artist #artist-main-content::after {
     display: none !important;
     content: none !important;
+  }
+
+  html body #view-artist .artist-section {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    margin: 0 !important;
+    padding: 12px !important;
+    border-radius: 14px !important;
+    background: color-mix(in srgb, rgba(255, 255, 255, 0.05) var(--ui-alpha, 100%), transparent) !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+  }
+
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-artist .artist-section {
+    background: rgba(0, 0, 0, 0.035) !important;
+  }
+
+  html body #view-artist .artist-section-header {
+    padding: 2px 2px 4px 2px !important;
+    margin: 0 !important;
+  }
+
+  html body #view-artist .artist-section-title {
+    font-size: calc(17px * var(--font-scale, 1)) !important;
+    font-weight: 700 !important;
+  }
+
+  html body #view-artist .artist-albums-shelf,
+  html body #view-artist .artist-similar-shelf {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 2px 0 4px 0 !important;
+    gap: 12px !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+
+  html body #view-artist .artist-category-detail {
+    padding: 0 !important;
+    margin: 0 !important;
+    gap: 12px !important;
+  }
+
+  html body #view-artist .artist-category-body {
+    padding: 12px !important;
+    margin: 0 !important;
+    border-radius: 14px !important;
+    background: color-mix(in srgb, rgba(255, 255, 255, 0.05) var(--ui-alpha, 100%), transparent) !important;
+    box-sizing: border-box !important;
+  }
+
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-artist .artist-category-body {
+    background: rgba(0, 0, 0, 0.035) !important;
   }
 
   @keyframes artistSkelShimmer {
@@ -6058,7 +6118,7 @@
     box-shadow: none !important;
   }
 
-  html body #view-artist.artist-loading .artist-hero {
+  html body #view-artist.artist-loading .artist-compact-avatar-wrap {
     background: linear-gradient(90deg, var(--md-sys-color-surface-container-solid, #1a1a1a) 25%, var(--md-sys-color-surface-container-highest-solid, #262626) 50%, var(--md-sys-color-surface-container-solid, #1a1a1a) 75%) !important;
     background-size: 200% 100% !important;
     animation: artistSkelShimmer 1.35s ease-in-out infinite !important;
@@ -6135,53 +6195,52 @@
     bottom: auto !important;
     display: flex !important;
     flex-direction: column !important;
-    align-items: center !important;
+    align-items: flex-start !important;
     justify-content: center !important;
-    text-align: center !important;
-    gap: 6px !important;
-    width: 100% !important;
+    text-align: left !important;
+    gap: 4px !important;
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+    width: auto !important;
     z-index: 2 !important;
-  }
-
-  html body #view-artist .artist-action-buttons,
-  html body #view-artist #btn-artist-follow,
-  html body #view-artist #btn-artist-block,
-  html body #view-artist #btn-artist-bio-modal {
-    display: none !important;
   }
 
   html body #view-artist .artist-title-wrap,
   .artist-title-wrap {
-    order: 1 !important;
-    display: inline-flex !important;
-    flex-wrap: wrap !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
     align-items: center !important;
-    justify-content: center !important;
-    gap: 8px !important;
+    justify-content: flex-start !important;
+    gap: 6px !important;
     max-width: 100% !important;
-    text-align: center !important;
+    min-width: 0 !important;
+    text-align: left !important;
   }
 
   html body #view-artist .artist-title,
   html body #view-artist #artist-profile-name,
   .artist-title,
   #artist-profile-name {
-    font-size: calc(36px * var(--font-scale, 1)) !important;
+    font-size: calc(clamp(20px, 5.4vw, 26px) * var(--font-scale, 1)) !important;
     font-weight: 800 !important;
-    line-height: 1.1 !important;
+    line-height: 1.12 !important;
     letter-spacing: -0.025em !important;
-    text-align: center !important;
+    text-align: left !important;
     color: var(--md-sys-color-on-surface) !important;
     text-shadow: none !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    min-width: 0 !important;
   }
 
   html body #view-artist #artist-verified-badge,
   html body #view-artist .artist-m3-cookie-badge {
-    width: 24px !important;
-    height: 24px !important;
-    min-width: 24px !important;
-    min-height: 24px !important;
-    margin-left: 2px !important;
+    width: 20px !important;
+    height: 20px !important;
+    min-width: 20px !important;
+    min-height: 20px !important;
+    margin-left: 0 !important;
     border-radius: 50% !important;
     background: #1d9bf0 !important;
     background-color: #1d9bf0 !important;
@@ -6206,8 +6265,8 @@
   }
 
   html body #view-artist .artist-m3-cookie-badge .m3-cookie-check-icon {
-    width: 14px !important;
-    height: 14px !important;
+    width: 12px !important;
+    height: 12px !important;
     color: #ffffff !important;
     stroke: #ffffff !important;
     stroke-width: 3.2 !important;
@@ -6215,12 +6274,54 @@
 
   html body #view-artist .artist-fans-line,
   .artist-fans-line {
-    order: 2 !important;
-    font-size: calc(13.5px * var(--font-scale, 1)) !important;
-    text-align: center !important;
+    font-size: calc(12.5px * var(--font-scale, 1)) !important;
+    text-align: left !important;
     color: var(--md-sys-color-on-surface-variant) !important;
     text-shadow: none !important;
-    margin-top: 2px !important;
+    margin: 0 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    max-width: 100% !important;
+  }
+
+  html body #view-artist .artist-bio-snippet {
+    font-size: calc(12.5px * var(--font-scale, 1)) !important;
+    line-height: 1.35 !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+    text-align: left !important;
+    max-width: 100% !important;
+  }
+
+  html body #view-artist .artist-action-buttons {
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    margin-top: 4px !important;
+    width: 100% !important;
+  }
+
+  html body #view-artist .artist-share-btn {
+    margin-left: auto !important;
+  }
+
+  html body #view-artist .artist-play-pill {
+    height: 34px !important;
+    padding: 0 14px !important;
+    font-size: calc(13px * var(--font-scale, 1)) !important;
+  }
+
+  html body #view-artist :is(.artist-follow-btn, .artist-share-btn, .artist-block-btn, .artist-bio-btn) {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    min-height: 34px !important;
+    display: inline-flex !important;
+  }
+
+  html body #view-artist .artist-bio-btn.hidden {
+    display: none !important;
   }
 
   body.keyboard-open #mobile-bottom-nav,
@@ -6303,7 +6404,6 @@
   html body #playlist-main-content,
   html body #local-main-content,
   html body .playlist-content-section,
-  html body #view-artist .tracks-list,
   #favorites-main-content,
   #playlist-main-content,
   #local-main-content,
@@ -6312,6 +6412,14 @@
     width: 100% !important;
     max-width: 100% !important;
     box-sizing: border-box !important;
+  }
+
+  html body #view-artist .tracks-list {
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    background: transparent !important;
   }
 
   html body #view-artist .artist-tracks-toolbar,
@@ -6323,9 +6431,9 @@
     justify-content: flex-end !important;
     gap: 8px !important;
     width: 100% !important;
-    padding: 0 12px !important;
+    padding: 0 !important;
     box-sizing: border-box !important;
-    margin-bottom: 8px !important;
+    margin: 0 !important;
   }
 
   html body #view-artist .artist-tracks-toolbar #btn-toggle-artist-search,
@@ -11234,9 +11342,7 @@
     filter: none !important;
   }
 
-  .ripple-host {
-    display: none !important;
-  }
+
 
   .track-row {
     content-visibility: visible;
@@ -11487,9 +11593,55 @@
     overflow-y: auto !important;
     overflow-x: hidden !important;
     touch-action: pan-y !important;
-    transform: translateY(100%) !important;
-    transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease !important;
+    background: #181818 !important;
+    color: #f5f5f5 !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    transform: translateY(20px) scale(0.96) !important;
+    transition: transform 280ms cubic-bezier(0.34, 1.4, 0.64, 1), opacity 200ms cubic-bezier(0.22, 1, 0.36, 1) !important;
     opacity: 0 !important;
+  }
+
+  html body .modal-backdrop :is(.dialog-card, .modal-card, .settings-card) .dialog-label {
+    color: rgba(255, 255, 255, 0.72) !important;
+  }
+
+  html body .modal-backdrop :is(.dialog-card, .modal-card, .settings-card) :is(.pill-text-input, input[type="text"], input[type="url"], input[type="search"], input[type="number"], textarea, select) {
+    background: #2b2b2b !important;
+    color: #f5f5f5 !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    border-radius: 10px !important;
+  }
+
+  html body .modal-backdrop :is(.dialog-card, .modal-card, .settings-card) :is(.pill-text-input, input[type="text"], input[type="url"], input[type="search"], input[type="number"], textarea, select)::placeholder {
+    color: rgba(255, 255, 255, 0.52) !important;
+  }
+
+  html body .modal-backdrop :is(.dialog-card, .modal-card, .settings-card) :is(.pill-text-input, input[type="text"], input[type="url"], input[type="search"], input[type="number"], textarea, select):focus {
+    background: #333333 !important;
+  }
+
+  html body .modal-backdrop :is(.dialog-card, .modal-card, .settings-card) .btn-outline-pill {
+    background: #2e2e2e !important;
+    color: #ffffff !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    border-radius: 9999px !important;
+    padding: 9px 18px !important;
+  }
+
+  html body .modal-backdrop :is(.dialog-card, .modal-card, .settings-card) .btn-pill-primary {
+    background: #e2e2e2 !important;
+    color: #111111 !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    border-radius: 9999px !important;
+    padding: 9px 18px !important;
   }
 
   html body:is(.theme-light, .light, [data-theme="light"]) .modal-backdrop :is(.dialog-card, .modal-card, .settings-card, .download-modal-card, .cache-modal-card, .custom-lyrics-card, .ota-update-sheet) {
@@ -11520,15 +11672,19 @@
   }
 
   html body:is(.theme-light, .light, [data-theme="light"]) .modal-backdrop :is(.dialog-card, .modal-card, .settings-card) .btn-pill-primary {
-    background: var(--md-sys-color-primary) !important;
-    color: var(--md-sys-color-on-primary, #ffffff) !important;
+    background: #141414 !important;
+    color: #ffffff !important;
     border: none !important;
     box-shadow: none !important;
   }
 
-  html body:is(.theme-light, .light, [data-theme="light"]) .modal-backdrop :is(.dialog-card, .modal-card, .settings-card) .pill-text-input {
+  html body:is(.theme-light, .light, [data-theme="light"]) .modal-backdrop :is(.dialog-card, .modal-card, .settings-card) :is(.pill-text-input, input[type="text"], input[type="url"], input[type="search"], input[type="number"], textarea, select) {
     background: var(--md-sys-color-surface-container-high-solid, #ececef) !important;
     color: var(--md-sys-color-on-surface, #111111) !important;
+  }
+
+  html body:is(.theme-light, .light, [data-theme="light"]) .modal-backdrop :is(.dialog-card, .modal-card, .settings-card) :is(.pill-text-input, input[type="text"], input[type="url"], input[type="search"], input[type="number"], textarea, select)::placeholder {
+    color: rgba(20, 20, 20, 0.5) !important;
   }
 
   html body .modal-backdrop.visible .dialog-card,
@@ -11563,8 +11719,28 @@
   .modal-backdrop:not(.hidden) .cache-modal-card,
   .modal-backdrop:not(.hidden) .custom-lyrics-card,
   .modal-backdrop:not(.hidden) .ota-update-sheet {
-    transform: translateY(0) !important;
+    transform: translateY(0) scale(1) !important;
     opacity: 1 !important;
+  }
+
+  html body .modal-backdrop :is(.btn-outline-pill, .btn-pill-primary, .btn-icon-pill):active {
+    transform: scale(0.96) !important;
+  }
+
+  body.disable-animations .modal-backdrop,
+  body.disable-animations .modal-backdrop :is(.dialog-card, .modal-card, .settings-card, .audio-menu-card, .download-modal-card, .cache-modal-card, .custom-lyrics-card, .ota-update-sheet),
+  body.disable-animations .modal-backdrop :is(.btn-outline-pill, .btn-pill-primary, .btn-icon-pill) {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .modal-backdrop,
+    .modal-backdrop :is(.dialog-card, .modal-card, .settings-card, .audio-menu-card, .download-modal-card, .cache-modal-card, .custom-lyrics-card, .ota-update-sheet),
+    .modal-backdrop :is(.btn-outline-pill, .btn-pill-primary, .btn-icon-pill) {
+      transition: none !important;
+      animation: none !important;
+    }
   }
 
   html body .modal-backdrop.hidden .dialog-card,
@@ -12370,8 +12546,7 @@
     transition: transform 220ms cubic-bezier(0.4, 0, 1, 1), opacity 200ms cubic-bezier(0.4, 0, 1, 1);
   }
 
-  html body #mobile-track-sheet button::after,
-  html body #mobile-track-sheet .ripple-host {
+  html body #mobile-track-sheet button::after {
     display: none !important;
     content: none !important;
   }
@@ -14040,11 +14215,7 @@
   pointer-events: none !important;
 }
 
-#btn-tvk-lan-sync .ripple-host,
-#lan-sync-sheet .ripple-host,
-#setting-account-lan-sync .ripple-host {
-  display: none !important;
-}
+
 
 .lan-sync-ico-wrap {
   display: inline-flex !important;
