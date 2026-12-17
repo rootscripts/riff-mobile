@@ -2330,13 +2330,22 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
 
     if (popularList) {
       if (allTracks.length === 0 && validAlbums.length === 0) {
-        if (secPopular) secPopular.style.display = '';
+        if (secPopular) {
+          secPopular.classList.remove('hidden');
+          secPopular.style.removeProperty('display');
+        }
         popularList.innerHTML = `<div class="m3-search-error-box" style="margin: 12px 0;"><div class="m3-search-error-title">${escapeHtml(t('No official releases found for this artist'))}</div></div>`;
       } else if (topTracks.length === 0) {
-        if (secPopular) secPopular.style.display = 'none';
+        if (secPopular) {
+          secPopular.classList.add('hidden');
+          secPopular.style.setProperty('display', 'none', 'important');
+        }
         popularList.innerHTML = '';
       } else {
-        if (secPopular) secPopular.style.display = '';
+        if (secPopular) {
+          secPopular.classList.remove('hidden');
+          secPopular.style.removeProperty('display');
+        }
         ensureArtistTableHead(popularList);
         renderArtistPopularTracks(popularList, topTracks);
       }
@@ -2346,10 +2355,16 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     const albumsShelf = document.getElementById('artist-albums-shelf');
     if (albumsShelf) {
       if (validAlbums.length === 0) {
-        if (secAlbums) secAlbums.style.display = 'none';
+        if (secAlbums) {
+          secAlbums.classList.add('hidden');
+          secAlbums.style.setProperty('display', 'none', 'important');
+        }
         albumsShelf.innerHTML = '';
       } else {
-        if (secAlbums) secAlbums.style.display = '';
+        if (secAlbums) {
+          secAlbums.classList.remove('hidden');
+          secAlbums.style.removeProperty('display');
+        }
         renderArtistAlbumCards(albumsShelf, validAlbums, cleanName);
       }
     }
@@ -2359,10 +2374,16 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
 
     if (allTracksList) {
       if (allTracks.length === 0) {
-        if (secAllTracks) secAllTracks.style.display = 'none';
+        if (secAllTracks) {
+          secAllTracks.classList.add('hidden');
+          secAllTracks.style.setProperty('display', 'none', 'important');
+        }
         allTracksList.innerHTML = '';
       } else {
-        if (secAllTracks) secAllTracks.style.display = '';
+        if (secAllTracks) {
+          secAllTracks.classList.remove('hidden');
+          secAllTracks.style.removeProperty('display');
+        }
         ensureArtistTableHead(allTracksList);
         renderTracks(allTracksList, allTracks, 'artist');
         hydrateArtistTrackRowsFast(allTracksList, allTracks, artistData && artistData.albums, cleanName);
@@ -2505,15 +2526,24 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     } else {
       if (viewArtistEl) viewArtistEl.classList.add('artist-loading');
       const secPop = document.getElementById('artist-section-popular');
-      if (secPop) secPop.style.display = '';
+      if (secPop) {
+        secPop.classList.remove('hidden');
+        secPop.style.removeProperty('display');
+      }
       if (popularList) renderArtistTrackSkeletons(popularList, 5);
 
       const secAlb = document.getElementById('artist-section-albums');
-      if (secAlb) secAlb.style.display = '';
+      if (secAlb) {
+        secAlb.classList.remove('hidden');
+        secAlb.style.removeProperty('display');
+      }
       if (albumsShelf) renderArtistAlbumSkeletons(albumsShelf, 4);
 
       const secAll = document.getElementById('artist-section-all-tracks');
-      if (secAll) secAll.style.display = '';
+      if (secAll) {
+        secAll.classList.remove('hidden');
+        secAll.style.removeProperty('display');
+      }
       if (allTracksList) renderArtistTrackSkeletons(allTracksList, 6);
     }
 
@@ -2567,7 +2597,17 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
         if (popularList) {
           popularList.innerHTML = `<div class="m3-search-error-box" style="margin: 12px 0;"><div class="m3-search-error-title">${escapeHtml(t('No official releases found for this artist'))}</div></div>`;
         }
+        const secAlb = document.getElementById('artist-section-albums');
+        if (secAlb) {
+          secAlb.classList.add('hidden');
+          secAlb.style.setProperty('display', 'none', 'important');
+        }
         if (albumsShelf) albumsShelf.innerHTML = '';
+        const secAll = document.getElementById('artist-section-all-tracks');
+        if (secAll) {
+          secAll.classList.add('hidden');
+          secAll.style.setProperty('display', 'none', 'important');
+        }
         if (allTracksList) allTracksList.innerHTML = '';
       }
     }
