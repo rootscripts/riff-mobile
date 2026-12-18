@@ -2442,7 +2442,8 @@
         titleEl.style.setProperty('font-size', isOpen ? 'calc(15.5px * var(--font-scale, 1.1))' : 'calc(20px * var(--font-scale, 1.1))', 'important');
         titleEl.style.setProperty('display', 'block', 'important');
         titleEl.style.setProperty('flex', '0 0 auto', 'important');
-        titleEl.style.setProperty('height', 'auto', 'important');
+        titleEl.style.setProperty('height', '1.36em', 'important');
+        titleEl.style.setProperty('line-height', '1.36em', 'important');
         titleEl.style.setProperty('min-width', '0', 'important');
         titleEl.style.setProperty('opacity', '1', 'important');
         titleEl.style.setProperty('visibility', 'visible', 'important');
@@ -4710,15 +4711,9 @@
         const trQ = (en, ru) => (isRu ? ru : (typeof window.t === 'function' ? window.t(en) : en));
         const st = window.state || {};
 
-        if (autoplayBar && autoplayBar.parentElement === panel) {
-          const expectedNext = radioBar || null;
-          if (autoplayBar.nextElementSibling !== expectedNext) {
-            panel.appendChild(autoplayBar);
-          }
-        }
-        if (radioBar && radioBar.parentElement === panel && panel.lastElementChild !== radioBar) {
-          panel.appendChild(radioBar);
-        }
+        if (autoplayBar) autoplayBar.style.setProperty('display', 'none', 'important');
+        if (radioBar) radioBar.style.setProperty('display', 'none', 'important');
+        if (closeBtn) closeBtn.style.setProperty('display', 'none', 'important');
 
         if (head) {
           let handleEl = head.querySelector('.np-queue-drag-handle');
@@ -4773,15 +4768,29 @@
             const btnQAutoplay = controlsRow.querySelector('#btn-queue-autoplay-ctrl');
             const btnQClear = controlsRow.querySelector('#btn-queue-clear');
 
+            ['touchstart', 'pointerdown', 'click'].forEach((evtName) => {
+              controlsRow.addEventListener(evtName, (ev) => {
+                ev.stopPropagation();
+                queueSuppressOutsideClickUntil = Date.now() + 450;
+              });
+            });
+
             if (btnQShuffle) {
               btnQShuffle.addEventListener('click', (ev) => {
                 ev.preventDefault();
                 ev.stopPropagation();
+                ev.stopImmediatePropagation();
+                queueSuppressOutsideClickUntil = Date.now() + 500;
+                const curState = window.state || {};
+                const next = !curState.isShuffle;
+                curState.isShuffle = next;
+                localStorage.setItem('riff_shuffle', next ? '1' : '0');
                 const mainShuf = document.getElementById('btn-shuffle');
-                if (mainShuf) mainShuf.click();
-                else if (window.state) {
-                  window.state.isShuffle = !window.state.isShuffle;
-                  localStorage.setItem('riff_shuffle', window.state.isShuffle ? '1' : '0');
+                const tvkShuf = document.getElementById('btn-tvk-shuffle');
+                if (mainShuf) mainShuf.classList.toggle('active', next);
+                if (tvkShuf) tvkShuf.classList.toggle('active', next);
+                if (typeof window.onShuffleModeChanged === 'function') {
+                  try { window.onShuffleModeChanged(next); } catch (_) {}
                 }
                 syncQueueCtrlStates();
               });
@@ -4790,12 +4799,16 @@
               btnQRepeat.addEventListener('click', (ev) => {
                 ev.preventDefault();
                 ev.stopPropagation();
+                ev.stopImmediatePropagation();
+                queueSuppressOutsideClickUntil = Date.now() + 500;
+                const curState = window.state || {};
+                const next = !curState.isRepeat;
+                curState.isRepeat = next;
+                localStorage.setItem('riff_repeat', next ? '1' : '0');
                 const mainRep = document.getElementById('btn-repeat');
-                if (mainRep) mainRep.click();
-                else if (window.state) {
-                  window.state.isRepeat = !window.state.isRepeat;
-                  localStorage.setItem('riff_repeat', window.state.isRepeat ? '1' : '0');
-                }
+                const tvkRep = document.getElementById('btn-tvk-repeat');
+                if (mainRep) mainRep.classList.toggle('active', next);
+                if (tvkRep) tvkRep.classList.toggle('active', next);
                 syncQueueCtrlStates();
               });
             }
@@ -4803,20 +4816,52 @@
               btnQAutoplay.addEventListener('click', (ev) => {
                 ev.preventDefault();
                 ev.stopPropagation();
+                ev.stopImmediatePropagation();
+                queueSuppressOutsideClickUntil = Date.now() + 500;
+                const curState = window.state || {};
+                const curOn = (typeof window.autoplayEnabled === 'function')
+                  ? Boolean(window.autoplayEnabled())
+                  : (localStorage.getItem('riff_autoplay') !== '0');
+                const next = !curOn;
+                if (typeof window.setAdv === 'function') window.setAdv('autoplay', next);
+                else localStorage.setItem('riff_autoplay', next ? '1' : '0');
                 const origAutoBtn = panel.querySelector('#btn-queue-autoplay');
-                if (origAutoBtn) {
-                  origAutoBtn.click();
-                } else if (typeof window.setAdv === 'function') {
-                  const curOn = localStorage.getItem('riff_autoplay') !== '0';
-                  window.setAdv('autoplay', !curOn);
+                if (origAutoBtn) origAutoBtn.classList.toggle('active', next);
+                const sbAutoBtn = document.getElementById('btn-sb-queue-autoplay');
+                if (sbAutoBtn) sbAutoBtn.classList.toggle('active', next);
+                if (!next && Array.isArray(curState.queue)) {
+                  curState._autoplayEpoch = (curState._autoplayEpoch || 0) + 1;
+                  curState._autoplayBuffering = false;
+                  const headArr = curState.queue.slice(0, (curState.queueIndex || 0) + 1);
+                  const tailArr = curState.queue.slice((curState.queueIndex || 0) + 1).filter(t => !t || t._isAutoplay !== true);
+                  curState.queue = [...headArr, ...tailArr];
+                  curState._autoplayPool = [];
+                  curState._autoplayPromise = null;
+                  curState._autoplayKey = '';
+                  curState._autoplayLastAttemptKey = '';
+                  if (curState.isRadioQueue && !curState.myWaveActive) curState.isRadioQueue = false;
+                } else if (next) {
+                  curState._autoplayEpoch = (curState._autoplayEpoch || 0) + 1;
+                  curState._autoplayPool = [];
+                  curState._autoplayPromise = null;
+                  curState._autoplayKey = '';
+                  curState._autoplayLastAttemptKey = '';
+                  if (typeof window.maybePrepareAutoplay === 'function') {
+                    try { window.maybePrepareAutoplay(true); } catch (_) {}
+                  }
                 }
+                if (typeof window.updateQueueBadge === 'function') window.updateQueueBadge();
+                if (curState.currentView === 'queue' && typeof window.renderQueueView === 'function') window.renderQueueView();
                 syncQueueCtrlStates();
+                if (typeof window.refreshQueuePanel === 'function') window.refreshQueuePanel();
               });
             }
             if (btnQClear) {
               btnQClear.addEventListener('click', (ev) => {
                 ev.preventDefault();
                 ev.stopPropagation();
+                ev.stopImmediatePropagation();
+                queueSuppressOutsideClickUntil = Date.now() + 500;
                 const curState = window.state || {};
                 if (curState.currentTrack && Array.isArray(curState.queue) && curState.queue.length > 0) {
                   curState.queue = [curState.currentTrack];
@@ -4849,9 +4894,21 @@
             const autoOn = origAuto
               ? origAuto.classList.contains('active')
               : (localStorage.getItem('riff_autoplay') !== '0');
-            if (shufBtn) shufBtn.classList.toggle('active', Boolean(curState.isShuffle));
-            if (repBtn) repBtn.classList.toggle('active', Boolean(curState.isRepeat));
-            if (autoBtn) autoBtn.classList.toggle('active', Boolean(autoOn));
+            if (shufBtn) {
+              const sOn = Boolean(curState.isShuffle);
+              shufBtn.classList.toggle('active', sOn);
+              shufBtn.setAttribute('aria-pressed', sOn ? 'true' : 'false');
+            }
+            if (repBtn) {
+              const rOn = Boolean(curState.isRepeat);
+              repBtn.classList.toggle('active', rOn);
+              repBtn.setAttribute('aria-pressed', rOn ? 'true' : 'false');
+            }
+            if (autoBtn) {
+              const aOn = Boolean(autoOn);
+              autoBtn.classList.toggle('active', aOn);
+              autoBtn.setAttribute('aria-pressed', aOn ? 'true' : 'false');
+            }
           };
           syncQueueCtrlStates();
 
@@ -4863,6 +4920,9 @@
             const prefix = trQ('Now playing:', 'Сейчас играет:');
             subTitleEl.textContent = trackTitle ? `${prefix} ${trackTitle}` : '';
             subTitleEl.style.display = trackTitle ? 'block' : 'none';
+            requestAnimationFrame(() => {
+              subTitleEl.classList.toggle('is-overflowing', subTitleEl.scrollWidth > subTitleEl.clientWidth + 1);
+            });
           }
 
           if (!head._swipeDismissBound) {

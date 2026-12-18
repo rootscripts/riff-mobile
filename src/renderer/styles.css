@@ -5041,7 +5041,7 @@ body.perf .playbar .time-label { transition: none !important; }
   color: var(--md-sys-color-on-surface);
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
   display: block;
 }
 .playlist-pick-count {
@@ -5049,7 +5049,7 @@ body.perf .playbar .time-label { transition: none !important; }
   color: var(--md-sys-color-outline);
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
   display: block;
 }
 .playlist-pick-badge {
@@ -5325,7 +5325,7 @@ body.perf .playbar .time-label { transition: none !important; }
   color: var(--md-sys-color-on-surface);
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
 }
 
 .download-preview-artist {
@@ -5333,7 +5333,7 @@ body.perf .playbar .time-label { transition: none !important; }
   color: var(--md-sys-color-outline);
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
 }
 
 .download-section {
@@ -5783,7 +5783,7 @@ body.perf .toast-row.row-leaving {
   max-width: 420px;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
 }
 .toast-badge {
   font-size: 11px;
@@ -5914,7 +5914,7 @@ body.perf .toast-badge { animation: none !important; }
 .m3-dropdown-label {
   white-space: nowrap !important;
   overflow: hidden !important;
-  text-overflow: ellipsis !important;
+  text-overflow: clip !important;
   display: block;
 }
 
@@ -6306,7 +6306,7 @@ button:not(.nav-item):not(.settings-nav-btn):active svg, button:not(.nav-item):n
   color: #ffffff !important;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
   min-width: 0;
   max-width: 100%;
   transition: font-size 180ms ease;
@@ -6489,7 +6489,7 @@ button:not(.nav-item):not(.settings-nav-btn):active svg, button:not(.nav-item):n
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
   color: var(--md-sys-color-on-surface);
   line-height: 1.3;
 }
@@ -7171,7 +7171,7 @@ html {
 
 .preset-name-label {
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
   white-space: nowrap;
   font-size: calc(12.5px * var(--font-scale, 1));
 }
@@ -9594,8 +9594,8 @@ body.has-video-bg :is(.lyrics-header-actions, .right-panel .lyrics-header-action
 }
 .ct-preview { display: none !important; }
 .ct-info { min-width: 0 !important; flex: 1 1 0% !important; overflow: hidden !important; display: flex !important; flex-direction: column !important; gap: 2px !important; }
-.ct-name { font-weight: 600; font-size: calc(14.5px * var(--font-scale, 1)); white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
-.ct-meta { margin-top: 1px; opacity: 0.72; font-size: calc(12px * var(--font-scale, 1)); overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+.ct-name { font-weight: 600; font-size: calc(14.5px * var(--font-scale, 1)); white-space: nowrap !important; overflow: hidden !important; text-overflow: clip !important; }
+.ct-meta { margin-top: 1px; opacity: 0.72; font-size: calc(12px * var(--font-scale, 1)); overflow: hidden !important; text-overflow: clip !important; white-space: nowrap !important; }
 .ct-card-actions { flex-shrink: 0 !important; display: flex !important; align-items: center !important; gap: 8px !important; }
 .ct-card-actions .effect-switch-btn { min-height: 32px !important; height: 32px !important; min-width: 52px !important; width: 52px !important; flex-shrink: 0 !important; position: relative; z-index: 2; }
 .ct-card-actions .ct-remove { width: 36px !important; height: 36px !important; min-width: 36px !important; min-height: 36px !important; flex-shrink: 0 !important; position: relative; z-index: 2; }
@@ -14454,8 +14454,8 @@ body.perf .np-queue-panel { transition: none !important; backdrop-filter: none !
 .np-queue-art { width: 44px; height: 44px; min-width: 44px; border-radius: 10px; flex-shrink: 0; overflow: hidden; background: var(--md-sys-color-surface-container-highest); }
 .np-queue-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .np-queue-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
-.np-queue-title { font-size: calc(13.5px * var(--font-scale, 1)); font-weight: 500; color: var(--md-sys-color-on-surface); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.np-queue-artist { font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-on-surface-variant); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.np-queue-title { font-size: calc(13.5px * var(--font-scale, 1)); font-weight: 500; color: var(--md-sys-color-on-surface); overflow: hidden; text-overflow: clip; white-space: nowrap; }
+.np-queue-artist { font-size: calc(12px * var(--font-scale, 1)); color: var(--md-sys-color-on-surface-variant); overflow: hidden; text-overflow: clip; white-space: nowrap; }
 .np-queue-empty { padding: 36px 16px; text-align: center; font-size: calc(13px * var(--font-scale, 1)); color: var(--md-sys-color-outline); }
 #btn-toggle-queue-panel.active { color: var(--md-sys-color-primary); }
 
@@ -21753,10 +21753,10 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         text-align: left !important;
         white-space: nowrap !important;
         overflow: hidden !important;
-        text-overflow: ellipsis !important;
-        flex: 0 1 auto !important;
-        width: auto !important;
-        max-width: fit-content !important;
+        text-overflow: clip !important;
+        flex: 1 1 auto !important;
+        width: 100% !important;
+        max-width: 100% !important;
       }
 
       .tv-karaoke .lyric-line,
@@ -24100,6 +24100,231 @@ body.perf .hd-add-btn,
 body.perf .hd-queue-btn,
 body.perf .hd-artist-card {
   transition: none !important;
+}
+
+html body .riff-slot-viewport {
+  position: relative !important;
+  display: block !important;
+  overflow: hidden !important;
+  height: 1.36em !important;
+  min-height: 1.36em !important;
+  max-height: 1.36em !important;
+  line-height: 1.36em !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+
+html body .riff-slot-item {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  line-height: inherit !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: clip !important;
+  will-change: transform, opacity !important;
+}
+
+html body .riff-slot-item:is(.is-overflowing, .fade-end, .fade-overflow) {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%) !important;
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%) !important;
+}
+
+@media (max-width: 768px) {
+  html body #np-queue-panel .np-queue-autoplay-bar,
+  html body #queue-panel .np-queue-autoplay-bar,
+  html body #np-queue-panel .np-queue-radio-bar,
+  html body #queue-panel .np-queue-radio-bar,
+  html body #np-queue-panel .np-queue-close,
+  html body #queue-panel .np-queue-close,
+  html body #np-queue-panel .np-queue-playing-badge {
+    display: none !important;
+  }
+
+  .np-queue-backdrop {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 100490 !important;
+    background: rgba(0, 0, 0, 0.56) !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transition: opacity 220ms ease, visibility 220ms ease !important;
+  }
+  .np-queue-backdrop.open { opacity: 1 !important; visibility: visible !important; pointer-events: auto !important; }
+
+  html body #np-queue-panel,
+  html body #queue-panel {
+    position: fixed !important;
+    top: auto !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 82dvh !important;
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 32px) !important;
+    border-radius: 24px 24px 0 0 !important;
+    background: #161616 !important;
+    background-color: #161616 !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    z-index: 100500 !important;
+    padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+    transform: translate3d(0, 100%, 0) !important;
+  }
+  html body #np-queue-panel.open,
+  html body #queue-panel.open {
+    transform: translate3d(0, 0, 0) !important;
+  }
+
+  html body #np-queue-panel .np-queue-head {
+    order: 1 !important;
+    position: relative !important;
+    padding: 8px 16px 12px 16px !important;
+    margin: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+    flex-shrink: 0 !important;
+    border: none !important;
+    box-sizing: border-box !important;
+  }
+
+  html body #np-queue-panel .np-queue-drag-handle {
+    align-self: center !important;
+    width: 36px !important;
+    height: 4px !important;
+    border-radius: 2px !important;
+    background: rgba(255, 255, 255, 0.42) !important;
+    margin: 2px auto 4px auto !important;
+  }
+
+  html body #np-queue-panel .np-queue-main-title {
+    font-family: 'Unbounded', sans-serif !important;
+    font-size: calc(20px * var(--font-scale, 1)) !important;
+    font-weight: 500 !important;
+    letter-spacing: -0.02em !important;
+    line-height: 1.2 !important;
+    color: #ffffff !important;
+  }
+
+  html body #np-queue-panel .np-queue-sub-title {
+    font-size: calc(13px * var(--font-scale, 1)) !important;
+    font-weight: 400 !important;
+    line-height: 1.25 !important;
+    color: rgba(255, 255, 255, 0.68) !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: clip !important;
+  }
+  html body #np-queue-panel .np-queue-sub-title.is-overflowing {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%) !important;
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%) !important;
+  }
+
+  html body #np-queue-panel .np-queue-controls-row {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  html body #np-queue-panel .np-queue-ctrl-group {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 2px !important;
+    height: 40px !important;
+    padding: 3px !important;
+    border-radius: 10px !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    flex-shrink: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  html body #np-queue-panel .np-queue-ctrl-btn,
+  html body #np-queue-panel #btn-queue-shuffle,
+  html body #np-queue-panel #btn-queue-repeat,
+  html body #np-queue-panel #btn-queue-autoplay-ctrl {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    width: 40px !important;
+    height: 34px !important;
+    min-width: 40px !important;
+    min-height: 34px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    color: rgba(255, 255, 255, 0.72) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+    cursor: pointer !important;
+  }
+
+  html body #np-queue-panel .np-queue-ctrl-btn.active,
+  html body #np-queue-panel #btn-queue-shuffle.active,
+  html body #np-queue-panel #btn-queue-repeat.active,
+  html body #np-queue-panel #btn-queue-autoplay-ctrl.active,
+  html body #np-queue-panel .np-queue-ctrl-btn[aria-pressed="true"] {
+    background: rgba(255, 255, 255, 0.18) !important;
+    background-color: rgba(255, 255, 255, 0.18) !important;
+    color: #ffffff !important;
+  }
+
+  html body #np-queue-panel .np-queue-ctrl-btn svg { width: 20px !important; height: 20px !important; color: inherit !important; display: block !important; }
+
+  html body #np-queue-panel .np-queue-clear-btn,
+  html body #np-queue-panel #btn-queue-clear {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
+    padding: 0 !important;
+    margin: 0 0 0 auto !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    border-radius: 10px !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+    background-color: rgba(255, 255, 255, 0.08) !important;
+    color: rgba(255, 255, 255, 0.85) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+    cursor: pointer !important;
+  }
+
+  html body #np-queue-panel .np-queue-clear-btn svg { width: 19px !important; height: 19px !important; color: inherit !important; display: block !important; }
+  html body #np-queue-panel .np-queue-card { background: transparent !important; border-radius: 0 !important; gap: 4px !important; }
+  html body #np-queue-panel .np-queue-row,
+  html body #np-queue-panel .np-queue-row.playing { background: transparent !important; padding: 6px 0 !important; min-height: 56px !important; gap: 12px !important; border-radius: 8px !important; }
+  html body #np-queue-panel .np-queue-row.playing .np-queue-title { color: #ffffff !important; font-weight: 600 !important; }
+  html body #np-queue-panel .np-queue-body { order: 2 !important; padding: 4px 16px calc(20px + env(safe-area-inset-bottom, 0px)) 16px !important; }
 }
 
 .sp-card-cover.supermix-cover {

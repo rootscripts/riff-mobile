@@ -1343,6 +1343,13 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     if (!hostEl) return;
     const key = String(textKey == null ? '' : textKey);
     hostEl.classList.add('riff-slot-viewport');
+    hostEl.style.setProperty('position', 'relative', 'important');
+    hostEl.style.setProperty('display', 'block', 'important');
+    hostEl.style.setProperty('overflow', 'hidden', 'important');
+    hostEl.style.setProperty('height', '1.36em', 'important');
+    hostEl.style.setProperty('line-height', '1.36em', 'important');
+    hostEl.style.setProperty('min-width', '0', 'important');
+
     const prevKey = hostEl._slotKey;
     const existingIn = hostEl.querySelector(':scope > .riff-slot-in');
     if (prevKey === key && existingIn) return;
@@ -1350,21 +1357,55 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
       clearTimeout(hostEl._slotTimer);
       hostEl._slotTimer = 0;
     }
+    if (hostEl._slotOutAnim && typeof hostEl._slotOutAnim.cancel === 'function') {
+      try { hostEl._slotOutAnim.cancel(); } catch (_) {}
+      hostEl._slotOutAnim = null;
+    }
+    if (hostEl._slotInAnim && typeof hostEl._slotInAnim.cancel === 'function') {
+      try { hostEl._slotInAnim.cancel(); } catch (_) {}
+      hostEl._slotInAnim = null;
+    }
     hostEl.querySelectorAll(':scope > .riff-slot-out').forEach((n) => n.remove());
     const token = (hostEl._slotToken || 0) + 1;
     hostEl._slotToken = token;
     hostEl._slotKey = key;
 
+    const applyLayerBase = (node, z) => {
+      node.style.position = 'absolute';
+      node.style.left = '0';
+      node.style.right = '0';
+      node.style.top = '0';
+      node.style.bottom = '0';
+      node.style.display = 'block';
+      node.style.width = '100%';
+      node.style.height = '100%';
+      node.style.lineHeight = 'inherit';
+      node.style.whiteSpace = 'nowrap';
+      node.style.overflow = 'hidden';
+      node.style.textOverflow = 'clip';
+      node.style.zIndex = String(z);
+      node.style.willChange = 'transform, opacity';
+    };
+
     const inSpan = document.createElement('span');
     inSpan.className = 'riff-slot-item riff-slot-in';
+    applyLayerBase(inSpan, 2);
     renderFn(inSpan);
 
     const syncInnerOverflow = () => {
       if (!inSpan.isConnected) return;
-      inSpan.classList.toggle('is-overflowing', inSpan.scrollWidth > inSpan.clientWidth + 1);
+      const isOver = inSpan.scrollWidth > inSpan.clientWidth + 1;
+      inSpan.classList.toggle('is-overflowing', isOver);
+      inSpan.classList.toggle('fade-end', isOver);
+    };
+
+    const clearViewportMask = () => {
+      hostEl.style.removeProperty('-webkit-mask-image');
+      hostEl.style.removeProperty('mask-image');
     };
 
     if (prevKey === undefined || !existingIn || riffSlotReducedMotion()) {
+      clearViewportMask();
       hostEl.textContent = '';
       hostEl.appendChild(inSpan);
       requestAnimationFrame(syncInnerOverflow);
@@ -1374,21 +1415,57 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     const outSpan = existingIn;
     outSpan.classList.remove('riff-slot-in', 'slot-in-up', 'slot-in-down');
     outSpan.classList.add('riff-slot-out');
+    applyLayerBase(outSpan, 1);
+    outSpan.style.pointerEvents = 'none';
+
+    const vMask = 'linear-gradient(to bottom, transparent 0%, #000 18%, #000 82%, transparent 100%)';
+    hostEl.style.setProperty('-webkit-mask-image', vMask, 'important');
+    hostEl.style.setProperty('mask-image', vMask, 'important');
 
     hostEl.textContent = '';
     hostEl.appendChild(outSpan);
     hostEl.appendChild(inSpan);
-    void hostEl.offsetWidth;
-    outSpan.classList.add(dir < 0 ? 'slot-out-down' : 'slot-out-up');
-    inSpan.classList.add(dir < 0 ? 'slot-in-down' : 'slot-in-up');
+    syncInnerOverflow();
+
+    const ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
+    const dur = 230;
+    const outToY = dir < 0 ? '100%' : '-100%';
+    const inFromY = dir < 0 ? '-100%' : '100%';
+
+    if (typeof outSpan.animate === 'function' && typeof inSpan.animate === 'function') {
+      hostEl._slotOutAnim = outSpan.animate(
+        [
+          { transform: 'translate3d(0, 0, 0)', opacity: 1 },
+          { transform: `translate3d(0, ${outToY}, 0)`, opacity: 0 }
+        ],
+        { duration: dur, easing: ease, fill: 'forwards' }
+      );
+      hostEl._slotInAnim = inSpan.animate(
+        [
+          { transform: `translate3d(0, ${inFromY}, 0)`, opacity: 0 },
+          { transform: 'translate3d(0, 0, 0)', opacity: 1 }
+        ],
+        { duration: dur, easing: ease, fill: 'forwards' }
+      );
+    } else {
+      void hostEl.offsetWidth;
+      outSpan.classList.add(dir < 0 ? 'slot-out-down' : 'slot-out-up');
+      inSpan.classList.add(dir < 0 ? 'slot-in-down' : 'slot-in-up');
+    }
 
     hostEl._slotTimer = setTimeout(() => {
       if (hostEl._slotToken !== token) return;
       hostEl._slotTimer = 0;
+      hostEl._slotOutAnim = null;
+      hostEl._slotInAnim = null;
       if (outSpan.parentElement === hostEl) outSpan.remove();
       inSpan.classList.remove('slot-in-up', 'slot-in-down');
+      inSpan.style.transform = '';
+      inSpan.style.opacity = '';
+      inSpan.style.willChange = 'auto';
+      clearViewportMask();
       syncInnerOverflow();
-    }, 260);
+    }, dur + 25);
   }
   window.riffSlotSwap = riffSlotSwap;
 
@@ -1490,8 +1567,24 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
             }
           };
           el.playbarArtwork.referrerPolicy = 'no-referrer';
+          el.playbarArtwork.decoding = 'sync';
+          el.playbarArtwork.fetchPriority = 'high';
           el.playbarArtwork.src = thumb;
           if (typeof m3cSetImage === 'function') m3cSetImage(thumb);
+          const tvCoverSync = document.getElementById('tv-cover');
+          if (tvCoverSync && tvCoverSync.src !== thumb) {
+            tvCoverSync.referrerPolicy = 'no-referrer';
+            tvCoverSync.decoding = 'sync';
+            tvCoverSync.src = thumb;
+          }
+          if (Array.isArray(state.queue) && state.queueIndex >= 0) {
+            [state.queueIndex - 1, state.queueIndex + 1, state.queueIndex + 2].forEach((qi) => {
+              const qt = state.queue[qi];
+              if (!qt) return;
+              const qu = getTrackThumbUrl(qt);
+              if (qu) { const pre = new Image(); pre.referrerPolicy = 'no-referrer'; pre.src = qu; }
+            });
+          }
         }
         el.playbarArtwork.style.display = 'block';
         el.playbarArtwork.onerror = () => {
@@ -1589,14 +1682,36 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     updateThemeFromState();
     updateMediaSession();
     if (state.isTvKaraokeOpen) {
-      updateTvKaraokeMeta();
       const tvkTitleEl = document.getElementById('tv-karaoke-title');
       const tvkArtistEl = document.getElementById('tv-karaoke-artist');
+      const prevTvkTitleIn = tvkTitleEl ? tvkTitleEl.querySelector(':scope > .riff-slot-in') : null;
+      const prevTvkArtistIn = tvkArtistEl ? tvkArtistEl.querySelector(':scope > .riff-slot-in') : null;
+      const prevTvkTitleKey = tvkTitleEl ? tvkTitleEl._slotKey : undefined;
+      const prevTvkArtistKey = tvkArtistEl ? tvkArtistEl._slotKey : undefined;
+      const prevTvkTitleHtml = prevTvkTitleIn ? prevTvkTitleIn.innerHTML : (tvkTitleEl ? tvkTitleEl.innerHTML : '');
+      const prevTvkArtistHtml = prevTvkArtistIn ? prevTvkArtistIn.innerHTML : (tvkArtistEl ? tvkArtistEl.innerHTML : '');
+      updateTvKaraokeMeta();
       if (tvkTitleEl) {
+        if (prevTvkTitleKey !== undefined && !tvkTitleEl.querySelector(':scope > .riff-slot-in') && prevTvkTitleHtml) {
+          const restored = document.createElement('span');
+          restored.className = 'riff-slot-item riff-slot-in';
+          restored.innerHTML = prevTvkTitleHtml;
+          tvkTitleEl.textContent = '';
+          tvkTitleEl.appendChild(restored);
+          tvkTitleEl._slotKey = prevTvkTitleKey;
+        }
         const nextHtml = '<span class="tvk-title-inner">' + escapeHtml(slotTrackTitle) + '</span>';
         riffSlotSwap(tvkTitleEl, (s) => { s.innerHTML = nextHtml; }, slotTitleKey, slotDir);
       }
       if (tvkArtistEl) {
+        if (prevTvkArtistKey !== undefined && !tvkArtistEl.querySelector(':scope > .riff-slot-in') && prevTvkArtistHtml) {
+          const restored = document.createElement('span');
+          restored.className = 'riff-slot-item riff-slot-in';
+          restored.innerHTML = prevTvkArtistHtml;
+          tvkArtistEl.textContent = '';
+          tvkArtistEl.appendChild(restored);
+          tvkArtistEl._slotKey = prevTvkArtistKey;
+        }
         riffSlotSwap(tvkArtistEl, (s) => {
           renderClickableArtists(s, track.artist, track);
           if (typeof isTrackExplicit === 'function' && isTrackExplicit(track)) {
