@@ -16871,7 +16871,11 @@ html body :is(
 ) {
   background: color-mix(in srgb, rgba(255, 255, 255, 0.05) var(--ui-alpha, 100%), transparent) !important;
   border-radius: 12px !important;
-  padding: 6px !important;
+  padding-top: 6px;
+  padding-right: 6px !important;
+  padding-bottom: 6px;
+  padding-left: 6px !important;
+  overflow-anchor: none !important;
   gap: 0 !important;
   border: none !important;
   outline: none !important;
@@ -16895,6 +16899,10 @@ html body :is(
 ):empty {
   background: transparent !important;
   padding: 0 !important;
+}
+
+html body :is(#playlist-recs-section, #favorites-recs-section, .playlist-recs-section) {
+  overflow-anchor: none !important;
 }
 
 html body:is(.light, .theme-light, [data-theme="light"]) :is(

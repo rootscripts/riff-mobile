@@ -4575,8 +4575,16 @@ window.HomeCache = HomeCache;
       return;
     }
     const isPreview = Boolean(pl.isCommunityPreview);
+    const isSwitchingPlaylist = state.currentView !== 'playlist-detail' || state.currentPlaylistId !== playlistId;
     state.currentPlaylistId = playlistId;
     state.currentPlaylist = pl;
+    if (isSwitchingPlaylist) {
+      if (typeof clearTrackSelection === 'function') clearTrackSelection();
+      const plMainScrollEl = el.mainContent || document.getElementById('main-content') || document.querySelector('.main-content');
+      if (plMainScrollEl) plMainScrollEl.scrollTop = 0;
+      const plViewScrollEl = el.viewPlaylistDetail || document.getElementById('view-playlist-detail');
+      if (plViewScrollEl) plViewScrollEl.scrollTop = 0;
+    }
     pl.lastOpenedAt = Date.now();
     if (Array.isArray(pl.tracks)) {
       pl.tracks.forEach(t => { if (t && t._unavailNotice && !t.isUnavailable) delete t._unavailNotice; });
@@ -4934,6 +4942,11 @@ window.HomeCache = HomeCache;
     }
     if (el.playlistTracksList) {
       if (isPreview && pl._loadingTracks) {
+        el.playlistTracksList._virtualTracks = null;
+        el.playlistTracksList._lastStartIndex = -1;
+        el.playlistTracksList._lastEndIndex = -1;
+        el.playlistTracksList.style.removeProperty('padding-top');
+        el.playlistTracksList.style.removeProperty('padding-bottom');
         el.playlistTracksList.innerHTML = '<div class="comm-loading-spinner-wrap"><svg class="riff-g-spinner g-spinner" viewBox="25 25 50 50" aria-label="Loading"><circle cx="50" cy="50" r="20"/></svg></div>';
       } else {
         renderTracks(el.playlistTracksList, filtered, 'playlist');

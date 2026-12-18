@@ -4227,6 +4227,13 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     container._virtualTracks = tracks;
     container._lastStartIndex = -1;
     container._lastEndIndex = -1;
+    container._measuredStride = 0;
+    if (container._pendingMeasureRaf) {
+      cancelAnimationFrame(container._pendingMeasureRaf);
+      container._pendingMeasureRaf = 0;
+    }
+    container.style.removeProperty('padding-top');
+    container.style.removeProperty('padding-bottom');
 
     const scrollParent = document.querySelector('.main-content');
     if (container._vScrollHandler && scrollParent) {
@@ -4289,25 +4296,65 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       if (container._isDraggingReorder) return;
       const list = container._virtualTracks;
       if (!Array.isArray(list) || list.length === 0) return;
+      const isVisible = container.offsetParent !== null;
+      if (isScrollUpdate && !isVisible) return;
+
       const total = list.length;
-      const stride = getRowStride();
-      const scale = parseFloat(document.documentElement.style.getPropertyValue('--app-scale')) || 1;
-      const cRect = container.getBoundingClientRect();
-      const pRect = scrollParent.getBoundingClientRect();
-      const relTop = Math.max(0, (pRect.top - cRect.top) / scale);
-      const viewportH = (scrollParent.clientHeight || window.innerHeight || 800);
+      let stride = container._measuredStride || getRowStride();
+      let forcePadRefresh = false;
+      if (isVisible && !container._measuredStride) {
+        const existingRows = container.querySelectorAll(':scope > .track-row');
+        if (existingRows.length >= 2) {
+          const measured = existingRows[1].offsetTop - existingRows[0].offsetTop;
+          if (measured > 24 && measured < 160) {
+            container._measuredStride = measured;
+            if (Math.abs(measured - stride) >= 1) {
+              stride = measured;
+              forcePadRefresh = true;
+            }
+          }
+        }
+      }
+
+      const basePad = (container.id === 'playlist-tracks-list' || container.id === 'favorites-tracks-list' || container.id === 'local-tracks-list' || container.id === 'album-tracks-list' || container.id === 'artist-tracks-list' || container.id === 'artist-popular-tracks-list' || container.id === 'artist-all-tracks-list' || container.id === 'artist-cat-tracks-list') ? 6 : 0;
+      const cRect = isVisible ? container.getBoundingClientRect() : null;
+      const pRect = isVisible && scrollParent ? scrollParent.getBoundingClientRect() : null;
+      const scale = (isVisible && scrollParent && scrollParent.offsetHeight > 0 && pRect && pRect.height > 0)
+        ? (pRect.height / scrollParent.offsetHeight)
+        : (parseFloat(document.documentElement.style.getPropertyValue('--app-scale')) || 1);
+      const relTop = (isVisible && cRect && pRect) ? Math.max(0, (pRect.top - cRect.top) / (scale || 1) - basePad) : 0;
+      const viewportH = (scrollParent && scrollParent.clientHeight) || window.innerHeight || 800;
       const overscan = 10;
       const visibleCount = Math.ceil(viewportH / stride) + overscan * 2;
       const rawStart = Math.max(0, Math.floor(relTop / stride) - overscan);
       const snappedStart = Math.max(0, Math.min(Math.floor(rawStart / 4) * 4, Math.max(0, total - visibleCount)));
       const endIndex = Math.min(total, snappedStart + visibleCount);
 
+      if (!isVisible && !container._pendingMeasureRaf) {
+        container._pendingMeasureRaf = requestAnimationFrame(() => {
+          container._pendingMeasureRaf = 0;
+          if (container.offsetParent !== null && !container._measuredStride) {
+            const rows = container.querySelectorAll(':scope > .track-row');
+            if (rows.length >= 2) {
+              const measured = rows[1].offsetTop - rows[0].offsetTop;
+              if (measured > 24 && measured < 160) {
+                container._measuredStride = measured;
+                if (Math.abs(measured - stride) >= 1 && container._lastStartIndex >= 0 && container._lastEndIndex >= container._lastStartIndex) {
+                  container.style.setProperty('padding-top', (basePad + container._lastStartIndex * measured) + 'px', 'important');
+                  container.style.setProperty('padding-bottom', (basePad + Math.max(0, total - container._lastEndIndex) * measured) + 'px', 'important');
+                }
+              }
+            }
+          }
+        });
+      }
+
+      if (!forcePadRefresh && snappedStart === container._lastStartIndex && endIndex === container._lastEndIndex) return;
+      container.style.setProperty('padding-top', (basePad + snappedStart * stride) + 'px', 'important');
+      container.style.setProperty('padding-bottom', (basePad + Math.max(0, total - endIndex) * stride) + 'px', 'important');
       if (snappedStart === container._lastStartIndex && endIndex === container._lastEndIndex) return;
       container._lastStartIndex = snappedStart;
       container._lastEndIndex = endIndex;
-
-      container.style.paddingTop = (snappedStart * stride) + 'px';
-      container.style.paddingBottom = (Math.max(0, total - endIndex) * stride) + 'px';
 
       const currentCanonicalId = state.currentTrack ? getTrackCanonicalId(state.currentTrack) : '';
       const frag = document.createDocumentFragment();
