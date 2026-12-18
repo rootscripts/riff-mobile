@@ -2756,7 +2756,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       }
     }
 
-    if (!runKeyboardShortcut(e)) return;
+    if (typeof window.runKeyboardShortcut !== 'function' || !window.runKeyboardShortcut(e)) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     const active = document.activeElement;
