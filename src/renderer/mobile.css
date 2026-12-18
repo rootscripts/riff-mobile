@@ -120,7 +120,7 @@
     overflow: hidden !important;
     opacity: var(--cover-bg-brightness, 1) !important;
     background:
-      linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.22) 60%, var(--md-sys-color-background-solid, #121214) 100%),
+      linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.22) 60%, var(--md-sys-color-background-solid, #0e0e0e) 100%),
       linear-gradient(to bottom, var(--cover-bg-accent, var(--playbar-cover-tint, var(--md-sys-color-primary, #5247d1))) 0%, var(--cover-bg-accent2, transparent) 78%, transparent 100%) !important;
     filter: none !important;
     -webkit-filter: none !important;
@@ -2323,7 +2323,9 @@
     text-align: center !important;
     flex: 1 1 auto !important;
     overflow: hidden !important;
-    text-overflow: ellipsis !important;
+    text-overflow: clip !important;
+    -webkit-mask-image: none;
+    mask-image: none;
     white-space: nowrap !important;
     padding: 0 8px !important;
   }
@@ -2547,7 +2549,9 @@
     visibility: visible !important;
     white-space: nowrap !important;
     overflow: hidden !important;
-    text-overflow: ellipsis !important;
+    text-overflow: clip !important;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 
   html body #view-settings #settings-nav #settings-nav-account .settings-nav-account-sub,
@@ -2560,7 +2564,9 @@
     visibility: visible !important;
     white-space: nowrap !important;
     overflow: hidden !important;
-    text-overflow: ellipsis !important;
+    text-overflow: clip !important;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 
   .setting-item,
@@ -2738,7 +2744,7 @@
     align-items: center !important;
     justify-content: space-between !important;
     overflow: hidden !important;
-    text-overflow: ellipsis !important;
+    text-overflow: clip !important;
     white-space: nowrap !important;
     padding: 8px 14px !important;
     border-radius: 10px !important;
@@ -2749,13 +2755,51 @@
 
   .m3-dropdown-trigger span {
     overflow: hidden !important;
-    text-overflow: ellipsis !important;
+    text-overflow: clip !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
     white-space: nowrap !important;
+  }
+  .m3-dropdown-trigger span.is-overflowing {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent 100%) !important;
+    mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent 100%) !important;
   }
 
   .m3-dropdown-menu {
     max-width: calc(100vw - 32px) !important;
     box-sizing: border-box !important;
+    background: #202020 !important;
+    background-color: #202020 !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    contain: none !important;
+    z-index: 99999 !important;
+  }
+
+  html body .setting-item.is-dropdown-open,
+  html body .setting-item.dropdown-parent-open,
+  html body .m3-group.is-dropdown-open,
+  html body .m3-group.dropdown-parent-open,
+  html body .settings-section.is-dropdown-open,
+  html body .settings-section.dropdown-parent-open {
+    position: relative !important;
+    z-index: 9990 !important;
+    overflow: visible !important;
+    contain: none !important;
+    isolation: auto !important;
+  }
+
+  html body .m3-dropdown.open {
+    position: relative !important;
+    z-index: 9999 !important;
+  }
+
+  html body .m3-dropdown.open .m3-dropdown-menu {
+    background: #202020 !important;
+    background-color: #202020 !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    contain: none !important;
     z-index: 99999 !important;
   }
 
@@ -3507,9 +3551,9 @@
     color: var(--md-sys-color-on-surface) !important;
     white-space: nowrap !important;
     overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    -webkit-mask-image: none !important;
-    mask-image: none !important;
+    text-overflow: clip !important;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 
   #view-library .mobile-lib-card-sub,
@@ -3524,10 +3568,15 @@
     color: var(--md-sys-color-on-surface-variant) !important;
     white-space: nowrap !important;
     overflow: hidden !important;
-    text-overflow: ellipsis !important;
+    text-overflow: clip !important;
     max-width: 100% !important;
-    -webkit-mask-image: none !important;
-    mask-image: none !important;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  :is(.mobile-lib-card-title, .mobile-lib-card-sub).is-overflowing {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent 100%) !important;
+    mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent 100%) !important;
   }
 
   .pl-folder-group.mobile-lib-folder {
@@ -3690,11 +3739,11 @@
     color: var(--md-sys-color-on-surface) !important;
     white-space: nowrap !important;
     overflow: hidden !important;
-    text-overflow: ellipsis !important;
+    text-overflow: clip !important;
     min-width: 0 !important;
     flex: 1 1 auto !important;
-    -webkit-mask-image: none !important;
-    mask-image: none !important;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 
   .pl-folder-group.mobile-lib-folder .pl-folder-count {
@@ -3705,9 +3754,14 @@
     color: var(--md-sys-color-on-surface-variant) !important;
     white-space: nowrap !important;
     overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    -webkit-mask-image: none !important;
-    mask-image: none !important;
+    text-overflow: clip !important;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  :is(.pl-folder-name, .pl-folder-count).is-overflowing {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent 100%) !important;
+    mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent 100%) !important;
   }
 
   .pl-folder-group.mobile-lib-folder .pl-folder-more-btn {
@@ -4626,18 +4680,16 @@
     box-sizing: border-box !important;
     overflow: hidden !important;
     white-space: nowrap !important;
-    text-overflow: ellipsis !important;
+    text-overflow: clip !important;
   }
 
   html body #tv-karaoke-title:not(.is-marquee) {
-    text-overflow: ellipsis !important;
+    text-overflow: clip !important;
     white-space: nowrap !important;
   }
 
   html body #tv-karaoke-title.is-marquee {
     text-overflow: clip !important;
-    -webkit-mask-image: linear-gradient(to right, transparent 0px, #000 12px, #000 calc(100% - 20px), transparent 100%) !important;
-    mask-image: linear-gradient(to right, transparent 0px, #000 12px, #000 calc(100% - 20px), transparent 100%) !important;
   }
 
   html body .tv-karaoke #tv-karaoke-title .tvk-title-inner,
@@ -4649,7 +4701,7 @@
     max-width: 100% !important;
     white-space: nowrap !important;
     overflow: hidden !important;
-    text-overflow: ellipsis !important;
+    text-overflow: clip !important;
     margin: 0 !important;
     padding: 0 !important;
   }
@@ -4672,7 +4724,7 @@
     padding: 0 16px !important;
     max-width: 100% !important;
     overflow: hidden !important;
-    text-overflow: ellipsis !important;
+    text-overflow: clip !important;
     white-space: nowrap !important;
   }
 
@@ -4695,7 +4747,7 @@
     max-width: 100% !important;
     white-space: nowrap !important;
     overflow: hidden !important;
-    text-overflow: ellipsis !important;
+    text-overflow: clip !important;
   }
 
   html body #tv-karaoke:not(#_):not(#_).tvk-lyrics-open #tv-karaoke-title.is-marquee .tvk-title-inner {
@@ -4713,7 +4765,7 @@
     max-width: 100% !important;
     white-space: nowrap !important;
     overflow: hidden !important;
-    text-overflow: ellipsis !important;
+    text-overflow: clip !important;
   }
 
   html body #tvk-controls,

@@ -1333,21 +1333,144 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     });
   }
 
+  function riffSlotReducedMotion() {
+    const cls = document.body && document.body.classList;
+    if (cls && (cls.contains('disable-animations') || cls.contains('force-reduced-motion') || cls.contains('perf'))) return true;
+    return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function riffSlotSwap(hostEl, renderFn, textKey, dir) {
+    if (!hostEl) return;
+    const key = String(textKey == null ? '' : textKey);
+    hostEl.classList.add('riff-slot-viewport');
+    const prevKey = hostEl._slotKey;
+    const existingIn = hostEl.querySelector(':scope > .riff-slot-in');
+    if (prevKey === key && existingIn) return;
+    if (hostEl._slotTimer) {
+      clearTimeout(hostEl._slotTimer);
+      hostEl._slotTimer = 0;
+    }
+    hostEl.querySelectorAll(':scope > .riff-slot-out').forEach((n) => n.remove());
+    const token = (hostEl._slotToken || 0) + 1;
+    hostEl._slotToken = token;
+    hostEl._slotKey = key;
+
+    const inSpan = document.createElement('span');
+    inSpan.className = 'riff-slot-item riff-slot-in';
+    renderFn(inSpan);
+
+    const syncInnerOverflow = () => {
+      if (!inSpan.isConnected) return;
+      inSpan.classList.toggle('is-overflowing', inSpan.scrollWidth > inSpan.clientWidth + 1);
+    };
+
+    if (prevKey === undefined || !existingIn || riffSlotReducedMotion()) {
+      hostEl.textContent = '';
+      hostEl.appendChild(inSpan);
+      requestAnimationFrame(syncInnerOverflow);
+      return;
+    }
+
+    const outSpan = existingIn;
+    outSpan.classList.remove('riff-slot-in', 'slot-in-up', 'slot-in-down');
+    outSpan.classList.add('riff-slot-out');
+
+    hostEl.textContent = '';
+    hostEl.appendChild(outSpan);
+    hostEl.appendChild(inSpan);
+    void hostEl.offsetWidth;
+    outSpan.classList.add(dir < 0 ? 'slot-out-down' : 'slot-out-up');
+    inSpan.classList.add(dir < 0 ? 'slot-in-down' : 'slot-in-up');
+
+    hostEl._slotTimer = setTimeout(() => {
+      if (hostEl._slotToken !== token) return;
+      hostEl._slotTimer = 0;
+      if (outSpan.parentElement === hostEl) outSpan.remove();
+      inSpan.classList.remove('slot-in-up', 'slot-in-down');
+      syncInnerOverflow();
+    }, 260);
+  }
+  window.riffSlotSwap = riffSlotSwap;
+
+  (function initMobileDropdownZIndexElevation() {
+    const parentSelector = '.settings-card, .settings-row, .setting-item, .setting-row, .m3-group, .settings-section, .tvk-row, .hq-control-group';
+    const syncDropdownElevation = () => {
+      document.querySelectorAll('.dropdown-parent-open, .is-dropdown-open').forEach((node) => {
+        node.classList.remove('dropdown-parent-open', 'is-dropdown-open');
+      });
+      const openDropdowns = document.querySelectorAll('.m3-dropdown.open, .m3-dropdown-menu.open, .m3-dropdown-menu.visible');
+      openDropdowns.forEach((node) => {
+        let cur = node.parentElement;
+        while (cur && cur !== document.body) {
+          if (cur.matches && cur.matches(parentSelector)) {
+            cur.classList.add('dropdown-parent-open', 'is-dropdown-open');
+          }
+          cur = cur.parentElement;
+        }
+      });
+    };
+    let elevationRaf = 0;
+    const scheduleDropdownElevation = () => {
+      if (elevationRaf) return;
+      elevationRaf = requestAnimationFrame(() => {
+        elevationRaf = 0;
+        syncDropdownElevation();
+      });
+    };
+    document.addEventListener('click', () => {
+      syncDropdownElevation();
+      scheduleDropdownElevation();
+      setTimeout(syncDropdownElevation, 0);
+    }, true);
+    if (typeof MutationObserver !== 'undefined') {
+      const obs = new MutationObserver(() => {
+        scheduleDropdownElevation();
+      });
+      const attach = () => {
+        const settingsRoot = document.getElementById('view-settings');
+        if (settingsRoot) {
+          obs.observe(settingsRoot, { subtree: true, attributes: true, attributeFilter: ['class'] });
+        }
+        document.querySelectorAll('.m3-dropdown, .m3-dropdown-menu').forEach((node) => {
+          obs.observe(node, { attributes: true, attributeFilter: ['class'] });
+        });
+      };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attach, { once: true });
+      else attach();
+    }
+  })();
+
   function updateNowPlayingUI(track) {
+    if (!track) return;
+    const curSlotIdx = (typeof state.queueIndex === 'number') ? state.queueIndex : -1;
+    const prevSlotIdx = (typeof window._prevSlotQueueIdx === 'number') ? window._prevSlotQueueIdx : curSlotIdx;
+    const slotDir = (typeof window._lastSkipDir === 'number' && window._lastSkipDir !== 0)
+      ? window._lastSkipDir
+      : (curSlotIdx >= 0 && prevSlotIdx >= 0 && curSlotIdx < prevSlotIdx ? -1 : 1);
+    window._prevSlotQueueIdx = curSlotIdx;
+    window._lastSkipDir = 0;
+
+    const slotTrackTitle = track.title || 'Untitled';
+    const slotTrackArtist = track.artist || '';
+    const slotTitleKey = String(track.id || '') + '|' + slotTrackTitle;
+    const slotArtistKey = String(track.id || '') + '|' + slotTrackArtist + '|' + (typeof isTrackExplicit === 'function' && isTrackExplicit(track) ? 'E' : '');
+
     if (el.playbarTitle) {
-      el.playbarTitle.textContent = track.title || 'Untitled';
+      riffSlotSwap(el.playbarTitle, (s) => { s.textContent = slotTrackTitle; }, slotTitleKey, slotDir);
       el.playbarTitle.dataset.origTitle = track.title || '';
     }
     if (el.playbarArtist) {
-      renderClickableArtists(el.playbarArtist, track.artist, track);
-      el.playbarArtist.insertAdjacentHTML('afterbegin', getTrackSourceBadgeHtml(track));
-      if (typeof isTrackExplicit === 'function' && isTrackExplicit(track)) {
-        const badge = document.createElement('span');
-        badge.className = 'explicit-badge';
-        badge.title = 'Explicit';
-        badge.textContent = 'E';
-        el.playbarArtist.prepend(badge);
-      }
+      riffSlotSwap(el.playbarArtist, (s) => {
+        renderClickableArtists(s, track.artist, track);
+        s.insertAdjacentHTML('afterbegin', getTrackSourceBadgeHtml(track));
+        if (typeof isTrackExplicit === 'function' && isTrackExplicit(track)) {
+          const badge = document.createElement('span');
+          badge.className = 'explicit-badge';
+          badge.title = 'Explicit';
+          badge.textContent = 'E';
+          s.prepend(badge);
+        }
+      }, slotArtistKey, slotDir);
     }
 
     const artWrap = document.getElementById('playbar-artwork-wrapper');
@@ -1433,18 +1556,22 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     }
 
     if (el.rightPanelTitle) {
-      el.rightPanelTitle.innerHTML = '<span class="rp-title-inner">' + escapeHtml(track.title || 'Untitled') + '</span>';
+      riffSlotSwap(el.rightPanelTitle, (s) => {
+        s.innerHTML = '<span class="rp-title-inner">' + escapeHtml(slotTrackTitle) + '</span>';
+      }, slotTitleKey, slotDir);
       requestAnimationFrame(updateRightPanelTitleMarquee);
     }
     if (el.rightPanelArtist) {
-      renderClickableArtists(el.rightPanelArtist, track.artist, track);
-      if (typeof isTrackExplicit === 'function' && isTrackExplicit(track)) {
-        const badge = document.createElement('span');
-        badge.className = 'explicit-badge';
-        badge.title = 'Explicit';
-        badge.textContent = 'E';
-        el.rightPanelArtist.prepend(badge);
-      }
+      riffSlotSwap(el.rightPanelArtist, (s) => {
+        renderClickableArtists(s, track.artist, track);
+        if (typeof isTrackExplicit === 'function' && isTrackExplicit(track)) {
+          const badge = document.createElement('span');
+          badge.className = 'explicit-badge';
+          badge.title = 'Explicit';
+          badge.textContent = 'E';
+          s.prepend(badge);
+        }
+      }, slotArtistKey, slotDir);
     }
 
     if (el.btnPlaybarMore) el.btnPlaybarMore.style.display = '';
@@ -1461,13 +1588,36 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     highlightPlayingRow();
     updateThemeFromState();
     updateMediaSession();
-    if (state.isTvKaraokeOpen) updateTvKaraokeMeta();
+    if (state.isTvKaraokeOpen) {
+      updateTvKaraokeMeta();
+      const tvkTitleEl = document.getElementById('tv-karaoke-title');
+      const tvkArtistEl = document.getElementById('tv-karaoke-artist');
+      if (tvkTitleEl) {
+        const nextHtml = '<span class="tvk-title-inner">' + escapeHtml(slotTrackTitle) + '</span>';
+        riffSlotSwap(tvkTitleEl, (s) => { s.innerHTML = nextHtml; }, slotTitleKey, slotDir);
+      }
+      if (tvkArtistEl) {
+        riffSlotSwap(tvkArtistEl, (s) => {
+          renderClickableArtists(s, track.artist, track);
+          if (typeof isTrackExplicit === 'function' && isTrackExplicit(track)) {
+            const badge = document.createElement('span');
+            badge.className = 'explicit-badge';
+            badge.title = 'Explicit';
+            badge.textContent = 'E';
+            s.prepend(badge);
+          }
+        }, slotArtistKey, slotDir);
+      }
+    }
     updateRightPanelCredits(track);
     requestAnimationFrame(() => {
-      updateTextFade(el.rightPanelTitle);
-      updateTextFade(el.rightPanelArtist);
-      updateTextFade(el.playbarTitle);
-      updateTextFade(el.playbarArtist);
+      const pick = (n) => (n && (n.querySelector(':scope > .riff-slot-in') || n));
+      updateTextFade(pick(el.rightPanelTitle));
+      updateTextFade(pick(el.rightPanelArtist));
+      updateTextFade(pick(el.playbarTitle));
+      updateTextFade(pick(el.playbarArtist));
+      updateTextFade(pick(document.getElementById('tv-karaoke-title')));
+      updateTextFade(pick(document.getElementById('tv-karaoke-artist')));
     });
   }
 
@@ -3047,9 +3197,9 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
           ${it.origThumb ? `<img class="riff-ctx-thumb" src="${escapeHtml(it.origThumb)}" alt="" style="width: 32px !important; height: 32px !important; min-width: 32px !important; min-height: 32px !important; border-radius: 4px !important; object-fit: cover !important; flex-shrink: 0 !important; display: block !important; margin-right: 6px;" onerror="this.style.display='none'">` : it.icon}
           <div style="display:flex;flex-direction:column;align-items:flex-start;overflow:hidden;text-align:left;line-height:1.2;flex:1;min-width:0;">
             <span>${lbl}</span>
-            <small style="display:inline-flex;align-items:center;gap:4px;font-size:10px;opacity:0.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px;">
+            <small style="display:inline-flex;align-items:center;gap:4px;font-size:10px;opacity:0.75;white-space:nowrap;overflow:hidden;text-overflow:clip;max-width:190px;">
               <span class="riff-ctx-source-icon" title="${escapeHtml(it.sourcePlatformName || '')}" style="display:inline-flex;align-items:center;width:13px;height:13px;flex-shrink:0;">${it.sourcePlatformSvg || ''}</span>
-              <span class="riff-ctx-subtitle" style="overflow:hidden;text-overflow:ellipsis;">${escapeHtml(it.origTitle || '')}</span>
+              <span class="riff-ctx-subtitle" style="overflow:hidden;text-overflow:clip;white-space:nowrap;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 18px),transparent 100%);mask-image:linear-gradient(to right,#000 calc(100% - 18px),transparent 100%);">${escapeHtml(it.origTitle || '')}</span>
             </small>
           </div>
         `;
@@ -10745,7 +10895,7 @@ function bindCoverHoldZoom(wrapEl) {
     });
   }
 
-  var titleOverflowSelector = '#right-panel-title, #right-panel-artist, #playbar-title, #playbar-artist, .sp-card-title, .sp-card-sub, .sp-tile-title, .sp-tile-sub, .sp-fade, .search-album-title, .track-row-title, .track-title-text, .playlist-item-name, .fav-artist-name, .my-wave-focused-title, .my-wave-focused-artist';
+  var titleOverflowSelector = '#right-panel-title, #right-panel-artist, #playbar-title, #playbar-artist, .riff-slot-in, .sp-card-title, .sp-card-sub, .sp-tile-title, .sp-tile-sub, .sp-fade, .search-album-title, .track-row-title, .track-title-text, .playlist-item-name, .fav-artist-name, .my-wave-focused-title, .my-wave-focused-artist, .m3-dropdown-label, .m3-dropdown-trigger > span, .mobile-swipe-opt-text, .np-queue-sub-title, .mobile-lib-card-title, .mobile-lib-card-sub, .pl-folder-name, .pl-folder-count, .hd-card-title, .hd-card-sub';
 
   var _overflowRaf = null;
   var _overflowPendingElements = new Set();

@@ -900,7 +900,9 @@ body.is-window-resizing .platform-switch-container {
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
+  -webkit-mask-image: none;
+  mask-image: none;
   max-width: 74px;
 }
 .app-icon-option.active .app-icon-option-label {
@@ -1193,7 +1195,9 @@ body.perf .app-icon-option-box {
   line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
+  -webkit-mask-image: none;
+  mask-image: none;
   box-sizing: border-box;
   border: none;
   outline: none;
@@ -2009,8 +2013,8 @@ body.perf .track-row-thumb {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: clip !important;
-  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%);
-  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 28px), transparent 100%);
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
 :is(#right-panel-title, #right-panel-artist, #playbar-title, #playbar-artist, .sp-card-title, .sp-card-sub, .sp-tile-title, .sp-tile-sub, .sp-fade, .search-album-title, .track-row-title, .track-title-text, .playlist-item-name, .fav-artist-name, .my-wave-focused-title, .my-wave-focused-artist):is(.fade-end, .is-overflowing, .fade-overflow) {
@@ -3176,7 +3180,9 @@ body.lyrics-fullscreen-only #right-panel.has-credits #rp-credits-card {
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%);
 }
 .rp-credit-person-name:hover {
   text-decoration: underline;
@@ -3808,8 +3814,8 @@ body.m3-cover-on .artwork-wrapper {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: clip;
-  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 24px), transparent 100%);
-  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 24px), transparent 100%);
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 .track-title {
   font-size: calc(14px * var(--font-scale, 1));
@@ -3824,8 +3830,8 @@ body.m3-cover-on .artwork-wrapper {
   overflow: hidden;
   text-overflow: clip;
   line-height: 1.3;
-  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 24px), transparent 100%);
-  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 24px), transparent 100%);
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 .playbar-center {
   display: flex;
@@ -4909,14 +4915,18 @@ body.perf .playbar .time-label { transition: none !important; }
   color: var(--md-sys-color-on-surface);
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%);
 }
 .add-playlist-track-preview-artist {
   font-size: calc(11px * var(--font-scale, 1));
   color: var(--md-sys-color-outline);
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%);
 }
 
 .playlist-pick-list {
@@ -8287,10 +8297,8 @@ body.perf #tv-karaoke-content .blyrics-container,
   display: inline-block;
   max-width: clamp(100px, 15vw, 175px);
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
   white-space: nowrap;
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
   vertical-align: middle;
 }
 
@@ -8570,9 +8578,7 @@ body.mini .playbar-left .track-title {
   font-weight: 600 !important;
   white-space: nowrap !important;
   overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  -webkit-mask-image: none !important;
-  mask-image: none !important;
+  text-overflow: clip !important;
   width: 100% !important;
   box-sizing: border-box !important;
 }
@@ -8583,9 +8589,7 @@ body.mini .playbar-left .track-artist {
   opacity: 0.7 !important;
   white-space: nowrap !important;
   overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  -webkit-mask-image: none !important;
-  mask-image: none !important;
+  text-overflow: clip !important;
   width: 100% !important;
   box-sizing: border-box !important;
 }

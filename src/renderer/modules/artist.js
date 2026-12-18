@@ -2490,6 +2490,16 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
       ? ((typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(artistData.tracks[0]) : '') || artistData.tracks[0].thumbnail || artistData.tracks[0].cover || '')
       : '';
     const primaryAvatar = banners[0] || artistData.banner || avatar || fallbackTrackCover || '';
+    if (hero) {
+      if (primaryAvatar) {
+        const safeBanner = String(primaryAvatar).replace(/"/g, '\\"');
+        hero.style.setProperty('--artist-banner-url', `url("${safeBanner}")`);
+        hero.classList.add('has-artist-banner');
+      } else {
+        hero.style.removeProperty('--artist-banner-url');
+        hero.classList.remove('has-artist-banner');
+      }
+    }
 
     const heroImgEl = el.artistHeroImg || document.getElementById('artist-hero-img');
     if (heroImgEl) {
@@ -2710,6 +2720,8 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     const hero = document.getElementById('artist-hero');
     if (hero) {
       hero.style.removeProperty('--artist-accent-color');
+      hero.style.removeProperty('--artist-banner-url');
+      hero.classList.remove('has-artist-banner');
       document.documentElement.style.removeProperty('--artist-accent-color');
       hero.style.setProperty('--artist-fg', '#ffffff');
       hero.style.setProperty('--artist-fg-bg', '#000000');
