@@ -4775,6 +4775,65 @@
               });
             });
 
+            const triggerBtnMicroPop = (btnNode) => {
+              if (!btnNode) return;
+              const cls = document.body && document.body.classList;
+              if (cls && (cls.contains('disable-animations') || cls.contains('force-reduced-motion') || cls.contains('perf'))) return;
+              if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+              btnNode.classList.remove('is-pop');
+              requestAnimationFrame(() => {
+                btnNode.classList.add('is-pop');
+                clearTimeout(btnNode._popTimer);
+                btnNode._popTimer = setTimeout(() => btnNode.classList.remove('is-pop'), 320);
+              });
+            };
+
+            const flipUpcomingRowsInPlace = (nextQueueRowsOrder) => {
+              const bodyEl = panel.querySelector('#np-queue-body');
+              if (!bodyEl) return;
+              const cards = Array.from(bodyEl.querySelectorAll('.np-queue-card'));
+              const nextCard = cards.length > 1 ? cards[1] : null;
+              if (!nextCard) return;
+              const existingRows = Array.from(nextCard.querySelectorAll('.np-queue-row'));
+              if (existingRows.length < 2) return;
+              const reduced = (document.body.classList.contains('disable-animations') || document.body.classList.contains('force-reduced-motion') || document.body.classList.contains('perf') || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches));
+              const maxFlip = Math.min(existingRows.length, 28);
+              const firstTops = new Map();
+              for (let i = 0; i < maxFlip; i++) {
+                firstTops.set(existingRows[i], existingRows[i].getBoundingClientRect().top);
+              }
+              const frag = document.createDocumentFragment();
+              nextQueueRowsOrder.forEach((row) => frag.appendChild(row));
+              nextCard.appendChild(frag);
+              if (reduced) return;
+              const moved = [];
+              for (let i = 0; i < maxFlip; i++) {
+                const r = existingRows[i];
+                const lastTop = r.getBoundingClientRect().top;
+                const dy = (firstTops.get(r) || 0) - lastTop;
+                if (Math.abs(dy) > 1) {
+                  r.style.transition = 'none';
+                  r.style.transform = `translate3d(0, ${dy.toFixed(1)}px, 0)`;
+                  moved.push(r);
+                }
+              }
+              if (moved.length === 0) return;
+              requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                  moved.forEach((r) => {
+                    r.style.transition = 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1)';
+                    r.style.transform = 'translate3d(0, 0, 0)';
+                  });
+                  setTimeout(() => {
+                    moved.forEach((r) => {
+                      r.style.transition = '';
+                      r.style.transform = '';
+                    });
+                  }, 320);
+                });
+              });
+            };
+
             if (btnQShuffle) {
               btnQShuffle.addEventListener('click', (ev) => {
                 ev.preventDefault();
@@ -4792,7 +4851,36 @@
                 if (typeof window.onShuffleModeChanged === 'function') {
                   try { window.onShuffleModeChanged(next); } catch (_) {}
                 }
+                triggerBtnMicroPop(btnQShuffle);
                 syncQueueCtrlStates();
+                if (Array.isArray(curState.queue) && curState.queue.length > curState.queueIndex + 2) {
+                  const bodyEl = panel.querySelector('#np-queue-body');
+                  const cards = bodyEl ? Array.from(bodyEl.querySelectorAll('.np-queue-card')) : [];
+                  const nextCard = cards.length > 1 ? cards[1] : null;
+                  if (nextCard) {
+                    const rowNodes = Array.from(nextCard.querySelectorAll('.np-queue-row'));
+                    if (rowNodes.length >= 2) {
+                      const startIdx = Math.max(0, (curState.queueIndex || 0) + 1);
+                      const count = Math.min(rowNodes.length, curState.queue.length - startIdx);
+                      const paired = [];
+                      for (let i = 0; i < count; i++) {
+                        paired.push({ row: rowNodes[i], track: curState.queue[startIdx + i] });
+                      }
+                      for (let i = paired.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        const tmp = paired[i];
+                        paired[i] = paired[j];
+                        paired[j] = tmp;
+                      }
+                      for (let i = 0; i < count; i++) {
+                        curState.queue[startIdx + i] = paired[i].track;
+                        paired[i].row.dataset.queueIdx = String(startIdx + i);
+                      }
+                      const finalOrder = [...paired.map(p => p.row), ...rowNodes.slice(count)];
+                      flipUpcomingRowsInPlace(finalOrder);
+                    }
+                  }
+                }
               });
             }
             if (btnQRepeat) {
@@ -4809,6 +4897,7 @@
                 const tvkRep = document.getElementById('btn-tvk-repeat');
                 if (mainRep) mainRep.classList.toggle('active', next);
                 if (tvkRep) tvkRep.classList.toggle('active', next);
+                triggerBtnMicroPop(btnQRepeat);
                 syncQueueCtrlStates();
               });
             }
@@ -4852,8 +4941,8 @@
                 }
                 if (typeof window.updateQueueBadge === 'function') window.updateQueueBadge();
                 if (curState.currentView === 'queue' && typeof window.renderQueueView === 'function') window.renderQueueView();
+                triggerBtnMicroPop(btnQAutoplay);
                 syncQueueCtrlStates();
-                if (typeof window.refreshQueuePanel === 'function') window.refreshQueuePanel();
               });
             }
             if (btnQClear) {
@@ -5429,7 +5518,25 @@
         }
       };
 
-      const obs = new MutationObserver(syncQueueNavYtm);
+      let wasQueuePanelOpen = panel.classList.contains('open');
+      let queueEnterTimer = 0;
+      const obs = new MutationObserver(() => {
+        const nowOpen = panel.classList.contains('open');
+        if (nowOpen && !wasQueuePanelOpen) {
+          panel.classList.add('q-entering');
+          panel.classList.remove('no-q-enter-anim');
+          clearTimeout(queueEnterTimer);
+          queueEnterTimer = setTimeout(() => {
+            panel.classList.remove('q-entering');
+            panel.classList.add('no-q-enter-anim');
+          }, 480);
+        } else if (!nowOpen && wasQueuePanelOpen) {
+          clearTimeout(queueEnterTimer);
+          panel.classList.remove('q-entering', 'no-q-enter-anim');
+        }
+        wasQueuePanelOpen = nowOpen;
+        syncQueueNavYtm();
+      });
       obs.observe(panel, { attributes: true, attributeFilter: ['class'] });
 
       const qBodyEl = panel.querySelector('.np-queue-body');

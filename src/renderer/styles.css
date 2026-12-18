@@ -14463,9 +14463,12 @@ body.perf .np-queue-panel { transition: none !important; backdrop-filter: none !
   from { opacity: 0; transform: translate3d(28px, 0, 0); }
   to   { opacity: 1; transform: translate3d(0, 0, 0); }
 }
-body:not(.perf) #np-queue-panel.open .np-queue-row {
-  animation: npQueueSlideFromRight 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(min(var(--q-idx, 0), 15) * 22ms);
+body:not(.perf) #np-queue-panel.open.q-entering:not(.no-q-enter-anim) .np-queue-row {
+  animation: npQueueSlideFromRight 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(min(var(--q-idx, 0), 10) * 18ms);
+}
+#np-queue-panel.no-q-enter-anim .np-queue-row {
+  animation: none !important;
 }
 @keyframes sbQueueSlideFromLeft {
   from { opacity: 0; transform: translate3d(-28px, 0, 0); }
@@ -24149,11 +24152,13 @@ html body .riff-slot-item:is(.is-overflowing, .fade-end, .fade-overflow) {
     position: fixed !important;
     inset: 0 !important;
     z-index: 100490 !important;
-    background: rgba(0, 0, 0, 0.56) !important;
+    background: rgba(0, 0, 0, 0.14) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
     opacity: 0 !important;
     visibility: hidden !important;
     pointer-events: none !important;
-    transition: opacity 220ms ease, visibility 220ms ease !important;
+    transition: opacity 200ms ease, visibility 200ms ease !important;
   }
   .np-queue-backdrop.open { opacity: 1 !important; visibility: visible !important; pointer-events: auto !important; }
 
@@ -24245,10 +24250,11 @@ html body .riff-slot-item:is(.is-overflowing, .fade-end, .fade-overflow) {
     flex-direction: row !important;
     flex-wrap: nowrap !important;
     align-items: center !important;
-    gap: 2px !important;
-    height: 40px !important;
-    padding: 3px !important;
-    border-radius: 10px !important;
+    position: relative !important;
+    gap: 4px !important;
+    height: 48px !important;
+    padding: 4px !important;
+    border-radius: 12px !important;
     background: rgba(255, 255, 255, 0.08) !important;
     border: none !important;
     outline: none !important;
@@ -24263,16 +24269,18 @@ html body .riff-slot-item:is(.is-overflowing, .fade-end, .fade-overflow) {
   html body #np-queue-panel #btn-queue-autoplay-ctrl {
     appearance: none !important;
     -webkit-appearance: none !important;
-    width: 40px !important;
-    height: 34px !important;
-    min-width: 40px !important;
-    min-height: 34px !important;
-    padding: 0 !important;
+    position: relative !important;
+    overflow: hidden !important;
+    width: auto !important;
+    min-width: 58px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    padding: 0 14px !important;
     margin: 0 !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
-    border-radius: 8px !important;
+    border-radius: 10px !important;
     background: transparent !important;
     background-color: transparent !important;
     color: rgba(255, 255, 255, 0.72) !important;
@@ -24281,6 +24289,29 @@ html body .riff-slot-item:is(.is-overflowing, .fade-end, .fade-overflow) {
     justify-content: center !important;
     flex-shrink: 0 !important;
     cursor: pointer !important;
+    transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+
+  html body #np-queue-panel .np-queue-ctrl-btn::before {
+    content: "" !important;
+    position: absolute !important;
+    inset: 0 !important;
+    border-radius: 10px !important;
+    background: rgba(255, 255, 255, 0.18) !important;
+    opacity: 0 !important;
+    transform: scale(0.84) translateZ(0) !important;
+    transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 180ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+    pointer-events: none !important;
+    z-index: 0 !important;
+  }
+
+  html body #np-queue-panel .np-queue-ctrl-btn.active::before,
+  html body #np-queue-panel #btn-queue-shuffle.active::before,
+  html body #np-queue-panel #btn-queue-repeat.active::before,
+  html body #np-queue-panel #btn-queue-autoplay-ctrl.active::before,
+  html body #np-queue-panel .np-queue-ctrl-btn[aria-pressed="true"]::before {
+    opacity: 1 !important;
+    transform: scale(1) translateZ(0) !important;
   }
 
   html body #np-queue-panel .np-queue-ctrl-btn.active,
@@ -24288,27 +24319,59 @@ html body .riff-slot-item:is(.is-overflowing, .fade-end, .fade-overflow) {
   html body #np-queue-panel #btn-queue-repeat.active,
   html body #np-queue-panel #btn-queue-autoplay-ctrl.active,
   html body #np-queue-panel .np-queue-ctrl-btn[aria-pressed="true"] {
-    background: rgba(255, 255, 255, 0.18) !important;
-    background-color: rgba(255, 255, 255, 0.18) !important;
+    background: transparent !important;
     color: #ffffff !important;
   }
 
-  html body #np-queue-panel .np-queue-ctrl-btn svg { width: 20px !important; height: 20px !important; color: inherit !important; display: block !important; }
+  html body #np-queue-panel .np-queue-ctrl-btn:active {
+    transform: scale(0.92) !important;
+  }
+
+  html body #np-queue-panel .np-queue-ctrl-btn svg {
+    position: relative !important;
+    z-index: 1 !important;
+    width: 21px !important;
+    height: 21px !important;
+    color: inherit !important;
+    display: block !important;
+  }
+
+  html body #np-queue-panel #btn-queue-repeat.is-pop svg {
+    animation: qBtnSpinPop 300ms cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+  }
+
+  html body #np-queue-panel #btn-queue-shuffle.is-pop svg,
+  html body #np-queue-panel #btn-queue-autoplay-ctrl.is-pop svg {
+    animation: qBtnScalePop 280ms cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+  }
+
+  @keyframes qBtnSpinPop {
+    0% { transform: rotate(0deg) scale(1); }
+    45% { transform: rotate(160deg) scale(1.16); }
+    100% { transform: rotate(180deg) scale(1); }
+  }
+
+  @keyframes qBtnScalePop {
+    0% { transform: scale(1); }
+    35% { transform: scale(0.84); }
+    72% { transform: scale(1.16); }
+    100% { transform: scale(1); }
+  }
 
   html body #np-queue-panel .np-queue-clear-btn,
   html body #np-queue-panel #btn-queue-clear {
     appearance: none !important;
     -webkit-appearance: none !important;
-    width: 40px !important;
-    height: 40px !important;
-    min-width: 40px !important;
-    min-height: 40px !important;
+    width: 48px !important;
+    height: 48px !important;
+    min-width: 48px !important;
+    min-height: 48px !important;
     padding: 0 !important;
     margin: 0 0 0 auto !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
-    border-radius: 10px !important;
+    border-radius: 12px !important;
     background: rgba(255, 255, 255, 0.08) !important;
     background-color: rgba(255, 255, 255, 0.08) !important;
     color: rgba(255, 255, 255, 0.85) !important;
@@ -24317,9 +24380,30 @@ html body .riff-slot-item:is(.is-overflowing, .fade-end, .fade-overflow) {
     justify-content: center !important;
     flex-shrink: 0 !important;
     cursor: pointer !important;
+    transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease !important;
   }
 
-  html body #np-queue-panel .np-queue-clear-btn svg { width: 19px !important; height: 19px !important; color: inherit !important; display: block !important; }
+  html body #np-queue-panel .np-queue-clear-btn:active,
+  html body #np-queue-panel #btn-queue-clear:active {
+    transform: scale(0.92) !important;
+    background: rgba(255, 255, 255, 0.16) !important;
+  }
+
+  html body #np-queue-panel .np-queue-clear-btn svg { width: 20px !important; height: 20px !important; color: inherit !important; display: block !important; }
+
+  html body .riff-slot-viewport {
+    contain: layout paint !important;
+  }
+
+  body.disable-animations #np-queue-panel .np-queue-ctrl-btn::before,
+  body.disable-animations #np-queue-panel .np-queue-ctrl-btn,
+  body.disable-animations #np-queue-panel .np-queue-clear-btn,
+  body.disable-animations #np-queue-panel .np-queue-ctrl-btn svg,
+  body.force-reduced-motion #np-queue-panel .np-queue-ctrl-btn::before,
+  body.force-reduced-motion #np-queue-panel .np-queue-ctrl-btn svg {
+    transition: none !important;
+    animation: none !important;
+  }
   html body #np-queue-panel .np-queue-card { background: transparent !important; border-radius: 0 !important; gap: 4px !important; }
   html body #np-queue-panel .np-queue-row,
   html body #np-queue-panel .np-queue-row.playing { background: transparent !important; padding: 6px 0 !important; min-height: 56px !important; gap: 12px !important; border-radius: 8px !important; }
