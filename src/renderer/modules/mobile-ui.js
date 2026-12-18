@@ -4670,11 +4670,70 @@
       if (panel._mobileObserved) return true;
       panel._mobileObserved = true;
 
-      const syncQueueNav = () => {
-        const isOpen = panel.classList.contains('open');
+      if (panel.parentElement !== document.body) {
+        document.body.appendChild(panel);
+      }
+
+      let qBackdrop = document.getElementById('np-queue-backdrop');
+      if (!qBackdrop) {
+        qBackdrop = document.createElement('div');
+        qBackdrop.id = 'np-queue-backdrop';
+        qBackdrop.className = 'np-queue-backdrop';
+        qBackdrop.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          closeNativeQueuePanel();
+        });
+      }
+      if (qBackdrop.parentElement !== document.body || qBackdrop.nextElementSibling !== panel) {
+        document.body.insertBefore(qBackdrop, panel);
+      }
+
+      const syncQueueBottomClearance = () => {
+        if (!isMobile()) return;
         const tvkEl = document.getElementById('tv-karaoke');
         const inTvk = Boolean(tvkEl && !tvkEl.classList.contains('hidden'));
         panel.classList.toggle('in-tvk', inTvk);
+        if (qBackdrop) qBackdrop.classList.toggle('in-tvk', inTvk);
+        if (inTvk) {
+          panel.style.removeProperty('--queue-bottom-clearance');
+          if (qBackdrop) qBackdrop.style.removeProperty('--queue-backdrop-bottom');
+          return;
+        }
+        const vwH = window.innerHeight || document.documentElement.clientHeight || 0;
+        let highestTop = vwH;
+        const pb = document.getElementById('playbar');
+        const isPlaybarVisible = pb &&
+          document.body.classList.contains('has-track') &&
+          !document.body.classList.contains('no-track') &&
+          !pb.classList.contains('hidden') &&
+          !pb.classList.contains('is-empty');
+        if (isPlaybarVisible) {
+          const r = pb.getBoundingClientRect();
+          if (r.height > 10 && r.top > 0 && r.top < highestTop) {
+            highestTop = r.top;
+          }
+        }
+        const navEl = document.getElementById('mobile-bottom-nav');
+        if (navEl) {
+          const navStyle = getComputedStyle(navEl);
+          if (navStyle.display !== 'none' && navStyle.visibility !== 'hidden') {
+            const r = navEl.getBoundingClientRect();
+            if (r.height > 10 && r.top > 0 && r.top < highestTop) {
+              highestTop = r.top;
+            }
+          }
+        }
+        const backdropBottom = highestTop < vwH ? Math.max(62, Math.ceil(vwH - highestTop)) : 68;
+        const panelBottom = backdropBottom + 10;
+        panel.style.setProperty('--queue-bottom-clearance', `${panelBottom}px`);
+        if (qBackdrop) qBackdrop.style.setProperty('--queue-backdrop-bottom', `${backdropBottom}px`);
+      };
+
+      const syncQueueNav = () => {
+        const isOpen = panel.classList.contains('open');
+        syncQueueBottomClearance();
+        if (qBackdrop) qBackdrop.classList.toggle('open', isOpen);
         const tvkQueueBtn = document.getElementById('btn-tvk-queue');
         if (tvkQueueBtn) tvkQueueBtn.classList.toggle('active', isOpen);
         const nav = document.getElementById('mobile-bottom-nav');
@@ -4687,17 +4746,18 @@
         }
       };
 
-      let qBackdrop = document.getElementById('np-queue-backdrop');
-      if (!qBackdrop) {
-        qBackdrop = document.createElement('div');
-        qBackdrop.id = 'np-queue-backdrop';
-        qBackdrop.className = 'np-queue-backdrop';
-        qBackdrop.addEventListener('click', (ev) => {
-          ev.preventDefault();
-          ev.stopPropagation();
-          closeNativeQueuePanel();
+      if (!window._riffQueueResizeBound) {
+        window._riffQueueResizeBound = true;
+        window.addEventListener('resize', () => {
+          const p = document.getElementById('np-queue-panel') || document.getElementById('queue-panel');
+          if (p && p.classList.contains('open')) syncQueueBottomClearance();
         });
-        document.body.insertBefore(qBackdrop, panel);
+      }
+      if (!document.body._riffQueueBodyClassObs) {
+        document.body._riffQueueBodyClassObs = new MutationObserver(() => {
+          if (panel.classList.contains('open')) syncQueueBottomClearance();
+        });
+        document.body._riffQueueBodyClassObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
       }
 
       const ensureYtmQueueLayout = () => {
@@ -4775,19 +4835,6 @@
               });
             });
 
-            const triggerBtnMicroPop = (btnNode) => {
-              if (!btnNode) return;
-              const cls = document.body && document.body.classList;
-              if (cls && (cls.contains('disable-animations') || cls.contains('force-reduced-motion') || cls.contains('perf'))) return;
-              if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-              btnNode.classList.remove('is-pop');
-              requestAnimationFrame(() => {
-                btnNode.classList.add('is-pop');
-                clearTimeout(btnNode._popTimer);
-                btnNode._popTimer = setTimeout(() => btnNode.classList.remove('is-pop'), 320);
-              });
-            };
-
             const flipUpcomingRowsInPlace = (nextQueueRowsOrder) => {
               const bodyEl = panel.querySelector('#np-queue-body');
               if (!bodyEl) return;
@@ -4797,15 +4844,39 @@
               const existingRows = Array.from(nextCard.querySelectorAll('.np-queue-row'));
               if (existingRows.length < 2) return;
               const reduced = (document.body.classList.contains('disable-animations') || document.body.classList.contains('force-reduced-motion') || document.body.classList.contains('perf') || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches));
+              panel.classList.remove('q-entering');
+              panel.classList.add('no-q-enter-anim');
+              panel._isReorderingQueue = true;
+              if (panel._flipCleanTimer) {
+                clearTimeout(panel._flipCleanTimer);
+                panel._flipCleanTimer = 0;
+              }
+              const lockedH = nextCard.offsetHeight;
+              if (lockedH > 0) nextCard.style.minHeight = `${lockedH}px`;
+              existingRows.forEach((r) => {
+                r.style.transition = '';
+                r.style.transform = '';
+              });
               const maxFlip = Math.min(existingRows.length, 28);
               const firstTops = new Map();
               for (let i = 0; i < maxFlip; i++) {
                 firstTops.set(existingRows[i], existingRows[i].getBoundingClientRect().top);
               }
-              const frag = document.createDocumentFragment();
-              nextQueueRowsOrder.forEach((row) => frag.appendChild(row));
-              nextCard.appendChild(frag);
-              if (reduced) return;
+              let refNode = nextCard.firstElementChild;
+              for (let i = 0; i < nextQueueRowsOrder.length; i++) {
+                const row = nextQueueRowsOrder[i];
+                if (!row) continue;
+                if (row === refNode) {
+                  refNode = refNode.nextElementSibling;
+                } else {
+                  nextCard.insertBefore(row, refNode || null);
+                }
+              }
+              if (reduced) {
+                nextCard.style.minHeight = '';
+                panel._isReorderingQueue = false;
+                return;
+              }
               const moved = [];
               for (let i = 0; i < maxFlip; i++) {
                 const r = existingRows[i];
@@ -4817,20 +4888,26 @@
                   moved.push(r);
                 }
               }
-              if (moved.length === 0) return;
+              if (moved.length === 0) {
+                nextCard.style.minHeight = '';
+                panel._isReorderingQueue = false;
+                return;
+              }
+              void nextCard.offsetHeight;
               requestAnimationFrame(() => {
-                requestAnimationFrame(() => {
-                  moved.forEach((r) => {
-                    r.style.transition = 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1)';
-                    r.style.transform = 'translate3d(0, 0, 0)';
-                  });
-                  setTimeout(() => {
-                    moved.forEach((r) => {
-                      r.style.transition = '';
-                      r.style.transform = '';
-                    });
-                  }, 320);
+                moved.forEach((r) => {
+                  r.style.transition = 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)';
+                  r.style.transform = 'translate3d(0, 0, 0)';
                 });
+                panel._flipCleanTimer = setTimeout(() => {
+                  panel._flipCleanTimer = 0;
+                  moved.forEach((r) => {
+                    r.style.transition = '';
+                    r.style.transform = '';
+                  });
+                  nextCard.style.minHeight = '';
+                  panel._isReorderingQueue = false;
+                }, 290);
               });
             };
 
@@ -4848,10 +4925,11 @@
                 const tvkShuf = document.getElementById('btn-tvk-shuffle');
                 if (mainShuf) mainShuf.classList.toggle('active', next);
                 if (tvkShuf) tvkShuf.classList.toggle('active', next);
+                panel.classList.remove('q-entering');
+                panel.classList.add('no-q-enter-anim');
                 if (typeof window.onShuffleModeChanged === 'function') {
                   try { window.onShuffleModeChanged(next); } catch (_) {}
                 }
-                triggerBtnMicroPop(btnQShuffle);
                 syncQueueCtrlStates();
                 if (Array.isArray(curState.queue) && curState.queue.length > curState.queueIndex + 2) {
                   const bodyEl = panel.querySelector('#np-queue-body');
@@ -4897,7 +4975,6 @@
                 const tvkRep = document.getElementById('btn-tvk-repeat');
                 if (mainRep) mainRep.classList.toggle('active', next);
                 if (tvkRep) tvkRep.classList.toggle('active', next);
-                triggerBtnMicroPop(btnQRepeat);
                 syncQueueCtrlStates();
               });
             }
@@ -4941,7 +5018,6 @@
                 }
                 if (typeof window.updateQueueBadge === 'function') window.updateQueueBadge();
                 if (curState.currentView === 'queue' && typeof window.renderQueueView === 'function') window.renderQueueView();
-                triggerBtnMicroPop(btnQAutoplay);
                 syncQueueCtrlStates();
               });
             }

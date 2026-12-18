@@ -3497,6 +3497,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
   async function playNext() {
     if (_isSkippingNext) return;
     if (syncState && syncState.active) return;
+    window._lastSkipDir = 1;
     if (state.queue.length === 0) {
       if (state.currentTrack && autoplayEnabled() && !state.myWaveActive) {
         _isSkippingNext = true;
@@ -3674,6 +3675,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       const h = state.playHistory || [];
       if (h.length) {
         const prev = h.pop();
+        window._lastSkipDir = -1;
         navigatingBack = true;
         try { playTrack(prev); } finally { navigatingBack = false; }
         const prevIdx = state.queue.findIndex(t => t.id === prev.id || isSameTrack(t, prev));
@@ -3688,6 +3690,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       h.pop();
       const prevIdx = h[h.length - 1];
       if (prevIdx >= 0 && prevIdx < state.queue.length) {
+        window._lastSkipDir = -1;
         state.queueIndex = prevIdx;
         playTrack(state.queue[prevIdx]);
         return;
@@ -3697,6 +3700,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
     let prevIdx = state.queueIndex - 1;
     if (prevIdx < 0) prevIdx = state.queue.length - 1;
+    window._lastSkipDir = -1;
     state.queueIndex = prevIdx;
     state.queueHistory = [prevIdx];
     playTrack(state.queue[prevIdx]);
