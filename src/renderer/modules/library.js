@@ -3997,8 +3997,17 @@ window.HomeCache = HomeCache;
 
   enableTrackSort({
     container: el.playlistTracksList,
-    isFilterActive: () => Boolean(el.playlistSearchInput && el.playlistSearchInput.value.trim()),
+    isFilterActive: () => Boolean((el.playlistSearchInput && el.playlistSearchInput.value.trim()) || (state.currentPlaylist && state.currentPlaylist.isCommunityPreview)),
     onReorder: (fromIdx, toIdx) => {
+      const pl = state.currentPlaylist || (state.playlists || []).find(p => p.id === state.currentPlaylistId);
+      if (!pl || pl.isCommunityPreview || !Array.isArray(pl.tracks)) return;
+      const displayed = Array.isArray(el.playlistTracksList._virtualTracks) ? el.playlistTracksList._virtualTracks : pl.tracks;
+      if (
+        typeof fromIdx !== 'number' || typeof toIdx !== 'number' ||
+        fromIdx < 0 || toIdx < 0 ||
+        fromIdx >= displayed.length || toIdx >= displayed.length ||
+        fromIdx === toIdx
+      ) return;
       if (el.playlistSort && el.playlistSort.value !== 'manual') {
         el.playlistSort.value = 'manual';
         setTrackSortMode('playlist', 'manual');
@@ -4012,16 +4021,13 @@ window.HomeCache = HomeCache;
         }
       }
       const savedScroll = el.mainContent ? el.mainContent.scrollTop : 0;
-      const pl = state.currentPlaylist || (state.playlists || []).find(p => p.id === state.currentPlaylistId);
-      if (pl && pl.tracks) {
-        const displayed = Array.isArray(el.playlistTracksList._virtualTracks) ? el.playlistTracksList._virtualTracks : pl.tracks;
-        const [moved] = displayed.splice(fromIdx, 1);
-        displayed.splice(toIdx, 0, moved);
-        pl.tracks = displayed.slice();
-        localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
-        el.playlistTracksList._lastStartIndex = -1;
-        el.playlistTracksList._lastEndIndex = -1;
-      }
+      const [moved] = displayed.splice(fromIdx, 1);
+      if (!moved) return;
+      displayed.splice(toIdx, 0, moved);
+      pl.tracks = displayed.slice();
+      localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
+      el.playlistTracksList._lastStartIndex = -1;
+      el.playlistTracksList._lastEndIndex = -1;
       if (el.mainContent) el.mainContent.scrollTop = savedScroll;
     }
   });
@@ -4586,9 +4592,15 @@ window.HomeCache = HomeCache;
       if (plViewScrollEl) plViewScrollEl.scrollTop = 0;
     }
     pl.lastOpenedAt = Date.now();
-    if (Array.isArray(pl.tracks)) {
-      pl.tracks.forEach(t => { if (t && t._unavailNotice && !t.isUnavailable) delete t._unavailNotice; });
+    if (!Array.isArray(pl.tracks)) {
+      pl.tracks = [];
+    } else if (pl.tracks.some(t => !t || typeof t !== 'object')) {
+      pl.tracks = pl.tracks.filter(t => t && typeof t === 'object');
+      if (!isPreview) {
+        try { localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists)); } catch (_) {}
+      }
     }
+    pl.tracks.forEach(t => { if (t && t._unavailNotice && !t.isUnavailable) delete t._unavailNotice; });
     const detailRoot = el.viewPlaylistDetail || document.getElementById('view-playlist-detail');
     if (detailRoot) detailRoot.classList.toggle('is-community-preview', isPreview);
     const detailActionsBar = detailRoot ? detailRoot.querySelector('.action-bar.playlist-actions') : null;
@@ -4658,6 +4670,12 @@ window.HomeCache = HomeCache;
         saveBtn.remove();
         saveBtn = null;
       }
+      if (detailActionsBar && !detailActionsBar.querySelector('.comm-actions-break')) {
+        const br = document.createElement('span');
+        br.className = 'comm-actions-break';
+        br.setAttribute('aria-hidden', 'true');
+        detailActionsBar.appendChild(br);
+      }
       if (!saveBtn && detailActionsBar) {
         saveBtn = document.createElement('button');
         saveBtn.type = 'button';
@@ -4704,7 +4722,7 @@ window.HomeCache = HomeCache;
         };
       }
     } else {
-      document.querySelectorAll('#btn-save-community-playlist, .comm-save-lib-btn').forEach(node => node.remove());
+      document.querySelectorAll('#btn-save-community-playlist, .comm-save-lib-btn, .comm-actions-break').forEach(node => node.remove());
     }
     if (el.playlistDetailTitle) {
       el.playlistDetailTitle.textContent = pl.name || 'Untitled';
@@ -4768,7 +4786,7 @@ window.HomeCache = HomeCache;
           syncWrap.id = 'playlist-sync-wrap';
           syncWrap.className = 'playlist-sync-wrap';
           syncWrap.innerHTML = `
-            <button type="button" class="playlist-sync-btn" id="btn-playlist-sync" aria-label="Synchronize playlist" style="background:transparent!important;border:none!important;box-shadow:none!important;outline:none!important;padding:0!important;width:24px!important;height:24px!important;">
+            <button type="button" class="playlist-sync-btn" id="btn-playlist-sync" aria-label="Synchronize playlist">
               <svg class="sync-check-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M18.4697 6.46967C18.7626 6.17678 19.2373 6.17678 19.5302 6.46967C19.8231 6.76256 19.8231 7.23732 19.5302 7.53022L9.53022 17.5302C9.23732 17.8231 8.76256 17.8231 8.46967 17.5302L4.46967 13.5302C4.17678 13.2373 4.17678 12.7626 4.46967 12.4697C4.76256 12.1768 5.23732 12.1768 5.53022 12.4697L8.99994 15.9394L18.4697 6.46967Z"/></svg>
               <svg class="sync-spin-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M18.2577 3.50828C18.538 3.62437 18.7207 3.89785 18.7207 4.20119V8.44383C18.7207 8.85805 18.3849 9.19383 17.9707 9.19383H13.728C13.4247 9.19383 13.1512 9.0111 13.0351 8.73085C12.9191 8.45059 12.9832 8.128 13.1977 7.9135L14.8007 6.3105C12.1674 5.20912 9.01606 5.7309 6.87348 7.87348C4.04217 10.7048 4.04217 15.2952 6.87348 18.1265C9.70478 20.9578 14.2952 20.9578 17.1265 18.1265C18.7727 16.4803 19.4622 14.2401 19.1935 12.0937C19.142 11.6827 19.4335 11.3078 19.8445 11.2563C20.2555 11.2049 20.6304 11.4963 20.6819 11.9073C21.0057 14.4934 20.1746 17.1997 18.1872 19.1872C14.7701 22.6043 9.2299 22.6043 5.81282 19.1872C2.39573 15.7701 2.39573 10.2299 5.81282 6.81282C8.55119 4.07444 12.6515 3.5312 15.9309 5.18028L17.4404 3.67086C17.6549 3.45637 17.9774 3.3922 18.2577 3.50828Z"/></svg>
             </button>
@@ -4788,10 +4806,109 @@ window.HomeCache = HomeCache;
         }
         syncWrap.classList.remove('hidden');
         syncWrap.style.display = 'inline-flex';
+        const openMobileSyncBottomSheet = (targetPl, btnEl, wrapEl) => {
+          let sheetBackdrop = document.getElementById('mobile-playlist-sync-backdrop');
+          if (!sheetBackdrop) {
+            sheetBackdrop = document.createElement('div');
+            sheetBackdrop.id = 'mobile-playlist-sync-backdrop';
+            sheetBackdrop.className = 'mobile-sync-sheet-backdrop';
+            sheetBackdrop.innerHTML = `
+              <div class="mobile-sync-sheet" id="mobile-playlist-sync-sheet" role="dialog" aria-modal="true">
+                <div class="mobile-sync-sheet-handle-zone" id="mobile-sync-sheet-handle-zone">
+                  <div class="mobile-sync-sheet-handle" aria-hidden="true"></div>
+                </div>
+                <div class="mobile-sync-sheet-title" id="mobile-sync-sheet-title"></div>
+                <div class="mobile-sync-sheet-time" id="mobile-sync-sheet-time"></div>
+                <div class="mobile-sync-sheet-actions">
+                  <button type="button" class="mobile-sync-sheet-btn primary" id="btn-mobile-sync-now"></button>
+                  <button type="button" class="mobile-sync-sheet-btn secondary" id="btn-mobile-sync-close"></button>
+                </div>
+              </div>
+            `;
+            document.body.appendChild(sheetBackdrop);
+          }
+          const sheetEl = sheetBackdrop.querySelector('#mobile-playlist-sync-sheet');
+          const titleEl = sheetBackdrop.querySelector('#mobile-sync-sheet-title');
+          const timeEl = sheetBackdrop.querySelector('#mobile-sync-sheet-time');
+          const syncNowBtn = sheetBackdrop.querySelector('#btn-mobile-sync-now');
+          const closeBtn = sheetBackdrop.querySelector('#btn-mobile-sync-close');
+          const handleZone = sheetBackdrop.querySelector('#mobile-sync-sheet-handle-zone');
+          const titleText = typeof t === 'function' ? t('Playlist synchronization') : 'Playlist synchronization';
+          const syncBtnText = typeof t === 'function' ? t('Sync now') : 'Sync now';
+          const closeBtnText = typeof t === 'function' ? t('Close') : 'Close';
+          const curTimeStr = typeof formatRelativeTime === 'function' ? formatRelativeTime(targetPl.lastSyncedAt || Date.now()) : 'just now';
+          if (titleEl) titleEl.textContent = titleText;
+          if (timeEl) timeEl.textContent = `${lastSyncLabel}: ${curTimeStr}`;
+          if (syncNowBtn) {
+            syncNowBtn.textContent = syncBtnText;
+            syncNowBtn.disabled = btnEl.classList.contains('syncing');
+          }
+          if (closeBtn) closeBtn.textContent = closeBtnText;
+          const closeSheet = () => {
+            sheetBackdrop.classList.remove('open');
+            setTimeout(() => {
+              if (!sheetBackdrop.classList.contains('open')) sheetBackdrop.classList.add('hidden');
+            }, 220);
+          };
+          sheetBackdrop.onclick = (ev) => {
+            if (ev.target === sheetBackdrop) closeSheet();
+          };
+          if (closeBtn) closeBtn.onclick = closeSheet;
+          if (handleZone && !handleZone._swipeBound) {
+            handleZone._swipeBound = true;
+            let startY = 0;
+            let deltaY = 0;
+            handleZone.addEventListener('touchstart', (ev) => {
+              if (!ev.touches || !ev.touches[0]) return;
+              startY = ev.touches[0].clientY;
+              deltaY = 0;
+              if (sheetEl) sheetEl.style.transition = 'none';
+            }, { passive: true });
+            handleZone.addEventListener('touchmove', (ev) => {
+              if (!ev.touches || !ev.touches[0]) return;
+              deltaY = Math.max(0, ev.touches[0].clientY - startY);
+              if (sheetEl) sheetEl.style.transform = `translate3d(0, ${deltaY}px, 0)`;
+            }, { passive: true });
+            handleZone.addEventListener('touchend', () => {
+              if (sheetEl) {
+                sheetEl.style.transition = '';
+                sheetEl.style.transform = '';
+              }
+              if (deltaY > 56) closeSheet();
+            }, { passive: true });
+          }
+          if (syncNowBtn) {
+            syncNowBtn.onclick = async () => {
+              if (btnEl.classList.contains('syncing')) return;
+              btnEl.classList.add('syncing');
+              syncNowBtn.disabled = true;
+              try {
+                await Promise.all([
+                  syncPlaylistTracks(targetPl),
+                  new Promise(r => setTimeout(r, 450))
+                ]);
+              } finally {
+                btnEl.classList.remove('syncing');
+                syncNowBtn.disabled = false;
+                const updatedTimeStr = typeof formatRelativeTime === 'function' ? formatRelativeTime(targetPl.lastSyncedAt || Date.now()) : 'just now';
+                const tipTimeNode = wrapEl.querySelector('#sync-tip-time');
+                if (tipTimeNode) tipTimeNode.textContent = `${lastSyncLabel}: ${updatedTimeStr}`;
+                if (timeEl) timeEl.textContent = `${lastSyncLabel}: ${updatedTimeStr}`;
+                closeSheet();
+              }
+            };
+          }
+          sheetBackdrop.classList.remove('hidden');
+          requestAnimationFrame(() => sheetBackdrop.classList.add('open'));
+        };
         const syncBtn = syncWrap.querySelector('.playlist-sync-btn');
         if (syncBtn) {
           syncBtn.onclick = async (e) => {
             e.stopPropagation();
+            if ((typeof window.isMobile === 'function' && window.isMobile()) || window.innerWidth <= 768) {
+              openMobileSyncBottomSheet(pl, syncBtn, syncWrap);
+              return;
+            }
             if (syncBtn.classList.contains('syncing')) return;
             syncBtn.classList.add('syncing');
             try {

@@ -4327,7 +4327,7 @@
       node.style.setProperty('transform', `translate3d(${dx.toFixed(1)}px, 0, 0) scale(0.92)`, 'important');
       void node.offsetWidth;
       requestAnimationFrame(() => {
-        node.style.setProperty('transition', 'transform 360ms cubic-bezier(0.34, 1.56, 0.64, 1)', 'important');
+        node.style.setProperty('transition', 'transform 260ms cubic-bezier(0.4, 0, 0.2, 1)', 'important');
         node.style.setProperty('transform', 'translate3d(0, 0, 0) scale(1)', 'important');
         node._navFlipTimer = setTimeout(() => {
           node._navFlipTimer = 0;
@@ -4503,7 +4503,7 @@
         item.style.removeProperty('transform');
         previewBar.classList.remove('is-reordering');
         commitOrderFromPreview();
-        renderMobileBottomNavCustomizer(false);
+        renderMobileBottomNavCustomizer(true);
       };
 
       window.addEventListener('pointermove', onMove, { passive: false });
@@ -7904,20 +7904,10 @@
       const info = row.querySelector('.track-row-info');
       if (!info) return;
       let titleRow = info.querySelector('.track-row-title-row');
-      if (!titleRow) {
-        const titleEl = info.querySelector('.track-row-title');
-        if (!titleEl) return;
-        titleRow = document.createElement('div');
-        titleRow.className = 'track-row-title-row';
-        titleEl.parentNode.insertBefore(titleRow, titleEl);
-        titleRow.appendChild(titleEl);
-      }
-      if (!titleRow.querySelector('.mobile-title-eq-bars')) {
-        const bars = document.createElement('span');
-        bars.className = 'mobile-title-eq-bars';
-        bars.setAttribute('aria-hidden', 'true');
-        bars.innerHTML = '<i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i>';
-        titleRow.insertBefore(bars, titleRow.firstChild);
+      if (titleRow) {
+        titleRow.querySelectorAll('.mobile-title-eq-bars').forEach(node => node.remove());
+      } else {
+        info.querySelectorAll('.mobile-title-eq-bars').forEach(node => node.remove());
       }
       row._eqReady = true;
     };

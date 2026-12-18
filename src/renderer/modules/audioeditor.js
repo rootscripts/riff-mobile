@@ -647,9 +647,28 @@
     });
   });
 
+  const toggleLinkSpeedPitch = () => {
+    const next = !isSpeedLinkedToPitch();
+    localStorage.setItem('riff_link_speed_pitch', next ? '1' : '0');
+    const btn = document.getElementById('btn-link-speed-pitch');
+    if (btn) {
+      btn.classList.toggle('active', next);
+      btn.setAttribute('aria-pressed', next ? 'true' : 'false');
+    }
+    setUnifiedSpeed(getEffectiveSpeed());
+    applyAudioSettings();
+  };
+
   var btnLinkSpeedPitch = document.getElementById('btn-link-speed-pitch');
   if (btnLinkSpeedPitch) {
-    btnLinkSpeedPitch.classList.toggle('active', isSpeedLinkedToPitch());
+    const linked = isSpeedLinkedToPitch();
+    btnLinkSpeedPitch.classList.toggle('active', linked);
+    btnLinkSpeedPitch.setAttribute('aria-pressed', linked ? 'true' : 'false');
+    btnLinkSpeedPitch.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleLinkSpeedPitch();
+    });
   }
 
   var btnAudioKeepAcross = document.getElementById('btn-audio-keep-across');
@@ -717,10 +736,9 @@
     }
     const linkBtn = e.target.closest('#btn-link-speed-pitch');
     if (linkBtn) {
-      const next = !isSpeedLinkedToPitch();
-      localStorage.setItem('riff_link_speed_pitch', next ? '1' : '0');
-      linkBtn.classList.toggle('active', next);
-      setUnifiedSpeed(getEffectiveSpeed());
+      e.preventDefault();
+      e.stopPropagation();
+      toggleLinkSpeedPitch();
       return;
     }
     const audioKeep = e.target.closest('#btn-audio-keep-across');
@@ -730,7 +748,7 @@
       syncAudioKeepAcross();
       return;
     }
-  });
+  }, true);
 
   if (el.sliderReverb) {
     el.sliderReverb.addEventListener('input', (e) => {

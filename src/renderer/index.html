@@ -1344,7 +1344,7 @@ body.home-spotify #home-hero {
 
             <div class="setting-item m-setting-stack" id="setting-mobile-bottom-nav-customizer">
               <div class="setting-item-top mnav-cust-head">
-                <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto;">
+                <div class="setting-info-col">
                   <span class="setting-name" id="mnav-cust-title" data-i18n>Bottom navigation</span>
                   <span class="setting-hint" id="mnav-cust-hint" data-i18n>Drag tabs in the preview to reorder or toggle visibility below</span>
                 </div>
@@ -1579,11 +1579,11 @@ body.home-spotify #home-hero {
             </div>
 
             <div class="setting-item m-setting-stack">
-              <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
+              <div class="setting-item-top">
                 <span class="setting-name">Interface opacity</span>
-                <div style="display: flex; align-items: center; gap: 8px;">
+                <div class="setting-top-actions">
                   <span class="setting-value" id="val-ui-alpha">100%</span>
-                  <button class="btn-outline-pill" id="btn-reset-ui-alpha" style="padding: 2px 10px; font-size: calc(12px * var(--font-scale, 1));">Reset</button>
+                  <button type="button" class="btn-outline-pill" id="btn-reset-ui-alpha">Reset</button>
                 </div>
               </div>
               <input type="range" class="pill-range" id="slider-ui-alpha" min="20" max="100" step="1" value="100">
@@ -1601,14 +1601,14 @@ body.home-spotify #home-hero {
             </div>
 
             <div class="setting-item m-setting-stack">
-              <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
-                <div style="display: flex; flex-direction: column; gap: 2px;">
+              <div class="setting-item-top">
+                <div class="setting-info-col">
                   <span class="setting-name" data-i18n>Floating panels blur</span>
                   <span class="setting-hint" data-i18n>Background blur intensity for floating sheets, menus, and overlays</span>
                 </div>
-                <div style="display: flex; align-items: center; gap: 8px;">
+                <div class="setting-top-actions">
                   <span class="setting-value" id="val-panel-blur">24px</span>
-                  <button class="btn-outline-pill" id="btn-reset-panel-blur" style="padding: 2px 10px; font-size: calc(12px * var(--font-scale, 1));" data-i18n>Reset</button>
+                  <button type="button" class="btn-outline-pill" id="btn-reset-panel-blur" data-i18n>Reset</button>
                 </div>
               </div>
               <input type="range" class="pill-range" id="slider-panel-blur" min="0" max="48" step="1" value="24">
@@ -2041,10 +2041,10 @@ body.home-spotify #home-hero {
             </div>
 
             <div class="setting-item m-setting-stack">
-              <div class="setting-item-top" style="align-items: center; justify-content: space-between;">
+              <div class="setting-item-top">
                 <span class="setting-name">Mesh gradient brightness</span>
-                <div style="display: flex; align-items: center; gap: 8px;">
-                  <button class="btn-outline-pill" id="btn-configure-mesh" style="padding: 2px 10px; font-size: calc(12px * var(--font-scale, 1));">Configure</button>
+                <div class="setting-top-actions">
+                  <button type="button" class="btn-outline-pill" id="btn-configure-mesh">Configure</button>
                   <span class="setting-value" id="val-mesh-brightness">100%</span>
                 </div>
               </div>
@@ -4684,6 +4684,7 @@ body.home-spotify #home-hero {
     </div>
     <div class="tvk-mobile-header" id="tvk-mobile-header">
       <div class="tvk-mobile-header-actions" id="tvk-mobile-header-actions">
+        <div class="tvk-mobile-drag-handle" id="tvk-mobile-drag-handle" aria-hidden="true"></div>
         <button class="control-btn tvk-action-btn tvk-more-btn" id="btn-tvk-more" title="More options" aria-label="More options">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M12 7C13.1046 7 14 6.10457 14 5C14 3.89543 13.1046 3 12 3C10.8954 3 10 3.89543 10 5C10 6.10457 10.8954 7 12 7Z"/><path fill="currentColor" d="M12 14C13.1046 14 14 13.1046 14 12C14 10.8954 13.1046 10 12 10C10.8954 10 10 10.8954 10 12C10 13.1046 10.8954 14 12 14Z"/><path fill="currentColor" d="M12 21C13.1046 21 14 20.1046 14 19C14 17.8954 13.1046 17 12 17C10.8954 17 10 17.8954 10 19C10 20.1046 10.8954 21 12 21Z"/></svg>
         </button>

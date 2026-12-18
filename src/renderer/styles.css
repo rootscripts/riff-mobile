@@ -23,6 +23,13 @@
   --engine-w: 435px;
   --engine-gap: 16px;
   --font-scale: 1;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --app-font-weight: 400;
+  --app-font-weight-medium: 500;
+  --app-font-weight-semibold: 600;
+  --app-font-weight-bold: 600;
   --banner-blur: 3px;
   --banner-opacity: 1;
   --banner-fade-base: 100%;
@@ -14376,7 +14383,7 @@ body.perf .i18n-shape-box {
 
   flex-direction: column;
 
-  background: var(--md-sys-color-surface-container-solid, #181818) !important;
+  background: var(--md-sys-color-surface-container-solid) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   color: var(--md-sys-color-on-surface);
@@ -14416,7 +14423,7 @@ body.perf .np-queue-panel { transition: none !important; backdrop-filter: none !
   left: 0 !important;
   height: 3px !important;
   border-radius: 3px 3px 0 0 !important;
-  background: var(--md-sys-color-primary, #ffffff) !important;
+  background: var(--md-sys-color-primary) !important;
   pointer-events: none !important;
   z-index: 5 !important;
   will-change: transform, width;
@@ -17881,7 +17888,7 @@ body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list)
   display: inline-flex;
   align-items: center !important;
   justify-content: center !important;
-  margin-left: 8px !important;
+  margin-left: 0 !important;
   vertical-align: middle !important;
   flex-shrink: 0 !important;
   width: auto !important;
@@ -17908,7 +17915,7 @@ body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list)
   background: transparent !important;
   background-color: transparent !important;
   box-shadow: none !important;
-  color: var(--md-sys-color-primary, #1ed760) !important;
+  color: var(--md-sys-color-primary) !important;
   cursor: pointer !important;
   outline: none !important;
   box-sizing: border-box !important;
@@ -17968,16 +17975,16 @@ body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list)
   top: auto !important;
   transform: translateX(-50%) !important;
   width: max-content !important;
-  max-width: calc(240px * var(--font-scale, 1)) !important;
+  max-width: min(calc(240px * var(--font-scale, 1)), calc(100vw - 24px)) !important;
   white-space: normal !important;
   text-align: center !important;
   line-height: 1.38 !important;
   padding: 8px 12px !important;
   border-radius: 10px !important;
-  background: var(--md-sys-color-surface-container-highest-solid, #262626) !important;
+  background: var(--md-sys-color-surface-container-highest-solid) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  color: var(--md-sys-color-on-surface, #fff) !important;
+  color: var(--md-sys-color-on-surface) !important;
   font-size: calc(12px * var(--font-scale, 1)) !important;
   font-weight: 500 !important;
   border: none !important;
@@ -18001,19 +18008,19 @@ body:not(.hide-sp-table-cols) :is(#favorites-tracks-list, #playlist-tracks-list)
   font-size: calc(12.5px * var(--font-scale, 1)) !important;
   font-weight: 700 !important;
   margin-bottom: 2px !important;
-  color: var(--md-sys-color-on-surface, #fff) !important;
+  color: var(--md-sys-color-on-surface) !important;
 }
 
 .playlist-sync-tip .sync-tip-body {
   display: block !important;
   font-size: calc(11.5px * var(--font-scale, 1)) !important;
-  color: var(--md-sys-color-on-surface-variant, #b3b3b3) !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
 }
 
 .playlist-sync-tip .sync-tip-cta {
   display: block !important;
   font-size: calc(11px * var(--font-scale, 1)) !important;
-  color: var(--md-sys-color-primary, #1ed760) !important;
+  color: var(--md-sys-color-primary) !important;
   margin-top: 4px !important;
 }
 
@@ -19103,7 +19110,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         display: inline-flex !important;
         align-items: center !important;
         justify-content: center !important;
-        margin-left: 8px !important;
+        margin-left: 0 !important;
         vertical-align: middle !important;
         flex-shrink: 0 !important;
         width: auto !important;
@@ -19126,7 +19133,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         background: transparent !important;
         background-color: transparent !important;
         box-shadow: none !important;
-        color: var(--md-sys-color-primary, #1ed760) !important;
+        color: var(--md-sys-color-primary) !important;
         cursor: pointer !important;
         outline: none !important;
         box-sizing: border-box !important;
@@ -19174,16 +19181,16 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         top: auto !important;
         transform: translateX(-50%) !important;
         width: max-content !important;
-        max-width: calc(240px * var(--font-scale, 1)) !important;
+        max-width: min(calc(240px * var(--font-scale, 1)), calc(100vw - 24px)) !important;
         white-space: normal !important;
         text-align: center !important;
         line-height: 1.38 !important;
         padding: 8px 12px !important;
         border-radius: 10px !important;
-        background: var(--md-sys-color-surface-container-highest-solid, #262626) !important;
+        background: var(--md-sys-color-surface-container-highest-solid) !important;
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
-        color: var(--md-sys-color-on-surface, #fff) !important;
+        color: var(--md-sys-color-on-surface) !important;
         font-size: calc(12px * var(--font-scale, 1)) !important;
         font-weight: 500 !important;
         border: none !important;
@@ -19629,8 +19636,8 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       }
       .audio-menu-card #btn-reset-audio:hover {
         opacity: 1 !important;
-        color: var(--md-sys-color-primary, #a855f7) !important;
-        background: rgba(255, 255, 255, 0.08) !important;
+        color: var(--md-sys-color-primary) !important;
+        background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent) !important;
       }
 
       .audio-menu-card .sl,
@@ -19687,7 +19694,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       .audio-panel .sl-inactive {
         right: 0 !important;
         width: 100% !important;
-        background: rgba(255, 255, 255, 0.2) !important;
+        background: color-mix(in srgb, var(--md-sys-color-on-surface) 18%, transparent) !important;
         z-index: 0 !important;
       }
       .audio-menu-card .sl .sl-active,
@@ -19699,7 +19706,7 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       .audio-settings-body .sl-active,
       .audio-panel .sl-active {
         width: max(0px, calc(100% * var(--v, 0.5))) !important;
-        background: var(--md-sys-color-primary, #a855f7) !important;
+        background: var(--md-sys-color-primary) !important;
         z-index: 1 !important;
       }
       .audio-menu-card .sl:hover .sl-active,
@@ -20365,18 +20372,27 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
         flex-direction: row !important;
         align-items: center !important;
         justify-content: space-between !important;
-        gap: 16px !important;
+        gap: 14px !important;
         flex-wrap: nowrap !important;
+      }
+
+      html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control.has-stepper-stack {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        justify-content: flex-start !important;
+        gap: 10px !important;
       }
 
       html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control > .setting-item-top {
         flex: 1 1 auto !important;
         min-width: 0 !important;
-        width: auto !important;
+        width: 100% !important;
         display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
         align-items: center !important;
         justify-content: space-between !important;
-        gap: 10px !important;
+        gap: 12px !important;
         margin: 0 !important;
       }
 
@@ -24165,13 +24181,13 @@ html body .riff-slot-viewport:not(#_):not(#_) > .riff-slot-item > :is(.tvk-title
     right: 0 !important;
     bottom: var(--queue-backdrop-bottom, var(--queue-bottom-clearance, calc(136px + env(safe-area-inset-bottom, 0px)))) !important;
     z-index: 100490 !important;
-    background: rgba(0, 0, 0, 0.18) !important;
+    background: color-mix(in srgb, var(--md-sys-color-background-solid) 24%, transparent) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     opacity: 0 !important;
     visibility: hidden !important;
     pointer-events: none !important;
-    transition: opacity 200ms ease, visibility 200ms ease !important;
+    transition: opacity 240ms ease-in-out, visibility 240ms ease-in-out !important;
   }
   .np-queue-backdrop.in-tvk {
     bottom: 0 !important;
@@ -24192,14 +24208,17 @@ html body .riff-slot-viewport:not(#_):not(#_) > .riff-slot-item > :is(.tvk-title
     height: min(62dvh, calc(100dvh - env(safe-area-inset-top, 0px) - var(--queue-bottom-clearance, calc(144px + env(safe-area-inset-bottom, 0px))) - 14px)) !important;
     max-height: calc(100dvh - env(safe-area-inset-top, 0px) - var(--queue-bottom-clearance, calc(144px + env(safe-area-inset-bottom, 0px))) - 14px) !important;
     border-radius: 20px !important;
-    background: #161616 !important;
-    background-color: #161616 !important;
+    background: var(--md-sys-color-surface-container-solid) !important;
+    background-color: var(--md-sys-color-surface-container-solid) !important;
+    color: var(--md-sys-color-on-surface) !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
     z-index: 100500 !important;
     padding-bottom: 0 !important;
-    transform: translate3d(0, 18px, 0) !important;
+    transform-origin: center bottom !important;
+    transform: translate3d(0, 32px, 0) scale(0.95) !important;
+    transition: transform 280ms cubic-bezier(0.4, 0, 0.2, 1), opacity 240ms ease-in-out, visibility 0s linear 280ms !important;
   }
 
   html body.no-track #np-queue-panel:not(.in-tvk),
@@ -24223,21 +24242,30 @@ html body .riff-slot-viewport:not(#_):not(#_) > .riff-slot-item > :is(.tvk-title
     height: 68dvh !important;
     max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 20px) !important;
     border-radius: 24px 24px 0 0 !important;
-    background: #161616 !important;
-    background-color: #161616 !important;
+    background: var(--md-sys-color-surface-container-solid) !important;
+    background-color: var(--md-sys-color-surface-container-solid) !important;
+    color: var(--md-sys-color-on-surface) !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
     z-index: 100500 !important;
     padding-bottom: env(safe-area-inset-bottom, 0px) !important;
-    transform: translate3d(0, 100%, 0) !important;
+    transform-origin: center bottom !important;
+    transform: translate3d(0, 36px, 0) scale(0.95) !important;
+    transition: transform 280ms cubic-bezier(0.4, 0, 0.2, 1), opacity 240ms ease-in-out, visibility 0s linear 280ms !important;
   }
 
   html body #np-queue-panel.open,
   html body #queue-panel.open,
   html body:not(.perf) #np-queue-panel.open,
   html body:not(.perf) #queue-panel.open {
-    transform: translate3d(0, 0, 0) !important;
+    transform: translate3d(0, 0, 0) scale(1) !important;
+    transition: transform 280ms cubic-bezier(0.4, 0, 0.2, 1), opacity 240ms ease-in-out, visibility 0s linear 0s !important;
+  }
+
+  body:is(.disable-animations, .perf, .force-reduced-motion) #np-queue-panel,
+  body:is(.disable-animations, .perf, .force-reduced-motion) .np-queue-backdrop {
+    transition: none !important;
   }
 
   html body #np-queue-panel .np-queue-head {
@@ -24258,8 +24286,8 @@ html body .riff-slot-viewport:not(#_):not(#_) > .riff-slot-item > :is(.tvk-title
     align-self: center !important;
     width: 36px !important;
     height: 4px !important;
-    border-radius: 2px !important;
-    background: rgba(255, 255, 255, 0.42) !important;
+    border-radius: 999px !important;
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 28%, transparent) !important;
     margin: 0 auto 2px auto !important;
   }
 
@@ -24269,21 +24297,21 @@ html body .riff-slot-viewport:not(#_):not(#_) > .riff-slot-item > :is(.tvk-title
     font-weight: 500 !important;
     letter-spacing: -0.02em !important;
     line-height: 1.2 !important;
-    color: #ffffff !important;
+    color: var(--md-sys-color-on-surface) !important;
   }
 
   html body #np-queue-panel .np-queue-sub-title {
     font-size: calc(13px * var(--font-scale, 1)) !important;
     font-weight: 400 !important;
     line-height: 1.25 !important;
-    color: rgba(255, 255, 255, 0.68) !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
     white-space: nowrap !important;
     overflow: hidden !important;
     text-overflow: clip !important;
   }
   html body #np-queue-panel .np-queue-sub-title.is-overflowing {
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%) !important;
-    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%) !important;
+    -webkit-mask-image: linear-gradient(to right, var(--md-sys-color-on-surface) calc(100% - 24px), transparent 100%) !important;
+    mask-image: linear-gradient(to right, var(--md-sys-color-on-surface) calc(100% - 24px), transparent 100%) !important;
   }
 
   html body #np-queue-panel .np-queue-controls-row {
@@ -24309,7 +24337,7 @@ html body .riff-slot-viewport:not(#_):not(#_) > .riff-slot-item > :is(.tvk-title
     max-height: 36px !important;
     padding: 3px !important;
     border-radius: 999px !important;
-    background: rgba(255, 255, 255, 0.08) !important;
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent) !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
@@ -24338,7 +24366,7 @@ html body .riff-slot-viewport:not(#_):not(#_) > .riff-slot-item > :is(.tvk-title
     border-radius: 999px !important;
     background: transparent !important;
     background-color: transparent !important;
-    color: rgba(255, 255, 255, 0.78) !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -24360,9 +24388,9 @@ html body .riff-slot-viewport:not(#_):not(#_) > .riff-slot-item > :is(.tvk-title
   html body #np-queue-panel #btn-queue-repeat.active,
   html body #np-queue-panel #btn-queue-autoplay-ctrl.active,
   html body #np-queue-panel .np-queue-ctrl-btn[aria-pressed="true"] {
-    background: rgba(255, 255, 255, 0.20) !important;
-    background-color: rgba(255, 255, 255, 0.20) !important;
-    color: #ffffff !important;
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 14%, transparent) !important;
+    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) 14%, transparent) !important;
+    color: var(--md-sys-color-on-surface) !important;
   }
 
   html body #np-queue-panel .np-queue-ctrl-btn:active {
@@ -24397,9 +24425,9 @@ html body .riff-slot-viewport:not(#_):not(#_) > .riff-slot-item > :is(.tvk-title
     outline: none !important;
     box-shadow: none !important;
     border-radius: 50% !important;
-    background: rgba(255, 255, 255, 0.08) !important;
-    background-color: rgba(255, 255, 255, 0.08) !important;
-    color: rgba(255, 255, 255, 0.85) !important;
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent) !important;
+    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent) !important;
+    color: var(--md-sys-color-on-surface) !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -24413,7 +24441,7 @@ html body .riff-slot-viewport:not(#_):not(#_) > .riff-slot-item > :is(.tvk-title
   html body #np-queue-panel .np-queue-clear-btn:active,
   html body #np-queue-panel #btn-queue-clear:active {
     transform: none !important;
-    background: rgba(255, 255, 255, 0.16) !important;
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 16%, transparent) !important;
   }
 
   html body #np-queue-panel .np-queue-clear-btn svg {
@@ -24441,7 +24469,7 @@ html body .riff-slot-viewport:not(#_):not(#_) > .riff-slot-item > :is(.tvk-title
   html body #np-queue-panel .np-queue-card { background: transparent !important; border-radius: 0 !important; gap: 4px !important; }
   html body #np-queue-panel .np-queue-row,
   html body #np-queue-panel .np-queue-row.playing { background: transparent !important; padding: 6px 0 !important; min-height: 56px !important; gap: 12px !important; border-radius: 8px !important; }
-  html body #np-queue-panel .np-queue-row.playing .np-queue-title { color: #ffffff !important; font-weight: 600 !important; }
+  html body #np-queue-panel .np-queue-row.playing .np-queue-title { color: var(--md-sys-color-primary) !important; font-weight: 600 !important; }
   html body #np-queue-panel:not(.in-tvk) .np-queue-body { order: 2 !important; padding: 4px 16px 14px 16px !important; }
   html body #np-queue-panel.in-tvk .np-queue-body { order: 2 !important; padding: 4px 16px calc(18px + env(safe-area-inset-bottom, 0px)) 16px !important; }
 }
