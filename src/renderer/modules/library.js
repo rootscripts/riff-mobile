@@ -4844,11 +4844,44 @@ window.HomeCache = HomeCache;
             syncNowBtn.disabled = btnEl.classList.contains('syncing');
           }
           if (closeBtn) closeBtn.textContent = closeBtnText;
+          const clearSyncCloseWait = () => {
+            if (sheetBackdrop._closeTimer) {
+              clearTimeout(sheetBackdrop._closeTimer);
+              sheetBackdrop._closeTimer = 0;
+            }
+            if (sheetEl && sheetBackdrop._closeEndHandler) {
+              sheetEl.removeEventListener('transitionend', sheetBackdrop._closeEndHandler);
+              sheetBackdrop._closeEndHandler = null;
+            }
+          };
           const closeSheet = () => {
+            clearSyncCloseWait();
             sheetBackdrop.classList.remove('open');
-            setTimeout(() => {
-              if (!sheetBackdrop.classList.contains('open')) sheetBackdrop.classList.add('hidden');
-            }, 220);
+            sheetBackdrop.classList.add('closing');
+            const finalize = () => {
+              clearSyncCloseWait();
+              if (!sheetBackdrop.classList.contains('open')) {
+                sheetBackdrop.classList.remove('closing');
+                sheetBackdrop.classList.add('hidden');
+              }
+            };
+            if (
+              document.body.classList.contains('perf') ||
+              document.body.classList.contains('disable-animations') ||
+              document.body.classList.contains('force-reduced-motion') ||
+              (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+            ) {
+              finalize();
+              return;
+            }
+            if (sheetEl) {
+              const onEnd = (ev) => {
+                if (ev.target === sheetEl && ev.propertyName === 'transform') finalize();
+              };
+              sheetBackdrop._closeEndHandler = onEnd;
+              sheetEl.addEventListener('transitionend', onEnd);
+            }
+            sheetBackdrop._closeTimer = setTimeout(finalize, 340);
           };
           sheetBackdrop.onclick = (ev) => {
             if (ev.target === sheetBackdrop) closeSheet();
@@ -4898,7 +4931,8 @@ window.HomeCache = HomeCache;
               }
             };
           }
-          sheetBackdrop.classList.remove('hidden');
+          clearSyncCloseWait();
+          sheetBackdrop.classList.remove('hidden', 'closing');
           requestAnimationFrame(() => sheetBackdrop.classList.add('open'));
         };
         const syncBtn = syncWrap.querySelector('.playlist-sync-btn');

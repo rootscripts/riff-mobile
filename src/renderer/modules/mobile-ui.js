@@ -2192,6 +2192,45 @@
 
     let lastPlaybarRatio = -1;
     let lastPlaybarBufferedRatio = -1;
+    let miniResetTimer = 0;
+
+    const isProgressReduced = () => (
+      document.body.classList.contains('perf') ||
+      document.body.classList.contains('disable-animations') ||
+      document.body.classList.contains('force-reduced-motion') ||
+      (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    );
+
+    const clearMiniReset = () => {
+      if (miniResetTimer) {
+        clearTimeout(miniResetTimer);
+        miniResetTimer = 0;
+      }
+      if (cachedProgressFill) cachedProgressFill.classList.remove('is-resetting-progress');
+    };
+
+    const applyMiniFillRatio = (rawRatio) => {
+      if (!cachedProgressFill || !cachedProgressFill.isConnected) {
+        cachedProgressFill = playbar ? playbar.querySelector(':scope > .mobile-playbar-progress-fill') : null;
+      }
+      if (!cachedProgressFill) return;
+      const ratio = Math.max(0, Math.min(1, Number.isFinite(rawRatio) ? rawRatio : 0));
+      const isScrubbing = Boolean((typeof window.isDraggingScrubber !== 'undefined' && window.isDraggingScrubber) || (window.state && window.state.scrubberDragTargetTime !== undefined));
+      if (isScrubbing || isProgressReduced()) {
+        clearMiniReset();
+      } else if (lastPlaybarRatio >= 0 && (ratio - lastPlaybarRatio < -0.025 || (lastPlaybarRatio > 0.01 && ratio === 0))) {
+        cachedProgressFill.classList.add('is-resetting-progress');
+        if (miniResetTimer) clearTimeout(miniResetTimer);
+        miniResetTimer = setTimeout(() => {
+          miniResetTimer = 0;
+          if (cachedProgressFill) cachedProgressFill.classList.remove('is-resetting-progress');
+        }, 280);
+      }
+      if (lastPlaybarRatio >= 0 && Math.abs(ratio - lastPlaybarRatio) < 0.0015 && ratio !== 0) return;
+      lastPlaybarRatio = ratio;
+      cachedProgressFill.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    };
+    window.setSmoothPlaybarFillRatio = applyMiniFillRatio;
 
     const updatePlaybarProgress = () => {
       if (!playbar || !cachedProgressFill || !cachedProgressFill.isConnected) return;
@@ -2201,10 +2240,7 @@
       } else if (window.state && window.state.duration > 0) {
         ratio = (window.state.currentTime || 0) / window.state.duration;
       }
-      ratio = Math.max(0, Math.min(1, ratio || 0));
-      if (Math.abs(ratio - lastPlaybarRatio) < 0.0015) return;
-      lastPlaybarRatio = ratio;
-      cachedProgressFill.style.transform = `scaleX(${ratio.toFixed(4)})`;
+      applyMiniFillRatio(ratio);
     };
 
     const updatePlaybarBuffered = (forceImmediate = false) => {
@@ -2343,9 +2379,9 @@
       header = document.createElement('div');
       header.id = 'tvk-mobile-header';
       header.className = 'tvk-mobile-header';
-      tvLayout.insertBefore(header, tvLayout.firstChild);
-    } else if (header.parentElement !== tvLayout) {
-      tvLayout.insertBefore(header, tvLayout.firstChild);
+      tvKaraoke.appendChild(header);
+    } else if (header.parentElement !== tvKaraoke) {
+      tvKaraoke.appendChild(header);
     }
 
     let headerActions = document.getElementById('tvk-mobile-header-actions');
@@ -2353,9 +2389,9 @@
       headerActions = document.createElement('div');
       headerActions.id = 'tvk-mobile-header-actions';
       headerActions.className = 'tvk-mobile-header-actions';
-      header.insertBefore(headerActions, header.firstChild);
+      header.appendChild(headerActions);
     } else if (headerActions.parentElement !== header) {
-      header.insertBefore(headerActions, header.firstChild);
+      header.appendChild(headerActions);
     }
 
     const legacyActionsBar = document.getElementById('tvk-actions-bar');
@@ -2368,6 +2404,7 @@
     const closeBtn = document.getElementById('btn-close-tv-karaoke');
 
     const moreBtn = document.getElementById('btn-tvk-more');
+    const dragHandle = document.getElementById('tvk-mobile-drag-handle');
     const moreMenu = document.getElementById('tvk-more-menu');
     const menuEdit = document.getElementById('btn-tvk-menu-edit');
     const menuSync = document.getElementById('btn-tvk-menu-sync');
@@ -2376,14 +2413,24 @@
     const menuToggleLyrics = document.getElementById('btn-tvk-menu-toggle-lyrics');
     const menuToggleLyricsLabel = document.getElementById('tvk-menu-toggle-lyrics-label');
 
+    if (closeBtn && closeBtn.parentElement !== header) {
+      header.insertBefore(closeBtn, header.firstChild);
+    } else if (closeBtn && header.firstElementChild !== closeBtn) {
+      header.insertBefore(closeBtn, header.firstChild);
+    }
+    if (dragHandle && dragHandle.parentElement !== header) {
+      header.appendChild(dragHandle);
+    }
     if (moreBtn && moreBtn.parentElement !== headerActions) {
-      headerActions.insertBefore(moreBtn, headerActions.firstChild);
+      headerActions.appendChild(moreBtn);
+    }
+    if (headerActions && headerActions.parentElement !== header) {
+      header.appendChild(headerActions);
     }
     if (editBtn) editBtn.style.display = 'none';
     if (syncBtn) syncBtn.style.display = 'none';
     if (settingsBtn) settingsBtn.style.display = 'none';
     if (coverBtn) coverBtn.style.display = 'none';
-    if (closeBtn && closeBtn.parentElement !== header) header.appendChild(closeBtn);
 
     const tvkPanel = document.getElementById('tvk-panel');
     let tvkBackdrop = document.getElementById('tvk-panel-backdrop');
@@ -2417,11 +2464,16 @@
 
     const applyTvkHeaderAndTitleLocks = () => {
       if (header) {
-        header.style.setProperty('padding-top', 'calc(env(safe-area-inset-top, 0px) + 10px)', 'important');
-        header.style.setProperty('padding-inline', '0', 'important');
-        header.style.setProperty('margin', '0 0 8px 0', 'important');
-        header.style.setProperty('height', 'auto', 'important');
-        header.style.setProperty('max-height', 'none', 'important');
+        header.style.setProperty('position', 'fixed', 'important');
+        header.style.setProperty('top', 'calc(env(safe-area-inset-top, 0px) + 12px)', 'important');
+        header.style.setProperty('left', '16px', 'important');
+        header.style.setProperty('right', '16px', 'important');
+        header.style.setProperty('width', 'auto', 'important');
+        header.style.setProperty('padding', '0', 'important');
+        header.style.setProperty('margin', '0', 'important');
+        header.style.setProperty('height', '38px', 'important');
+        header.style.setProperty('min-height', '38px', 'important');
+        header.style.setProperty('max-height', '38px', 'important');
       }
       [closeBtn, moreBtn].forEach((btn) => {
         if (!btn) return;
@@ -2431,15 +2483,21 @@
         btn.style.setProperty('right', 'auto', 'important');
         btn.style.setProperty('clip-path', 'none', 'important');
         btn.style.setProperty('-webkit-clip-path', 'none', 'important');
-        btn.style.setProperty('border-radius', '10px', 'important');
-        btn.style.setProperty('width', '40px', 'important');
-        btn.style.setProperty('height', '40px', 'important');
+        btn.style.setProperty('border-radius', '50%', 'important');
+        btn.style.setProperty('width', '38px', 'important');
+        btn.style.setProperty('height', '38px', 'important');
+        btn.style.setProperty('min-width', '38px', 'important');
+        btn.style.setProperty('min-height', '38px', 'important');
+        btn.style.setProperty('max-width', '38px', 'important');
+        btn.style.setProperty('max-height', '38px', 'important');
+        btn.style.setProperty('padding', '0', 'important');
+        btn.style.setProperty('margin', '0', 'important');
       });
       const isOpen = tvKaraoke.classList.contains('tvk-lyrics-open') && !tvKaraoke.classList.contains('tv-nolyrics');
       const titleEl = document.getElementById('tv-karaoke-title') || document.getElementById('tvk-title');
       const artistEl = document.getElementById('tv-karaoke-artist') || document.getElementById('tvk-artist');
       if (titleEl) {
-        titleEl.style.setProperty('font-size', isOpen ? 'calc(15.5px * var(--font-scale, 1.1))' : 'calc(20px * var(--font-scale, 1.1))', 'important');
+        titleEl.style.setProperty('font-size', isOpen ? 'calc(15.5px * var(--font-scale, 1.05))' : 'calc(21px * var(--font-scale, 1.05))', 'important');
         titleEl.style.setProperty('display', 'block', 'important');
         titleEl.style.setProperty('flex', '0 0 auto', 'important');
         titleEl.style.setProperty('height', '1.36em', 'important');
@@ -2452,23 +2510,23 @@
         titleEl.style.setProperty('text-overflow', 'clip', 'important');
         const inner = titleEl.querySelector('.tvk-title-inner');
         if (inner) {
-          inner.style.setProperty('font-size', isOpen ? 'calc(15.5px * var(--font-scale, 1.1))' : 'calc(20px * var(--font-scale, 1.1))', 'important');
-          inner.style.setProperty('display', 'block', 'important');
-          inner.style.setProperty('width', '100%', 'important');
-          inner.style.setProperty('max-width', '100%', 'important');
+          inner.style.setProperty('font-size', isOpen ? 'calc(15.5px * var(--font-scale, 1.05))' : 'calc(21px * var(--font-scale, 1.05))', 'important');
+          inner.style.setProperty('display', 'inline-block', 'important');
+          inner.style.setProperty('width', 'auto', 'important');
+          inner.style.setProperty('max-width', 'none', 'important');
           inner.style.setProperty('min-width', '0', 'important');
           inner.style.setProperty('height', 'auto', 'important');
-          inner.style.setProperty('overflow', 'hidden', 'important');
-          inner.style.setProperty('text-overflow', 'ellipsis', 'important');
+          inner.style.setProperty('overflow', 'visible', 'important');
+          inner.style.setProperty('text-overflow', 'clip', 'important');
           inner.style.setProperty('white-space', 'nowrap', 'important');
         }
       }
       if (artistEl) {
-        artistEl.style.setProperty('font-size', isOpen ? 'calc(13px * var(--font-scale, 1.1))' : 'calc(14px * var(--font-scale, 1.1))', 'important');
+        artistEl.style.setProperty('font-size', isOpen ? 'calc(13px * var(--font-scale, 1.05))' : 'calc(14.5px * var(--font-scale, 1.05))', 'important');
         artistEl.style.setProperty('display', 'block', 'important');
         artistEl.style.setProperty('white-space', 'nowrap', 'important');
         artistEl.style.setProperty('overflow', 'hidden', 'important');
-        artistEl.style.setProperty('text-overflow', 'ellipsis', 'important');
+        artistEl.style.setProperty('text-overflow', 'clip', 'important');
       }
     };
     applyTvkHeaderAndTitleLocks();
@@ -2631,12 +2689,26 @@
     let moreCloseTimer = 0;
     const isTvkMoreSheetOpen = () => Boolean(moreMenu && !moreMenu.classList.contains('hidden') && moreMenu.classList.contains('open'));
 
-    const closeTvkMoreSheet = () => {
-      cancelOffsetInput();
+    let moreCloseEndHandler = null;
+    const clearMoreCloseWait = () => {
       if (moreCloseTimer) {
         clearTimeout(moreCloseTimer);
         moreCloseTimer = 0;
       }
+      if (moreMenu && moreCloseEndHandler) {
+        moreMenu.removeEventListener('transitionend', moreCloseEndHandler);
+        moreCloseEndHandler = null;
+      }
+    };
+    const isSheetReducedMotion = () => (
+      document.body.classList.contains('perf') ||
+      document.body.classList.contains('disable-animations') ||
+      document.body.classList.contains('force-reduced-motion') ||
+      (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    );
+    const closeTvkMoreSheet = () => {
+      cancelOffsetInput();
+      clearMoreCloseWait();
       if (moreBtn) moreBtn.classList.remove('active');
       if (!moreMenu) return;
       moreMenu.style.removeProperty('transition');
@@ -2647,29 +2719,32 @@
         moreBackdrop.classList.remove('open');
       }
       moreMenu.classList.remove('open');
-      if (document.body.classList.contains('perf')) {
-        moreMenu.classList.add('hidden');
-        if (moreBackdrop) moreBackdrop.classList.add('hidden');
-        return;
-      }
-      moreCloseTimer = setTimeout(() => {
-        moreCloseTimer = 0;
+      const finalize = () => {
+        clearMoreCloseWait();
         if (moreMenu && !moreMenu.classList.contains('open')) {
           moreMenu.classList.add('hidden');
         }
         if (moreBackdrop && !moreBackdrop.classList.contains('open')) {
           moreBackdrop.classList.add('hidden');
         }
-      }, 220);
+      };
+      if (isSheetReducedMotion()) {
+        finalize();
+        return;
+      }
+      moreCloseEndHandler = (ev) => {
+        if (ev.target === moreMenu && ev.propertyName === 'transform') {
+          finalize();
+        }
+      };
+      moreMenu.addEventListener('transitionend', moreCloseEndHandler);
+      moreCloseTimer = setTimeout(finalize, 340);
     };
     window.closeTvkMoreSheet = closeTvkMoreSheet;
 
     const openTvkMoreSheet = () => {
       if (!moreMenu) return;
-      if (moreCloseTimer) {
-        clearTimeout(moreCloseTimer);
-        moreCloseTimer = 0;
-      }
+      clearMoreCloseWait();
       closeTvkPanelMobile();
       if (typeof window.closeTvkPresetsMobile === 'function') {
         window.closeTvkPresetsMobile();
@@ -3157,8 +3232,39 @@
       const audio = (typeof el !== 'undefined' && el.nativeAudio) || document.getElementById('native-audio') || document.querySelector('audio');
       if (!progFill || !audio || progFill._progInitialized) return;
       progFill._progInitialized = true;
+      let lastTvkProgRatio = -1;
+      let tvkResetTimer = 0;
+      const isTvkProgReduced = () => (
+        document.body.classList.contains('perf') ||
+        document.body.classList.contains('disable-animations') ||
+        document.body.classList.contains('force-reduced-motion') ||
+        (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      );
+      const clearTvkReset = () => {
+        if (tvkResetTimer) {
+          clearTimeout(tvkResetTimer);
+          tvkResetTimer = 0;
+        }
+        progFill.classList.remove('is-resetting-progress');
+      };
       function applyProgRatio(ratio) {
         const clamped = Math.max(0, Math.min(1, Number.isFinite(ratio) ? ratio : 0));
+        const isScrubbing = Boolean(
+          (typeof window.isDraggingScrubber !== 'undefined' && window.isDraggingScrubber) ||
+          (typeof state !== 'undefined' && state.scrubberDragTargetTime !== undefined)
+        );
+        progFill.classList.toggle('is-scrubbing', isScrubbing);
+        if (isScrubbing || isTvkProgReduced()) {
+          clearTvkReset();
+        } else if (lastTvkProgRatio >= 0 && (clamped - lastTvkProgRatio < -0.025 || (lastTvkProgRatio > 0.01 && clamped === 0))) {
+          progFill.classList.add('is-resetting-progress');
+          if (tvkResetTimer) clearTimeout(tvkResetTimer);
+          tvkResetTimer = setTimeout(() => {
+            tvkResetTimer = 0;
+            progFill.classList.remove('is-resetting-progress');
+          }, 280);
+        }
+        lastTvkProgRatio = clamped;
         const pct = `${(clamped * 100).toFixed(3)}%`;
         if (progFill._lastW !== pct) {
           progFill._lastW = pct;
@@ -6771,13 +6877,23 @@
       if (typeof onClosed === 'function') onClosed();
     };
 
+    if (
+      document.body.classList.contains('perf') ||
+      document.body.classList.contains('disable-animations') ||
+      document.body.classList.contains('force-reduced-motion') ||
+      (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    ) {
+      finalize();
+      return;
+    }
+
     mtsCloseEndHandler = (ev) => {
       if (ev.target === mtsSheet && ev.propertyName === 'transform') {
         finalize();
       }
     };
     mtsSheet.addEventListener('transitionend', mtsCloseEndHandler);
-    mtsCloseTimer = setTimeout(finalize, 280);
+    mtsCloseTimer = setTimeout(finalize, 340);
   }
   window.closeMobileTrackSheet = closeMobileTrackSheet;
 
@@ -7165,6 +7281,10 @@
       clearTimeout(mnsCloseTimer);
       mnsCloseTimer = null;
     }
+    if (mnsSheet && mnsSheet._mnsCloseEndHandler) {
+      mnsSheet.removeEventListener('transitionend', mnsSheet._mnsCloseEndHandler);
+      mnsSheet._mnsCloseEndHandler = null;
+    }
     mnsClosing = false;
     renderMobileNoticeContent(message, normType);
     mnsBackdrop.style.opacity = '';
@@ -7210,10 +7330,24 @@
     mnsBackdrop.style.transition = '';
     mnsSheet.style.transform = '';
     mnsBackdrop.style.opacity = '';
-    mnsCloseTimer = setTimeout(() => {
-      mnsCloseTimer = null;
+    if (mnsSheet._mnsCloseEndHandler) {
+      mnsSheet.removeEventListener('transitionend', mnsSheet._mnsCloseEndHandler);
+      mnsSheet._mnsCloseEndHandler = null;
+    }
+    let finalized = false;
+    const finalize = () => {
+      if (finalized) return;
+      finalized = true;
+      if (mnsCloseTimer) {
+        clearTimeout(mnsCloseTimer);
+        mnsCloseTimer = null;
+      }
+      if (mnsSheet && mnsSheet._mnsCloseEndHandler) {
+        mnsSheet.removeEventListener('transitionend', mnsSheet._mnsCloseEndHandler);
+        mnsSheet._mnsCloseEndHandler = null;
+      }
       mnsClosing = false;
-      if (mnsBackdrop) {
+      if (mnsBackdrop && !mnsBackdrop.classList.contains('open')) {
         mnsBackdrop.classList.remove('open', 'closing');
         mnsBackdrop.classList.add('hidden');
         mnsBackdrop.setAttribute('aria-hidden', 'true');
@@ -7224,7 +7358,22 @@
         mnsSheet.style.transform = '';
         mnsSheet.style.transition = '';
       }
-    }, 220);
+    };
+    if (
+      document.body.classList.contains('perf') ||
+      document.body.classList.contains('disable-animations') ||
+      document.body.classList.contains('force-reduced-motion') ||
+      (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    ) {
+      finalize();
+      return;
+    }
+    const onEnd = (ev) => {
+      if (ev.target === mnsSheet && ev.propertyName === 'transform') finalize();
+    };
+    mnsSheet._mnsCloseEndHandler = onEnd;
+    mnsSheet.addEventListener('transitionend', onEnd);
+    mnsCloseTimer = setTimeout(finalize, 340);
   }
   window.closeMobileNoticeBottomSheet = closeMobileNoticeBottomSheet;
 
@@ -9104,16 +9253,45 @@
     msaSheet.style.transform = '';
     msaBackdrop.style.transition = '';
     msaBackdrop.style.opacity = '';
-    msaCloseTimer = setTimeout(() => {
-      msaCloseTimer = null;
+    if (msaSheet._msaCloseEndHandler) {
+      msaSheet.removeEventListener('transitionend', msaSheet._msaCloseEndHandler);
+      msaSheet._msaCloseEndHandler = null;
+    }
+    let finalized = false;
+    const finalize = () => {
+      if (finalized) return;
+      finalized = true;
+      if (msaCloseTimer) {
+        clearTimeout(msaCloseTimer);
+        msaCloseTimer = null;
+      }
+      if (msaSheet && msaSheet._msaCloseEndHandler) {
+        msaSheet.removeEventListener('transitionend', msaSheet._msaCloseEndHandler);
+        msaSheet._msaCloseEndHandler = null;
+      }
       msaClosing = false;
       msaTrack = null;
-      if (msaBackdrop) {
+      if (msaBackdrop && !msaBackdrop.classList.contains('open')) {
         msaBackdrop.classList.remove('open', 'closing');
         msaBackdrop.classList.add('hidden');
         msaBackdrop.setAttribute('aria-hidden', 'true');
       }
-    }, 220);
+    };
+    if (
+      document.body.classList.contains('perf') ||
+      document.body.classList.contains('disable-animations') ||
+      document.body.classList.contains('force-reduced-motion') ||
+      (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    ) {
+      finalize();
+      return;
+    }
+    const onEnd = (ev) => {
+      if (ev.target === msaSheet && ev.propertyName === 'transform') finalize();
+    };
+    msaSheet._msaCloseEndHandler = onEnd;
+    msaSheet.addEventListener('transitionend', onEnd);
+    msaCloseTimer = setTimeout(finalize, 340);
   }
   window.closeMobileSwipeAddSheet = closeMobileSwipeAddSheet;
 
@@ -9212,6 +9390,10 @@
     if (msaCloseTimer) {
       clearTimeout(msaCloseTimer);
       msaCloseTimer = null;
+    }
+    if (msaSheet && msaSheet._msaCloseEndHandler) {
+      msaSheet.removeEventListener('transitionend', msaSheet._msaCloseEndHandler);
+      msaSheet._msaCloseEndHandler = null;
     }
     msaClosing = false;
     msaTrack = track;

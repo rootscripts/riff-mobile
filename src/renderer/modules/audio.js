@@ -1972,7 +1972,13 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     if (el.tvkTimeDuration) el.tvkTimeDuration.textContent = formatDuration(track.duration || 0);
     if (el.tvkSeekSlider) el.tvkSeekSlider.value = 0;
     scrubPrevKnobX = null;
-    scrubProgress = 0;
+    if (typeof window.triggerScrubberReset === 'function') {
+      window.triggerScrubberReset(0);
+    } else {
+      scrubProgress = 0;
+    }
+    if (typeof window.setSmoothPlaybarFillRatio === 'function') window.setSmoothPlaybarFillRatio(0);
+    if (typeof window.syncTvkMobileProgress === 'function') window.syncTvkMobileProgress(0);
     resetAudioBufferUI();
     if (!el.progressEl || !el.progressEl.isConnected) {
       el.progressEl = document.getElementById('scrubber-track');
@@ -4097,13 +4103,17 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
       if (dur > 0) {
         const ratio = Math.max(0, Math.min(1, cur / dur));
-        if (Math.abs(ratio - lastAudioProgressRatio) >= 0.0015) {
+        if (Math.abs(ratio - lastAudioProgressRatio) >= 0.0015 || ratio === 0) {
           lastAudioProgressRatio = ratio;
-          if (!cachedPlaybarFillEl || !cachedPlaybarFillEl.isConnected) {
-            cachedPlaybarFillEl = document.querySelector('#playbar > .mobile-playbar-progress-fill');
-          }
-          if (cachedPlaybarFillEl) {
-            cachedPlaybarFillEl.style.transform = `scaleX(${ratio.toFixed(4)})`;
+          if (typeof window.setSmoothPlaybarFillRatio === 'function') {
+            window.setSmoothPlaybarFillRatio(ratio);
+          } else {
+            if (!cachedPlaybarFillEl || !cachedPlaybarFillEl.isConnected) {
+              cachedPlaybarFillEl = document.querySelector('#playbar > .mobile-playbar-progress-fill');
+            }
+            if (cachedPlaybarFillEl) {
+              cachedPlaybarFillEl.style.transform = `scaleX(${ratio.toFixed(4)})`;
+            }
           }
         }
       }

@@ -1351,12 +1351,11 @@
     display: flex !important;
     flex-direction: column !important;
     overflow: hidden !important;
-    opacity: 0 !important;
+    opacity: 1 !important;
     pointer-events: none !important;
     visibility: hidden !important;
-    transform-origin: center bottom !important;
-    transform: translate3d(0, 32px, 0) scale(0.95) !important;
-    transition: transform 280ms cubic-bezier(0.4, 0, 0.2, 1), opacity 240ms ease-in-out, visibility 0s linear 280ms !important;
+    transform: translate3d(0, 100%, 0) !important;
+    transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 280ms !important;
   }
 
   html body #np-queue-panel.open,
@@ -1372,8 +1371,8 @@
     opacity: 1 !important;
     pointer-events: auto !important;
     visibility: visible !important;
-    transform: translate3d(0, 0, 0) scale(1) !important;
-    transition: transform 280ms cubic-bezier(0.4, 0, 0.2, 1), opacity 240ms ease-in-out, visibility 0s linear 0s !important;
+    transform: translate3d(0, 0, 0) !important;
+    transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0s !important;
   }
 
   html body #toast-container,
@@ -4026,18 +4025,17 @@
 
   html body #tv-karaoke:not(#_):not(#_) #tvk-mobile-header,
   html body #tv-karaoke:not(#_):not(#_) .tvk-mobile-header {
-    position: relative !important;
-    top: auto !important;
-    left: auto !important;
-    right: auto !important;
+    position: fixed !important;
+    top: calc(env(safe-area-inset-top, 0px) + 12px) !important;
+    left: 16px !important;
+    right: 16px !important;
     bottom: auto !important;
-    width: 100% !important;
-    height: auto !important;
-    min-height: 40px !important;
-    max-height: none !important;
-    padding: calc(env(safe-area-inset-top, 24px) + 12px) 12px 4px 12px !important;
-    padding-top: calc(max(env(safe-area-inset-top, 24px), 24px) + 12px) !important;
-    margin: 0 0 4px 0 !important;
+    width: auto !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    max-height: 38px !important;
+    padding: 0 !important;
+    margin: 0 !important;
     display: flex !important;
     align-items: center !important;
     justify-content: space-between !important;
@@ -4045,9 +4043,9 @@
     border: none !important;
     box-shadow: none !important;
     box-sizing: border-box !important;
-    z-index: 80 !important;
+    z-index: 140 !important;
     flex-shrink: 0 !important;
-    pointer-events: auto !important;
+    pointer-events: none !important;
   }
 
   html body #tv-karaoke:not(#_):not(#_) .tvk-mobile-header-actions,
@@ -4058,8 +4056,8 @@
     right: auto !important;
     display: inline-flex !important;
     align-items: center !important;
-    justify-content: flex-start !important;
-    gap: 10px !important;
+    justify-content: flex-end !important;
+    gap: 8px !important;
     margin: 0 !important;
     padding: 0 !important;
     background: transparent !important;
@@ -4106,28 +4104,29 @@
     right: auto !important;
     bottom: auto !important;
     left: auto !important;
-    width: 40px !important;
-    height: 40px !important;
-    min-width: 40px !important;
-    min-height: 40px !important;
-    max-width: 40px !important;
-    max-height: 40px !important;
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+    max-width: 38px !important;
+    max-height: 38px !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    background: rgba(255, 255, 255, 0.08) !important;
-    background-color: rgba(255, 255, 255, 0.08) !important;
+    flex-shrink: 0 !important;
+    background: rgba(18, 18, 22, 0.34) !important;
+    background-color: rgba(18, 18, 22, 0.34) !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    border-radius: 10px !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    border-radius: 50% !important;
     clip-path: none !important;
     -webkit-mask-image: none !important;
     mask-image: none !important;
-    color: var(--tvk-fg, var(--md-sys-color-on-surface)) !important;
-    z-index: 80 !important;
+    color: #ffffff !important;
+    z-index: 140 !important;
     cursor: pointer !important;
     padding: 0 !important;
     margin: 0 !important;
@@ -4136,8 +4135,9 @@
 
   html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #tv-karaoke:not(#_):not(#_) #btn-close-tv-karaoke,
   html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #tv-karaoke:not(#_):not(#_) #btn-tvk-more {
-    background: rgba(0, 0, 0, 0.07) !important;
-    background-color: rgba(0, 0, 0, 0.07) !important;
+    background: rgba(18, 18, 22, 0.34) !important;
+    background-color: rgba(18, 18, 22, 0.34) !important;
+    color: #ffffff !important;
   }
 
   html body #tv-karaoke:not(#_):not(#_) #btn-close-tv-karaoke:active,
@@ -4148,9 +4148,9 @@
   #btn-close-tv-karaoke:active,
   #btn-tvk-more:hover,
   #btn-tvk-more:active {
-    background: rgba(255, 255, 255, 0.14) !important;
-    background-color: rgba(255, 255, 255, 0.14) !important;
-    opacity: 0.9 !important;
+    background: rgba(255, 255, 255, 0.2) !important;
+    background-color: rgba(255, 255, 255, 0.2) !important;
+    opacity: 1 !important;
   }
 
   #btn-close-tv-karaoke svg,
@@ -4190,14 +4190,14 @@
   #tvk-more-backdrop {
     position: fixed !important;
     inset: 0 !important;
-    background: rgba(0, 0, 0, 0.62) !important;
+    background: color-mix(in srgb, var(--md-sys-color-background-solid) 42%, transparent) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     z-index: 100190 !important;
     opacity: 0 !important;
     visibility: hidden !important;
     pointer-events: none !important;
-    transition: opacity 220ms ease, visibility 220ms ease !important;
+    transition: opacity 240ms ease, visibility 0s linear 280ms !important;
   }
 
   html body #tvk-more-backdrop.open,
@@ -4205,6 +4205,7 @@
     opacity: 1 !important;
     visibility: visible !important;
     pointer-events: auto !important;
+    transition: opacity 240ms ease, visibility 0s linear 0s !important;
   }
 
   html body #tvk-more-backdrop.hidden,
@@ -4229,8 +4230,8 @@
     max-height: 82dvh !important;
     overflow-y: auto !important;
     overflow-x: hidden !important;
-    background: #181818 !important;
-    color: #ffffff !important;
+    background: var(--md-sys-color-surface-container-solid) !important;
+    color: var(--md-sys-color-on-surface) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     border: none !important;
@@ -4244,27 +4245,28 @@
     flex-direction: column !important;
     gap: 2px !important;
     touch-action: pan-y !important;
-    transform-origin: bottom center !important;
     transform: translate3d(0, 100%, 0) !important;
     opacity: 1 !important;
     visibility: hidden !important;
     pointer-events: none !important;
-    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), visibility 240ms !important;
+    transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 280ms !important;
   }
 
   html body #tv-karaoke:not(#_):not(#_) #tvk-more-menu.open,
   html body #tvk-more-menu.open,
   #tvk-more-menu.open {
     transform: translate3d(0, 0, 0) !important;
+    opacity: 1 !important;
     visibility: visible !important;
     pointer-events: auto !important;
+    transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0s !important;
   }
 
   html body #tv-karaoke:not(#_):not(#_) #tvk-more-menu.hidden,
   html body #tvk-more-menu.hidden,
   #tvk-more-menu.hidden {
     display: none !important;
-    opacity: 0 !important;
+    opacity: 1 !important;
     pointer-events: none !important;
     visibility: hidden !important;
     transform: translate3d(0, 100%, 0) !important;
@@ -9923,34 +9925,37 @@
 
   html body .tv-karaoke #tvk-mobile-header,
   html body .tv-karaoke .tvk-mobile-header {
-    position: relative !important;
-    top: auto !important;
-    left: auto !important;
-    right: auto !important;
-    order: 0 !important;
+    position: fixed !important;
+    top: calc(env(safe-area-inset-top, 0px) + 12px) !important;
+    left: 16px !important;
+    right: 16px !important;
     display: flex !important;
     flex-direction: row !important;
-    align-items: stretch !important;
+    align-items: center !important;
     justify-content: space-between !important;
-    width: calc(100% + 32px) !important;
-    max-width: calc(100% + 32px) !important;
-    height: calc(44px + env(safe-area-inset-top, 0px)) !important;
-    min-height: calc(44px + env(safe-area-inset-top, 0px)) !important;
-    max-height: calc(44px + env(safe-area-inset-top, 0px)) !important;
-    flex: 0 0 calc(44px + env(safe-area-inset-top, 0px)) !important;
+    width: auto !important;
+    max-width: none !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    max-height: 38px !important;
+    flex: 0 0 auto !important;
     padding: 0 !important;
-    margin: calc(-1 * (env(safe-area-inset-top, 0px) + 8px)) -16px 6px -16px !important;
+    margin: 0 !important;
     box-sizing: border-box !important;
     overflow: visible !important;
-    z-index: 120 !important;
+    pointer-events: none !important;
+    z-index: 140 !important;
   }
 
   html body .tv-karaoke #tvk-mobile-header-actions,
   html body .tv-karaoke .tvk-mobile-header-actions {
     position: static !important;
-    display: contents !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
     margin: 0 !important;
     padding: 0 !important;
+    pointer-events: auto !important;
   }
 
   html body .tv-karaoke #btn-close-tv-karaoke,
@@ -9959,50 +9964,40 @@
   html body .tv-karaoke .tv-karaoke-close,
   html body .tv-karaoke #btn-tvk-more,
   html body .tv-karaoke .tvk-more-btn {
-    --tvk-ear-bg: color-mix(in srgb, var(--tvk-fg, #ffffff) 10%, transparent);
-    position: absolute !important;
-    top: 0 !important;
+    position: relative !important;
+    top: auto !important;
     bottom: auto !important;
+    left: auto !important;
+    right: auto !important;
     transform: none !important;
     margin: 0 !important;
-    padding: env(safe-area-inset-top, 0px) 0 0 0 !important;
-    width: 44px !important;
-    height: calc(38px + env(safe-area-inset-top, 0px)) !important;
-    min-width: 44px !important;
+    padding: 0 !important;
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
     min-height: 38px !important;
-    border-radius: 0 0 12px 12px !important;
+    max-width: 38px !important;
+    max-height: 38px !important;
+    border-radius: 50% !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    background: var(--tvk-ear-bg) !important;
-    background-color: var(--tvk-ear-bg) !important;
+    flex-shrink: 0 !important;
+    background: rgba(18, 18, 22, 0.34) !important;
+    background-color: rgba(18, 18, 22, 0.34) !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    overflow: visible !important;
-    color: var(--tvk-fg, #ffffff) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    overflow: hidden !important;
+    color: #ffffff !important;
     opacity: 1 !important;
     visibility: visible !important;
     pointer-events: auto !important;
     cursor: pointer !important;
     box-sizing: border-box !important;
     -webkit-tap-highlight-color: transparent !important;
-  }
-
-  html body .tv-karaoke #btn-tvk-more,
-  html body .tv-karaoke .tvk-more-btn {
-    left: 20px !important;
-    right: auto !important;
-  }
-
-  html body .tv-karaoke #btn-close-tv-karaoke,
-  html body .tv-karaoke .tvk-mobile-header #btn-close-tv-karaoke,
-  html body .tv-karaoke .tvk-mobile-header .tv-karaoke-close,
-  html body .tv-karaoke .tv-karaoke-close {
-    right: 20px !important;
-    left: auto !important;
   }
 
   html body .tv-karaoke #btn-tvk-more::before,
@@ -12188,10 +12183,9 @@
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
-    transform-origin: center bottom !important;
-    transform: translate3d(0, 28px, 0) scale(0.95) !important;
-    transition: transform 260ms cubic-bezier(0.4, 0, 0.2, 1), opacity 220ms cubic-bezier(0.4, 0, 0.2, 1) !important;
-    opacity: 0 !important;
+    transform: translate3d(0, 100%, 0) !important;
+    transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1) !important;
+    opacity: 1 !important;
   }
 
   html body .modal-backdrop :is(.dialog-card, .modal-card, .settings-card) .dialog-label {
@@ -12310,7 +12304,7 @@
   .modal-backdrop:not(.hidden) .cache-modal-card,
   .modal-backdrop:not(.hidden) .custom-lyrics-card,
   .modal-backdrop:not(.hidden) .ota-update-sheet {
-    transform: translateY(0) scale(1) !important;
+    transform: translate3d(0, 0, 0) !important;
     opacity: 1 !important;
   }
 
@@ -12350,9 +12344,9 @@
   .modal-backdrop.hidden .cache-modal-card,
   .modal-backdrop.hidden .custom-lyrics-card,
   .modal-backdrop.hidden .ota-update-sheet {
-    transform: translateY(100%) !important;
-    opacity: 0 !important;
-    transition: none !important;
+    transform: translate3d(0, 100%, 0) !important;
+    opacity: 1 !important;
+    transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1) !important;
   }
 
   .modal-backdrop > :is(.dialog-card, .modal-card, .settings-card, .audio-menu-card, .download-modal-card, .cache-modal-card, .custom-lyrics-card, .ota-update-sheet)::before,
@@ -13075,7 +13069,7 @@
     display: flex !important;
     align-items: flex-end !important;
     justify-content: center !important;
-    background: rgba(0, 0, 0, 0.56) !important;
+    background: color-mix(in srgb, var(--md-sys-color-background-solid) 42%, transparent) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     border: none !important;
@@ -13083,7 +13077,7 @@
     box-shadow: none !important;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 220ms cubic-bezier(0.2, 0, 0, 1);
+    transition: opacity 240ms ease;
     touch-action: none !important;
   }
 
@@ -13102,7 +13096,7 @@
   .mobile-track-sheet-backdrop.closing {
     opacity: 0;
     pointer-events: none;
-    transition: opacity 200ms cubic-bezier(0.4, 0, 1, 1);
+    transition: opacity 240ms ease;
   }
 
   html body #mobile-track-sheet,
@@ -13112,8 +13106,8 @@
     max-height: min(82dvh, 620px) !important;
     display: flex !important;
     flex-direction: column !important;
-    background: var(--md-sys-color-surface-container-solid, #181818) !important;
-    color: var(--md-sys-color-on-surface, #ffffff) !important;
+    background: var(--md-sys-color-surface-container-solid) !important;
+    color: var(--md-sys-color-on-surface) !important;
     border-radius: 20px 20px 0 0 !important;
     border: none !important;
     outline: none !important;
@@ -13121,22 +13115,22 @@
     filter: none !important;
     overflow: hidden !important;
     box-sizing: border-box !important;
-    transform: translate3d(0, 100%, 0);
-    opacity: 0.4;
-    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms cubic-bezier(0.2, 0, 0, 1);
+    transform: translate3d(0, 100%, 0) !important;
+    opacity: 1 !important;
+    transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1) !important;
   }
 
   html body #mobile-track-sheet-backdrop.open #mobile-track-sheet,
   .mobile-track-sheet-backdrop.open .mobile-track-sheet {
-    transform: translate3d(0, 0, 0);
-    opacity: 1;
+    transform: translate3d(0, 0, 0) !important;
+    opacity: 1 !important;
   }
 
   html body #mobile-track-sheet-backdrop.closing #mobile-track-sheet,
   .mobile-track-sheet-backdrop.closing .mobile-track-sheet {
-    transform: translate3d(0, 100%, 0);
-    opacity: 0.4;
-    transition: transform 220ms cubic-bezier(0.4, 0, 1, 1), opacity 200ms cubic-bezier(0.4, 0, 1, 1);
+    transform: translate3d(0, 100%, 0) !important;
+    opacity: 1 !important;
+    transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1) !important;
   }
 
   html body #mobile-track-sheet button::after {
@@ -14405,8 +14399,8 @@
     max-height: min(80dvh, 580px) !important;
     display: flex !important;
     flex-direction: column !important;
-    background: var(--md-sys-color-surface-container-solid, #181818) !important;
-    color: var(--md-sys-color-on-surface, #ffffff) !important;
+    background: var(--md-sys-color-surface-container-solid) !important;
+    color: var(--md-sys-color-on-surface) !important;
     border-radius: 20px 20px 0 0 !important;
     border: none !important;
     outline: none !important;
@@ -14415,17 +14409,20 @@
     filter: none !important;
     overflow: hidden !important;
     box-sizing: border-box !important;
-    transform: translate3d(0, 100%, 0);
-    transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform: translate3d(0, 100%, 0) !important;
+    opacity: 1 !important;
+    transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1) !important;
   }
 
   html body #mobile-swipe-add-backdrop.open #mobile-swipe-add-sheet {
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0) !important;
+    opacity: 1 !important;
   }
 
   html body #mobile-swipe-add-backdrop.closing #mobile-swipe-add-sheet {
-    transform: translate3d(0, 100%, 0);
-    transition: transform 200ms cubic-bezier(0.4, 0, 1, 1);
+    transform: translate3d(0, 100%, 0) !important;
+    opacity: 1 !important;
+    transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1) !important;
   }
 
   html body #mobile-swipe-add-sheet button::after {
@@ -15080,20 +15077,20 @@ html body:is(.theme-light, .light, [data-theme="light"]) .lan-sync-success-row {
   display: flex !important;
   align-items: flex-end !important;
   justify-content: center !important;
-  background: rgba(0, 0, 0, 0.56) !important;
+  background: color-mix(in srgb, var(--md-sys-color-background-solid) 42%, transparent) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;
-  transition: opacity 220ms ease, visibility 0s linear 220ms !important;
+  transition: opacity 240ms ease, visibility 0s linear 280ms !important;
 }
 
 #lan-sync-sheet-backdrop.open {
   opacity: 1 !important;
   visibility: visible !important;
   pointer-events: auto !important;
-  transition: opacity 220ms ease, visibility 0s linear 0s !important;
+  transition: opacity 240ms ease, visibility 0s linear 0s !important;
 }
 
 #lan-sync-sheet {
@@ -15102,9 +15099,9 @@ html body:is(.theme-light, .light, [data-theme="light"]) .lan-sync-success-row {
   max-height: 82dvh !important;
   display: flex !important;
   flex-direction: column !important;
-  background: var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container, #1c1c1e)) !important;
-  background-color: var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container, #1c1c1e)) !important;
-  color: var(--md-sys-color-on-surface, #ffffff) !important;
+  background: var(--md-sys-color-surface-container-solid) !important;
+  background-color: var(--md-sys-color-surface-container-solid) !important;
+  color: var(--md-sys-color-on-surface) !important;
   border-radius: 22px 22px 0 0 !important;
   border: none !important;
   outline: none !important;
@@ -15113,11 +15110,13 @@ html body:is(.theme-light, .light, [data-theme="light"]) .lan-sync-success-row {
   box-sizing: border-box !important;
   overflow-y: auto !important;
   overflow-x: hidden !important;
+  opacity: 1 !important;
   transform: translate3d(0, 100%, 0) !important;
-  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+  transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1) !important;
 }
 
 #lan-sync-sheet-backdrop.open #lan-sync-sheet {
+  opacity: 1 !important;
   transform: translate3d(0, 0, 0) !important;
 }
 
@@ -18152,30 +18151,34 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
   }
 
   html body #tv-karaoke:not(#_):not(#_) .tv-karaoke-layout {
-    padding: 0 24px calc(env(safe-area-inset-bottom, 0px) + 16px) 24px !important;
+    padding: calc(env(safe-area-inset-top, 0px) + 56px) 22px calc(env(safe-area-inset-bottom, 0px) + 18px) 22px !important;
   }
 
   html body #tv-karaoke:not(#_):not(#_) #tvk-mobile-header,
   html body #tv-karaoke:not(#_):not(#_) .tvk-mobile-header {
-    position: relative !important;
-    top: auto !important;
-    left: auto !important;
-    right: auto !important;
+    position: fixed !important;
+    top: calc(env(safe-area-inset-top, 0px) + 12px) !important;
+    left: 16px !important;
+    right: 16px !important;
     bottom: auto !important;
     display: flex !important;
     flex-direction: row !important;
     align-items: center !important;
     justify-content: space-between !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    height: auto !important;
-    min-height: 40px !important;
-    max-height: none !important;
+    width: auto !important;
+    max-width: none !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    max-height: 38px !important;
     flex: 0 0 auto !important;
-    padding: calc(env(safe-area-inset-top, 0px) + 10px) 0 8px 0 !important;
-    margin: 0 0 8px 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
     box-sizing: border-box !important;
-    z-index: 80 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    pointer-events: none !important;
+    z-index: 140 !important;
   }
 
   html body #tv-karaoke:not(#_):not(#_) #tvk-mobile-header-actions,
@@ -18183,10 +18186,11 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
     position: static !important;
     display: inline-flex !important;
     align-items: center !important;
-    justify-content: flex-start !important;
+    justify-content: flex-end !important;
     gap: 8px !important;
     margin: 0 !important;
     padding: 0 !important;
+    pointer-events: auto !important;
   }
 
   html body #tv-karaoke:not(#_):not(#_) #btn-tvk-more,
@@ -18197,20 +18201,23 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
     right: auto !important;
     bottom: auto !important;
     left: auto !important;
-    width: 40px !important;
-    height: 40px !important;
-    min-width: 40px !important;
-    min-height: 40px !important;
-    max-width: 40px !important;
-    max-height: 40px !important;
-    flex: 0 0 40px !important;
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+    max-width: 38px !important;
+    max-height: 38px !important;
+    flex: 0 0 38px !important;
     margin: 0 !important;
     padding: 0 !important;
-    border-radius: 10px !important;
+    border-radius: 50% !important;
     clip-path: none !important;
     -webkit-clip-path: none !important;
-    background: rgba(255, 255, 255, 0.08) !important;
-    color: var(--tvk-fg, #ffffff) !important;
+    background: rgba(18, 18, 22, 0.34) !important;
+    background-color: rgba(18, 18, 22, 0.34) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    color: #ffffff !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -19068,13 +19075,13 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
     display: flex !important;
     align-items: flex-end !important;
     justify-content: center !important;
-    background: rgba(0, 0, 0, 0.56) !important;
+    background: color-mix(in srgb, var(--md-sys-color-background-solid) 42%, transparent) !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
     opacity: 0 !important;
     pointer-events: none !important;
-    transition: opacity 200ms ease !important;
+    transition: opacity 240ms ease !important;
   }
 
   html body #mobile-notice-sheet-backdrop.hidden {
@@ -19089,8 +19096,8 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
   html body #mobile-notice-sheet {
     width: 100% !important;
     max-width: 100vw !important;
-    background: var(--md-sys-color-surface-container-solid, #181818) !important;
-    color: var(--md-sys-color-on-surface, #ffffff) !important;
+    background: var(--md-sys-color-surface-container-solid) !important;
+    color: var(--md-sys-color-on-surface) !important;
     border-radius: 20px 20px 0 0 !important;
     padding: 0 18px calc(env(safe-area-inset-bottom, 0px) + 18px) 18px !important;
     box-sizing: border-box !important;
@@ -19100,12 +19107,14 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
     display: flex !important;
     flex-direction: column !important;
     gap: 14px !important;
-    transform: translate3d(0, 100%, 0);
-    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity: 1 !important;
+    transform: translate3d(0, 100%, 0) !important;
+    transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1) !important;
   }
 
   html body #mobile-notice-sheet-backdrop.open #mobile-notice-sheet {
-    transform: translate3d(0, 0, 0);
+    opacity: 1 !important;
+    transform: translate3d(0, 0, 0) !important;
   }
 
   html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #mobile-notice-sheet {
@@ -19309,13 +19318,17 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
   position: fixed;
   inset: 0;
   z-index: 10050;
-  background: color-mix(in srgb, var(--md-sys-color-scrim, #000000) 56%, transparent);
+  background: color-mix(in srgb, var(--md-sys-color-background-solid) 42%, transparent);
   display: flex;
   align-items: flex-end;
   justify-content: center;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 220ms cubic-bezier(0.2, 0, 0, 1);
+  transition: opacity 240ms ease;
+}
+
+.mobile-sync-sheet-backdrop.hidden {
+  display: none;
 }
 
 .mobile-sync-sheet-backdrop.open {
@@ -19331,16 +19344,20 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
   border-top-left-radius: 28px;
   border-top-right-radius: 28px;
   padding: 12px 20px calc(20px + env(safe-area-inset-bottom, 0px));
-  box-shadow: 0 -8px 28px color-mix(in srgb, var(--md-sys-color-scrim, #000000) 28%, transparent);
-  transform: translateY(100%);
-  transition: transform 260ms cubic-bezier(0.2, 0, 0, 1);
+  box-shadow: none;
+  border: none;
+  outline: none;
+  opacity: 1;
+  transform: translate3d(0, 100%, 0);
+  transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1);
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
 .mobile-sync-sheet-backdrop.open .mobile-sync-sheet {
-  transform: translateY(0);
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
 }
 
 .mobile-sync-sheet-handle-zone {
@@ -19457,16 +19474,28 @@ html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control.m-
   align-self: flex-end !important;
 }
 
+html body .modal-backdrop {
+  background: color-mix(in srgb, var(--md-sys-color-background-solid) 42%, transparent) !important;
+  transition: opacity 240ms ease, visibility 0s linear 280ms !important;
+}
+
+html body .modal-backdrop.visible,
+html body .modal-backdrop:not(.hidden) {
+  transition: opacity 240ms ease, visibility 0s linear 0s !important;
+}
+
 html body #mobile-track-sheet,
 html body .mobile-track-sheet,
 html body #lan-sync-sheet,
 html body #mobile-notice-sheet,
 html body .mobile-sync-sheet,
+html body #mobile-swipe-add-sheet,
+html body #tvk-more-menu,
+html body .ota-update-sheet,
 html body .modal-backdrop > :is(.dialog-card, .modal-card, .settings-card, .audio-menu-card, .download-modal-card, .cache-modal-card, .custom-lyrics-card, .ota-update-sheet) {
-  transform-origin: center bottom !important;
-  transform: translate3d(0, 28px, 0) scale(0.95) !important;
-  opacity: 0 !important;
-  transition: transform 260ms cubic-bezier(0.4, 0, 0.2, 1), opacity 220ms cubic-bezier(0.4, 0, 0.2, 1) !important;
+  transform: translate3d(0, 100%, 0) !important;
+  opacity: 1 !important;
+  transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1) !important;
 }
 
 html body #mobile-track-sheet-backdrop.open #mobile-track-sheet,
@@ -19474,17 +19503,23 @@ html body .mobile-track-sheet-backdrop.open .mobile-track-sheet,
 html body #lan-sync-sheet-backdrop.open #lan-sync-sheet,
 html body #mobile-notice-sheet-backdrop.open #mobile-notice-sheet,
 html body .mobile-sync-sheet-backdrop.open .mobile-sync-sheet,
+html body #mobile-swipe-add-backdrop.open #mobile-swipe-add-sheet,
+html body #tvk-more-menu.open,
 html body .modal-backdrop.visible > :is(.dialog-card, .modal-card, .settings-card, .audio-menu-card, .download-modal-card, .cache-modal-card, .custom-lyrics-card, .ota-update-sheet),
 html body .modal-backdrop:not(.hidden) > :is(.dialog-card, .modal-card, .settings-card, .audio-menu-card, .download-modal-card, .cache-modal-card, .custom-lyrics-card, .ota-update-sheet) {
-  transform: translate3d(0, 0, 0) scale(1) !important;
+  transform: translate3d(0, 0, 0) !important;
   opacity: 1 !important;
 }
 
 html body #mobile-track-sheet-backdrop.closing #mobile-track-sheet,
-html body .mobile-track-sheet-backdrop.closing .mobile-track-sheet {
-  transform: translate3d(0, 28px, 0) scale(0.95) !important;
-  opacity: 0 !important;
-  transition: transform 260ms cubic-bezier(0.4, 0, 0.2, 1), opacity 220ms cubic-bezier(0.4, 0, 0.2, 1) !important;
+html body .mobile-track-sheet-backdrop.closing .mobile-track-sheet,
+html body #mobile-notice-sheet-backdrop.closing #mobile-notice-sheet,
+html body .mobile-sync-sheet-backdrop.closing .mobile-sync-sheet,
+html body #mobile-swipe-add-backdrop.closing #mobile-swipe-add-sheet,
+html body .ota-update-sheet.leaving {
+  transform: translate3d(0, 100%, 0) !important;
+  opacity: 1 !important;
+  transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1) !important;
 }
 
 html body #btn-link-speed-pitch {
@@ -19493,15 +19528,332 @@ html body #btn-link-speed-pitch {
   z-index: 2 !important;
 }
 
-html body.disable-animations :is(#mobile-track-sheet, .mobile-track-sheet, #lan-sync-sheet, #mobile-notice-sheet, .mobile-sync-sheet),
+html body footer#playbar.playbar > .mobile-playbar-progress-fill.is-resetting-progress {
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+html body #tvk-mobile-prog-fill.is-resetting-progress {
+  transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+html body footer#playbar.playbar > .mobile-playbar-progress-fill.is-scrubbing,
+html body #tvk-mobile-prog-fill.is-scrubbing,
+html body #tvk-progress-row.is-scrubbing #tvk-mobile-prog-fill {
+  transition: none !important;
+}
+
+html body.disable-animations :is(#mobile-track-sheet, .mobile-track-sheet, #lan-sync-sheet, #mobile-notice-sheet, .mobile-sync-sheet, #mobile-swipe-add-sheet, #tvk-more-menu, #np-queue-panel, #queue-panel, .mobile-playbar-progress-fill, #tvk-mobile-prog-fill),
+html body.disable-animations .modal-backdrop,
 html body.disable-animations .modal-backdrop > :is(.dialog-card, .modal-card, .settings-card, .audio-menu-card, .download-modal-card, .cache-modal-card, .custom-lyrics-card, .ota-update-sheet),
-html body.perf :is(#mobile-track-sheet, .mobile-track-sheet, #lan-sync-sheet, #mobile-notice-sheet, .mobile-sync-sheet) {
+html body.force-reduced-motion :is(#mobile-track-sheet, .mobile-track-sheet, #lan-sync-sheet, #mobile-notice-sheet, .mobile-sync-sheet, #mobile-swipe-add-sheet, #tvk-more-menu, #np-queue-panel, #queue-panel, .mobile-playbar-progress-fill, #tvk-mobile-prog-fill),
+html body.force-reduced-motion .modal-backdrop,
+html body.force-reduced-motion .modal-backdrop > :is(.dialog-card, .modal-card, .settings-card, .audio-menu-card, .download-modal-card, .cache-modal-card, .custom-lyrics-card, .ota-update-sheet),
+html body.perf :is(#mobile-track-sheet, .mobile-track-sheet, #lan-sync-sheet, #mobile-notice-sheet, .mobile-sync-sheet, #mobile-swipe-add-sheet, #tvk-more-menu, #np-queue-panel, #queue-panel, .mobile-playbar-progress-fill, #tvk-mobile-prog-fill),
+html body.perf .modal-backdrop,
+html body.perf .modal-backdrop > :is(.dialog-card, .modal-card, .settings-card, .audio-menu-card, .download-modal-card, .cache-modal-card, .custom-lyrics-card, .ota-update-sheet) {
   transition: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html body :is(#mobile-track-sheet, .mobile-track-sheet, #lan-sync-sheet, #mobile-notice-sheet, .mobile-sync-sheet),
+  html body :is(#mobile-track-sheet, .mobile-track-sheet, #lan-sync-sheet, #mobile-notice-sheet, .mobile-sync-sheet, #mobile-swipe-add-sheet, #tvk-more-menu, #np-queue-panel, #queue-panel, .mobile-playbar-progress-fill, #tvk-mobile-prog-fill),
+  html body .modal-backdrop,
   html body .modal-backdrop > :is(.dialog-card, .modal-card, .settings-card, .audio-menu-card, .download-modal-card, .cache-modal-card, .custom-lyrics-card, .ota-update-sheet) {
+    transition: none !important;
+  }
+}
+
+.riff-artist-avatar {
+  display: inline-block !important;
+  vertical-align: middle !important;
+  width: 18px;
+  height: 18px;
+  margin: 0 6px 0 0 !important;
+  border-radius: 50% !important;
+  object-fit: cover !important;
+  flex-shrink: 0 !important;
+  opacity: 0;
+  pointer-events: none !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  transform: translateY(-0.5px);
+  transition: opacity 180ms ease;
+}
+
+.riff-artist-avatar.is-loaded {
+  opacity: 1;
+}
+
+#album-detail-artist {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0 !important;
+  vertical-align: middle !important;
+}
+
+#album-detail-artist > .riff-artist-avatar {
+  width: 20px !important;
+  height: 20px !important;
+  margin: 0 7px 0 0 !important;
+  transform: none !important;
+}
+
+html body #playbar #playbar-artist .riff-artist-avatar {
+  width: 18px !important;
+  height: 18px !important;
+  margin: 0 6px 0 0 !important;
+}
+
+html body #tv-karaoke #tv-karaoke-artist > .riff-artist-avatar,
+html body #tv-karaoke #tv-karaoke-artist .riff-slot-item > .riff-artist-avatar {
+  width: 20px !important;
+  height: 20px !important;
+  margin: 0 7px 0 0 !important;
+  transform: translateY(-1px) !important;
+}
+
+html body #tv-karaoke:not(#_):not(#_) {
+  background: var(--tvk-hero-end, #0d0d11) !important;
+}
+
+html body #tv-karaoke:not(#_):not(#_)::after {
+  display: none !important;
+  content: none !important;
+}
+
+html body #tv-karaoke:not(#_):not(#_) #tvk-ambient-bg {
+  opacity: 0.45 !important;
+}
+
+html body #tv-karaoke:not(#_):not(#_) #tvk-hero-art {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  width: 100vw !important;
+  height: 68dvh !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+  z-index: 1 !important;
+  opacity: 1;
+  transition: opacity 320ms ease;
+}
+
+html body #tv-karaoke:not(#_):not(#_) #tvk-hero-art.is-empty {
+  opacity: 0 !important;
+}
+
+html body #tv-karaoke:not(#_):not(#_).tvk-lyrics-open:not(.tv-nolyrics) #tvk-hero-art {
+  opacity: 0.24 !important;
+}
+
+html body #tv-karaoke:not(#_):not(#_) #tvk-hero-art .tvk-hero-layer {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  opacity: 0;
+  transition: opacity 420ms ease;
+  will-change: opacity;
+  overflow: hidden !important;
+}
+
+html body #tv-karaoke:not(#_):not(#_) #tvk-hero-art .tvk-hero-layer.active {
+  opacity: 1;
+}
+
+html body #tv-karaoke:not(#_):not(#_) #tvk-hero-art .tvk-hero-img-sharp {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center top !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+  -webkit-filter: none !important;
+}
+
+html body #tv-karaoke:not(#_):not(#_) #tvk-hero-art .tvk-hero-img-blur {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center top !important;
+  filter: blur(32px) saturate(1.25) !important;
+  -webkit-filter: blur(32px) saturate(1.25) !important;
+  transform: scale(1.14) translateZ(0) !important;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 28%, #000 68%, #000 100%) !important;
+  mask-image: linear-gradient(to bottom, transparent 28%, #000 68%, #000 100%) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html body #tv-karaoke:not(#_):not(#_) #tvk-hero-art .tvk-hero-scrim {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.24) 0%,
+    transparent 18%,
+    transparent 44%,
+    rgba(var(--tvk-hero-rgb, 18, 18, 22), 0.44) 64%,
+    rgba(var(--tvk-hero-rgb, 18, 18, 22), 0.88) 84%,
+    var(--tvk-hero-end, #0d0d11) 100%
+  ) !important;
+  pointer-events: none !important;
+}
+
+html body #tv-karaoke:not(#_):not(#_) .tv-karaoke-layout {
+  position: relative !important;
+  z-index: 5 !important;
+  background: transparent !important;
+  padding: calc(env(safe-area-inset-top, 0px) + 56px) 22px calc(env(safe-area-inset-bottom, 0px) + 18px) 22px !important;
+}
+
+html body #tv-karaoke:not(#_):not(#_).tvk-lyrics-open:not(.tv-nolyrics) .tv-karaoke-layout {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 60px) !important;
+}
+
+html body #tv-karaoke:not(#_):not(#_):not(.tvk-lyrics-open) #tvk-track-head,
+html body #tv-karaoke:not(#_):not(#_).tv-nolyrics #tvk-track-head {
+  margin: auto 0 14px 0 !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  align-items: stretch !important;
+}
+
+html body #tv-karaoke:not(#_):not(#_):not(.tvk-lyrics-open) #tv-karaoke-meta,
+html body #tv-karaoke:not(#_):not(#_).tv-nolyrics #tv-karaoke-meta {
+  padding: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+html body #tv-karaoke:not(#_):not(#_):not(.tvk-lyrics-open) #tvk-track-head:not(.tvk-no-cover) #tv-cover,
+html body #tv-karaoke:not(#_):not(#_).tv-nolyrics #tvk-track-head:not(.tvk-no-cover) #tv-cover {
+  display: none !important;
+}
+
+html body #tv-karaoke:not(#_):not(#_):not(.tvk-lyrics-open) #tvk-track-head.tvk-no-cover #tv-cover-fallback,
+html body #tv-karaoke:not(#_):not(#_).tv-nolyrics #tvk-track-head.tvk-no-cover #tv-cover-fallback {
+  width: 140px !important;
+  height: 140px !important;
+  max-width: 140px !important;
+  max-height: 140px !important;
+  margin: 0 auto 28px auto !important;
+  border-radius: 18px !important;
+}
+
+html body #tv-karaoke:not(#_):not(#_) #tv-karaoke-title,
+html body #tv-karaoke:not(#_):not(#_) #tv-karaoke-title .tvk-title-inner {
+  font-family: 'Unbounded', var(--font-family), sans-serif !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em !important;
+  color: #ffffff !important;
+  text-overflow: clip !important;
+}
+
+html body #tv-karaoke:not(#_):not(#_) #tv-karaoke-artist {
+  color: rgba(255, 255, 255, 0.78) !important;
+  font-weight: 500 !important;
+  text-overflow: clip !important;
+}
+
+html body #tv-karaoke:not(#_):not(#_) #tvk-mobile-header {
+  position: fixed !important;
+  top: calc(env(safe-area-inset-top, 0px) + 12px) !important;
+  left: 16px !important;
+  right: 16px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  max-height: 38px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  pointer-events: none !important;
+  z-index: 140 !important;
+}
+
+html body #tv-karaoke:not(#_):not(#_) #tvk-mobile-drag-handle {
+  position: absolute !important;
+  left: 50% !important;
+  top: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  width: 38px !important;
+  height: 4px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.36) !important;
+  pointer-events: none !important;
+  z-index: 1 !important;
+}
+
+html body #tv-karaoke:not(#_):not(#_) #btn-close-tv-karaoke,
+html body #tv-karaoke:not(#_):not(#_) #btn-tvk-more {
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  max-width: 38px !important;
+  max-height: 38px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 50% !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+  background: rgba(18, 18, 22, 0.34) !important;
+  background-color: rgba(18, 18, 22, 0.34) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  color: #ffffff !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  pointer-events: auto !important;
+}
+
+html body #tv-karaoke:not(#_):not(#_) #btn-close-tv-karaoke svg,
+html body #tv-karaoke:not(#_):not(#_) #btn-tvk-more svg {
+  width: 20px !important;
+  height: 20px !important;
+  min-width: 20px !important;
+  min-height: 20px !important;
+}
+
+html body.perf #tv-karaoke:not(#_):not(#_) #tvk-hero-art .tvk-hero-img-blur {
+  filter: none !important;
+  -webkit-filter: none !important;
+  opacity: 0 !important;
+}
+
+html body.disable-animations .riff-artist-avatar,
+html body.disable-animations #tv-karaoke #tvk-hero-art,
+html body.disable-animations #tv-karaoke #tvk-hero-art .tvk-hero-layer,
+html body.force-reduced-motion .riff-artist-avatar,
+html body.force-reduced-motion #tv-karaoke #tvk-hero-art,
+html body.force-reduced-motion #tv-karaoke #tvk-hero-art .tvk-hero-layer,
+html body.perf .riff-artist-avatar,
+html body.perf #tv-karaoke #tvk-hero-art .tvk-hero-layer {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .riff-artist-avatar,
+  #tv-karaoke #tvk-hero-art,
+  #tv-karaoke #tvk-hero-art .tvk-hero-layer {
     transition: none !important;
   }
 }

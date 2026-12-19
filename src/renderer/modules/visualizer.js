@@ -276,6 +276,77 @@ window.scrubProgress = scrubProgress;
   var scrubProgress = 0;
   var scrubBuffered = 0;
   var scrubPrevKnobX = null;
+  var scrubResetAnim = { active: false, from: 0, to: 0, startMs: 0, duration: 260 };
+
+  function isProgressReducedMotion() {
+    return (
+      document.body.classList.contains('perf') ||
+      document.body.classList.contains('disable-animations') ||
+      document.body.classList.contains('force-reduced-motion') ||
+      (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    );
+  }
+
+  function easeOutQuintLike(t) {
+    const u = 1 - Math.max(0, Math.min(1, t));
+    return 1 - (u * u * u * u);
+  }
+
+  function stepScrubProgress(targetProgress, dt, nowMs) {
+    const target = Math.max(0, Math.min(1, Number.isFinite(targetProgress) ? targetProgress : 0));
+    if (isDraggingScrubber || isProgressReducedMotion()) {
+      scrubResetAnim.active = false;
+      scrubProgress = target;
+      return scrubProgress;
+    }
+    const delta = target - scrubProgress;
+    if (delta < -0.025 || (scrubProgress > 0.01 && target === 0)) {
+      if (!scrubResetAnim.active || Math.abs(scrubResetAnim.to - target) > 0.01) {
+        scrubResetAnim.active = true;
+        scrubResetAnim.from = scrubProgress;
+        scrubResetAnim.to = target;
+        scrubResetAnim.startMs = nowMs;
+      }
+    }
+    if (scrubResetAnim.active) {
+      if (target > scrubResetAnim.to + 0.025) {
+        scrubResetAnim.active = false;
+      } else {
+        const elapsed = Math.max(0, nowMs - scrubResetAnim.startMs);
+        const t = Math.min(1, elapsed / scrubResetAnim.duration);
+        scrubProgress = scrubResetAnim.from + (scrubResetAnim.to - scrubResetAnim.from) * easeOutQuintLike(t);
+        if (t >= 1) {
+          scrubProgress = scrubResetAnim.to;
+          scrubResetAnim.active = false;
+        }
+        return Math.max(0, Math.min(1, scrubProgress));
+      }
+    }
+    if (!state.isPlaying) {
+      scrubProgress = target;
+    } else {
+      scrubProgress += (target - scrubProgress) * Math.min(1, dt * 45);
+    }
+    return Math.max(0, Math.min(1, Number.isFinite(scrubProgress) ? scrubProgress : 0));
+  }
+
+  window.triggerScrubberReset = function(targetRatio = 0) {
+    const target = Math.max(0, Math.min(1, Number.isFinite(targetRatio) ? targetRatio : 0));
+    if (isDraggingScrubber || isProgressReducedMotion() || scrubProgress <= target + 0.01) {
+      scrubResetAnim.active = false;
+      scrubProgress = target;
+      if (typeof window.syncTvkMobileProgress === 'function') window.syncTvkMobileProgress(target);
+      return;
+    }
+    scrubResetAnim.active = true;
+    scrubResetAnim.from = scrubProgress;
+    scrubResetAnim.to = target;
+    scrubResetAnim.startMs = performance.now();
+    hasDrawnPausedFrame = false;
+    if (!animationFrameId && state && state.isWindowVisible && !document.hidden) {
+      startVisualizers();
+    }
+  };
 
   window.onAudioBufferUpdated = function(ratio, immediate) {
     if (immediate) {
@@ -657,7 +728,8 @@ window.scrubProgress = scrubProgress;
         }
       }
       const hasDesktopScrubber = Boolean(!isTvkOpen && scrubberCanvas && el.scrubberTrack && el.scrubberTrack.offsetParent !== null && cachedTrackWidth > 0);
-      const hasActiveVisualWork = isTvkOpen || isVisualizerVisible || isTvkVisualizerVisible || isBehindVizVisible || isNpVizVisible || needBassPulse || hasDesktopScrubber || isNpOpen || isDraggingScrubber;
+      const isScrubResetting = Boolean(scrubResetAnim && scrubResetAnim.active);
+      const hasActiveVisualWork = isTvkOpen || isVisualizerVisible || isTvkVisualizerVisible || isBehindVizVisible || isNpVizVisible || needBassPulse || hasDesktopScrubber || isNpOpen || isDraggingScrubber || isScrubResetting;
 
       if (!hasActiveVisualWork) {
         animationFrameId = null;
@@ -665,7 +737,7 @@ window.scrubProgress = scrubProgress;
         return;
       }
 
-      if (!state.isPlaying && !isDraggingScrubber) {
+      if (!state.isPlaying && !isDraggingScrubber && !isScrubResetting) {
         if (hasDrawnPausedFrame) {
           animationFrameId = null;
           if (audioEngine && audioEngine.setAnalyserEnabled) audioEngine.setAnalyserEnabled(false);
@@ -678,9 +750,9 @@ window.scrubProgress = scrubProgress;
         animationFrameId = requestAnimationFrame(renderLoop);
       }
 
-      const isPerfOrUnfocused = isPerf || (!isMob && !document.hasFocus()) || (isMob && !isDraggingScrubber);
+      const isPerfOrUnfocused = isPerf || (!isMob && !document.hasFocus()) || (isMob && !isDraggingScrubber && !isScrubResetting);
       const minFrameInterval = isPerfOrUnfocused ? 32 : 15.5;
-      if ((state.isPlaying || isDraggingScrubber) && minFrameInterval > 0 && (timestamp - lastFrameTime < minFrameInterval)) return;
+      if ((state.isPlaying || isDraggingScrubber || isScrubResetting) && minFrameInterval > 0 && (timestamp - lastFrameTime < minFrameInterval)) return;
       lastFrameTime = timestamp;
 
       const dpr = window.__getDpr();
@@ -1125,13 +1197,16 @@ window.scrubProgress = scrubProgress;
           if (mProgFill) {
             const mCur = (isDraggingScrubber && state.scrubberDragTargetTime !== undefined) ? state.scrubberDragTargetTime : cur;
             const mRatio = dur > 0 ? Math.max(0, Math.min(1, mCur / dur)) : 0;
-            if (typeof window.syncTvkMobileProgress === 'function') window.syncTvkMobileProgress(mRatio);
-            if (typeof window.syncClassicSeekSliders === 'function') window.syncClassicSeekSliders(mRatio);
-            const mPct = `${(mRatio * 100).toFixed(3)}%`;
-            if (mProgFill._lastW !== mPct) {
-              mProgFill._lastW = mPct;
-              mProgFill.style.width = mPct;
+            if (typeof window.syncTvkMobileProgress === 'function') {
+              window.syncTvkMobileProgress(mRatio);
+            } else {
+              const mPct = `${(mRatio * 100).toFixed(3)}%`;
+              if (mProgFill._lastW !== mPct) {
+                mProgFill._lastW = mPct;
+                mProgFill.style.width = mPct;
+              }
             }
+            if (typeof window.syncClassicSeekSliders === 'function') window.syncClassicSeekSliders(mRatio);
           }
         }
 
@@ -1204,12 +1279,7 @@ window.scrubProgress = scrubProgress;
           }
 
           const targetProgress = dur > 0 ? Math.max(0, Math.min(1, cur / dur)) : 0;
-          if (isDraggingScrubber || !state.isPlaying) {
-            scrubProgress = targetProgress;
-          } else {
-            scrubProgress += (targetProgress - scrubProgress) * Math.min(1, dt * 45);
-          }
-          scrubProgress = Math.max(0, Math.min(1, Number.isFinite(scrubProgress) ? scrubProgress : 0));
+          scrubProgress = stepScrubProgress(targetProgress, dt, performance.now());
 
           const targetAnim = isDraggingScrubber ? 1 : 0;
           scrubKnobAnim += (targetAnim - scrubKnobAnim) * Math.min(1, Math.max(0, dt * 16));
@@ -1344,12 +1414,7 @@ window.scrubProgress = scrubProgress;
           tCtx.clearRect(0, 0, tw, th);
 
           const targetProgress = dur > 0 ? Math.max(0, Math.min(1, cur / dur)) : 0;
-          if (isDraggingScrubber || !state.isPlaying) {
-            scrubProgress = targetProgress;
-          } else {
-            scrubProgress += (targetProgress - scrubProgress) * Math.min(1, dt * 45);
-          }
-          scrubProgress = Math.max(0, Math.min(1, Number.isFinite(scrubProgress) ? scrubProgress : 0));
+          scrubProgress = stepScrubProgress(targetProgress, dt, performance.now());
 
           const targetAnim = isDraggingScrubber ? 1 : 0;
           scrubKnobAnim += (targetAnim - scrubKnobAnim) * Math.min(1, Math.max(0, dt * 16));
@@ -1533,16 +1598,19 @@ window.scrubProgress = scrubProgress;
     const trackWidth = Math.max(0, tw - padLeft - padRight);
     const targetProgress = dur > 0 ? Math.max(0, Math.min(1, cur / dur)) : 0;
     scrubProgress = targetProgress;
-    if (typeof window.syncTvkMobileProgress === 'function') window.syncTvkMobileProgress(targetProgress);
-    if (typeof window.syncClassicSeekSliders === 'function') window.syncClassicSeekSliders(targetProgress);
-    const mProgFill = document.getElementById('tvk-mobile-prog-fill');
-    if (mProgFill) {
-      const mPct = `${(targetProgress * 100).toFixed(3)}%`;
-      if (mProgFill._lastW !== mPct) {
-        mProgFill._lastW = mPct;
-        mProgFill.style.width = mPct;
+    if (typeof window.syncTvkMobileProgress === 'function') {
+      window.syncTvkMobileProgress(targetProgress);
+    } else {
+      const mProgFill = document.getElementById('tvk-mobile-prog-fill');
+      if (mProgFill) {
+        const mPct = `${(targetProgress * 100).toFixed(3)}%`;
+        if (mProgFill._lastW !== mPct) {
+          mProgFill._lastW = mPct;
+          mProgFill.style.width = mPct;
+        }
       }
     }
+    if (typeof window.syncClassicSeekSliders === 'function') window.syncClassicSeekSliders(targetProgress);
     const knobCenterX = Math.max(padLeft, Math.min(tw - padRight, padLeft + scrubProgress * trackWidth));
     const currentTvkLineWidth = 5.5;
     const centerY = th / 2;
@@ -1694,7 +1762,7 @@ window.scrubProgress = scrubProgress;
       if (typeof updateCoverAnimVisibility === 'function') updateCoverAnimVisibility();
       resizeCanvases();
       hasDrawnPausedFrame = false;
-      if (state.isPlaying || isDraggingScrubber) startVisualizers();
+      if (state.isPlaying || isDraggingScrubber || scrubResetAnim.active) startVisualizers();
       if (typeof cacheModal !== 'undefined' && cacheModal && cacheModal.classList.contains('visible') && typeof cacheRafId !== 'undefined' && !cacheRafId) {
         cacheRafId = requestAnimationFrame(cacheFrame);
       }
@@ -1757,6 +1825,7 @@ window.scrubProgress = scrubProgress;
     const targetTime = pos * dur;
 
     state.scrubberDragTargetTime = targetTime;
+    scrubResetAnim.active = false;
     scrubProgress = pos;
     if (el.timeCurrent) el.timeCurrent.textContent = formatDuration(targetTime);
     if (typeof window.syncClassicSeekSliders === 'function') window.syncClassicSeekSliders(pos);
@@ -1838,6 +1907,7 @@ window.scrubProgress = scrubProgress;
     const dur = getReliableTrackDuration();
     const targetTime = pos * dur;
     state.scrubberDragTargetTime = targetTime;
+    scrubResetAnim.active = false;
     scrubProgress = pos;
     if (el.tvkTimeCurrent) el.tvkTimeCurrent.textContent = formatDuration(targetTime);
     if (el.timeCurrent) el.timeCurrent.textContent = formatDuration(targetTime);
@@ -1861,10 +1931,12 @@ window.scrubProgress = scrubProgress;
       return;
     }
     const row = tvkProgRowEl || document.getElementById('tvk-progress-row');
-    if (row) row.classList.add('dragging');
+    if (row) row.classList.add('dragging', 'is-scrubbing');
     cachedTvkRowDragRect = row ? row.getBoundingClientRect() : null;
+    scrubResetAnim.active = false;
     isDraggingTvkScrubber = true;
     isDraggingScrubber = true;
+    window.isDraggingScrubber = true;
     hasDrawnPausedFrame = false;
     if (!animationFrameId) startVisualizers();
     updateTvkScrubberPositionFromEvent(e);
@@ -1884,9 +1956,10 @@ window.scrubProgress = scrubProgress;
   const handleTvkScrubberEnd = (e) => {
     if (!isDraggingTvkScrubber) return;
     const row = tvkProgRowEl || document.getElementById('tvk-progress-row');
-    if (row) row.classList.remove('dragging');
+    if (row) row.classList.remove('dragging', 'is-scrubbing');
     isDraggingTvkScrubber = false;
     isDraggingScrubber = false;
+    window.isDraggingScrubber = false;
     const targetTime = updateTvkScrubberPositionFromEvent(e);
     cachedTvkRowDragRect = null;
     if (!isNaN(targetTime) && el.nativeAudio) {

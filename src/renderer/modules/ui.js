@@ -1346,8 +1346,11 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     hostEl.style.setProperty('position', 'relative', 'important');
     hostEl.style.setProperty('display', 'block', 'important');
     hostEl.style.setProperty('overflow', 'hidden', 'important');
-    hostEl.style.setProperty('height', '1.36em', 'important');
-    hostEl.style.setProperty('line-height', '1.36em', 'important');
+    const slotH = hostEl.id === 'tv-karaoke-artist'
+      ? 'max(1.36em, 24px)'
+      : (hostEl.id === 'playbar-artist' ? 'max(1.36em, 20px)' : '1.36em');
+    hostEl.style.setProperty('height', slotH, 'important');
+    hostEl.style.setProperty('line-height', slotH, 'important');
     hostEl.style.setProperty('min-width', '0', 'important');
 
     const prevKey = hostEl._slotKey;
@@ -1577,6 +1580,9 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
             badge.textContent = 'E';
             s.prepend(badge);
           }
+          if (typeof window.applyArtistAvatar === 'function') {
+            window.applyArtistAvatar(s, track.artist, track, 18);
+          }
         }, slotArtistKey, slotDir);
       }
     }
@@ -1737,7 +1743,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
         const prevTvkTitleText = (prevTvkTitleIn ? prevTvkTitleIn.textContent : (tvkTitleEl ? tvkTitleEl.textContent : '') || '').trim();
         const prevTvkArtistText = (prevTvkArtistIn ? prevTvkArtistIn.textContent : (tvkArtistEl ? tvkArtistEl.textContent : '') || '').trim();
 
-        updateTvKaraokeMeta();
+        updateTvKaraokeMeta({ skipText: true });
 
         if (tvCoverSync && thumb && tvCoverSync.dataset.loadedThumb !== thumb) {
           tvCoverSync.dataset.loadedThumb = thumb;
@@ -1798,6 +1804,9 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
                 badge.title = 'Explicit';
                 badge.textContent = 'E';
                 s.prepend(badge);
+              }
+              if (typeof window.applyArtistAvatar === 'function') {
+                window.applyArtistAvatar(s, track.artist, track, 20);
               }
             }, slotArtistKey, slotDir);
           }

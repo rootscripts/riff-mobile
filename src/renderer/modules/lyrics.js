@@ -4737,6 +4737,102 @@ window.updateLyricsBadge = updateLyricsBadge;
     });
   }
 
+  var activeTvkHeroThumb = '';
+  var activeTvkHeroLayer = 'a';
+  var tvkHeroToken = 0;
+
+  function ensureTvkHeroArtEl() {
+    const tv = el.tvKaraoke || document.getElementById('tv-karaoke');
+    if (!tv) return null;
+    let hero = document.getElementById('tvk-hero-art');
+    if (!hero) {
+      hero = document.createElement('div');
+      hero.id = 'tvk-hero-art';
+      hero.className = 'tvk-hero-art is-empty';
+      hero.setAttribute('aria-hidden', 'true');
+      hero.innerHTML =
+        '<div class="tvk-hero-layer active" id="tvk-hero-layer-a">' +
+          '<img class="tvk-hero-img-sharp" alt="" decoding="async" referrerpolicy="no-referrer">' +
+          '<img class="tvk-hero-img-blur" alt="" decoding="async" referrerpolicy="no-referrer">' +
+        '</div>' +
+        '<div class="tvk-hero-layer" id="tvk-hero-layer-b">' +
+          '<img class="tvk-hero-img-sharp" alt="" decoding="async" referrerpolicy="no-referrer">' +
+          '<img class="tvk-hero-img-blur" alt="" decoding="async" referrerpolicy="no-referrer">' +
+        '</div>' +
+        '<div class="tvk-hero-scrim"></div>';
+      const layoutRef = tv.querySelector('.tv-karaoke-layout');
+      if (layoutRef) {
+        tv.insertBefore(hero, layoutRef);
+      } else {
+        tv.insertBefore(hero, tv.firstChild);
+      }
+    }
+    return hero;
+  }
+
+  function syncTvkHeroArt(thumb) {
+    const hero = ensureTvkHeroArtEl();
+    if (!hero) return;
+    const cleanThumb = String(thumb || '').trim();
+    if (!cleanThumb) {
+      activeTvkHeroThumb = '';
+      hero.classList.add('is-empty');
+      return;
+    }
+    if (cleanThumb === activeTvkHeroThumb && !hero.classList.contains('is-empty')) return;
+    activeTvkHeroThumb = cleanThumb;
+    const tok = ++tvkHeroToken;
+    const curId = activeTvkHeroLayer === 'a' ? 'tvk-hero-layer-a' : 'tvk-hero-layer-b';
+    const nextId = activeTvkHeroLayer === 'a' ? 'tvk-hero-layer-b' : 'tvk-hero-layer-a';
+    const curLayer = document.getElementById(curId);
+    const nextLayer = document.getElementById(nextId);
+    if (!nextLayer) return;
+    const sharpImg = nextLayer.querySelector('.tvk-hero-img-sharp');
+    const blurImg = nextLayer.querySelector('.tvk-hero-img-blur');
+    const commitSwap = () => {
+      if (tok !== tvkHeroToken || activeTvkHeroThumb !== cleanThumb) return;
+      hero.classList.remove('is-empty');
+      nextLayer.classList.add('active');
+      if (curLayer && curLayer !== nextLayer) curLayer.classList.remove('active');
+      activeTvkHeroLayer = nextId === 'tvk-hero-layer-a' ? 'a' : 'b';
+    };
+    if (sharpImg) {
+      sharpImg.onload = commitSwap;
+      sharpImg.onerror = () => {
+        if (tok === tvkHeroToken) hero.classList.add('is-empty');
+      };
+      sharpImg.src = cleanThumb;
+    }
+    if (blurImg) {
+      blurImg.src = cleanThumb;
+    }
+    if (sharpImg && sharpImg.complete && sharpImg.naturalWidth > 0) {
+      commitSwap();
+    }
+  }
+  window.syncTvkHeroArt = syncTvkHeroArt;
+
+  function applyTvkMutedTone(tv, hexColor) {
+    if (!tv) return;
+    let r = 20, g = 20, b = 24;
+    if (typeof hexToRgb === 'function' && hexColor) {
+      const c = hexToRgb(hexColor);
+      if (c && Number.isFinite(c.r)) {
+        const avg = (c.r + c.g + c.b) / 3;
+        const mut = 0.72;
+        r = Math.round(avg + (c.r - avg) * mut);
+        g = Math.round(avg + (c.g - avg) * mut);
+        b = Math.round(avg + (c.b - avg) * mut);
+      }
+    }
+    const dr = Math.round(12 * 0.56 + r * 0.44);
+    const dg = Math.round(12 * 0.56 + g * 0.44);
+    const db = Math.round(16 * 0.56 + b * 0.44);
+    tv.style.setProperty('--tvk-hero-rgb', `${dr}, ${dg}, ${db}`);
+    tv.style.setProperty('--tvk-hero-end', `rgb(${Math.round(dr * 0.55)}, ${Math.round(dg * 0.55)}, ${Math.round(db * 0.58)})`);
+    tv.style.setProperty('--tvk-hero-tone', `rgb(${dr}, ${dg}, ${db})`);
+  }
+
   function syncTvkAmbientBg(force = false) {
     const tv = el.tvKaraoke || document.getElementById('tv-karaoke');
     const curTrack = state.currentTrack;
@@ -4745,6 +4841,7 @@ window.updateLyricsBadge = updateLyricsBadge;
     if (tv) {
       tv.style.setProperty('--tvk-cover-url', cssUrl);
     }
+    syncTvkHeroArt(thumb);
     if (!state.isTvKaraokeOpen) return;
     const container = document.getElementById('tvk-ambient-bg');
     if (!container) return;
@@ -4762,9 +4859,12 @@ window.updateLyricsBadge = updateLyricsBadge;
         tv.classList.remove('tvk-bright-bg');
         state.tvkFg = '#ffffff';
         tv.style.setProperty('--tvk-cover-url', 'none');
-        tv.style.setProperty('--tvk-base', '#141414');
+        tv.style.setProperty('--tvk-base', '#101014');
         tv.style.setProperty('--tvk-fg', '#ffffff');
         tv.style.setProperty('--tvk-vignette-opacity', '1');
+        tv.style.setProperty('--tvk-hero-rgb', '18, 18, 22');
+        tv.style.setProperty('--tvk-hero-end', '#0d0d11');
+        tv.style.setProperty('--tvk-hero-tone', '#121216');
       }
       return;
     }
@@ -4779,12 +4879,13 @@ window.updateLyricsBadge = updateLyricsBadge;
     if (tv) {
       state.tvkFg = '#ffffff';
       tv.style.setProperty('--tvk-cover-url', cssUrl);
-      tv.style.setProperty('--tvk-base', '#141414');
+      tv.style.setProperty('--tvk-base', '#101014');
       tv.style.setProperty('--tvk-fg', '#ffffff');
       tv.style.setProperty('--tvk-vignette-opacity', '1');
       analyzeCover(thumb).then(res => {
         if (thumb !== activeTvkAmbientCover) return;
         tv.classList.toggle('tvk-bright-bg', Boolean(res && res.luminance > 0.44));
+        applyTvkMutedTone(tv, res && (res.accent || res.primary));
       }).catch(() => {});
     }
   }
@@ -4899,7 +5000,8 @@ window.updateLyricsBadge = updateLyricsBadge;
   window.updateTvkTitleMarquee = updateTvkTitleMarquee;
 
   var lastTvMetaTrackKey = '';
-  function updateTvKaraokeMeta() {
+  function updateTvKaraokeMeta(opts) {
+    const skipText = Boolean(opts && opts.skipText);
     const curTrack = state.currentTrack;
     const isExp = typeof isTrackExplicit === 'function' && isTrackExplicit(curTrack);
     const trackKey = curTrack ? `${curTrack.id || ''}:${curTrack.title || ''}:${curTrack.artist || ''}:${isExp ? '1' : '0'}` : '';
@@ -4911,11 +5013,12 @@ window.updateLyricsBadge = updateLyricsBadge;
 
     const setTitleDom = () => {
       if (!el.tvKaraokeTitle) return;
+      el.tvKaraokeTitle._slotKey = undefined;
       el.tvKaraokeTitle.innerHTML = `<span class="tvk-title-inner">${escapeHtml(titleText)}</span>`;
       requestAnimationFrame(updateTvkTitleMarquee);
     };
 
-    if (el.tvKaraokeTitle) {
+    if (!skipText && el.tvKaraokeTitle) {
       if (isNew && el.tvKaraokeTitle.textContent !== titleText) {
         el.tvKaraokeTitle.style.opacity = '0';
         el.tvKaraokeTitle.style.transform = 'translateY(6px)';
@@ -4928,15 +5031,19 @@ window.updateLyricsBadge = updateLyricsBadge;
         setTitleDom();
       }
     }
-    if (el.tvKaraokeArtist) {
+    if (!skipText && el.tvKaraokeArtist) {
       const renderArtist = () => {
-        renderClickableArtists(el.tvKaraokeArtist, artistText);
+        el.tvKaraokeArtist._slotKey = undefined;
+        renderClickableArtists(el.tvKaraokeArtist, artistText, curTrack);
         if (isExp) {
           const badge = document.createElement('span');
           badge.className = 'explicit-badge';
           badge.title = 'Explicit';
           badge.textContent = 'E';
           el.tvKaraokeArtist.prepend(badge);
+        }
+        if (typeof window.applyArtistAvatar === 'function') {
+          window.applyArtistAvatar(el.tvKaraokeArtist, artistText, curTrack, 20);
         }
         let artistRow = document.getElementById('tv-karaoke-artist-row');
         if (!artistRow && el.tvKaraokeArtist && el.tvKaraokeArtist.parentNode) {
@@ -4971,6 +5078,8 @@ window.updateLyricsBadge = updateLyricsBadge;
       } else {
         renderArtist();
       }
+    } else if (skipText) {
+      updateTvkLyricsStatus();
     }
 
     const coverEl = el.tvCover || document.getElementById('tv-cover');

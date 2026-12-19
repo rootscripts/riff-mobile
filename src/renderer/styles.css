@@ -13436,17 +13436,17 @@ body.perf #update-modal.ota-update-backdrop {
   box-sizing: border-box;
   box-shadow: none !important;
   border: none !important;
-  transform: translateY(0) scale(1);
-  transform-origin: bottom center;
-  transition: transform 360ms cubic-bezier(0.22, 1.15, 0.36, 1), opacity 240ms ease;
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 body.perf .ota-update-sheet {
   transition: none !important;
 }
 #update-modal.ota-update-backdrop.hidden .ota-update-sheet,
 .ota-update-sheet.leaving {
-  transform: translateY(105%) scale(0.95);
-  opacity: 0;
+  transform: translate3d(0, 100%, 0);
+  opacity: 1;
   pointer-events: none;
 }
 .ota-update-sheet::before,
@@ -24216,9 +24216,9 @@ html body .riff-slot-viewport:not(#_):not(#_) > .riff-slot-item > :is(.tvk-title
     box-shadow: none !important;
     z-index: 100500 !important;
     padding-bottom: 0 !important;
-    transform-origin: center bottom !important;
-    transform: translate3d(0, 32px, 0) scale(0.95) !important;
-    transition: transform 280ms cubic-bezier(0.4, 0, 0.2, 1), opacity 240ms ease-in-out, visibility 0s linear 280ms !important;
+    opacity: 1 !important;
+    transform: translate3d(0, 100%, 0) !important;
+    transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 280ms !important;
   }
 
   html body.no-track #np-queue-panel:not(.in-tvk),
@@ -24250,17 +24250,18 @@ html body .riff-slot-viewport:not(#_):not(#_) > .riff-slot-item > :is(.tvk-title
     box-shadow: none !important;
     z-index: 100500 !important;
     padding-bottom: env(safe-area-inset-bottom, 0px) !important;
-    transform-origin: center bottom !important;
-    transform: translate3d(0, 36px, 0) scale(0.95) !important;
-    transition: transform 280ms cubic-bezier(0.4, 0, 0.2, 1), opacity 240ms ease-in-out, visibility 0s linear 280ms !important;
+    opacity: 1 !important;
+    transform: translate3d(0, 100%, 0) !important;
+    transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 280ms !important;
   }
 
   html body #np-queue-panel.open,
   html body #queue-panel.open,
   html body:not(.perf) #np-queue-panel.open,
   html body:not(.perf) #queue-panel.open {
-    transform: translate3d(0, 0, 0) scale(1) !important;
-    transition: transform 280ms cubic-bezier(0.4, 0, 0.2, 1), opacity 240ms ease-in-out, visibility 0s linear 0s !important;
+    opacity: 1 !important;
+    transform: translate3d(0, 0, 0) !important;
+    transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0s !important;
   }
 
   body:is(.disable-animations, .perf, .force-reduced-motion) #np-queue-panel,
