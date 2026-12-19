@@ -18779,7 +18779,6 @@ body.cover-bg-on :is(.sidebar, .playbar, .top-nav, .right-panel) {
       }
       #tv-karaoke-title.is-marquee .tvk-title-inner {
         will-change: transform;
-        animation: tvkTitleMarquee var(--tvk-marquee-dur, 10s) ease-in-out infinite !important;
       }
       #tv-karaoke-title.is-marquee:hover .tvk-title-inner {
         animation-play-state: paused !important;

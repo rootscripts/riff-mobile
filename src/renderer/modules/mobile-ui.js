@@ -2564,6 +2564,9 @@
       } else if (typeof window.resizeCanvases === 'function') {
         requestAnimationFrame(window.resizeCanvases);
       }
+      if (typeof window.updateTvkTitleMarquee === 'function') {
+        requestAnimationFrame(() => window.updateTvkTitleMarquee(true));
+      }
     };
 
     if (lyricsToggleBtn) {
