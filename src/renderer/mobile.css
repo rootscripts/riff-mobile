@@ -19730,21 +19730,52 @@ html body #tv-karaoke:not(#_):not(#_) #tvk-hero-art .tvk-hero-layer.active {
   opacity: 1;
 }
 
-html body #tv-karaoke:not(#_):not(#_) #tvk-hero-art .tvk-hero-img-sharp {
+html body #tv-karaoke:not(#_):not(#_) #tvk-hero-art .tvk-hero-layer::after {
+  content: '' !important;
   position: absolute !important;
   inset: 0 !important;
   width: 100% !important;
   height: 100% !important;
+  z-index: 1 !important;
+  pointer-events: none !important;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.28) 0%,
+    rgba(0, 0, 0, 0.08) 16%,
+    transparent 34%,
+    color-mix(in srgb, var(--tvk-ambient-dark, #141418) 38%, transparent) 52%,
+    color-mix(in srgb, var(--tvk-ambient-dark, #141418) 84%, transparent) 66%,
+    color-mix(in srgb, var(--tvk-ambient-dark, #141418) 95%, transparent) 78%,
+    var(--tvk-ambient-dark, #141418) 88%,
+    var(--tvk-hero-end, var(--tvk-ambient-dark, #0d0d11)) 100%
+  ) !important;
+}
+
+html body #tv-karaoke:not(#_):not(#_) #tvk-hero-art .tvk-hero-img-sharp {
+  position: absolute !important;
+  top: calc(env(safe-area-inset-top, 0px) + 58px) !important;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 296px) !important;
+  left: 22px !important;
+  right: 22px !important;
+  margin: auto !important;
+  width: min(calc(100vw - 44px), calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 368px)) !important;
+  height: min(calc(100vw - 44px), calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 368px)) !important;
   display: block !important;
-  object-fit: cover !important;
-  object-position: center top !important;
+  object-fit: contain !important;
+  object-position: center center !important;
+  border-radius: 16px !important;
   transform: none !important;
-  z-index: 0 !important;
+  transform-origin: center center !important;
+  z-index: 2 !important;
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
   filter: none !important;
   -webkit-filter: none !important;
+}
+
+html body #tv-karaoke:not(#_):not(#_).tvk-lyrics-open:not(.tv-nolyrics) #tvk-hero-art .tvk-hero-img-sharp {
+  opacity: 0 !important;
 }
 
 html body #tv-karaoke:not(#_):not(#_) #tvk-hero-art .tvk-hero-img-blur {
@@ -19754,37 +19785,21 @@ html body #tv-karaoke:not(#_):not(#_) #tvk-hero-art .tvk-hero-img-blur {
   height: 100% !important;
   display: block !important;
   object-fit: cover !important;
-  object-position: center top !important;
-  filter: blur(36px) saturate(1.18) brightness(0.58) !important;
-  -webkit-filter: blur(36px) saturate(1.18) brightness(0.58) !important;
-  transform: scale(1.06) translateZ(0) !important;
-  transform-origin: center top !important;
-  z-index: 1 !important;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 34%, rgba(0, 0, 0, 0.45) 50%, #000 66%, #000 100%) !important;
-  mask-image: linear-gradient(to bottom, transparent 34%, rgba(0, 0, 0, 0.45) 50%, #000 66%, #000 100%) !important;
+  object-position: center center !important;
+  filter: blur(40px) saturate(1.2) brightness(0.56) !important;
+  -webkit-filter: blur(40px) saturate(1.2) brightness(0.56) !important;
+  transform: scale(1.08) translateZ(0) !important;
+  transform-origin: center center !important;
+  z-index: 0 !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
   border: none !important;
   outline: none !important;
   box-shadow: none !important;
 }
 
 html body #tv-karaoke:not(#_):not(#_) #tvk-hero-art .tvk-hero-scrim {
-  position: absolute !important;
-  inset: 0 !important;
-  width: 100% !important;
-  height: 100% !important;
-  z-index: 2 !important;
-  background: linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0.28) 0%,
-    rgba(0, 0, 0, 0.08) 14%,
-    transparent 28%,
-    color-mix(in srgb, var(--tvk-ambient-dark, #141418) 28%, transparent) 44%,
-    color-mix(in srgb, var(--tvk-ambient-dark, #141418) 78%, transparent) 58%,
-    color-mix(in srgb, var(--tvk-ambient-dark, #141418) 94%, transparent) 72%,
-    var(--tvk-ambient-dark, #141418) 86%,
-    var(--tvk-hero-end, var(--tvk-ambient-dark, #0d0d11)) 100%
-  ) !important;
-  pointer-events: none !important;
+  display: none !important;
 }
 
 html body #tv-karaoke:not(#_):not(#_) .tv-karaoke-layout {
