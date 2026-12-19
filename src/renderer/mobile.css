@@ -259,7 +259,7 @@
     height: calc(100dvh - 52px - env(safe-area-inset-top, 0px)) !important;
     max-height: calc(100dvh - 52px - env(safe-area-inset-top, 0px)) !important;
     margin-bottom: 0 !important;
-    border-radius: 4px;
+    border-radius: 0 !important;
   }
 
   .main-content,
@@ -1331,16 +1331,17 @@
   .np-queue-panel {
     position: fixed !important;
     top: auto !important;
-    bottom: var(--queue-bottom-clearance, calc(144px + env(safe-area-inset-bottom, 0px))) !important;
-    left: 10px !important;
-    right: 10px !important;
-    width: auto !important;
-    max-width: calc(100vw - 20px) !important;
-    height: min(62dvh, calc(100dvh - env(safe-area-inset-top, 0px) - var(--queue-bottom-clearance, calc(144px + env(safe-area-inset-bottom, 0px))) - 14px)) !important;
-    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - var(--queue-bottom-clearance, calc(144px + env(safe-area-inset-bottom, 0px))) - 14px) !important;
-    border-radius: 20px !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: min(68dvh, calc(100dvh - env(safe-area-inset-top, 0px) - 20px)) !important;
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 20px) !important;
+    border-radius: 24px 24px 0 0 !important;
     z-index: 100500 !important;
     background: var(--md-sys-color-surface-container-solid) !important;
+    background-color: var(--md-sys-color-surface-container-solid) !important;
     color: var(--md-sys-color-on-surface) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
@@ -1354,8 +1355,19 @@
     opacity: 1 !important;
     pointer-events: none !important;
     visibility: hidden !important;
+    will-change: transform !important;
+    contain: layout paint !important;
+    backface-visibility: hidden !important;
+    -webkit-backface-visibility: hidden !important;
     transform: translate3d(0, 100%, 0) !important;
-    transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 280ms !important;
+    transition: transform 260ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 260ms !important;
+  }
+
+  html body #np-queue-panel.is-queue-closing,
+  html body #queue-panel.is-queue-closing,
+  html body .np-queue-panel.is-queue-closing {
+    visibility: visible !important;
+    pointer-events: none !important;
   }
 
   html body #np-queue-panel.open,
@@ -1372,7 +1384,7 @@
     pointer-events: auto !important;
     visibility: visible !important;
     transform: translate3d(0, 0, 0) !important;
-    transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0s !important;
+    transition: transform 260ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0s !important;
   }
 
   html body #toast-container,
@@ -12653,10 +12665,10 @@
   html body:not(.perf) .main-content > .content-view.ios-page-under {
     display: block !important;
     position: absolute !important;
-    left: 10px !important;
-    right: 10px !important;
+    left: 0 !important;
+    right: 0 !important;
     top: 0 !important;
-    width: calc(100% - 20px) !important;
+    width: 100% !important;
     z-index: 1 !important;
     pointer-events: none !important;
     will-change: transform !important;
@@ -12678,10 +12690,10 @@
   html body:not(.perf) .main-content > .content-view.ios-page-leaving {
     display: block !important;
     position: absolute !important;
-    left: 10px !important;
-    right: 10px !important;
+    left: 0 !important;
+    right: 0 !important;
     top: 0 !important;
-    width: calc(100% - 20px) !important;
+    width: 100% !important;
     min-height: 100% !important;
     z-index: 6 !important;
     background: var(--md-sys-color-background, #121212) !important;
@@ -19045,8 +19057,6 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
   html body.ui-bg-blur:not(.perf) #search-history-panel,
   html body.ui-bg-blur:not(.perf) .search-box-wrapper.mobile-search-open .search-box,
   html body.ui-bg-blur:not(.perf) #mobile-more-menu,
-  html body.ui-bg-blur:not(.perf) #np-queue-panel,
-  html body.ui-bg-blur:not(.perf) #queue-panel,
   html body.ui-bg-blur:not(.perf) #rail-drawer,
   html body.ui-bg-blur:not(.perf) #tvk-more-menu,
   html body.ui-bg-blur:not(.perf) #tvk-panel,
@@ -19079,8 +19089,6 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
   html body.ui-bg-blur:not(.perf) #mobile-search-results-popup,
   html body.ui-bg-blur:not(.perf) #search-history-panel,
   html body.ui-bg-blur:not(.perf) #mobile-more-menu,
-  html body.ui-bg-blur:not(.perf) #np-queue-panel,
-  html body.ui-bg-blur:not(.perf) #queue-panel,
   html body.ui-bg-blur:not(.perf) #rail-drawer,
   html body.ui-bg-blur:not(.perf) #tvk-more-menu,
   html body.ui-bg-blur:not(.perf) #mobile-track-sheet,
@@ -19107,8 +19115,6 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
   html body.ui-bg-blur:not(.perf):is(.light, .theme-light, [data-theme="light"]) #mobile-search-results-popup,
   html body.ui-bg-blur:not(.perf):is(.light, .theme-light, [data-theme="light"]) #search-history-panel,
   html body.ui-bg-blur:not(.perf):is(.light, .theme-light, [data-theme="light"]) #mobile-more-menu,
-  html body.ui-bg-blur:not(.perf):is(.light, .theme-light, [data-theme="light"]) #np-queue-panel,
-  html body.ui-bg-blur:not(.perf):is(.light, .theme-light, [data-theme="light"]) #queue-panel,
   html body.ui-bg-blur:not(.perf):is(.light, .theme-light, [data-theme="light"]) #rail-drawer,
   html body.ui-bg-blur:not(.perf):is(.light, .theme-light, [data-theme="light"]) .modal-backdrop .dialog-card,
   html body.ui-bg-blur:not(.perf):is(.light, .theme-light, [data-theme="light"]) .modal-backdrop .settings-card,
@@ -20300,5 +20306,185 @@ html body.perf #tv-karaoke #tvk-hero-art .tvk-hero-layer {
   }
 }
 
+@media (max-width: 768px) {
+  html,
+  body,
+  html body .app-layout,
+  html body.no-track .app-layout,
+  html body:not(.has-track) .app-layout,
+  html body #main-content,
+  html body #main-content.main-content {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    border-radius: 0 !important;
+    overflow-x: clip !important;
+    scrollbar-gutter: auto !important;
+  }
 
+  html body #main-content.main-content:is(
+    [data-active-view="favorites"],
+    [data-active-view="artist"],
+    [data-active-view="playlist-detail"],
+    [data-active-view="album"],
+    [data-active-view="local"]
+  ),
+  html body .main-content:is(
+    [data-active-view="favorites"],
+    [data-active-view="artist"],
+    [data-active-view="playlist-detail"],
+    [data-active-view="album"],
+    [data-active-view="local"]
+  ) {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    width: 100% !important;
+    max-width: 100vw !important;
+    border-radius: 0 !important;
+    overflow-x: clip !important;
+  }
+
+  html body #main-content.main-content[data-active-view="artist"],
+  html body .main-content[data-active-view="artist"] {
+    padding-top: 0 !important;
+  }
+
+  html body :is(#view-favorites, #view-artist, #view-playlist-detail, #view-album, #view-local),
+  html body :is(#view-favorites, #view-artist, #view-playlist-detail, #view-album, #view-local).active {
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    border-radius: 0 !important;
+    overflow-x: clip !important;
+    overflow-y: visible !important;
+  }
+
+  html body :is(#view-favorites, #view-playlist-detail, #view-local) .playlist-detail-header,
+  html body #favorites-playlist-header,
+  html body #playlist-detail-header,
+  html body #local-playlist-header,
+  html body #view-artist #artist-hero,
+  html body #view-artist .artist-compact-header,
+  html body #view-artist #artist-hero-backdrop,
+  html body #favorites-hero-fx,
+  html body #playlist-hero-fx,
+  html body #album-hero-fx,
+  html body #local-hero-fx,
+  html body #view-album > #album-hero-fx,
+  html body .hero-fx {
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    border-radius: 0 !important;
+  }
+
+  html body #favorites-main-content,
+  html body #playlist-main-content,
+  html body #local-main-content,
+  html body #view-artist #artist-main-content,
+  html body #view-album .album-layout {
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+    box-sizing: border-box !important;
+  }
+
+  html body #view-album #btn-back-album {
+    margin-left: 14px !important;
+  }
+
+  html body #np-queue-panel .np-queue-row,
+  html body:not(.perf) #np-queue-panel.open.q-entering .np-queue-row,
+  html body:not(.perf) #np-queue-panel.open.q-entering:not(.no-q-enter-anim) .np-queue-row {
+    animation: none !important;
+    animation-delay: 0s !important;
+    opacity: 1 !important;
+  }
+
+  html body #np-queue-panel,
+  html body #queue-panel,
+  html body .np-queue-panel {
+    background: var(--md-sys-color-surface-container-solid) !important;
+    background-color: var(--md-sys-color-surface-container-solid) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    z-index: 100500 !important;
+  }
+
+  html body #np-queue-panel .np-queue-body,
+  html body #np-queue-panel:not(.in-tvk) .np-queue-body,
+  html body #np-queue-panel.in-tvk .np-queue-body {
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px) !important;
+  }
+
+  html body #mobile-bottom-nav {
+    position: fixed !important;
+    isolation: isolate !important;
+  }
+
+  html body #mobile-bottom-nav .mobile-nav-sliding-indicator {
+    position: absolute !important;
+    top: 4px !important;
+    bottom: 4px !important;
+    left: 0 !important;
+    width: 0;
+    border-radius: 999px !important;
+    pointer-events: none !important;
+    z-index: 0 !important;
+    opacity: 0;
+    will-change: transform, width !important;
+    background: color-mix(in srgb, var(--md-sys-color-on-surface-solid) 14%, transparent) !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), width 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease !important;
+  }
+
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #mobile-bottom-nav .mobile-nav-sliding-indicator {
+    background: color-mix(in srgb, var(--md-sys-color-on-surface-solid) 10%, transparent) !important;
+  }
+
+  html body #mobile-bottom-nav .mobile-nav-sliding-indicator.no-transition {
+    transition: none !important;
+  }
+
+  html body.mobile-bars-collapsed #mobile-bottom-nav .mobile-nav-sliding-indicator {
+    opacity: 0 !important;
+  }
+
+  html body:is(.disable-animations, .force-reduced-motion, .perf) #mobile-bottom-nav .mobile-nav-sliding-indicator {
+    transition: none !important;
+  }
+
+  html body #mobile-bottom-nav .mobile-nav-btn,
+  html body #mobile-bottom-nav .mobile-nav-btn.active,
+  html body #mobile-bottom-nav .mobile-nav-btn:hover,
+  html body #mobile-bottom-nav .mobile-nav-btn:active,
+  html body #mobile-bottom-nav .mobile-nav-btn:focus {
+    position: relative !important;
+    z-index: 1 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html body #mobile-bottom-nav .mobile-nav-sliding-indicator {
+      transition: none !important;
+    }
+  }
+}
 

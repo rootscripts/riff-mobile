@@ -24175,58 +24175,35 @@ html body .riff-slot-viewport:not(#_):not(#_) > .riff-slot-item > :is(.tvk-title
 
   .np-queue-backdrop {
     position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-    bottom: var(--queue-backdrop-bottom, var(--queue-bottom-clearance, calc(136px + env(safe-area-inset-bottom, 0px)))) !important;
+    inset: 0 !important;
+    bottom: 0 !important;
     z-index: 100490 !important;
-    background: color-mix(in srgb, var(--md-sys-color-background-solid) 24%, transparent) !important;
+    background: color-mix(in srgb, var(--md-sys-color-background-solid) 32%, transparent) !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     opacity: 0 !important;
     visibility: hidden !important;
     pointer-events: none !important;
-    transition: opacity 240ms ease-in-out, visibility 240ms ease-in-out !important;
+    transition: opacity 220ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 220ms !important;
   }
   .np-queue-backdrop.in-tvk {
     bottom: 0 !important;
   }
-  .np-queue-backdrop.open { opacity: 1 !important; visibility: visible !important; pointer-events: auto !important; }
-
-  html body #np-queue-panel:not(.in-tvk),
-  html body #queue-panel:not(.in-tvk),
-  html body:not(.perf) #np-queue-panel:not(.in-tvk),
-  html body:not(.perf) #queue-panel:not(.in-tvk) {
-    position: fixed !important;
-    top: auto !important;
-    bottom: var(--queue-bottom-clearance, calc(144px + env(safe-area-inset-bottom, 0px))) !important;
-    left: 10px !important;
-    right: 10px !important;
-    width: auto !important;
-    max-width: calc(100vw - 20px) !important;
-    height: min(62dvh, calc(100dvh - env(safe-area-inset-top, 0px) - var(--queue-bottom-clearance, calc(144px + env(safe-area-inset-bottom, 0px))) - 14px)) !important;
-    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - var(--queue-bottom-clearance, calc(144px + env(safe-area-inset-bottom, 0px))) - 14px) !important;
-    border-radius: 20px !important;
-    background: var(--md-sys-color-surface-container-solid) !important;
-    background-color: var(--md-sys-color-surface-container-solid) !important;
-    color: var(--md-sys-color-on-surface) !important;
-    border: none !important;
-    outline: none !important;
-    box-shadow: none !important;
-    z-index: 100500 !important;
-    padding-bottom: 0 !important;
+  .np-queue-backdrop.open {
     opacity: 1 !important;
-    transform: translate3d(0, 100%, 0) !important;
-    transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 280ms !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    transition: opacity 220ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0s !important;
   }
 
+  html body #np-queue-panel,
+  html body #queue-panel,
+  html body .np-queue-panel,
+  html body:not(.perf) #np-queue-panel,
+  html body:not(.perf) #queue-panel,
+  html body:not(.perf) .np-queue-panel,
   html body.no-track #np-queue-panel:not(.in-tvk),
-  html body.mobile-bars-collapsed #np-queue-panel:not(.in-tvk) {
-    bottom: var(--queue-bottom-clearance, calc(78px + env(safe-area-inset-bottom, 0px))) !important;
-    height: min(62dvh, calc(100dvh - env(safe-area-inset-top, 0px) - var(--queue-bottom-clearance, calc(78px + env(safe-area-inset-bottom, 0px))) - 14px)) !important;
-    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - var(--queue-bottom-clearance, calc(78px + env(safe-area-inset-bottom, 0px))) - 14px) !important;
-  }
-
+  html body.mobile-bars-collapsed #np-queue-panel:not(.in-tvk),
   html body #np-queue-panel.in-tvk,
   html body #queue-panel.in-tvk,
   html body:not(.perf) #np-queue-panel.in-tvk,
@@ -24238,34 +24215,70 @@ html body .riff-slot-viewport:not(#_):not(#_) > .riff-slot-item > :is(.tvk-title
     right: 0 !important;
     width: 100vw !important;
     max-width: 100vw !important;
-    height: 68dvh !important;
+    height: min(68dvh, calc(100dvh - env(safe-area-inset-top, 0px) - 20px)) !important;
     max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 20px) !important;
     border-radius: 24px 24px 0 0 !important;
     background: var(--md-sys-color-surface-container-solid) !important;
     background-color: var(--md-sys-color-surface-container-solid) !important;
     color: var(--md-sys-color-on-surface) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
     z-index: 100500 !important;
-    padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+    padding-bottom: 0 !important;
     opacity: 1 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    will-change: transform !important;
+    contain: layout paint !important;
+    backface-visibility: hidden !important;
+    -webkit-backface-visibility: hidden !important;
     transform: translate3d(0, 100%, 0) !important;
-    transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 280ms !important;
+    transition: transform 260ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 260ms !important;
+  }
+
+  html body #np-queue-panel.is-queue-closing,
+  html body #queue-panel.is-queue-closing,
+  html body .np-queue-panel.is-queue-closing {
+    visibility: visible !important;
+    pointer-events: none !important;
   }
 
   html body #np-queue-panel.open,
   html body #queue-panel.open,
+  html body .np-queue-panel.open,
   html body:not(.perf) #np-queue-panel.open,
-  html body:not(.perf) #queue-panel.open {
+  html body:not(.perf) #queue-panel.open,
+  html body:not(.perf) .np-queue-panel.open {
     opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
     transform: translate3d(0, 0, 0) !important;
-    transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0s !important;
+    transition: transform 260ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0s !important;
+  }
+
+  html body #np-queue-panel .np-queue-row,
+  html body:not(.perf) #np-queue-panel.open.q-entering .np-queue-row,
+  html body:not(.perf) #np-queue-panel.open.q-entering:not(.no-q-enter-anim) .np-queue-row {
+    animation: none !important;
+    animation-delay: 0s !important;
+    opacity: 1 !important;
   }
 
   body:is(.disable-animations, .perf, .force-reduced-motion) #np-queue-panel,
   body:is(.disable-animations, .perf, .force-reduced-motion) .np-queue-backdrop {
     transition: none !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html body #np-queue-panel,
+    html body #queue-panel,
+    html body .np-queue-panel,
+    html body .np-queue-backdrop {
+      transition: none !important;
+    }
   }
 
   html body #np-queue-panel .np-queue-head {
@@ -24470,8 +24483,8 @@ html body .riff-slot-viewport:not(#_):not(#_) > .riff-slot-item > :is(.tvk-title
   html body #np-queue-panel .np-queue-row,
   html body #np-queue-panel .np-queue-row.playing { background: transparent !important; padding: 6px 0 !important; min-height: 56px !important; gap: 12px !important; border-radius: 8px !important; }
   html body #np-queue-panel .np-queue-row.playing .np-queue-title { color: var(--md-sys-color-primary) !important; font-weight: 600 !important; }
-  html body #np-queue-panel:not(.in-tvk) .np-queue-body { order: 2 !important; padding: 4px 16px 14px 16px !important; }
-  html body #np-queue-panel.in-tvk .np-queue-body { order: 2 !important; padding: 4px 16px calc(18px + env(safe-area-inset-bottom, 0px)) 16px !important; }
+  html body #np-queue-panel:not(.in-tvk) .np-queue-body,
+  html body #np-queue-panel.in-tvk .np-queue-body { order: 2 !important; padding: 4px 16px calc(env(safe-area-inset-bottom, 0px) + 16px) 16px !important; }
 }
 
 .sp-card-cover.supermix-cover {
