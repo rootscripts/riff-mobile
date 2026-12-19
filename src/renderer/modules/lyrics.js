@@ -4875,6 +4875,7 @@ window.updateLyricsBadge = updateLyricsBadge;
     tv.style.setProperty('--tvk-hero-tone', darkCss);
     tv.style.setProperty('--tvk-hero-end', endCss);
   }
+  window.applyTvkMutedTone = applyTvkMutedTone;
 
   function syncTvkAmbientBg(force = false) {
     const tv = el.tvKaraoke || document.getElementById('tv-karaoke');
