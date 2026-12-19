@@ -5769,20 +5769,37 @@
         const isOpen = panel.classList.contains('open');
         const tvkEl = document.getElementById('tv-karaoke');
         const inTvk = Boolean(tvkEl && !tvkEl.classList.contains('hidden'));
-        panel.classList.toggle('in-tvk', inTvk);
-        if (qBackdrop) qBackdrop.classList.toggle('open', isOpen);
+        if (panel.classList.contains('in-tvk') !== inTvk) {
+          panel.classList.toggle('in-tvk', inTvk);
+        }
+        if (qBackdrop && qBackdrop.classList.contains('open') !== isOpen) {
+          qBackdrop.classList.toggle('open', isOpen);
+        }
+        if (qBackdrop && qBackdrop.classList.contains('in-tvk') !== inTvk) {
+          qBackdrop.classList.toggle('in-tvk', inTvk);
+        }
         if (isOpen) safeDecorateQueue();
         const tvkQueueBtn = document.getElementById('btn-tvk-queue');
-        if (tvkQueueBtn) tvkQueueBtn.classList.toggle('active', isOpen);
+        if (tvkQueueBtn && tvkQueueBtn.classList.contains('active') !== isOpen) {
+          tvkQueueBtn.classList.toggle('active', isOpen);
+        }
         const nav = document.getElementById('mobile-bottom-nav');
         if (!nav) return;
         const btnQueue = nav.querySelector('#btn-mobile-nav-queue');
         if (!btnQueue) return;
         if (isOpen) {
-          nav.querySelectorAll('.mobile-nav-btn').forEach(item => item.classList.remove('active'));
-          btnQueue.classList.add('active');
+          nav.querySelectorAll('.mobile-nav-btn').forEach((item) => {
+            if (item !== btnQueue && item.classList.contains('active')) {
+              item.classList.remove('active');
+            }
+          });
+          if (!btnQueue.classList.contains('active')) {
+            btnQueue.classList.add('active');
+          }
         } else {
-          btnQueue.classList.remove('active');
+          if (btnQueue.classList.contains('active')) {
+            btnQueue.classList.remove('active');
+          }
           if (window.state && window.state.currentView) {
             updateBottomNavActiveState(window.state.currentView);
           }
@@ -5790,11 +5807,15 @@
         syncMobileNavSlidingIndicator(false);
       };
 
+      let lastQueueOpenState = panel.classList.contains('open');
       const obs = new MutationObserver(() => {
         if (isMobile()) {
-          panel.classList.remove('q-entering');
-          panel.classList.add('no-q-enter-anim');
+          if (panel.classList.contains('q-entering')) panel.classList.remove('q-entering');
+          if (!panel.classList.contains('no-q-enter-anim')) panel.classList.add('no-q-enter-anim');
         }
+        const nowOpen = panel.classList.contains('open');
+        if (nowOpen === lastQueueOpenState) return;
+        lastQueueOpenState = nowOpen;
         syncQueueNavYtm();
       });
       obs.observe(panel, { attributes: true, attributeFilter: ['class'] });
@@ -6589,49 +6610,51 @@
           }
         }
       });
-      vObs.observe(mc, { childList: false, subtree: true, attributes: true, attributeFilter: ['class'] });
+      mc.querySelectorAll(':scope > .content-view').forEach((sec) => {
+        vObs.observe(sec, { attributes: true, attributeFilter: ['class'] });
+      });
     }
   }
 
   function updateBottomNavActiveState(viewName) {
     const resolvedView = viewName || getCurrentMobileActiveView();
     syncMainContentActiveView(resolvedView);
-    document.body.classList.toggle('mobile-view-library', resolvedView === 'library');
+    const shouldLib = resolvedView === 'library';
+    if (document.body.classList.contains('mobile-view-library') !== shouldLib) {
+      document.body.classList.toggle('mobile-view-library', shouldLib);
+    }
     const nav = document.getElementById('mobile-bottom-nav');
     if (!nav) return;
     const panel = document.getElementById('np-queue-panel') || document.getElementById('queue-panel');
     const isQueueOpen = panel && panel.classList.contains('open');
-
-    const items = nav.querySelectorAll('.mobile-nav-btn');
-    items.forEach(item => item.classList.remove('active'));
-    clearBottomNavItemBg(nav);
 
     const btnHome = nav.querySelector('#btn-mobile-nav-home');
     const btnSearch = nav.querySelector('#btn-mobile-nav-search');
     const btnLibrary = nav.querySelector('#btn-mobile-nav-library');
     const btnQueue = nav.querySelector('#btn-mobile-nav-queue');
 
+    let targetBtn = null;
     if (document.body.classList.contains('mobile-search-active') && btnSearch) {
-      btnSearch.classList.add('active');
-      syncMobileNavSlidingIndicator(false);
-      return;
-    }
-
-    if (isQueueOpen && btnQueue) {
-      btnQueue.classList.add('active');
-      syncMobileNavSlidingIndicator(false);
-      return;
-    }
-
-    if ((resolvedView === 'discover' || resolvedView === 'home') && btnHome) {
-      btnHome.classList.add('active');
+      targetBtn = btnSearch;
+    } else if (isQueueOpen && btnQueue) {
+      targetBtn = btnQueue;
+    } else if ((resolvedView === 'discover' || resolvedView === 'home') && btnHome) {
+      targetBtn = btnHome;
     } else if (resolvedView === 'search' && btnSearch) {
-      btnSearch.classList.add('active');
+      targetBtn = btnSearch;
     } else if ((resolvedView === 'library' || resolvedView === 'favorites' || resolvedView === 'local' || resolvedView === 'playlist-detail') && btnLibrary) {
-      btnLibrary.classList.add('active');
+      targetBtn = btnLibrary;
     } else if ((resolvedView === 'queue' || resolvedView === 'history') && btnQueue) {
-      btnQueue.classList.add('active');
+      targetBtn = btnQueue;
     }
+
+    nav.querySelectorAll('.mobile-nav-btn').forEach((item) => {
+      const shouldActive = item === targetBtn;
+      if (item.classList.contains('active') !== shouldActive) {
+        item.classList.toggle('active', shouldActive);
+      }
+    });
+    clearBottomNavItemBg(nav);
     syncMobileNavSlidingIndicator(false);
   }
 
@@ -6649,22 +6672,35 @@
       const btnPresets = nav ? nav.querySelector('#btn-mobile-nav-presets') : null;
       if (btnPresets) {
         if (isOpen && nav) {
-          nav.querySelectorAll('.mobile-nav-btn').forEach(item => item.classList.remove('active'));
+          nav.querySelectorAll('.mobile-nav-btn').forEach((item) => {
+            if (item !== btnPresets && item.classList.contains('active')) {
+              item.classList.remove('active');
+            }
+          });
         }
-        btnPresets.classList.toggle('active', isOpen);
+        if (btnPresets.classList.contains('active') !== isOpen) {
+          btnPresets.classList.toggle('active', isOpen);
+        }
         if (!isOpen && window.state && window.state.currentView) {
           updateBottomNavActiveState(window.state.currentView);
         }
         syncMobileNavSlidingIndicator(false);
       }
       const tvkPresetsBtn = document.getElementById('btn-tvk-presets');
-      if (tvkPresetsBtn) tvkPresetsBtn.classList.toggle('active', isOpen);
+      if (tvkPresetsBtn && tvkPresetsBtn.classList.contains('active') !== isOpen) {
+        tvkPresetsBtn.classList.toggle('active', isOpen);
+      }
       const tvk = document.getElementById('tv-karaoke');
       const inTvk = Boolean(tvk && !tvk.classList.contains('hidden'));
-      railDrawer.classList.toggle('in-tvk', inTvk);
+      if (railDrawer.classList.contains('in-tvk') !== inTvk) {
+        railDrawer.classList.toggle('in-tvk', inTvk);
+      }
       const presetsBackdrop = document.getElementById('tvk-presets-backdrop');
       if (presetsBackdrop) {
-        presetsBackdrop.classList.toggle('hidden', !(isOpen && inTvk));
+        const shouldHide = !(isOpen && inTvk);
+        if (presetsBackdrop.classList.contains('hidden') !== shouldHide) {
+          presetsBackdrop.classList.toggle('hidden', shouldHide);
+        }
       }
     };
 
