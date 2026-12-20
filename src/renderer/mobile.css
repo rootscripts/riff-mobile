@@ -20636,5 +20636,32 @@ html body.perf #tv-karaoke #tvk-hero-art .tvk-hero-layer {
       transition: none !important;
     }
   }
+
+  html body #album-tracks-list .track-row .track-row-title-row {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+
+  html body #album-tracks-list .track-row .track-row-title {
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+  }
+
+  html body #album-tracks-list .track-row .explicit-badge {
+    flex-shrink: 0 !important;
+  }
+
+  html body #album-tracks-list .track-row .track-row-artist-wrap:empty {
+    display: none !important;
+  }
+
+  html body #album-tracks-list .track-row .album-feat-artist {
+    font-size: calc(11.5px * var(--font-scale, 1)) !important;
+    font-weight: var(--fw-regular, 400) !important;
+    line-height: 1.2 !important;
+    color: var(--md-sys-color-on-surface-variant) !important;
+    opacity: 0.58 !important;
+  }
 }
 
