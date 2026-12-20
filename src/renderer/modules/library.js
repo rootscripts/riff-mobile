@@ -2176,7 +2176,7 @@ window.HomeCache = HomeCache;
         const img = document.createElement('img');
         img.className = 'cover-single-img';
         img.decoding = 'async';
-        img.loading = (typeof window.isMobile === 'function' && window.isMobile()) ? 'eager' : 'lazy';
+        img.loading = 'lazy';
         img.src = firstThumb;
         img.alt = '';
         img.style.objectFit = 'cover';

@@ -1381,20 +1381,38 @@ function syncArtistOverflowFades(root) {
   if (!host) return;
   if (!window._artistOverflowResizeBound) {
     window._artistOverflowResizeBound = true;
+    let artistResizeRaf = 0;
     window.addEventListener('resize', () => {
-      const va = document.getElementById('view-artist');
-      if (va && va.classList.contains('active')) syncArtistOverflowFades(va);
+      if (artistResizeRaf) return;
+      artistResizeRaf = requestAnimationFrame(() => {
+        artistResizeRaf = 0;
+        const va = document.getElementById('view-artist');
+        if (va && va.classList.contains('active')) syncArtistOverflowFades(va);
+      });
     }, { passive: true });
   }
-  requestAnimationFrame(() => {
+  if (host._artistOverflowRaf) return;
+  host._artistOverflowRaf = requestAnimationFrame(() => {
+    host._artistOverflowRaf = 0;
     const sel = '#artist-profile-name, .artist-fans-line, .track-row-title, .track-title-text, .track-row-artist, .search-album-title, .search-album-sub, .search-album-artist, .hd-artist-name, .hd-artist-sub';
     const nodes = host.querySelectorAll(sel);
-    nodes.forEach((node) => {
-      const isOver = node.scrollWidth > (node.clientWidth + 1);
+    const writes = [];
+    for (let i = 0; i < nodes.length; i++) {
+      const node = nodes[i];
+      const cw = node.clientWidth;
+      if (cw <= 0) continue;
+      const isOver = node.scrollWidth > (cw + 1);
+      if (node._lastArtistOver !== isOver) {
+        writes.push([node, isOver]);
+      }
+    }
+    for (let i = 0; i < writes.length; i++) {
+      const [node, isOver] = writes[i];
+      node._lastArtistOver = isOver;
       node.classList.toggle('is-overflowing', isOver);
       node.classList.toggle('fade-end', isOver);
       node.classList.toggle('fade-overflow', isOver);
-    });
+    }
   });
 }
 

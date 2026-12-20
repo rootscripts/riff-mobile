@@ -2752,7 +2752,9 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
   }
 
   if (el.mainContent) {
-    el.mainContent.addEventListener('scroll', async () => {
+    let searchScrollRaf = 0;
+    const checkSearchInfiniteScroll = async () => {
+      searchScrollRaf = 0;
       const isSearchShowing = (el.searchResults && !el.searchResults.classList.contains('hidden')) || (el.searchResultsContainer && !el.searchResultsContainer.classList.contains('hidden'));
       if (state.currentView === 'discover' && isSearchShowing) {
         if (el.mainContent.scrollTop + el.mainContent.clientHeight >= el.mainContent.scrollHeight - 280) {
@@ -2800,6 +2802,10 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
           }
         }
       }
+    };
+    el.mainContent.addEventListener('scroll', () => {
+      if (state.currentView !== 'discover' || searchScrollRaf) return;
+      searchScrollRaf = requestAnimationFrame(checkSearchInfiniteScroll);
     }, { passive: true });
   }
 
@@ -3971,7 +3977,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       ${!isAlbum ? `
       <div class="track-row-thumb-wrap">
         <svg class="track-row-fallback-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
-        ${rowThumb ? `<img class="track-row-thumb" ${(loadedCoverUrls.has(rowThumb) || (typeof window.isMobile === 'function' && window.isMobile())) ? `src="${escapeHtml(rowThumb)}" data-loaded="1" loading="eager"` : `data-src="${escapeHtml(rowThumb)}"`} alt="" decoding="async" referrerpolicy="no-referrer" onerror="if(this.dataset.triedHq!=='1'&&/^[A-Za-z0-9_-]{11}$/.test('${escapeHtml(track.id||'')}')){this.dataset.triedHq='1';this.src='https://i.ytimg.com/vi/${escapeHtml(track.id||'')}/hqdefault.jpg';}else{this.style.display='none';}">` : ''}
+        ${rowThumb ? `<img class="track-row-thumb" width="44" height="44" ${(loadedCoverUrls.has(rowThumb) || (typeof window.isMobile === 'function' && window.isMobile())) ? `src="${escapeHtml(rowThumb)}" data-loaded="1" loading="${idx < 12 ? 'eager' : 'lazy'}"` : `data-src="${escapeHtml(rowThumb)}" loading="lazy"`} alt="" decoding="async" referrerpolicy="no-referrer" onerror="if(this.dataset.triedHq!=='1'&&/^[A-Za-z0-9_-]{11}$/.test('${escapeHtml(track.id||'')}')){this.dataset.triedHq='1';this.src='https://i.ytimg.com/vi/${escapeHtml(track.id||'')}/hqdefault.jpg';}else{this.style.display='none';}">` : ''}
       </div>` : ''}
       <div class="track-row-info">
       <div class="track-row-title-row">
@@ -11984,16 +11990,26 @@ function bindCoverHoldZoom(wrapEl) {
 
   var vibeGridEl = document.getElementById('home-vibe-grid');
   if (vibeGridEl) {
+    let vibeScrollRaf = 0;
     vibeGridEl.addEventListener('scroll', () => {
-      const curTracks = (homeMode === 'recent') ? jumpBackCurrentTracks : myWaveCurrentTracks;
-      updateCoverflowCards(vibeGridEl, document.getElementById('my-wave-focused-title'), document.getElementById('my-wave-focused-artist'), document.getElementById('my-wave-ambient-light'), curTracks);
+      if (vibeScrollRaf) return;
+      vibeScrollRaf = requestAnimationFrame(() => {
+        vibeScrollRaf = 0;
+        const curTracks = (homeMode === 'recent') ? jumpBackCurrentTracks : myWaveCurrentTracks;
+        updateCoverflowCards(vibeGridEl, document.getElementById('my-wave-focused-title'), document.getElementById('my-wave-focused-artist'), document.getElementById('my-wave-ambient-light'), curTracks);
+      });
     }, { passive: true });
   }
 
   var quickRowEl = document.getElementById('home-quick-play-row');
   if (quickRowEl) {
+    let quickScrollRaf = 0;
     quickRowEl.addEventListener('scroll', () => {
-      updateCoverflowCards(quickRowEl, document.getElementById('jump-focused-title'), document.getElementById('jump-focused-artist'), document.getElementById('jump-ambient-light'), jumpBackCurrentTracks);
+      if (quickScrollRaf) return;
+      quickScrollRaf = requestAnimationFrame(() => {
+        quickScrollRaf = 0;
+        updateCoverflowCards(quickRowEl, document.getElementById('jump-focused-title'), document.getElementById('jump-focused-artist'), document.getElementById('jump-ambient-light'), jumpBackCurrentTracks);
+      });
     }, { passive: true });
   }
 
@@ -12463,9 +12479,18 @@ function bindCoverHoldZoom(wrapEl) {
   function syncHomeCompactOverflowFades(root) {
     if (!root) return;
     requestAnimationFrame(() => {
-      root.querySelectorAll('.home-compact-title, .home-compact-artist').forEach(node => {
-        node.classList.toggle('is-overflowing', node.scrollWidth > node.clientWidth + 1);
-      });
+      const nodes = root.querySelectorAll('.home-compact-title, .home-compact-artist');
+      const writes = [];
+      for (let i = 0; i < nodes.length; i++) {
+        const node = nodes[i];
+        const isOver = node.scrollWidth > node.clientWidth + 1;
+        if (node.classList.contains('is-overflowing') !== isOver) {
+          writes.push([node, isOver]);
+        }
+      }
+      for (let i = 0; i < writes.length; i++) {
+        writes[i][0].classList.toggle('is-overflowing', writes[i][1]);
+      }
     });
   }
 
@@ -16267,11 +16292,16 @@ function bindCoverHoldZoom(wrapEl) {
           row.scrollBy({ left: step, behavior: 'smooth' });
         });
       }
+      let rowScrollRaf = 0;
       row.addEventListener('scroll', () => {
-        updateDiscoveryRowArrows(rowId, prevId, nextId);
-        if (typeof onNearEnd === 'function' && row.scrollLeft > 0 && row.scrollWidth > row.clientWidth + 20 && row.scrollLeft + row.clientWidth >= row.scrollWidth - 280) {
-          onNearEnd();
-        }
+        if (rowScrollRaf) return;
+        rowScrollRaf = requestAnimationFrame(() => {
+          rowScrollRaf = 0;
+          updateDiscoveryRowArrows(rowId, prevId, nextId);
+          if (typeof onNearEnd === 'function' && row.scrollLeft > 0 && row.scrollWidth > row.clientWidth + 20 && row.scrollLeft + row.clientWidth >= row.scrollWidth - 280) {
+            onNearEnd();
+          }
+        });
       }, { passive: true });
     };
 

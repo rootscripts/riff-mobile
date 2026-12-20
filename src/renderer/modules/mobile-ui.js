@@ -560,10 +560,18 @@
 
     if (scrollHost && !scrollHost._mspScrollBound) {
       scrollHost._mspScrollBound = true;
-      scrollHost.addEventListener('scroll', updateMspScrollHint, { passive: true });
+      let mspScrollRaf = 0;
+      const scheduleMspScrollHint = () => {
+        if (mspScrollRaf) return;
+        mspScrollRaf = requestAnimationFrame(() => {
+          mspScrollRaf = 0;
+          updateMspScrollHint();
+        });
+      };
+      scrollHost.addEventListener('scroll', scheduleMspScrollHint, { passive: true });
       if (typeof ResizeObserver === 'function') {
         const ro = new ResizeObserver(() => {
-          updateMspScrollHint();
+          scheduleMspScrollHint();
         });
         ro.observe(scrollHost);
         const innerNode = scrollHost.querySelector('#msp-inner');
@@ -624,7 +632,7 @@
 
     if (window.visualViewport && !window._mobileSearchVpBound) {
       window._mobileSearchVpBound = true;
-      window.visualViewport.addEventListener('resize', syncMobileSearchBounds);
+      window.visualViewport.addEventListener('resize', syncMobileSearchBounds, { passive: true });
     }
 
     const animatePopupHeight = (open) => {
@@ -4537,7 +4545,7 @@
     if (!ind) return;
     const navW = nav.clientWidth;
     const navH = nav.clientHeight;
-    if (document.body.classList.contains('mobile-bars-collapsed') || navW <= 0 || navH <= 0) {
+    if (navW <= 0 || navH <= 0) {
       ind.style.opacity = '0';
       return;
     }
@@ -6892,8 +6900,8 @@
         }
         syncModalKeyboardShift(true);
       };
-      window.visualViewport.addEventListener('resize', onVvChange);
-      window.visualViewport.addEventListener('scroll', onVvChange);
+      window.visualViewport.addEventListener('resize', onVvChange, { passive: true });
+      window.visualViewport.addEventListener('scroll', onVvChange, { passive: true });
     }
 
     try {
@@ -7346,6 +7354,7 @@
     let dragging = false;
     let lockedOut = false;
     let lastDy = 0;
+    let dragH = 220;
 
     mnsSheet.addEventListener('touchstart', (e) => {
       if (!e.touches || e.touches.length !== 1) return;
@@ -7367,6 +7376,7 @@
         }
         if (dy > 8) {
           dragging = true;
+          dragH = Math.max(160, mnsSheet.offsetHeight || 220);
           mnsSheet.style.transition = 'none';
           mnsBackdrop.style.transition = 'none';
         } else {
@@ -7375,9 +7385,8 @@
       }
       if (e.cancelable) e.preventDefault();
       lastDy = Math.max(0, dy);
-      const h = Math.max(160, mnsSheet.offsetHeight || 220);
       mnsSheet.style.transform = `translate3d(0, ${lastDy}px, 0)`;
-      mnsBackdrop.style.opacity = String(Math.max(0, 1 - (lastDy / h)));
+      mnsBackdrop.style.opacity = String(Math.max(0, 1 - (lastDy / dragH)));
     }, { passive: false });
 
     const endDrag = () => {
@@ -8946,11 +8955,12 @@
   }
 
   function initMobileScrollCollapsibleBars() {
-    const THRESHOLD = 36;
+    const COLLAPSE_DELTA = 14;
+    const EXPAND_DELTA = 12;
     const TOP_EXPAND_Y = 20;
     const MIN_COLLAPSE_Y = 56;
-    const LOCK_MS = 320;
-    const ANIM_MS = 260;
+    const LOCK_MS = 280;
+    const ANIM_MS = 300;
     const ELIGIBLE_IDS = new Set([
       'main-content', 'sp-home', 'view-discover', 'view-library', 'view-artist',
       'view-playlist-detail', 'view-playlist', 'view-favorites', 'view-album',
@@ -8959,8 +8969,6 @@
 
     let scrollState = new WeakMap();
     let rafId = 0;
-    let animRaf1 = 0;
-    let animRaf2 = 0;
     let animEndTimer = 0;
     let pendingTarget = null;
     let collapsed = false;
@@ -8994,18 +9002,23 @@
     };
 
     const clearBarAnimTimers = () => {
-      if (animRaf1) {
-        cancelAnimationFrame(animRaf1);
-        animRaf1 = 0;
-      }
-      if (animRaf2) {
-        cancelAnimationFrame(animRaf2);
-        animRaf2 = 0;
-      }
       if (animEndTimer) {
         clearTimeout(animEndTimer);
         animEndTimer = 0;
       }
+    };
+
+    const prefersReducedMotion = () => {
+      const cls = document.body.classList;
+      if (
+        cls.contains('no-nav-transition') ||
+        cls.contains('perf') ||
+        cls.contains('disable-animations') ||
+        cls.contains('force-reduced-motion')
+      ) {
+        return true;
+      }
+      return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     };
 
     const setCollapsed = (next, instant = false) => {
@@ -9013,38 +9026,26 @@
       const cls = document.body.classList;
       if (targetState === collapsed) {
         if (!targetState && cls.contains('mobile-bars-collapsed')) {
-          cls.remove('mobile-bars-collapsed', 'mobile-bars-pre-collapse', 'mobile-bars-pre-expand', 'mobile-bars-animating');
+          cls.remove('mobile-bars-collapsed', 'mobile-bars-animating');
         }
         return;
       }
       collapsed = targetState;
       clearBarAnimTimers();
 
-      if (instant || cls.contains('no-nav-transition') || cls.contains('perf')) {
-        cls.remove('mobile-bars-pre-collapse', 'mobile-bars-pre-expand', 'mobile-bars-animating');
+      if (instant || prefersReducedMotion()) {
+        cls.remove('mobile-bars-animating');
         cls.toggle('mobile-bars-collapsed', collapsed);
         return;
       }
 
-      if (collapsed) {
-        cls.remove('mobile-bars-pre-expand');
-        cls.add('mobile-bars-collapsed', 'mobile-bars-pre-collapse', 'mobile-bars-animating');
-      } else {
-        cls.remove('mobile-bars-collapsed', 'mobile-bars-pre-collapse');
-        cls.add('mobile-bars-pre-expand', 'mobile-bars-animating');
-      }
+      cls.add('mobile-bars-animating');
+      cls.toggle('mobile-bars-collapsed', collapsed);
 
-      animRaf1 = requestAnimationFrame(() => {
-        animRaf1 = 0;
-        animRaf2 = requestAnimationFrame(() => {
-          animRaf2 = 0;
-          document.body.classList.remove('mobile-bars-pre-collapse', 'mobile-bars-pre-expand');
-          animEndTimer = setTimeout(() => {
-            animEndTimer = 0;
-            document.body.classList.remove('mobile-bars-animating');
-          }, 290);
-        });
-      });
+      animEndTimer = setTimeout(() => {
+        animEndTimer = 0;
+        document.body.classList.remove('mobile-bars-animating');
+      }, ANIM_MS);
     };
 
     const syncProportionalStorageSegments = () => {
@@ -9188,11 +9189,11 @@
       }
 
       const accum = y - st.anchorY;
-      if (accum >= THRESHOLD && !collapsed && y >= MIN_COLLAPSE_Y) {
+      if (accum >= COLLAPSE_DELTA && !collapsed && y >= MIN_COLLAPSE_Y) {
         setCollapsed(true);
         st.anchorY = y;
         lockUntil = now + LOCK_MS;
-      } else if (accum <= -THRESHOLD && collapsed) {
+      } else if (accum <= -EXPAND_DELTA && collapsed) {
         setCollapsed(false);
         st.anchorY = y;
         lockUntil = now + LOCK_MS;
@@ -9477,6 +9478,7 @@
     let sheetDragging = false;
     let sheetLocked = false;
     let sheetLastDy = 0;
+    let sheetDragH = 360;
 
     msaSheet.addEventListener('touchstart', (e) => {
       if (!e.touches || e.touches.length !== 1) return;
@@ -9501,6 +9503,7 @@
         }
         if (dy > 10) {
           sheetDragging = true;
+          sheetDragH = Math.max(220, msaSheet.offsetHeight || 360);
           msaSheet.style.transition = 'none';
           msaBackdrop.style.transition = 'none';
         } else {
@@ -9509,9 +9512,8 @@
       }
       if (e.cancelable) e.preventDefault();
       sheetLastDy = Math.max(0, dy);
-      const h = Math.max(220, msaSheet.offsetHeight || 360);
       msaSheet.style.transform = `translate3d(0, ${sheetLastDy}px, 0)`;
-      msaBackdrop.style.opacity = String(Math.max(0, 1 - (sheetLastDy / h)));
+      msaBackdrop.style.opacity = String(Math.max(0, 1 - (sheetLastDy / sheetDragH)));
     }, { passive: false });
 
     const finishSheetDrag = () => {

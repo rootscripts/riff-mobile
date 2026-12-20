@@ -5564,6 +5564,7 @@ window.updateLyricsBadge = updateLyricsBadge;
     state.isTvKaraokeOpen = false;
     stopTvkTitleMarquee(true);
     stopTvkBraccatoLoop();
+    if (typeof window.m3cStart === 'function') window.m3cStart();
     if (tvkBraccatoEl) {
       tvkBraccatoEl.playing = false;
     }
