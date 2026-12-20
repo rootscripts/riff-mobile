@@ -1280,7 +1280,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       _likedBaseImg.crossOrigin = 'Anonymous';
       _likedBaseImg.onload = () => {
         try {
-          const size = 200;
+          const size = 512;
           _likedBaseCanvas = document.createElement('canvas');
           _likedBaseCanvas.width = size;
           _likedBaseCanvas.height = size;
@@ -2910,11 +2910,11 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
         likedBaseImg.crossOrigin = 'Anonymous';
         likedBaseImg.onload = () => {
           likedCanvas = document.createElement('canvas');
-          likedCanvas.width = 200;
-          likedCanvas.height = 200;
+          likedCanvas.width = 512;
+          likedCanvas.height = 512;
           const ctx = likedCanvas.getContext('2d');
-          ctx.drawImage(likedBaseImg, 0, 0, 200, 200);
-          likedBasePixels = new Uint8ClampedArray(ctx.getImageData(0, 0, 200, 200).data);
+          ctx.drawImage(likedBaseImg, 0, 0, 512, 512);
+          likedBasePixels = new Uint8ClampedArray(ctx.getImageData(0, 0, 512, 512).data);
           applyPixels();
         };
         likedBaseImg.src = '../../assets/liked.png';

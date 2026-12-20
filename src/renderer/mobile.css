@@ -7682,27 +7682,9 @@
     height: auto !important;
     min-height: 0 !important;
     overflow: visible !important;
-    padding: 12px 12px 120px 12px !important;
-    gap: 16px !important;
+    padding: 0 !important;
+    gap: 10px !important;
     box-sizing: border-box !important;
-  }
-
-  html body #view-album .album-side,
-  html body .album-side,
-  .album-side {
-    position: static !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    align-self: stretch !important;
-    padding: 16px !important;
-    border-radius: 12px !important;
-    background: var(--md-sys-color-surface-container, #181818) !important;
-    box-sizing: border-box !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    text-align: center !important;
-    gap: 12px !important;
   }
 
   html body #view-album .album-cover-wrapper,
@@ -8061,13 +8043,6 @@
     color: var(--md-sys-color-on-surface, #141414) !important;
   }
 
-  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-album .album-side,
-  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-album.is-daily-mix .album-side {
-    background: var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container, #ebebeb)) !important;
-    background-color: var(--md-sys-color-surface-container-solid, var(--md-sys-color-surface-container, #ebebeb)) !important;
-    color: var(--md-sys-color-on-surface, #141414) !important;
-    border-radius: 12px !important;
-  }
 
   html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-album #album-detail-title {
     color: var(--md-sys-color-on-surface, #141414) !important;
@@ -8939,7 +8914,7 @@
     max-height: none !important;
     overflow: visible !important;
     width: 100% !important;
-    padding: 0 0 24px 0 !important;
+    padding: 0 0 44px 0 !important;
   }
 
   html body #view-album .album-layout {
@@ -8949,8 +8924,8 @@
     min-height: 0 !important;
     max-height: none !important;
     overflow: visible !important;
-    padding: 8px 6px 24px 6px !important;
-    gap: 14px !important;
+    padding: 0 !important;
+    gap: 10px !important;
   }
 
   html body #view-album .album-tracks-col {
@@ -19887,15 +19862,10 @@ html body.perf #tv-karaoke #tvk-hero-art .tvk-hero-layer {
   html body #favorites-main-content,
   html body #playlist-main-content,
   html body #local-main-content,
-  html body #view-artist #artist-main-content,
-  html body #view-album .album-layout {
+  html body #view-artist #artist-main-content {
     padding-left: 14px !important;
     padding-right: 14px !important;
     box-sizing: border-box !important;
-  }
-
-  html body #view-album #btn-back-album {
-    margin-left: 14px !important;
   }
 
   html body #np-queue-panel .np-queue-row,
@@ -20095,8 +20065,13 @@ html body.perf #tv-karaoke #tvk-hero-art .tvk-hero-layer {
   }
 
   html body #view-favorites #favorites-hero-backdrop :is(.artist-hero-bg-sharp, .artist-hero-bg-blur) {
-    object-position: center 42% !important;
+    object-position: center 40% !important;
     transform-origin: center center !important;
+  }
+
+  html body #view-favorites #favorites-hero-backdrop .artist-hero-bg-blur {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 44%, rgba(0, 0, 0, 0.48) 58%, #000 72%, #000 100%) !important;
+    mask-image: linear-gradient(to bottom, transparent 44%, rgba(0, 0, 0, 0.48) 58%, #000 72%, #000 100%) !important;
   }
 
   html body #view-favorites #favorites-subtitle,
@@ -20205,9 +20180,10 @@ html body.perf #tv-karaoke #tvk-hero-art .tvk-hero-layer {
     flex-direction: column !important;
     gap: 10px !important;
     width: 100% !important;
-    padding-left: 0 !important;
-    padding-right: 0 !important;
+    max-width: 100% !important;
+    padding: 0 !important;
     margin: 0 !important;
+    border-radius: 0 !important;
     background: transparent !important;
   }
 
