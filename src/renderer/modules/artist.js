@@ -2501,10 +2501,23 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     if (hero) hero.classList.toggle('is-bright-banner', isBright);
   }
 
+  var viewHeroStates = Object.create(null);
+
   function resetArtistHeroBackdrop(hero) {
-    artistHeroBgToken++;
-    artistHeroBgSrc = '';
     const backdrop = document.getElementById('artist-hero-backdrop');
+    resetViewHeroBackdrop(backdrop, hero, 'artist');
+  }
+
+  function syncArtistHeroBackdrop(hero, primarySrc, fallbacks, myArtistToken) {
+    const backdrop = document.getElementById('artist-hero-backdrop');
+    syncViewHeroBackdrop(backdrop, hero, primarySrc, fallbacks, 'artist', () => state.artistLoadToken === myArtistToken);
+  }
+
+  function resetViewHeroBackdrop(backdrop, hostEl, viewKey) {
+    const key = String(viewKey || (backdrop && backdrop.id) || 'view');
+    const st = viewHeroStates[key] || (viewHeroStates[key] = { layer: 'a', src: '', token: 0 });
+    st.token++;
+    st.src = '';
     if (backdrop) {
       backdrop.classList.add('is-empty');
       backdrop.classList.remove('is-bright-banner');
@@ -2519,109 +2532,9 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
         img.style.display = '';
       });
     }
-    if (hero) {
-      hero.classList.remove('has-artist-banner', 'is-bright-banner');
-      hero.style.removeProperty('--artist-banner-url');
-      hero.style.removeProperty('--tvk-ambient-dark');
-      hero.style.removeProperty('--tvk-hero-rgb');
-      hero.style.removeProperty('--tvk-hero-tone');
-      hero.style.removeProperty('--tvk-hero-end');
-    }
-  }
-
-  function syncArtistHeroBackdrop(hero, primarySrc, fallbacks, myArtistToken) {
-    const backdrop = document.getElementById('artist-hero-backdrop');
-    if (!hero || !backdrop) return;
-    const candidates = [primarySrc, ...(Array.isArray(fallbacks) ? fallbacks : [])]
-      .map(u => String(u || '').trim())
-      .filter((u, idx, arr) => u && arr.indexOf(u) === idx);
-    if (!candidates.length) {
-      resetArtistHeroBackdrop(hero);
-      return;
-    }
-    if (candidates[0] === artistHeroBgSrc && !backdrop.classList.contains('is-empty')) {
-      return;
-    }
-    const tok = ++artistHeroBgToken;
-    const curId = artistHeroBgLayer === 'a' ? 'artist-hero-layer-a' : 'artist-hero-layer-b';
-    const nextId = artistHeroBgLayer === 'a' ? 'artist-hero-layer-b' : 'artist-hero-layer-a';
-    const curLayer = document.getElementById(curId);
-    const nextLayer = document.getElementById(nextId);
-    if (!nextLayer) return;
-    const sharpImg = nextLayer.querySelector('.artist-hero-bg-sharp');
-    const blurImg = nextLayer.querySelector('.artist-hero-bg-blur');
-    if (!sharpImg || !blurImg) return;
-
-    let idx = 0;
-    const loadCandidate = () => {
-      if (tok !== artistHeroBgToken || state.artistLoadToken !== myArtistToken) return;
-      const src = candidates[idx];
-      if (!src) {
-        resetArtistHeroBackdrop(hero);
-        return;
-      }
-      artistHeroBgSrc = src;
-      const commitSwap = () => {
-        if (tok !== artistHeroBgToken || state.artistLoadToken !== myArtistToken) return;
-        const safeBanner = src.replace(/"/g, '\\"');
-        hero.style.setProperty('--artist-banner-url', `url("${safeBanner}")`);
-        hero.classList.add('has-artist-banner');
-        backdrop.classList.remove('is-empty');
-        if (!backdrop.style.getPropertyValue('--tvk-ambient-dark')) {
-          backdrop.style.setProperty('--tvk-ambient-dark', '#141418');
-          backdrop.style.setProperty('--tvk-hero-end', '#0d0d11');
-        }
-        sharpImg.style.display = 'block';
-        blurImg.style.display = 'block';
-        nextLayer.classList.add('active');
-        if (curLayer && curLayer !== nextLayer) curLayer.classList.remove('active');
-        artistHeroBgLayer = nextId === 'artist-hero-layer-a' ? 'a' : 'b';
-        const analyzer = typeof analyzeCover === 'function' ? analyzeCover : (typeof window.analyzeCover === 'function' ? window.analyzeCover : null);
-        if (analyzer) {
-          analyzer(src).then(res => {
-            if (tok !== artistHeroBgToken || state.artistLoadToken !== myArtistToken) return;
-            applyArtistHeroAmbientTone(hero, backdrop, res && (res.accent || res.primary), res && res.luminance);
-          }).catch(() => {});
-        }
-      };
-      sharpImg.onload = commitSwap;
-      sharpImg.onerror = () => {
-        if (tok !== artistHeroBgToken || state.artistLoadToken !== myArtistToken) return;
-        idx++;
-        loadCandidate();
-      };
-      sharpImg.src = src;
-      blurImg.src = src;
-      if (sharpImg.complete && sharpImg.naturalWidth > 0) {
-        commitSwap();
-      }
-    };
-    loadCandidate();
-  }
-
-  var viewHeroStates = Object.create(null);
-
-  function resetViewHeroBackdrop(backdrop, hostEl, viewKey) {
-    const key = String(viewKey || (backdrop && backdrop.id) || 'view');
-    const st = viewHeroStates[key] || (viewHeroStates[key] = { layer: 'a', src: '', token: 0 });
-    st.token++;
-    st.src = '';
-    if (backdrop) {
-      backdrop.classList.add('is-empty');
-      backdrop.classList.remove('is-bright-banner');
-      backdrop.style.removeProperty('--tvk-ambient-dark');
-      backdrop.style.removeProperty('--tvk-hero-rgb');
-      backdrop.style.removeProperty('--tvk-hero-tone');
-      backdrop.style.removeProperty('--tvk-hero-end');
-      backdrop.querySelectorAll('.view-hero-bg-sharp, .view-hero-bg-blur').forEach(img => {
-        img.onload = null;
-        img.onerror = null;
-        img.removeAttribute('src');
-        img.style.display = '';
-      });
-    }
     if (hostEl) {
-      hostEl.classList.remove('has-view-banner', 'is-bright-banner');
+      hostEl.classList.remove('has-artist-banner', 'is-bright-banner');
+      hostEl.style.removeProperty('--artist-banner-url');
       hostEl.style.removeProperty('--tvk-ambient-dark');
       hostEl.style.removeProperty('--tvk-hero-rgb');
       hostEl.style.removeProperty('--tvk-hero-tone');
@@ -2629,7 +2542,7 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     }
     const parentView = backdrop ? backdrop.closest('.content-view') : null;
     if (parentView) {
-      parentView.classList.remove('has-view-banner', 'is-bright-banner');
+      parentView.classList.remove('has-artist-banner', 'is-bright-banner');
       parentView.style.removeProperty('--tvk-ambient-dark');
       parentView.style.removeProperty('--tvk-hero-end');
     }
@@ -2650,13 +2563,13 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
       return;
     }
     const tok = ++st.token;
-    const layers = backdrop.querySelectorAll('.view-hero-bg-layer');
+    const layers = backdrop.querySelectorAll('.artist-hero-bg-layer');
     if (layers.length < 2) return;
     const curLayer = st.layer === 'a' ? layers[0] : layers[1];
     const nextLayer = st.layer === 'a' ? layers[1] : layers[0];
     const nextKey = st.layer === 'a' ? 'b' : 'a';
-    const sharpImg = nextLayer.querySelector('.view-hero-bg-sharp');
-    const blurImg = nextLayer.querySelector('.view-hero-bg-blur');
+    const sharpImg = nextLayer.querySelector('.artist-hero-bg-sharp');
+    const blurImg = nextLayer.querySelector('.artist-hero-bg-blur');
     if (!sharpImg || !blurImg) return;
     const parentView = backdrop.closest('.content-view');
 
@@ -2673,13 +2586,17 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
       const commitSwap = () => {
         if (tok !== st.token) return;
         if (typeof isCurrentFn === 'function' && !isCurrentFn()) return;
+        const safeBanner = src.replace(/"/g, '\\"');
+        if (hostEl) {
+          hostEl.style.setProperty('--artist-banner-url', `url("${safeBanner}")`);
+          hostEl.classList.add('has-artist-banner');
+        }
+        if (parentView) parentView.classList.add('has-artist-banner');
         backdrop.classList.remove('is-empty');
         if (!backdrop.style.getPropertyValue('--tvk-ambient-dark')) {
           backdrop.style.setProperty('--tvk-ambient-dark', '#141418');
           backdrop.style.setProperty('--tvk-hero-end', '#0d0d11');
         }
-        if (hostEl) hostEl.classList.add('has-view-banner');
-        if (parentView) parentView.classList.add('has-view-banner');
         sharpImg.style.display = 'block';
         blurImg.style.display = 'block';
         nextLayer.classList.add('active');

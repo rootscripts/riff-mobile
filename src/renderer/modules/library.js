@@ -1081,9 +1081,13 @@ window.HomeCache = HomeCache;
         if (state.favorites.length === 0) {
           el.favoritesTracksList.innerHTML = '<div class="empty-hint">No favourites yet. Use the heart on a track to save it</div>';
         }
+        syncFavoritesHeroBackdrop();
       }, 260);
     } else if (state.favorites.length === 0) {
       el.favoritesTracksList.innerHTML = '<div class="empty-hint">No favourites yet. Use the heart on a track to save it</div>';
+      syncFavoritesHeroBackdrop();
+    } else {
+      syncFavoritesHeroBackdrop();
     }
   }
 
@@ -1123,6 +1127,7 @@ window.HomeCache = HomeCache;
     if (typeof window.syncMobileTrackActivePill === 'function') {
       requestAnimationFrame(() => window.syncMobileTrackActivePill());
     }
+    syncFavoritesHeroBackdrop();
 
     setTimeout(() => {
       row.classList.remove('track-row-adding');
@@ -1340,8 +1345,34 @@ window.HomeCache = HomeCache;
         : `${userNick} • ${state.favorites.length} songs${totalDurStr}`;
     }
     if (el.favoritesTracksList) renderTracks(el.favoritesTracksList, filtered, 'favorites');
+    syncFavoritesHeroBackdrop(filtered);
   }
   window.renderFavoritesTracksOnly = renderFavoritesTracksOnly;
+
+  function syncFavoritesHeroBackdrop(tracksList) {
+    const favBackdrop = document.getElementById('favorites-hero-backdrop');
+    const favHeader = document.getElementById('favorites-playlist-header');
+    if (!favBackdrop) return;
+    const sourceTracks = Array.isArray(tracksList) && tracksList.length > 0
+      ? tracksList
+      : (Array.isArray(state.favorites) ? state.favorites : []);
+    const candidates = [];
+    for (let i = 0; i < Math.min(sourceTracks.length, 8); i++) {
+      const tr = sourceTracks[i];
+      if (!tr) continue;
+      const thumb = (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(tr) : '') || tr.thumbnail || tr.cover || '';
+      const clean = String(thumb || '').trim();
+      if (clean && candidates.indexOf(clean) === -1) candidates.push(clean);
+    }
+    if (candidates.length > 0) {
+      if (typeof window.syncViewHeroBackdrop === 'function') {
+        window.syncViewHeroBackdrop(favBackdrop, favHeader, candidates[0], candidates.slice(1), 'favorites', null);
+      }
+    } else if (typeof window.resetViewHeroBackdrop === 'function') {
+      window.resetViewHeroBackdrop(favBackdrop, favHeader, 'favorites');
+    }
+  }
+  window.syncFavoritesHeroBackdrop = syncFavoritesHeroBackdrop;
 
   function renderFavoritesView() {
     document.querySelectorAll('#view-favorites #btn-save-community-playlist, #view-favorites .comm-save-lib-btn').forEach(node => node.remove());
