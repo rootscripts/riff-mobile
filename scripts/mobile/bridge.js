@@ -476,12 +476,28 @@ window.fetch = async (input, init = {}) => {
         break;
       } catch (e) {
         if ((e && e.name === 'AbortError') || (init.signal && init.signal.aborted)) throw abortError();
-        if (!isExactReq && attempt === 0 && Date.now() - started < 6000) {
-          await new Promise((r) => setTimeout(r, 1200));
+        const msg = String((e && e.message) || '');
+        const nonRetryable = (typeof extract.isYtBotError === 'function' && extract.isYtBotError(e)) || /No playable stream found|encrypted \(DRM\)|30-second preview|unavailable|removed|private/i.test(msg);
+        if (!isExactReq && !nonRetryable && attempt === 0 && Date.now() - started < 6000) {
+          await new Promise((resolve, reject) => {
+            const t = setTimeout(() => {
+              if (init.signal) try { init.signal.removeEventListener('abort', onAbort); } catch (_) {}
+              resolve();
+            }, 1200);
+            const onAbort = () => {
+              clearTimeout(t);
+              reject(abortError());
+            };
+            if (init.signal) {
+              if (init.signal.aborted) { clearTimeout(t); return reject(abortError()); }
+              init.signal.addEventListener('abort', onAbort, { once: true });
+            }
+          });
+          if (init.signal && init.signal.aborted) throw abortError();
           continue;
         }
         return new Response(
-          JSON.stringify({ success: false, ...(isExactReq ? { exact: true } : {}), error: (e && e.message) || 'Stream extraction failed' }),
+          JSON.stringify({ success: false, ...(isExactReq ? { exact: true } : {}), error: msg || 'Stream extraction failed' }),
           { status: isExactReq ? 502 : 500, headers: { 'content-type': 'application/json; charset=utf-8' } }
         );
       }

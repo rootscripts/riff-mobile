@@ -1092,12 +1092,15 @@ module.exports = function createStreamResolver({ fs, childProcess, extract, cryp
     if (!forceReset && !bust && !forceProvider && inflight.has(dedupeKey)) {
       const wait = inflight.get(dedupeKey);
       if (!init.signal) return wait;
-      return Promise.race([
-        wait,
-        new Promise((_, reject) => {
-          init.signal.addEventListener('abort', () => reject(abortError()), { once: true });
-        }),
-      ]);
+      if (init.signal.aborted) return Promise.reject(abortError());
+      return new Promise((resolve, reject) => {
+        const onAbort = () => reject(abortError());
+        init.signal.addEventListener('abort', onAbort, { once: true });
+        Promise.resolve(wait).then(
+          (val) => { init.signal.removeEventListener('abort', onAbort); resolve(val); },
+          (err) => { init.signal.removeEventListener('abort', onAbort); reject(err); }
+        );
+      });
     }
 
     const job = (async () => {
@@ -1190,7 +1193,8 @@ module.exports = function createStreamResolver({ fs, childProcess, extract, cryp
       };
 
       if (forceProvider === 'ytm' || forceProvider === 'youtube') {
-        if (typeof extract.resetYtBotBlocked === 'function') extract.resetYtBotBlocked();
+        if (typeof extract.resetNetworkCooldowns === 'function') extract.resetNetworkCooldowns();
+        else if (typeof extract.resetYtBotBlocked === 'function') extract.resetYtBotBlocked();
       }
       let ytBotCheckHit = false;
       const isYtBotFailure = (err) => {

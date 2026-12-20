@@ -42,8 +42,8 @@ function request(a, b, c) {
     destroyed = true;
     clearTimeout(timer);
     ctrl.abort();
-    if (e || req.listenerCount('error') > 0) {
-      req.emit('error', e || new Error('socket hang up'));
+    if (e && req.listenerCount('error') > 0) {
+      req.emit('error', e);
     }
     req.emit('close');
     return req;

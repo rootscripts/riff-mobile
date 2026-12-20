@@ -4113,8 +4113,26 @@ async function prefetchTrack(trackUrl, trackId, platform) {
 const YTM_SONGS_PARAMS = 'EgWKAQIIAWoMEA4QChADEAQQCRAF';
 let ytmFailUntil = 0;
 let ytmFailCount = 0;
+const ytmSearchInflight = new Map();
 
-async function ytmSearchRequest(query, params = YTM_SONGS_PARAMS, attempt = 0, timeoutMs = 10000, maxRetries = 2) {
+function ytmSearchRequest(query, params = YTM_SONGS_PARAMS, attempt = 0, timeoutMs = 10000, maxRetries = 2) {
+  const dedupeKey = `${params || ''}\u0000${query}`;
+  if (attempt === 0 && ytmSearchInflight.has(dedupeKey)) {
+    return ytmSearchInflight.get(dedupeKey);
+  }
+  const reqPromise = ytmSearchRequestInner(query, params, attempt, timeoutMs, maxRetries);
+  if (attempt === 0) {
+    ytmSearchInflight.set(dedupeKey, reqPromise);
+    reqPromise.finally(() => {
+      if (ytmSearchInflight.get(dedupeKey) === reqPromise) {
+        ytmSearchInflight.delete(dedupeKey);
+      }
+    });
+  }
+  return reqPromise;
+}
+
+async function ytmSearchRequestInner(query, params = YTM_SONGS_PARAMS, attempt = 0, timeoutMs = 10000, maxRetries = 2) {
   const reqBody = {
     context: { client: { clientName: 'WEB_REMIX', clientVersion: YTM_CLIENT_VERSION, hl: 'en', gl: 'US' } },
     query
@@ -4140,6 +4158,21 @@ async function ytmSearchRequest(query, params = YTM_SONGS_PARAMS, attempt = 0, t
   }
 
   return new Promise((resolve, reject) => {
+    let settled = false;
+    let timedOut = false;
+    let retryTimer = null;
+    const finishResolve = (val) => {
+      if (settled) return;
+      settled = true;
+      if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+      resolve(val);
+    };
+    const finishReject = (err) => {
+      if (settled) return;
+      settled = true;
+      if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+      reject(err);
+    };
     const doSessionFallback = () => {
       if (typeof global.riffSessionFetch === 'function') {
         return global.riffSessionFetch('https://music.youtube.com/youtubei/v1/search?prettyPrint=false', {
@@ -4152,7 +4185,7 @@ async function ytmSearchRequest(query, params = YTM_SONGS_PARAMS, attempt = 0, t
           },
           body,
           signal: AbortSignal.timeout(7000)
-        }).then(r => r.json()).then(resolve).catch(reject);
+        }).then(r => r.json()).then(finishResolve).catch(finishReject);
       }
       return false;
     };
@@ -4177,41 +4210,49 @@ async function ytmSearchRequest(query, params = YTM_SONGS_PARAMS, attempt = 0, t
         if (typeof global.riffSessionFetch === 'function') {
           return doSessionFallback();
         }
-        return reject(new Error(`ytmusic status ${res.statusCode}`));
+        return finishReject(new Error(`ytmusic status ${res.statusCode}`));
       }
       let raw = '';
       res.setEncoding('utf8');
       res.on('data', chunk => { raw += chunk; });
       res.on('end', () => {
         try {
-          resolve(JSON.parse(raw));
+          finishResolve(JSON.parse(raw));
         } catch (err) {
           try { logger.log('warn', `ytmusic search parse error: ${err.message}`); } catch (_) {}
           if (typeof global.riffSessionFetch === 'function') {
             return doSessionFallback();
           }
-          reject(err);
+          finishReject(err);
         }
       });
     });
     let retryStarted = false;
     const retryOrReject = (err) => {
-      if (retryStarted) return;
+      if (retryStarted || settled) return;
       retryStarted = true;
       if (attempt < maxRetries) {
-        return resolve(ytmSearchRequest(query, params, attempt + 1, timeoutMs, maxRetries));
+        const delayMs = 150 * (attempt + 1);
+        retryTimer = setTimeout(() => {
+          retryTimer = null;
+          ytmSearchRequestInner(query, params, attempt + 1, timeoutMs, maxRetries).then(finishResolve, finishReject);
+        }, delayMs);
+        if (retryTimer && typeof retryTimer.unref === 'function') retryTimer.unref();
+        return;
       }
       if (typeof global.riffSessionFetch === 'function') {
         return doSessionFallback();
       }
       try { logger.log('warn', `ytmusic search error: ${err.message}`); } catch (_) {}
-      reject(err);
+      finishReject(err);
     };
     req.on('timeout', () => {
+      timedOut = true;
       req.destroy();
       retryOrReject(new Error('The operation was aborted due to timeout'));
     });
     req.on('error', (err) => {
+      if (timedOut) return;
       if (/ECONNRESET|socket hang up|EPIPE|ETIMEDOUT/i.test(err && err.message || '')) {
         return retryOrReject(err);
       }
@@ -4219,7 +4260,7 @@ async function ytmSearchRequest(query, params = YTM_SONGS_PARAMS, attempt = 0, t
         return doSessionFallback();
       }
       try { logger.log('warn', `ytmusic search error: ${err.message}`); } catch (_) {}
-      reject(err);
+      finishReject(err);
     });
     req.write(body);
     req.end();

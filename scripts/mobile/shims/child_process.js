@@ -67,31 +67,57 @@ function concat(pieces) {
 
 async function fetchAll(urls, headers, signal) {
   const parts = new Array(urls.length);
+  const localCtrl = new AbortController();
+  const onExtAbort = () => {
+    if (!localCtrl.signal.aborted) localCtrl.abort();
+  };
+  if (signal) {
+    if (signal.aborted) throw new Error('download cancelled');
+    signal.addEventListener('abort', onExtAbort, { once: true });
+  }
   let next = 0;
   let failed = null;
   const worker = async () => {
     while (next < urls.length && !failed) {
-      if (signal && signal.aborted) throw (failed = new Error('download cancelled'));
+      if (localCtrl.signal.aborted) throw (failed = failed || new Error('download cancelled'));
       const i = next++;
       for (let attempt = 0; ; attempt++) {
         try {
-          const r = await globalThis.__riffFetch(urls[i], { headers, signal });
-          if (!r.ok) throw Object.assign(new Error(`segment ${i} failed: ${r.status}`), { status: r.status });
+          const r = await globalThis.__riffFetch(urls[i], { headers, signal: localCtrl.signal });
+          if (!r.ok) {
+            const err = Object.assign(new Error(`segment ${i} failed: ${r.status}`), { status: r.status });
+            throw err;
+          }
           parts[i] = new Uint8Array(await r.arrayBuffer());
           break;
         } catch (e) {
-          if (attempt >= 2 || failed || (signal && signal.aborted) || (e.status >= 400 && e.status < 500)) throw (failed = failed || e);
+          const isClientErr = e && e.status >= 400 && e.status < 500;
+          if (attempt >= 2 || failed || localCtrl.signal.aborted || isClientErr) {
+            if (!failed) {
+              failed = e;
+              if (!localCtrl.signal.aborted) localCtrl.abort();
+            }
+            throw failed;
+          }
           await new Promise((res) => setTimeout(res, 250 * (attempt + 1)));
         }
       }
     }
   };
-  await Promise.all(Array.from({ length: Math.min(4, urls.length) }, worker));
-  return parts;
+  try {
+    await Promise.all(Array.from({ length: Math.min(4, urls.length) }, worker));
+    return parts;
+  } finally {
+    if (signal) {
+      try { signal.removeEventListener('abort', onExtAbort); } catch (_) {}
+    }
+  }
 }
 
 async function downloadHls(playlistUrl, headers, signal, container) {
-  const m3u = await (await globalThis.__riffFetch(playlistUrl, { headers, signal })).text();
+  const m3uRes = await globalThis.__riffFetch(playlistUrl, { headers, signal });
+  if (!m3uRes.ok) throw Object.assign(new Error(`HLS playlist failed: ${m3uRes.status}`), { status: m3uRes.status });
+  const m3u = await m3uRes.text();
   const lines = m3u.split('\n').map((l) => l.trim());
   const key = lines.find((l) => l.startsWith('#EXT-X-KEY') && !/METHOD=NONE/.test(l));
   if (key) throw new Error('this song is only available encrypted (DRM)');
@@ -104,7 +130,7 @@ async function downloadHls(playlistUrl, headers, signal, container) {
 
 async function downloadRanges(url, headers, signal, size) {
   const step = 1 << 20;
-  const cleanUrl = String(url || '').replace(/([?&])range=[^&]*/gi, '$1').replace(/\?&/, '?').replace(/&&/, '&').replace(/[?&]$/, '');
+  const cleanUrl = String(url || '').replace(/([?&])range=[^&]*/gi, '$1').replace(/\?&/, '?').replace(/&&+/, '&').replace(/[?&]$/, '');
   const sep = cleanUrl.includes('?') ? '&' : '?';
   const urls = [];
   for (let a = 0; a < size; a += step) urls.push(`${cleanUrl}${sep}range=${a}-${Math.min(size, a + step) - 1}`);
@@ -113,17 +139,20 @@ async function downloadRanges(url, headers, signal, size) {
   return bytes;
 }
 
-const playsOpus = () => !!globalThis.__riffPlaysOpus;
+const playsOpus = () => !!globalThis.__riffPlaysOpus && !(typeof ex.isOpusBlocked === 'function' && ex.isOpusBlocked());
 
 async function downloadAudioToTemplate(template, target, signal) {
-  const audio = await ex.resolveAudio(target);
+  const audio = await ex.resolveAudio(target, signal);
   if (signal && signal.aborted) throw new Error('download cancelled');
   const named = (ext) => (template.includes('%(ext)s') ? template.replace('%(ext)s', ext) : template);
   let out = named(audio.ext);
   let size;
   let ext = audio.ext;
-  const opus = audio.opus && playsOpus() ? await downloadRanges(audio.opus.url, audio.headers, signal, audio.opus.size).catch((e) => {
+  const opus = audio.opus && playsOpus() ? await downloadRanges(audio.opus.url, audio.opus.headers || audio.headers, signal, audio.opus.size).catch((e) => {
     if (signal && signal.aborted) throw e;
+    if ((e && (e.status === 403 || e.status === 404)) || /\b(?:403|404)\b/.test(String((e && e.message) || ''))) {
+      if (typeof ex.noteOpusBlocked === 'function') ex.noteOpusBlocked();
+    }
     console.warn('[riff-mobile] Opus download failed, using AAC', e && e.message);
     return null;
   }) : null;
@@ -138,9 +167,13 @@ async function downloadAudioToTemplate(template, target, signal) {
     size = bytes.length;
   } else {
     let rangedBytes = null;
+    let rangedFatalErr = null;
     if (audio.size > 0 && /googlevideo\.com/i.test(String(audio.url || ''))) {
       rangedBytes = await downloadRanges(audio.url, audio.headers || { 'User-Agent': 'Mozilla/5.0' }, signal, audio.size).catch((e) => {
         if (signal && signal.aborted) throw e;
+        if ((e && (e.status === 403 || e.status === 404)) || /\b(?:403|404)\b/.test(String((e && e.message) || ''))) {
+          rangedFatalErr = e;
+        }
         return null;
       });
     }
@@ -149,11 +182,14 @@ async function downloadAudioToTemplate(template, target, signal) {
       size = rangedBytes.length;
     } else {
       try {
+        if (rangedFatalErr) throw rangedFatalErr;
         size = await store.download(audio.url, out, audio.headers || { 'User-Agent': 'Mozilla/5.0' }, { size: audio.size || 0, signal });
       } catch (e) {
+        if (signal && signal.aborted) throw e;
+        if (typeof ex.invalidateAudioCache === 'function') ex.invalidateAudioCache(target);
         const yid = typeof ex.ytId === 'function' ? ex.ytId(target) : null;
-        if ((signal && signal.aborted) || !yid || typeof ex.youtubeHlsAudio !== 'function') throw e;
-        const hlsAudio = await ex.youtubeHlsAudio(yid);
+        if (!yid || typeof ex.youtubeHlsAudio !== 'function' || (typeof ex.isHlsBlocked === 'function' && ex.isHlsBlocked())) throw e;
+        const hlsAudio = await ex.youtubeHlsAudio(yid, { signal });
         const bytes = await downloadHls(hlsAudio.url, hlsAudio.headers, signal, hlsAudio.container);
         ext = hlsAudio.ext || 'aac';
         out = named(ext);

@@ -11,6 +11,59 @@ const SYNTHETIC_ID_RE = /^(cand_|dz_|it_|sp_|ym_|alb_|local_|track_|dz-|it-|sp-|
 
 const netFetch = (...a) => (globalThis.__riffFetch || globalThis.fetch)(...a);
 
+const diagLog = (level, msg) => {
+  try {
+    if (typeof window !== 'undefined' && window.RiffLog && typeof window.RiffLog.add === 'function') {
+      window.RiffLog.add(level, `[riff-mobile] ${msg}`);
+    }
+  } catch (_) {}
+};
+
+const abortErr = () => (typeof DOMException !== 'undefined'
+  ? new DOMException('The operation was aborted.', 'AbortError')
+  : Object.assign(new Error('The operation was aborted.'), { name: 'AbortError' }));
+
+const isAbortErr = (e) => !!(e && (e.name === 'AbortError' || /operation was aborted|download cancelled/i.test(String(e.message || ''))));
+
+function linkSignal(extSignal, timeoutMs) {
+  const ctrl = new AbortController();
+  let timer = null;
+  const onAbort = () => {
+    if (!ctrl.signal.aborted) ctrl.abort(extSignal && extSignal.reason);
+  };
+  if (extSignal) {
+    if (extSignal.aborted) onAbort();
+    else extSignal.addEventListener('abort', onAbort, { once: true });
+  }
+  if (timeoutMs > 0) {
+    timer = setTimeout(() => {
+      if (!ctrl.signal.aborted) ctrl.abort(new Error(`timeout after ${timeoutMs}ms`));
+    }, timeoutMs);
+  }
+  return {
+    signal: ctrl.signal,
+    cleanup() {
+      if (timer) { clearTimeout(timer); timer = null; }
+      if (extSignal) {
+        try { extSignal.removeEventListener('abort', onAbort); } catch (_) {}
+      }
+    },
+  };
+}
+
+function raceAbort(promise, signal) {
+  if (!signal) return promise;
+  if (signal.aborted) return Promise.reject(abortErr());
+  return new Promise((resolve, reject) => {
+    const onAbort = () => reject(abortErr());
+    signal.addEventListener('abort', onAbort, { once: true });
+    Promise.resolve(promise).then(
+      (val) => { signal.removeEventListener('abort', onAbort); resolve(val); },
+      (err) => { signal.removeEventListener('abort', onAbort); reject(err); }
+    );
+  });
+}
+
 let ytMod = null;
 let ytPromise = null;
 function yt() {
@@ -25,19 +78,30 @@ function yt() {
           throw e;
         }
       }
+      if (ytMod.Log && typeof ytMod.Log.setLevel === 'function' && ytMod.Log.Level) {
+        ytMod.Log.setLevel(ytMod.Log.Level.ERROR);
+      }
       ytMod.Platform.shim.eval = async (data, env) => {
         const props = [];
         if (env.n) props.push(`n: exportedVars.nFunction(${JSON.stringify(env.n)})`);
         if (env.sig) props.push(`sig: exportedVars.sigFunction(${JSON.stringify(env.sig)})`);
         return new Function(`${data.output}\nreturn { ${props.join(', ')} }`)();
       };
+      const boundedFetch = async (input, init) => {
+        const link = linkSignal(init && init.signal, 5000);
+        try {
+          return await netFetch(input, { ...(init || {}), signal: link.signal });
+        } finally {
+          link.cleanup();
+        }
+      };
       return ytMod.Innertube.create({
         client_type: ytMod.ClientType.VISIONOS,
         generate_session_locally: false,
-        fetch: (...a) => netFetch(...a),
+        fetch: boundedFetch,
       }).catch(() => ytMod.Innertube.create({
         generate_session_locally: true,
-        fetch: (...a) => netFetch(...a),
+        fetch: boundedFetch,
       }));
     })().catch((e) => {
       ytPromise = null;
@@ -310,8 +374,10 @@ let cachedYtStsTs = 0;
 let ytStsInflight = null;
 let cachedYtSession = null;
 let cachedYtSessionTs = 0;
+let lastSessionForceRefreshTs = 0;
 let ytSessionInflight = null;
 const VISITOR_REFRESH_MS = 20 * 60 * 1000;
+const SESSION_REFRESH_COOLDOWN_MS = 30 * 1000;
 const sessionIsFresh = () => !!(cachedYtSession && cachedYtSession.visitorData && (Date.now() - cachedYtSessionTs < VISITOR_REFRESH_MS));
 
 const timeoutSig = (ms) => (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(ms) : undefined);
@@ -389,9 +455,13 @@ async function getYtSts(force = false) {
   return fetchFreshYtSts();
 }
 
-async function getYtSessionData(force = false) {
-  if (!force && sessionIsFresh()) return cachedYtSession;
-  if (ytSessionInflight) return ytSessionInflight;
+async function getYtSessionData(force = false, signal = undefined) {
+  if (signal && signal.aborted) throw abortErr();
+  const canForce = force && (Date.now() - lastSessionForceRefreshTs >= SESSION_REFRESH_COOLDOWN_MS);
+  if (!canForce && sessionIsFresh()) return cachedYtSession;
+  if (force && !canForce && cachedYtSession) return cachedYtSession;
+  if (ytSessionInflight) return raceAbort(ytSessionInflight, signal);
+  if (canForce) lastSessionForceRefreshTs = Date.now();
   ytSessionInflight = (async () => {
     const stsPromise = getYtSts(force).catch(() => cachedYtSts || 20800);
     let swSession = null;
@@ -532,7 +602,7 @@ async function getYtSessionData(force = false) {
     cachedYtSessionTs = Date.now();
     return cachedYtSession;
   })().finally(() => { ytSessionInflight = null; });
-  return ytSessionInflight;
+  return raceAbort(ytSessionInflight, signal);
 }
 
 async function getVisitorId(force) {
@@ -540,12 +610,42 @@ async function getVisitorId(force) {
   return (s && s.visitorData) || null;
 }
 
-async function verifyStreamRange(streamUrl, ua, rangeHeader) {
+function getGvUa(rawUrl, fallbackUa) {
+  try {
+    const parsed = new URL(String(rawUrl || ''));
+    const c = (parsed.searchParams.get('c') || '').toUpperCase();
+    if (c === 'VISIONOS') return VOS_UA;
+    if (c === 'ANDROID_VR') return ANDROID_VR_UA;
+    if (c === 'ANDROID_KIDS') return ANDROID_KIDS_UA;
+    if (c.startsWith('TVHTML5')) return TV_UA;
+    if (c === 'IOS_PRODUCER') return IOS_PRODUCER_UA;
+    if (c === 'IOS') return IOS_UA;
+    if (c === 'WEB' || c === 'WEB_REMIX' || c === 'MWEB') return DESKTOP_UA;
+  } catch (_) {}
+  return fallbackUa || VOS_UA;
+}
+
+function isUsableOpusFormat(f) {
+  if (!f || f.itag !== 251 || !f.url || f.signatureCipher || f.cipher || !(Number(f.contentLength) > 0)) return false;
+  try {
+    const parsed = new URL(f.url);
+    const isGv = (parsed.hostname || '').toLowerCase().endsWith('googlevideo.com');
+    const cParam = (parsed.searchParams.get('c') || '').toUpperCase();
+    if (isGv && cParam === 'IOS') return false;
+  } catch (_) {
+    return false;
+  }
+  return true;
+}
+
+async function verifyStreamRange(streamUrl, ua, rangeHeader, signal = undefined) {
+  if (signal && signal.aborted) return false;
+  const link = linkSignal(signal, 1800);
   try {
     const r = await netFetch(streamUrl, {
       method: 'GET',
-      headers: { Range: rangeHeader, 'User-Agent': ua || VOS_UA, Accept: '*/*' },
-      signal: timeoutSig(1800),
+      headers: { Range: rangeHeader, 'User-Agent': getGvUa(streamUrl, ua), Accept: '*/*' },
+      signal: link.signal,
     });
     const ok = r.status === 200 || r.status === 206;
     try {
@@ -554,11 +654,14 @@ async function verifyStreamRange(streamUrl, ua, rangeHeader) {
     return ok;
   } catch (_) {
     return false;
+  } finally {
+    link.cleanup();
   }
 }
 
-async function verifyDirectPlayable(streamUrl, ua, knownSize = 0) {
+async function verifyDirectPlayable(streamUrl, ua, knownSize = 0, signal = undefined) {
   if (!streamUrl || typeof streamUrl !== 'string') return false;
+  if (signal && signal.aborted) return false;
   if (streamUrl.includes('.m3u8')) return true;
   try {
     const parsed = new URL(streamUrl);
@@ -566,15 +669,16 @@ async function verifyDirectPlayable(streamUrl, ua, knownSize = 0) {
     const cParam = (parsed.searchParams.get('c') || '').toUpperCase();
     if (isGv && cParam === 'IOS') return false;
     const clen = isGv ? (Number(parsed.searchParams.get('clen')) || Number(knownSize) || 0) : 0;
+    const effUa = getGvUa(streamUrl, ua);
     if (isGv && clen > 131072) {
       const mid = Math.floor(clen / 2);
       const [okStart, okMid] = await Promise.all([
-        verifyStreamRange(streamUrl, ua, 'bytes=0-1023'),
-        verifyStreamRange(streamUrl, ua, `bytes=${mid}-${mid + 1023}`),
+        verifyStreamRange(streamUrl, effUa, 'bytes=0-1023', signal),
+        verifyStreamRange(streamUrl, effUa, `bytes=${mid}-${mid + 1023}`, signal),
       ]);
       return okStart && okMid;
     }
-    return verifyStreamRange(streamUrl, ua, 'bytes=0-1023');
+    return verifyStreamRange(streamUrl, effUa, 'bytes=0-1023', signal);
   } catch (_) {
     return false;
   }
@@ -643,7 +747,8 @@ const YT_TV_CLIENT = {
   embedded: true,
 };
 
-async function postYtPlayer(id, c, curSession, qOpts = {}) {
+async function postYtPlayer(id, c, curSession, qOpts = {}, signal = undefined) {
+  if (signal && signal.aborted) throw abortErr();
   const curVd = (curSession && curSession.visitorData) || '';
   let clientPayload;
   if (c.useSwSession && curSession && curSession.swClient) {
@@ -683,127 +788,306 @@ async function postYtPlayer(id, c, curSession, qOpts = {}) {
   if (!c.useSwSession) headers['X-Goog-Api-Format-Version'] = '2';
   if (curVd) headers['X-Goog-Visitor-Id'] = curVd;
 
-  const r = await netFetch('https://www.youtube.com/youtubei/v1/player?prettyPrint=false&alt=json', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({
-      videoId: id,
-      context: ctx,
-      playbackContext: {
-        contentPlaybackContext: {
-          vis: 0,
-          splay: false,
-          lactMilliseconds: '-1',
-          signatureTimestamp: sts,
+  const link = linkSignal(signal, 2600);
+  try {
+    const r = await netFetch('https://www.youtube.com/youtubei/v1/player?prettyPrint=false&alt=json', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        videoId: id,
+        context: ctx,
+        playbackContext: {
+          contentPlaybackContext: {
+            vis: 0,
+            splay: false,
+            lactMilliseconds: '-1',
+            signatureTimestamp: sts,
+          },
         },
-      },
-      contentCheckOk: true,
-      racyCheckOk: true,
-    }),
-    signal: timeoutSig(2600),
-  });
-  if (!r.ok) throw new Error('status ' + r.status);
-  const j = await r.json();
-  if (j.playabilityStatus && j.playabilityStatus.status !== 'OK') {
-    throw new Error('playability: ' + (j.playabilityStatus.status || 'UNPLAYABLE') + ' ' + (j.playabilityStatus.reason || ''));
-  }
-  return j;
-}
-
-async function youtubeHlsAudio(id) {
-  let session = await getYtSessionData(false);
-  let lastErr = null;
-  const tryHlsFromPlayer = async (c, qOpts = {}) => {
-    const j = await postYtPlayer(id, c, session, qOpts);
-    const master = j.streamingData && j.streamingData.hlsManifestUrl;
-    if (!master) throw new Error('no HLS stream');
-    const m3uRes = await netFetch(master, { headers: { 'User-Agent': c.ua }, signal: timeoutSig(4000) });
-    if (!m3uRes.ok) throw new Error('HLS status ' + m3uRes.status);
-    const m3u = await m3uRes.text();
-    if (!m3u || !m3u.includes('#EXTM3U')) throw new Error('invalid HLS manifest');
-    const pick = (itag) => (m3u.match(new RegExp(`#EXT-X-MEDIA:[^\\n]*URI="([^"]+/itag/${itag}/[^"]*)"`)) || [])[1];
-    const playlist = pick(234) || pick(233);
-    if (!playlist) throw new Error('no audio rendition');
-    const d = j.videoDetails || {};
-    const f251 = ((j.streamingData && j.streamingData.adaptiveFormats) || []).find((f) => f.itag === 251 && f.url && !f.signatureCipher && !f.cipher && Number(f.contentLength) > 0);
-    const opus = f251 ? { url: f251.url, size: Number(f251.contentLength) } : null;
-    resetYtBotBlocked();
-    return { kind: 'hls', url: playlist, headers: { 'User-Agent': c.ua }, ext: 'aac', opus, artist: stripTopic(d.author), title: d.title, duration: Number(d.lengthSeconds) || 0 };
-  };
-
-  try {
-    return await tryHlsFromPlayer(YT_VIS_CLIENT);
-  } catch (e) {
-    lastErr = e;
-    const msg = String((e && e.message) || '');
-    if (/not a bot|LOGIN_REQUIRED/i.test(msg)) {
-      session = await getYtSessionData(true);
-      try {
-        return await tryHlsFromPlayer(YT_VIS_CLIENT);
-      } catch (e2) {
-        lastErr = e2;
-        if (/country|uploader has not made|UNPLAYABLE|not available/i.test(String((e2 && e2.message) || ''))) {
-          const altGl = (session && session.gl === 'US') ? 'DE' : 'US';
-          try { return await tryHlsFromPlayer(YT_VIS_CLIENT, { gl: altGl }); } catch (e3) { lastErr = e3; }
-        }
-      }
-    } else if (/country|uploader has not made|UNPLAYABLE|not available/i.test(msg)) {
-      const altGl = (session && session.gl === 'US') ? 'DE' : 'US';
-      try { return await tryHlsFromPlayer(YT_VIS_CLIENT, { gl: altGl }); } catch (e2) { lastErr = e2; }
+        contentCheckOk: true,
+        racyCheckOk: true,
+      }),
+      signal: link.signal,
+    });
+    if (!r.ok) throw new Error('status ' + r.status);
+    const j = await r.json();
+    if (j.playabilityStatus && j.playabilityStatus.status !== 'OK') {
+      throw new Error('playability: ' + (j.playabilityStatus.status || 'UNPLAYABLE') + ' ' + (j.playabilityStatus.reason || ''));
     }
+    return j;
+  } finally {
+    link.cleanup();
   }
-
-  try {
-    return await tryHlsFromPlayer(YT_IOS_CLIENT);
-  } catch (e) {
-    lastErr = lastErr || e;
-  }
-  throw lastErr || new Error('YouTube refused the request');
 }
 
 let ytBotBlockedUntil = 0;
-const YT_BOT_COOLDOWN_MS = 60000;
+let hlsBlockedUntil = 0;
+let opusBlockedUntil = 0;
+const YT_BOT_COOLDOWN_MS = 180000;
+const HLS_BOT_COOLDOWN_MS = 180000;
+const OPUS_FAIL_COOLDOWN_MS = 300000;
 function isYtBotBlocked() { return Date.now() < ytBotBlockedUntil; }
 function noteYtBotBlocked() { ytBotBlockedUntil = Date.now() + YT_BOT_COOLDOWN_MS; }
 function resetYtBotBlocked() { ytBotBlockedUntil = 0; }
+function isHlsBlocked() { return Date.now() < hlsBlockedUntil; }
+function noteHlsBlocked() { hlsBlockedUntil = Date.now() + HLS_BOT_COOLDOWN_MS; }
+function resetHlsBlocked() { hlsBlockedUntil = 0; }
+function isOpusBlocked() { return Date.now() < opusBlockedUntil; }
+function noteOpusBlocked() { opusBlockedUntil = Date.now() + OPUS_FAIL_COOLDOWN_MS; }
+function resetOpusBlocked() { opusBlockedUntil = 0; }
+function resetNetworkCooldowns() {
+  ytBotBlockedUntil = 0;
+  hlsBlockedUntil = 0;
+  opusBlockedUntil = 0;
+  lastSessionForceRefreshTs = 0;
+}
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function' && !window.__riffExtractOnlineBound) {
+  window.__riffExtractOnlineBound = true;
+  window.addEventListener('online', () => { resetNetworkCooldowns(); });
+}
 function isYtBotError(err) {
   const m = String((err && err.message) || err || '');
   return /not a bot|Sign in to confirm|LOGIN_REQUIRED/i.test(m);
 }
-function firstResolved(items, fn) {
+
+const resolvedAudioCache = new Map();
+const MAX_RESOLVED_CACHE = 100;
+const DEFAULT_CACHE_TTL_MS = 5 * 60 * 1000;
+const MAX_CACHE_TTL_MS = 15 * 60 * 1000;
+const EXPIRY_BUFFER_MS = 120 * 1000;
+function computeStreamExpiry(audio) {
+  const now = Date.now();
+  let expMs = now + DEFAULT_CACHE_TTL_MS;
+  try {
+    const parsed = new URL(String((audio && audio.url) || ''));
+    const expSec = Number(parsed.searchParams.get('expire') || 0);
+    if (expSec > 0) {
+      expMs = Math.min(expSec * 1000 - EXPIRY_BUFFER_MS, now + MAX_CACHE_TTL_MS);
+    }
+  } catch (_) {}
+  return expMs;
+}
+function getCachedAudio(key) {
+  const entry = resolvedAudioCache.get(key);
+  if (!entry) return null;
+  if (Date.now() >= entry.expiresAt) {
+    resolvedAudioCache.delete(key);
+    return null;
+  }
+  if (entry.audio && entry.audio.opus && isOpusBlocked()) {
+    return { ...entry.audio, opus: null };
+  }
+  return entry.audio;
+}
+function setCachedAudio(key, audio) {
+  if (!key || !audio || !audio.url) return;
+  const expiresAt = computeStreamExpiry(audio);
+  if (expiresAt <= Date.now() + 5000) return;
+  if (resolvedAudioCache.has(key)) resolvedAudioCache.delete(key);
+  resolvedAudioCache.set(key, { audio, expiresAt });
+  while (resolvedAudioCache.size > MAX_RESOLVED_CACHE) {
+    resolvedAudioCache.delete(resolvedAudioCache.keys().next().value);
+  }
+}
+function invalidateAudioCache(target) {
+  const s = String(target || '');
+  const id = ytId(s);
+  if (id) resolvedAudioCache.delete(`yt:${id}`);
+  if (s) resolvedAudioCache.delete(`sc:${normalizeScUrl(s)}`);
+}
+
+const audioInflight = new Map();
+function dedupeAudio(key, signal, runner) {
+  if (signal && signal.aborted) return Promise.reject(abortErr());
+  let entry = audioInflight.get(key);
+  if (!entry) {
+    const ctrl = new AbortController();
+    const promise = Promise.resolve()
+      .then(() => runner(ctrl.signal))
+      .finally(() => {
+        if (audioInflight.get(key) === entry) audioInflight.delete(key);
+      });
+    entry = { ctrl, promise, refs: 0 };
+    audioInflight.set(key, entry);
+  }
+  entry.refs++;
+  let released = false;
+  const release = (aborted) => {
+    if (released) return;
+    released = true;
+    entry.refs--;
+    if (aborted && entry.refs <= 0 && !entry.ctrl.signal.aborted) {
+      entry.ctrl.abort(abortErr());
+    }
+  };
+  if (!signal) {
+    return entry.promise.finally(() => release(false));
+  }
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      release(true);
+      reject(abortErr());
+    };
+    if (signal.aborted) return onAbort();
+    signal.addEventListener('abort', onAbort, { once: true });
+    entry.promise.then(
+      (val) => { signal.removeEventListener('abort', onAbort); release(false); resolve(val); },
+      (err) => { signal.removeEventListener('abort', onAbort); release(false); reject(err); }
+    );
+  });
+}
+
+async function youtubeHlsAudio(id, opts = {}) {
+  const signal = opts && opts.signal;
+  if (signal && signal.aborted) throw abortErr();
+  if (!opts.ignoreCooldown && isHlsBlocked()) {
+    throw new Error('HLS cooldown active after LOGIN_REQUIRED');
+  }
+  let session = await getYtSessionData(false, signal);
+  let lastErr = null;
+  let sawBotBlock = false;
+  const tryHlsFromPlayer = async (c, qOpts = {}) => {
+    if (signal && signal.aborted) throw abortErr();
+    const j = await postYtPlayer(id, c, session, qOpts, signal);
+    const master = j.streamingData && j.streamingData.hlsManifestUrl;
+    if (!master) throw new Error('no HLS stream');
+    const m3uLink = linkSignal(signal, 4000);
+    let m3uRes;
+    try {
+      m3uRes = await netFetch(master, { headers: { 'User-Agent': c.ua }, signal: m3uLink.signal });
+      if (!m3uRes.ok) throw new Error('HLS status ' + m3uRes.status);
+      const m3u = await m3uRes.text();
+      if (!m3u || !m3u.includes('#EXTM3U')) throw new Error('invalid HLS manifest');
+      const pick = (itag) => (m3u.match(new RegExp(`#EXT-X-MEDIA:[^\\n]*URI="([^"]+/itag/${itag}/[^"]*)"`)) || [])[1];
+      const playlist = pick(234) || pick(233);
+      if (!playlist) throw new Error('no audio rendition');
+      const d = j.videoDetails || {};
+      const f251 = !isOpusBlocked()
+        ? ((j.streamingData && j.streamingData.adaptiveFormats) || []).find(isUsableOpusFormat)
+        : null;
+      const opus = f251
+        ? { url: f251.url, size: Number(f251.contentLength), headers: { 'User-Agent': getGvUa(f251.url, c.ua) } }
+        : null;
+      resetYtBotBlocked();
+      resetHlsBlocked();
+      return { kind: 'hls', url: playlist, headers: { 'User-Agent': c.ua }, ext: 'aac', opus, artist: stripTopic(d.author), title: d.title, duration: Number(d.lengthSeconds) || 0 };
+    } finally {
+      m3uLink.cleanup();
+    }
+  };
+
+  if (!opts.skipVisClient) {
+    try {
+      return await tryHlsFromPlayer(YT_VIS_CLIENT);
+    } catch (e) {
+      if (isAbortErr(e) || (signal && signal.aborted)) throw abortErr();
+      lastErr = e;
+      const msg = String((e && e.message) || '');
+      if (isYtBotError(msg)) {
+        sawBotBlock = true;
+        if (!opts.skipSessionRefresh && (Date.now() - lastSessionForceRefreshTs >= SESSION_REFRESH_COOLDOWN_MS)) {
+          session = await getYtSessionData(true, signal);
+          try {
+            return await tryHlsFromPlayer(YT_VIS_CLIENT);
+          } catch (e2) {
+            if (isAbortErr(e2) || (signal && signal.aborted)) throw abortErr();
+            lastErr = e2;
+            if (isYtBotError(e2)) sawBotBlock = true;
+            if (/country|uploader has not made|UNPLAYABLE|not available/i.test(String((e2 && e2.message) || ''))) {
+              const altGl = (session && session.gl === 'US') ? 'DE' : 'US';
+              try { return await tryHlsFromPlayer(YT_VIS_CLIENT, { gl: altGl }); } catch (e3) {
+                if (isAbortErr(e3) || (signal && signal.aborted)) throw abortErr();
+                lastErr = e3;
+                if (isYtBotError(e3)) sawBotBlock = true;
+              }
+            }
+          }
+        }
+      } else if (/country|uploader has not made|UNPLAYABLE|not available/i.test(msg)) {
+        const altGl = (session && session.gl === 'US') ? 'DE' : 'US';
+        try { return await tryHlsFromPlayer(YT_VIS_CLIENT, { gl: altGl }); } catch (e2) {
+          if (isAbortErr(e2) || (signal && signal.aborted)) throw abortErr();
+          lastErr = e2;
+          if (isYtBotError(e2)) sawBotBlock = true;
+        }
+      }
+    }
+  }
+
+  if (!opts.skipIosClient) {
+    try {
+      return await tryHlsFromPlayer(YT_IOS_CLIENT);
+    } catch (e) {
+      if (isAbortErr(e) || (signal && signal.aborted)) throw abortErr();
+      if (isYtBotError(e)) sawBotBlock = true;
+      lastErr = lastErr || e;
+    }
+  }
+  if (sawBotBlock) noteHlsBlocked();
+  throw lastErr || new Error('YouTube refused the request');
+}
+
+function firstResolved(items, fn, extSignal = undefined) {
   return new Promise((resolve) => {
     const list = Array.isArray(items) ? items : [];
     if (!list.length) return resolve({ value: null, errors: [] });
+    if (extSignal && extSignal.aborted) return resolve({ value: null, errors: [abortErr()] });
+    const raceCtrl = new AbortController();
+    const onExtAbort = () => {
+      if (!raceCtrl.signal.aborted) raceCtrl.abort(abortErr());
+      if (!settled) {
+        settled = true;
+        resolve({ value: null, errors: [abortErr()] });
+      }
+    };
+    if (extSignal) extSignal.addEventListener('abort', onExtAbort, { once: true });
+    const done = (payload) => {
+      if (settled) return;
+      settled = true;
+      if (extSignal) {
+        try { extSignal.removeEventListener('abort', onExtAbort); } catch (_) {}
+      }
+      if (!raceCtrl.signal.aborted) raceCtrl.abort(abortErr());
+      resolve(payload);
+    };
     let pending = list.length;
     let settled = false;
     const errors = [];
     for (const item of list) {
-      Promise.resolve().then(() => fn(item)).then((val) => {
+      Promise.resolve().then(() => fn(item, raceCtrl.signal)).then((val) => {
         if (!settled && val) {
-          settled = true;
-          resolve({ value: val, errors });
+          done({ value: val, errors });
           return;
         }
-        if (--pending === 0 && !settled) resolve({ value: null, errors });
+        if (--pending === 0 && !settled) done({ value: null, errors });
       }).catch((err) => {
         errors.push(err);
-        if (--pending === 0 && !settled) resolve({ value: null, errors });
+        if (--pending === 0 && !settled) done({ value: null, errors });
       });
     }
   });
 }
 
 async function rawYoutubeDirectAudio(id, opts = {}) {
-  if (!opts.ignoreCooldown && isYtBotBlocked()) return null;
-  let session = await getYtSessionData(false);
+  const signal = opts && opts.signal;
+  const ctx = opts && opts.ctx;
+  if (signal && signal.aborted) throw abortErr();
+  if (!opts.ignoreCooldown && isYtBotBlocked()) {
+    if (ctx) { ctx.sawBotBlock = true; ctx.visBotBlocked = true; }
+    return null;
+  }
+  let session = await getYtSessionData(false, signal);
   let ageGate = false;
   let sawBotBlock = false;
   let kidsHint = false;
+  let visBotBlocked = false;
+  let iosFailed = false;
+  let refreshedHere = false;
 
   const isIos = typeof window !== 'undefined' && window.Capacitor && typeof window.Capacitor.getPlatform === 'function' && window.Capacitor.getPlatform() === 'ios';
 
-  const queryClient = async (c, curSession, qOpts = {}) => {
-    const j = await postYtPlayer(id, c, curSession, qOpts);
+  const queryClient = async (c, curSession, qOpts = {}, qSignal = signal) => {
+    const j = await postYtPlayer(id, c, curSession, qOpts, qSignal);
     const adaptive = (j.streamingData && j.streamingData.adaptiveFormats) || [];
     const muxed = (j.streamingData && j.streamingData.formats) || [];
     const formats = [...adaptive, ...muxed].filter((f) => f && f.url && !f.signatureCipher && !f.cipher && typeof f.mimeType === 'string' && f.mimeType.startsWith('audio/'));
@@ -815,14 +1099,16 @@ async function rawYoutubeDirectAudio(id, opts = {}) {
     if (!candidates.length) throw new Error('no audio formats');
     const d = j.videoDetails || {};
     for (const pick of candidates.slice(0, 2)) {
+      if (qSignal && qSignal.aborted) throw abortErr();
       const size = Number(pick.contentLength) || 0;
-      const ok = await verifyDirectPlayable(pick.url, c.ua, size);
+      const effUa = getGvUa(pick.url, c.ua);
+      const ok = await verifyDirectPlayable(pick.url, effUa, size, qSignal);
       if (ok) {
         resetYtBotBlocked();
         return {
           url: pick.url,
           size,
-          headers: { 'User-Agent': c.ua },
+          headers: { 'User-Agent': effUa },
           ext: /webm|opus/i.test(pick.mimeType || '') ? 'webm' : 'm4a',
           artist: stripTopic(d.author),
           title: d.title,
@@ -837,19 +1123,30 @@ async function rawYoutubeDirectAudio(id, opts = {}) {
     const res = await queryClient(YT_VIS_CLIENT, session);
     if (res) return res;
   } catch (e) {
+    if (isAbortErr(e) || (signal && signal.aborted)) throw abortErr();
     const msg = String((e && e.message) || '');
-    if (isYtBotError(msg)) sawBotBlock = true;
+    if (isYtBotError(msg)) {
+      sawBotBlock = true;
+      visBotBlocked = true;
+    }
     if (/age/i.test(msg)) {
       ageGate = true;
     } else if (/not a bot|LOGIN_REQUIRED/i.test(msg)) {
-      session = await getYtSessionData(true);
-      try {
-        const retryRes = await queryClient(YT_VIS_CLIENT, session);
-        if (retryRes) return retryRes;
-      } catch (e2) {
-        const m2 = String((e2 && e2.message) || '');
-        if (isYtBotError(m2)) sawBotBlock = true;
-        if (/country|uploader has not made|UNPLAYABLE|not available/i.test(m2)) kidsHint = true;
+      if (Date.now() - lastSessionForceRefreshTs >= SESSION_REFRESH_COOLDOWN_MS) {
+        refreshedHere = true;
+        session = await getYtSessionData(true, signal);
+        try {
+          const retryRes = await queryClient(YT_VIS_CLIENT, session);
+          if (retryRes) return retryRes;
+        } catch (e2) {
+          if (isAbortErr(e2) || (signal && signal.aborted)) throw abortErr();
+          const m2 = String((e2 && e2.message) || '');
+          if (isYtBotError(m2)) {
+            sawBotBlock = true;
+            visBotBlocked = true;
+          }
+          if (/country|uploader has not made|UNPLAYABLE|not available/i.test(m2)) kidsHint = true;
+        }
       }
     } else if (/country|uploader has not made|UNPLAYABLE|not available/i.test(msg)) {
       kidsHint = true;
@@ -863,8 +1160,10 @@ async function rawYoutubeDirectAudio(id, opts = {}) {
         { c: YT_VIS_CLIENT, qOpts: { gl: altGl } },
         { c: YT_KIDS_CLIENT, qOpts: {} },
       ],
-      (entry) => queryClient(entry.c, session, entry.qOpts)
+      (entry, rSig) => queryClient(entry.c, session, entry.qOpts, rSig),
+      signal
     );
+    if (signal && signal.aborted) throw abortErr();
     if (fastRace.value) return fastRace.value;
     if (fastRace.errors.some(isYtBotError)) sawBotBlock = true;
   }
@@ -874,9 +1173,18 @@ async function rawYoutubeDirectAudio(id, opts = {}) {
     : kidsHint
       ? [YT_VR_CLIENT, YT_IOS_CLIENT, YT_IOS_PRODUCER_CLIENT, YT_TV_CLIENT]
       : [YT_KIDS_CLIENT, YT_VR_CLIENT, YT_IOS_CLIENT, YT_IOS_PRODUCER_CLIENT, YT_TV_CLIENT];
-  const race = await firstResolved(fallbackClients, (c) => queryClient(c, session));
+  const race = await firstResolved(fallbackClients, (c, rSig) => queryClient(c, session, {}, rSig), signal);
+  if (signal && signal.aborted) throw abortErr();
   if (race.value) return race.value;
   if (race.errors.some(isYtBotError)) sawBotBlock = true;
+  if (fallbackClients.includes(YT_IOS_CLIENT)) iosFailed = true;
+  if (ctx) {
+    ctx.sawBotBlock = sawBotBlock;
+    ctx.visBotBlocked = visBotBlocked;
+    ctx.iosFailed = iosFailed;
+    ctx.refreshedHere = refreshedHere;
+    ctx.lastErr = race.errors.find(Boolean) || null;
+  }
   if (sawBotBlock && !opts.deferBotBlock) noteYtBotBlocked();
   return null;
 }
@@ -894,53 +1202,118 @@ async function nativeIosResolve(target) {
 }
 
 async function youtubeAudio(id, opts = {}) {
+  const signal = opts && opts.signal;
+  if (signal && signal.aborted) throw abortErr();
   if (!opts.ignoreCooldown && isYtBotBlocked()) {
     throw new Error('Sign in to confirm you’re not a bot');
   }
-  const isIos = typeof window !== 'undefined' && window.Capacitor && typeof window.Capacitor.getPlatform === 'function' && window.Capacitor.getPlatform() === 'ios';
-  const nativeRes = await nativeIosResolve(`https://www.youtube.com/watch?v=${id}`);
-  if (nativeRes) return nativeRes;
-  let lastErr = null;
-  let sawBotErr = false;
-
-  const direct = await rawYoutubeDirectAudio(id, { ...opts, deferBotBlock: true });
-  if (direct) return direct;
-
-  try {
-    return await youtubeHlsAudio(id);
-  } catch (e) {
-    lastErr = e;
-    if (isYtBotError(e)) sawBotErr = true;
-    const msg = String((e && e.message) || e || '');
-    if (!sawBotErr && /video is unavailable|has been removed|private video|account associated with this video has been terminated/i.test(msg)) {
-      throw e;
+  const cacheKey = `yt:${id}`;
+  if (!opts.ignoreCache) {
+    const cached = getCachedAudio(cacheKey);
+    if (cached) return cached;
+  }
+  return dedupeAudio(cacheKey, signal, async (innerSig) => {
+    const started = Date.now();
+    const isIos = typeof window !== 'undefined' && window.Capacitor && typeof window.Capacitor.getPlatform === 'function' && window.Capacitor.getPlatform() === 'ios';
+    const nativeRes = await nativeIosResolve(`https://www.youtube.com/watch?v=${id}`);
+    if (innerSig.aborted) throw abortErr();
+    if (nativeRes) {
+      setCachedAudio(cacheKey, nativeRes);
+      diagLog('info', `resolved ${id} via ios-native in ${Date.now() - started}ms`);
+      return nativeRes;
     }
-    console.warn('[riff-mobile] HLS route failed, trying Innertube fallback', msg);
-  }
+    let lastErr = null;
+    let sawBotErr = false;
+    const directCtx = {};
 
-  const y = await yt();
-  const innertubeClients = ['ANDROID_VR', 'IOS', 'MWEB', 'TV', 'VISIONOS', 'KIDS'];
-  const ytRace = await firstResolved(innertubeClients, async (client) => {
-    const info = await y.getBasicInfo(id, { client });
-    const formats = (info.streaming_data && info.streaming_data.adaptive_formats || []).filter((f) => f.has_audio && !f.has_video);
-    const mp4Pick = formats.filter((f) => /mp4/.test(f.mime_type)).sort((a, b) => b.bitrate - a.bitrate)[0];
-    const pick = mp4Pick || (!isIos ? formats.sort((a, b) => b.bitrate - a.bitrate)[0] : null);
-    if (!pick) throw new Error('no audio format');
-    const url = pick.url || await pick.decipher(y.session.player);
-    const ua = (ytMod && ytMod.Constants.CLIENTS[client] && ytMod.Constants.CLIENTS[client].USER_AGENT) || VOS_UA;
-    const size = Number(pick.content_length) || 0;
-    const ok = await verifyDirectPlayable(url, ua, size);
-    if (!ok) throw new Error(client + ' stream unplayable');
-    resetYtBotBlocked();
-    return { url, size, headers: { 'User-Agent': ua }, ext: /mp4/.test(pick.mime_type) ? 'm4a' : 'webm', artist: text(info.basic_info.author).replace(/\s*-\s*Topic$/i, ''), title: info.basic_info.title, duration: info.basic_info.duration };
+    const direct = await rawYoutubeDirectAudio(id, { ...opts, signal: innerSig, deferBotBlock: true, ctx: directCtx });
+    if (innerSig.aborted) throw abortErr();
+    if (direct) {
+      setCachedAudio(cacheKey, direct);
+      diagLog('info', `resolved ${id} via direct in ${Date.now() - started}ms`);
+      return direct;
+    }
+    if (directCtx.sawBotBlock) sawBotErr = true;
+    if (directCtx.lastErr) lastErr = directCtx.lastErr;
+
+    const skipHls = isHlsBlocked() || (directCtx.visBotBlocked && directCtx.iosFailed);
+    if (!skipHls) {
+      try {
+        const hls = await youtubeHlsAudio(id, {
+          signal: innerSig,
+          skipVisClient: Boolean(directCtx.visBotBlocked),
+          skipIosClient: Boolean(directCtx.iosFailed),
+          skipSessionRefresh: Boolean(directCtx.refreshedHere),
+        });
+        if (innerSig.aborted) throw abortErr();
+        setCachedAudio(cacheKey, hls);
+        diagLog('info', `resolved ${id} via hls in ${Date.now() - started}ms`);
+        return hls;
+      } catch (e) {
+        if (isAbortErr(e) || innerSig.aborted) throw abortErr();
+        lastErr = e;
+        if (isYtBotError(e)) {
+          sawBotErr = true;
+          noteHlsBlocked();
+        }
+        const msg = String((e && e.message) || e || '');
+        if (!sawBotErr && /video is unavailable|has been removed|private video|account associated with this video has been terminated/i.test(msg)) {
+          throw e;
+        }
+        console.warn('[riff-mobile] HLS route failed, trying Innertube fallback', msg);
+      }
+    } else if (directCtx.visBotBlocked && directCtx.iosFailed) {
+      noteHlsBlocked();
+    }
+
+    if (innerSig.aborted) throw abortErr();
+    const ytLink = linkSignal(innerSig, 4500);
+    try {
+      const y = await raceAbort(yt(), ytLink.signal);
+      if (ytLink.signal.aborted) throw innerSig.aborted ? abortErr() : new Error('Innertube init timeout');
+      const innertubeClients = ['ANDROID_VR', 'IOS', 'MWEB', 'TV', 'VISIONOS', 'KIDS'];
+      const ytRace = await firstResolved(innertubeClients, async (client, rSig) => {
+        const info = await raceAbort(y.getBasicInfo(id, { client }), rSig);
+        if (rSig.aborted) throw abortErr();
+        const formats = (info.streaming_data && info.streaming_data.adaptive_formats || []).filter((f) => f.has_audio && !f.has_video);
+        const mp4Pick = formats.filter((f) => /mp4/.test(f.mime_type)).sort((a, b) => b.bitrate - a.bitrate)[0];
+        const pick = mp4Pick || (!isIos ? formats.sort((a, b) => b.bitrate - a.bitrate)[0] : null);
+        if (!pick) throw new Error('no audio format');
+        const url = pick.url || await raceAbort(pick.decipher(y.session.player), rSig);
+        if (rSig.aborted) throw abortErr();
+        const fallbackUa = (ytMod && ytMod.Constants.CLIENTS[client] && ytMod.Constants.CLIENTS[client].USER_AGENT) || VOS_UA;
+        const ua = getGvUa(url, fallbackUa);
+        const size = Number(pick.content_length) || 0;
+        const ok = await verifyDirectPlayable(url, ua, size, rSig);
+        if (!ok) throw new Error(client + ' stream unplayable');
+        resetYtBotBlocked();
+        resetHlsBlocked();
+        return { url, size, headers: { 'User-Agent': ua }, ext: /mp4/.test(pick.mime_type) ? 'm4a' : 'webm', artist: text(info.basic_info.author).replace(/\s*-\s*Topic$/i, ''), title: info.basic_info.title, duration: info.basic_info.duration };
+      }, ytLink.signal);
+      if (innerSig.aborted) throw abortErr();
+      if (ytRace.value) {
+        setCachedAudio(cacheKey, ytRace.value);
+        diagLog('info', `resolved ${id} via innertube in ${Date.now() - started}ms`);
+        return ytRace.value;
+      }
+      if (ytRace.errors.length) {
+        lastErr = ytRace.errors.find((x) => !isAbortErr(x)) || lastErr;
+        if (ytRace.errors.some(isYtBotError)) sawBotErr = true;
+      }
+    } catch (e) {
+      if (isAbortErr(e) || innerSig.aborted) throw abortErr();
+      if (isYtBotError(e)) sawBotErr = true;
+      lastErr = lastErr || e;
+    } finally {
+      ytLink.cleanup();
+    }
+    if (sawBotErr) {
+      noteYtBotBlocked();
+      noteHlsBlocked();
+    }
+    diagLog('info', `failed ${id} in ${Date.now() - started}ms (${(lastErr && lastErr.message) || 'unknown'})`);
+    throw lastErr || new Error('could not extract audio stream');
   });
-  if (ytRace.value) return ytRace.value;
-  if (ytRace.errors.length) {
-    lastErr = ytRace.errors[ytRace.errors.length - 1] || lastErr;
-    if (ytRace.errors.some(isYtBotError)) sawBotErr = true;
-  }
-  if (sawBotErr) noteYtBotBlocked();
-  throw lastErr || new Error('could not extract audio stream');
 }
 
 const SC_CLIENT_ID_STORAGE_KEY = 'riff_sc_client_id_v1';
@@ -998,16 +1371,26 @@ async function scId(force) {
   return scClientIdInflight;
 }
 
-async function scApi(path) {
+async function scApi(path, signal = undefined) {
   for (const force of [false, true]) {
-    const id = await scId(force);
-    const r = await netFetch(`https://api-v2.soundcloud.com${path}${path.includes('?') ? '&' : '?'}client_id=${id}`, {
-      headers: { 'User-Agent': DESKTOP_UA },
-      signal: AbortSignal.timeout(4000)
-    });
-    if (r.status === 401 || r.status === 403) continue;
-    if (!r.ok) throw new Error(`SoundCloud ${r.status}`);
-    return r.json();
+    if (signal && signal.aborted) throw abortErr();
+    const id = await raceAbort(scId(force), signal);
+    const link = linkSignal(signal, 4000);
+    let r;
+    try {
+      r = await netFetch(`https://api-v2.soundcloud.com${path}${path.includes('?') ? '&' : '?'}client_id=${id}`, {
+        headers: { 'User-Agent': DESKTOP_UA },
+        signal: link.signal,
+      });
+      if (r.status === 401 || r.status === 403) continue;
+      if (!r.ok) throw new Error(`SoundCloud ${r.status}`);
+      return await r.json();
+    } catch (e) {
+      if (isAbortErr(e) || (signal && signal.aborted)) throw abortErr();
+      throw e;
+    } finally {
+      link.cleanup();
+    }
   }
   throw new Error('SoundCloud refused the request');
 }
@@ -1094,50 +1477,79 @@ function scCandidates(list) {
     .sort((a, b) => a.rank - b.rank);
 }
 
-async function soundcloudAudio(pageUrl) {
+async function soundcloudAudio(pageUrl, signal = undefined) {
+  if (signal && signal.aborted) throw abortErr();
   const norm = normalizeScUrl(String(pageUrl || '').trim());
-  const nativeRes = await nativeIosResolve(norm);
-  if (nativeRes) return nativeRes;
-  const apiIdMatch = norm.match(/(?:^https?:\/\/api(?:-v2)?\.soundcloud\.com\/tracks\/|^)(\d{6,})(?:[/?#]|$)/i);
-  const t = apiIdMatch && apiIdMatch[1]
-    ? await scApi(`/tracks/${apiIdMatch[1]}`)
-    : await scApi(`/resolve?url=${encodeURIComponent(await scCanonicalUrl(norm))}`);
-  if (isPreview(t)) throw new Error('SoundCloud only has a 30-second preview of this song');
-  const list = (t.media && t.media.transcodings) || [];
-  if (!list.length) throw new Error('no SoundCloud stream');
-  const candidates = scCandidates(list);
-  if (!candidates.length) throw new Error('SoundCloud only offers this song encrypted (DRM), it can\'t be played here');
-  const info = {
-    artist: (t.user && (t.user.username || t.user.name)) || (t.publisher_metadata && t.publisher_metadata.artist) || '',
-    title: t.title,
-    duration: Math.round((t.full_duration || t.duration || 0) / 1000),
-  };
-  let lastErr = null;
-  for (const c of candidates) {
-    try {
-      const rawTcPath = c.tc.url.replace(/^https:\/\/api-v2\.soundcloud\.com/i, '');
-      const tcPath = t.track_authorization
-        ? `${rawTcPath}${rawTcPath.includes('?') ? '&' : '?'}track_authorization=${encodeURIComponent(t.track_authorization)}`
-        : rawTcPath;
-      const { url } = await scApi(tcPath);
-      if (!url || url.includes('/preview/') || url.includes('cf-preview-media') || /cbc-encrypted/i.test(url)) throw new Error('no SoundCloud stream URL');
-      const headers = { 'User-Agent': DESKTOP_UA };
-      if (c.kind === 'hls') {
-        const m3uRes = await netFetch(url, { headers, signal: timeoutSig(3500) });
-        if (!m3uRes.ok) throw new Error(`SoundCloud HLS ${m3uRes.status}`);
-        const m3uTxt = await m3uRes.text();
-        if (!m3uTxt || !m3uTxt.includes('#EXTM3U')) throw new Error('SoundCloud HLS invalid playlist');
-        return { kind: 'hls', container: c.container, url, headers, ext: c.ext, ...info };
+  const cacheKey = `sc:${norm}`;
+  const cached = getCachedAudio(cacheKey);
+  if (cached) return cached;
+  return dedupeAudio(cacheKey, signal, async (innerSig) => {
+    const started = Date.now();
+    const nativeRes = await nativeIosResolve(norm);
+    if (innerSig.aborted) throw abortErr();
+    if (nativeRes) {
+      setCachedAudio(cacheKey, nativeRes);
+      diagLog('info', `resolved sc via ios-native in ${Date.now() - started}ms`);
+      return nativeRes;
+    }
+    const apiIdMatch = norm.match(/(?:^https?:\/\/api(?:-v2)?\.soundcloud\.com\/tracks\/|^)(\d{6,})(?:[/?#]|$)/i);
+    const t = apiIdMatch && apiIdMatch[1]
+      ? await scApi(`/tracks/${apiIdMatch[1]}`, innerSig)
+      : await scApi(`/resolve?url=${encodeURIComponent(await scCanonicalUrl(norm))}`, innerSig);
+    if (innerSig.aborted) throw abortErr();
+    if (isPreview(t)) throw new Error('SoundCloud only has a 30-second preview of this song');
+    const list = (t.media && t.media.transcodings) || [];
+    if (!list.length) throw new Error('no SoundCloud stream');
+    const candidates = scCandidates(list);
+    if (!candidates.length) throw new Error('SoundCloud only offers this song encrypted (DRM), it can\'t be played here');
+    const info = {
+      artist: (t.user && (t.user.username || t.user.name)) || (t.publisher_metadata && t.publisher_metadata.artist) || '',
+      title: t.title,
+      duration: Math.round((t.full_duration || t.duration || 0) / 1000),
+    };
+    let lastErr = null;
+    for (const c of candidates) {
+      if (innerSig.aborted) throw abortErr();
+      try {
+        const rawTcPath = c.tc.url.replace(/^https:\/\/api-v2\.soundcloud\.com/i, '');
+        const tcPath = t.track_authorization
+          ? `${rawTcPath}${rawTcPath.includes('?') ? '&' : '?'}track_authorization=${encodeURIComponent(t.track_authorization)}`
+          : rawTcPath;
+        const { url } = await scApi(tcPath, innerSig);
+        if (!url || url.includes('/preview/') || url.includes('cf-preview-media') || /cbc-encrypted/i.test(url)) throw new Error('no SoundCloud stream URL');
+        const headers = { 'User-Agent': DESKTOP_UA };
+        if (c.kind === 'hls') {
+          const m3uLink = linkSignal(innerSig, 3500);
+          try {
+            const m3uRes = await netFetch(url, { headers, signal: m3uLink.signal });
+            if (!m3uRes.ok) throw new Error(`SoundCloud HLS ${m3uRes.status}`);
+            const m3uTxt = await m3uRes.text();
+            if (!m3uTxt || !m3uTxt.includes('#EXTM3U')) throw new Error('SoundCloud HLS invalid playlist');
+            const out = { kind: 'hls', container: c.container, url, headers, ext: c.ext, ...info };
+            setCachedAudio(cacheKey, out);
+            diagLog('info', `resolved sc-hls in ${Date.now() - started}ms`);
+            return out;
+          } finally {
+            m3uLink.cleanup();
+          }
+        }
+        const ok = await verifyDirectPlayable(url, DESKTOP_UA, 0, innerSig);
+        if (!ok) throw new Error('SoundCloud stream unplayable');
+        const out = { url, headers, ext: c.ext, ...info };
+        setCachedAudio(cacheKey, out);
+        diagLog('info', `resolved sc-direct in ${Date.now() - started}ms`);
+        return out;
+      } catch (e) {
+        if (isAbortErr(e) || innerSig.aborted) throw abortErr();
+        lastErr = e;
       }
-      const ok = await verifyDirectPlayable(url, DESKTOP_UA);
-      if (!ok) throw new Error('SoundCloud stream unplayable');
-      return { url, headers, ext: c.ext, ...info };
-    } catch (e) { lastErr = e; }
-  }
-  throw lastErr || new Error('no SoundCloud stream');
+    }
+    throw lastErr || new Error('no SoundCloud stream');
+  });
 }
 
-async function resolveAudio(target) {
+async function resolveAudio(target, signal = undefined) {
+  if (signal && signal.aborted) throw abortErr();
   const s = normalizeScUrl(String(target || ''));
   let m = s.match(/^(yt|sc)search\d*:(.*)$/);
   if (m) {
@@ -1151,11 +1563,11 @@ async function resolveAudio(target) {
         || (await youtubeSearch(cleanQ, 1))[0];
     }
     if (!hit) throw new Error('no search results');
-    return resolveAudio(hit.webpage_url);
+    return resolveAudio(hit.webpage_url, signal);
   }
-  if (/soundcloud\.com/i.test(s) || /^\d{6,}$/.test(s)) return soundcloudAudio(s);
+  if (/soundcloud\.com/i.test(s) || /^\d{6,}$/.test(s)) return soundcloudAudio(s, signal);
   const id = ytId(s);
-  if (id) return youtubeAudio(id);
+  if (id) return youtubeAudio(id, { signal });
   throw new Error(`unsupported target ${s}`);
 }
 
@@ -1226,4 +1638,4 @@ function warmSession() {
   ]).then((r) => r[0]);
 }
 
-module.exports = { youtubeSearch, ytMusicSearch, soundcloudSearch, youtubeAudio, youtubeHlsAudio, soundcloudAudio, resolveAudio, playlist, scCandidates, scCanonicalUrl, isPlayable, ytId, isYtBotBlocked, noteYtBotBlocked, resetYtBotBlocked, isYtBotError, warmSession };
+module.exports = { youtubeSearch, ytMusicSearch, soundcloudSearch, youtubeAudio, youtubeHlsAudio, soundcloudAudio, resolveAudio, playlist, scCandidates, scCanonicalUrl, isPlayable, ytId, isYtBotBlocked, noteYtBotBlocked, resetYtBotBlocked, isHlsBlocked, noteHlsBlocked, resetHlsBlocked, isOpusBlocked, noteOpusBlocked, resetOpusBlocked, resetNetworkCooldowns, invalidateAudioCache, isYtBotError, warmSession };
