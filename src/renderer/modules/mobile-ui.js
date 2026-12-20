@@ -3595,7 +3595,7 @@
     plugins: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5L20.5 7.25V16.75L12 21.5L3.5 16.75V7.25L12 2.5Z"/><path d="M3.5 7.25L12 12L20.5 7.25"/><path d="M12 12V21.5"/></svg>',
     marketplace: '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M12 1.75C14.0711 1.75 15.75 3.42893 15.75 5.5V6.51953C15.75 6.53267 15.7478 6.54562 15.7471 6.55859C16.7226 6.63408 17.407 6.80659 17.9815 7.2002C18.1704 7.32967 18.3487 7.4759 18.5127 7.63574C19.3999 8.50068 19.668 9.84386 20.2051 12.5293C20.9763 16.3852 21.3623 18.3135 20.4746 19.6797C20.314 19.9269 20.126 20.1553 19.9151 20.3613C18.7495 21.4996 16.7836 21.5 12.8516 21.5H11.1485C7.21615 21.5 5.24958 21.4997 4.08401 20.3613C3.8731 20.1553 3.68509 19.9269 3.52444 19.6797C2.63682 18.3135 3.0228 16.3852 3.79397 12.5293C4.33113 9.8435 4.59991 8.50067 5.48733 7.63574C5.65134 7.4759 5.8287 7.32968 6.01761 7.2002C6.59173 6.80679 7.27564 6.63418 8.25003 6.55859V5.5C8.25003 3.42898 9.92902 1.75007 12 1.75ZM9.00003 8.75C8.58583 8.75002 8.25003 9.0858 8.25003 9.5C8.25003 9.9142 8.58583 10.25 9.00003 10.25C9.41424 10.25 9.75003 9.91421 9.75003 9.5C9.75003 9.08579 9.41424 8.75 9.00003 8.75ZM15 8.75C14.5858 8.75002 14.25 9.0858 14.25 9.5C14.25 9.9142 14.5858 10.25 15 10.25C15.4142 10.25 15.75 9.91421 15.75 9.5C15.75 9.08579 15.4142 8.75 15 8.75ZM12 3.25C10.7574 3.25007 9.75003 4.2574 9.75003 5.5V6.50586C10.1727 6.50129 10.6369 6.5 11.1485 6.5H12.8516C13.3633 6.5 13.8273 6.50129 14.25 6.50586V5.5C14.25 4.25736 13.2427 3.25 12 3.25Z" clip-rule="evenodd"/></svg>',
     chevronRight: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5L15 12L9 19"/></svg>',
-    chevronLeft: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5L9 12L15 19"/></svg>',
+    chevronLeft: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>',
     close: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6L18 18"/></svg>'
   };
 
@@ -3813,9 +3813,8 @@
       subHeader = document.createElement('div');
       subHeader.className = 'mobile-settings-subpage-header';
       subHeader.innerHTML = `
-        <button type="button" class="mobile-settings-back-btn" id="btn-mobile-settings-back" aria-label="Back">
+        <button type="button" class="mobile-settings-back-btn" id="btn-mobile-settings-back" title="Back" aria-label="Back">
           ${MOBILE_SETTINGS_SOLAR_ICONS.chevronLeft}
-          <span data-i18n>Back</span>
         </button>
         <span class="mobile-settings-subpage-title" id="mobile-settings-subpage-title">Settings</span>
         <button type="button" class="mobile-settings-close-btn" id="btn-mobile-settings-close-sub" aria-label="Close Settings">
@@ -8185,27 +8184,8 @@
 
     const alignPlaylistToolbars = (activeView) => {
       if (!activeView || activeView._toolbarAligned) return;
-      if (activeView.id === 'view-favorites') {
-        const favActions = activeView.querySelector('.playlist-actions');
-        const favToolbar = document.querySelector('#favorites-main-content > .playlist-table-toolbar');
-        if (favActions && favToolbar && favToolbar.parentElement !== favActions) {
-          favActions.appendChild(favToolbar);
-        }
-        if (favActions) activeView._toolbarAligned = true;
-      } else if (activeView.id === 'view-playlist-detail') {
-        const plActions = activeView.querySelector('.playlist-actions');
-        const plToolbar = document.querySelector('#playlist-main-content > .playlist-table-toolbar');
-        if (plActions && plToolbar && plToolbar.parentElement !== plActions) {
-          plActions.appendChild(plToolbar);
-        }
-        if (plActions) activeView._toolbarAligned = true;
-      } else if (activeView.id === 'view-local') {
-        const localActions = activeView.querySelector('.playlist-actions');
-        const localToolbar = document.querySelector('#local-main-content > .playlist-table-toolbar');
-        if (localActions && localToolbar && localToolbar.parentElement !== localActions) {
-          localActions.appendChild(localToolbar);
-        }
-        if (localActions) activeView._toolbarAligned = true;
+      if (activeView.id === 'view-favorites' || activeView.id === 'view-playlist-detail' || activeView.id === 'view-local') {
+        activeView._toolbarAligned = true;
       }
     };
 

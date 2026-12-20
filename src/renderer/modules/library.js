@@ -1966,8 +1966,8 @@ window.HomeCache = HomeCache;
     }
     if (el.localTracksList) {
       if (allTracks.length === 0) {
-        el.localTracksList.style.paddingTop = '0px';
-        el.localTracksList.style.paddingBottom = '0px';
+        el.localTracksList.style.removeProperty('padding-top');
+        el.localTracksList.style.removeProperty('padding-bottom');
         el.localTracksList.innerHTML = `
           <div class="empty-hint" style="display:flex;flex-direction:column;align-items:center;gap:12px;">
             <span>No local tracks in library yet.</span>
@@ -2696,7 +2696,7 @@ window.HomeCache = HomeCache;
     });
   }
 
-  var SOLAR_BACK_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>';
+  var SOLAR_BACK_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>';
   var SOLAR_MORE_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
 
   function isMobileLibraryViewport() {
@@ -4328,8 +4328,8 @@ window.HomeCache = HomeCache;
     if (listEl._renderedRecs === recs && listEl.children.length > 0) return;
     listEl._renderedRecs = recs;
     listEl.innerHTML = '';
-    listEl.style.paddingTop = '0px';
-    listEl.style.paddingBottom = '0px';
+    listEl.style.removeProperty('padding-top');
+    listEl.style.removeProperty('padding-bottom');
     if (!Array.isArray(recs) || recs.length === 0) {
       if (sec) sec.classList.add('hidden');
       return;
@@ -5068,15 +5068,33 @@ window.HomeCache = HomeCache;
       };
       if (typeof bindCoverHoldZoom === 'function') bindCoverHoldZoom(detailCover);
     }
-    const coverSrc = (pl && pl.cover) ? proxiedThumb(pl.cover) : ((pl.tracks && pl.tracks[0]) ? getTrackThumbUrl(pl.tracks[0]) : '');
+    const rawPlCover = (pl && pl.cover) ? proxiedThumb(pl.cover) : '';
+    const isGraphicLikedCover = /likedytm\.png|liked\.png|local\.png/i.test(rawPlCover);
+    const firstPlTrackThumb = (pl.tracks && pl.tracks[0]) ? getTrackThumbUrl(pl.tracks[0]) : '';
+    const coverSrc = (!isGraphicLikedCover && rawPlCover) ? rawPlCover : firstPlTrackThumb;
+    const plFallbackThumbs = (Array.isArray(pl.tracks) ? pl.tracks.slice(0, 6).map(t => getTrackThumbUrl(t)).filter(Boolean) : []);
     const headerEl = el.viewPlaylistDetail ? el.viewPlaylistDetail.querySelector('.playlist-detail-header') : document.querySelector('.playlist-detail-header');
     const plHeroFx = document.getElementById('playlist-hero-fx');
+    const plHeroBackdrop = document.getElementById('playlist-hero-backdrop');
     if (plHeroFx && headerEl) {
       if (plHeroFx.parentElement !== headerEl) {
         headerEl.prepend(plHeroFx);
       }
     }
+    if (headerEl) {
+      headerEl.classList.toggle('is-no-photo-cover', !coverSrc);
+    }
     if (coverSrc) {
+      if (typeof window.syncViewHeroBackdrop === 'function' && plHeroBackdrop) {
+        window.syncViewHeroBackdrop(
+          plHeroBackdrop,
+          headerEl,
+          coverSrc,
+          plFallbackThumbs,
+          'playlist',
+          () => state.currentPlaylistId === playlistId
+        );
+      }
       getCoverDominantColors(coverSrc).then(([domColor]) => {
         if (state.currentPlaylistId === playlistId) {
           if (el.viewPlaylistDetail) el.viewPlaylistDetail.style.setProperty('--playlist-accent-color', domColor);
@@ -5086,6 +5104,9 @@ window.HomeCache = HomeCache;
         }
       });
     } else {
+      if (typeof window.resetViewHeroBackdrop === 'function' && plHeroBackdrop) {
+        window.resetViewHeroBackdrop(plHeroBackdrop, headerEl, 'playlist');
+      }
       if (el.viewPlaylistDetail) el.viewPlaylistDetail.style.removeProperty('--playlist-accent-color');
       if (plHeroFx) plHeroFx.style.removeProperty('--playlist-accent-color');
       if (headerEl) headerEl.style.setProperty('--playlist-accent-color', 'var(--md-sys-color-primary)');

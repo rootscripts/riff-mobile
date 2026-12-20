@@ -824,11 +824,23 @@
     if (countEl) countEl.textContent = initialMeta || 'Album';
 
     const albumHeroFx = document.getElementById('album-hero-fx');
+    const albumHeroBackdrop = document.getElementById('album-hero-backdrop');
     const firstTrackThumb = (Array.isArray(album.tracks) && album.tracks[0])
       ? ((typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(album.tracks[0]) : '') || album.tracks[0].thumbnail || album.tracks[0].cover || '')
       : '';
     const colorCover = (album.gridCovers && album.gridCovers[0]) || resolvedAlbumCover || firstTrackThumb || '';
+    const albumFallbacks = [resolvedAlbumCover, ...(Array.isArray(album.gridCovers) ? album.gridCovers : []), firstTrackThumb].filter(Boolean);
     if (colorCover) {
+      if (typeof window.syncViewHeroBackdrop === 'function' && albumHeroBackdrop) {
+        window.syncViewHeroBackdrop(
+          albumHeroBackdrop,
+          albumSide,
+          colorCover,
+          albumFallbacks,
+          'album',
+          () => state.currentView === 'album' && currentAlbumRunId === runId
+        );
+      }
       getCoverDominantColors(colorCover).then(([domColor]) => {
         if (state.currentView === 'album' && currentAlbumRunId === runId) {
           if (albumView) albumView.style.setProperty('--playlist-accent-color', domColor);
@@ -837,6 +849,9 @@
         }
       });
     } else {
+      if (typeof window.resetViewHeroBackdrop === 'function' && albumHeroBackdrop) {
+        window.resetViewHeroBackdrop(albumHeroBackdrop, albumSide, 'album');
+      }
       if (albumView) albumView.style.removeProperty('--playlist-accent-color');
       if (albumHeroFx) albumHeroFx.style.removeProperty('--playlist-accent-color');
       document.documentElement.style.removeProperty('--playlist-accent-color');
@@ -2583,6 +2598,129 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     };
     loadCandidate();
   }
+
+  var viewHeroStates = Object.create(null);
+
+  function resetViewHeroBackdrop(backdrop, hostEl, viewKey) {
+    const key = String(viewKey || (backdrop && backdrop.id) || 'view');
+    const st = viewHeroStates[key] || (viewHeroStates[key] = { layer: 'a', src: '', token: 0 });
+    st.token++;
+    st.src = '';
+    if (backdrop) {
+      backdrop.classList.add('is-empty');
+      backdrop.classList.remove('is-bright-banner');
+      backdrop.style.removeProperty('--tvk-ambient-dark');
+      backdrop.style.removeProperty('--tvk-hero-rgb');
+      backdrop.style.removeProperty('--tvk-hero-tone');
+      backdrop.style.removeProperty('--tvk-hero-end');
+      backdrop.querySelectorAll('.view-hero-bg-sharp, .view-hero-bg-blur').forEach(img => {
+        img.onload = null;
+        img.onerror = null;
+        img.removeAttribute('src');
+        img.style.display = '';
+      });
+    }
+    if (hostEl) {
+      hostEl.classList.remove('has-view-banner', 'is-bright-banner');
+      hostEl.style.removeProperty('--tvk-ambient-dark');
+      hostEl.style.removeProperty('--tvk-hero-rgb');
+      hostEl.style.removeProperty('--tvk-hero-tone');
+      hostEl.style.removeProperty('--tvk-hero-end');
+    }
+    const parentView = backdrop ? backdrop.closest('.content-view') : null;
+    if (parentView) {
+      parentView.classList.remove('has-view-banner', 'is-bright-banner');
+      parentView.style.removeProperty('--tvk-ambient-dark');
+      parentView.style.removeProperty('--tvk-hero-end');
+    }
+  }
+
+  function syncViewHeroBackdrop(backdrop, hostEl, primarySrc, fallbacks, viewKey, isCurrentFn) {
+    if (!backdrop) return;
+    const key = String(viewKey || backdrop.id || 'view');
+    const st = viewHeroStates[key] || (viewHeroStates[key] = { layer: 'a', src: '', token: 0 });
+    const candidates = [primarySrc, ...(Array.isArray(fallbacks) ? fallbacks : [])]
+      .map(u => String(u || '').trim())
+      .filter((u, idx, arr) => u && arr.indexOf(u) === idx);
+    if (!candidates.length) {
+      resetViewHeroBackdrop(backdrop, hostEl, key);
+      return;
+    }
+    if (candidates[0] === st.src && !backdrop.classList.contains('is-empty')) {
+      return;
+    }
+    const tok = ++st.token;
+    const layers = backdrop.querySelectorAll('.view-hero-bg-layer');
+    if (layers.length < 2) return;
+    const curLayer = st.layer === 'a' ? layers[0] : layers[1];
+    const nextLayer = st.layer === 'a' ? layers[1] : layers[0];
+    const nextKey = st.layer === 'a' ? 'b' : 'a';
+    const sharpImg = nextLayer.querySelector('.view-hero-bg-sharp');
+    const blurImg = nextLayer.querySelector('.view-hero-bg-blur');
+    if (!sharpImg || !blurImg) return;
+    const parentView = backdrop.closest('.content-view');
+
+    let idx = 0;
+    const loadCandidate = () => {
+      if (tok !== st.token) return;
+      if (typeof isCurrentFn === 'function' && !isCurrentFn()) return;
+      const src = candidates[idx];
+      if (!src) {
+        resetViewHeroBackdrop(backdrop, hostEl, key);
+        return;
+      }
+      st.src = src;
+      const commitSwap = () => {
+        if (tok !== st.token) return;
+        if (typeof isCurrentFn === 'function' && !isCurrentFn()) return;
+        backdrop.classList.remove('is-empty');
+        if (!backdrop.style.getPropertyValue('--tvk-ambient-dark')) {
+          backdrop.style.setProperty('--tvk-ambient-dark', '#141418');
+          backdrop.style.setProperty('--tvk-hero-end', '#0d0d11');
+        }
+        if (hostEl) hostEl.classList.add('has-view-banner');
+        if (parentView) parentView.classList.add('has-view-banner');
+        sharpImg.style.display = 'block';
+        blurImg.style.display = 'block';
+        nextLayer.classList.add('active');
+        if (curLayer && curLayer !== nextLayer) curLayer.classList.remove('active');
+        st.layer = nextKey;
+        const analyzer = typeof analyzeCover === 'function' ? analyzeCover : (typeof window.analyzeCover === 'function' ? window.analyzeCover : null);
+        if (analyzer) {
+          analyzer(src).then(res => {
+            if (tok !== st.token) return;
+            if (typeof isCurrentFn === 'function' && !isCurrentFn()) return;
+            const hexColor = res && (res.accent || res.primary);
+            const isBright = Boolean(res && Number.isFinite(res.luminance) && res.luminance > 0.48);
+            if (typeof window.applyTvkMutedTone === 'function') {
+              window.applyTvkMutedTone(backdrop, hexColor);
+              if (hostEl) window.applyTvkMutedTone(hostEl, hexColor);
+              if (parentView) window.applyTvkMutedTone(parentView, hexColor);
+            }
+            backdrop.classList.toggle('is-bright-banner', isBright);
+            if (hostEl) hostEl.classList.toggle('is-bright-banner', isBright);
+            if (parentView) parentView.classList.toggle('is-bright-banner', isBright);
+          }).catch(() => {});
+        }
+      };
+      sharpImg.onload = commitSwap;
+      sharpImg.onerror = () => {
+        if (tok !== st.token) return;
+        if (typeof isCurrentFn === 'function' && !isCurrentFn()) return;
+        idx++;
+        loadCandidate();
+      };
+      sharpImg.src = src;
+      blurImg.src = src;
+      if (sharpImg.complete && sharpImg.naturalWidth > 0) {
+        commitSwap();
+      }
+    };
+    loadCandidate();
+  }
+
+  window.syncViewHeroBackdrop = syncViewHeroBackdrop;
+  window.resetViewHeroBackdrop = resetViewHeroBackdrop;
 
   function bindArtistHeaderActions(cleanName, artistData) {
     const resolvedTitle = (artistData && artistData.name) || cleanName || state.currentArtist || '';

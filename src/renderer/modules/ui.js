@@ -3052,6 +3052,45 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
   function openPlaylistInAppMenu(e, plId) {
     const targetPlId = plId || state.currentPlaylistId;
     if (!targetPlId) return;
+    const savedPl = (state.playlists || []).find(p => p && p.id === targetPlId);
+    const previewPl = (!savedPl && state.previewPlaylists && state.previewPlaylists[targetPlId])
+      || (!savedPl && state.currentPlaylist && state.currentPlaylist.id === targetPlId ? state.currentPlaylist : null);
+    if (!savedPl && previewPl) {
+      const isAlreadySaved = Boolean((state.playlists || []).some(p =>
+        (previewPl.communityBrowseId && p.communityBrowseId === previewPl.communityBrowseId) ||
+        (previewPl.communityPlaylistId && p.communityPlaylistId === previewPl.communityPlaylistId) ||
+        (previewPl.syncUrl && p.syncUrl === previewPl.syncUrl)
+      ));
+      const commItems = [
+        {
+          id: 'play-comm',
+          label: 'Play',
+          icon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M20.4086 9.35258C22.5305 10.5065 22.5305 13.4935 20.4086 14.6474L7.59662 21.6145C5.53435 22.736 3 21.2763 3 18.9671L3 5.0329C3 2.72368 5.53435 1.26402 7.59661 2.38548L20.4086 9.35258Z"/></svg>',
+          action: () => document.getElementById('btn-play-playlist')?.click()
+        },
+        {
+          id: 'shuffle-comm',
+          label: 'Shuffle play',
+          icon: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 17H5.60286C7.26213 17 8.09177 17 8.77953 16.6106C9.46728 16.2212 9.89413 15.5098 10.7478 14.087L13.2522 9.91303C14.1059 8.49021 14.5327 7.7788 15.2205 7.3894C15.9082 7 16.7379 7 18.3971 7H22M20 5L22 7L20 9"/><path d="M2 7H6.66762C7.28299 7 7.59068 7 7.8746 7.05526C8.51417 7.17975 9.09582 7.50908 9.53163 7.99346C9.72509 8.20848 9.88339 8.47232 10.2 9M22 17H17.3324C16.717 17 16.4093 17 16.1254 16.9447C15.4858 16.8202 14.9042 16.4909 14.4684 16.0065C14.2749 15.7915 14.1166 15.5277 13.8 15M20 19L22 17L20 15"/></svg>',
+          action: () => document.getElementById('btn-play-playlist-shuffle')?.click()
+        },
+        {
+          id: 'save-comm',
+          label: isAlreadySaved ? 'Added to library' : 'Add to library',
+          disabled: isAlreadySaved,
+          icon: isAlreadySaved
+            ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
+            : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+          action: () => document.getElementById('btn-save-community-playlist')?.click()
+        }
+      ];
+      if (typeof window.showInAppContextMenu === 'function') {
+        window.showInAppContextMenu(e, commItems);
+      } else {
+        showInAppContextMenu(e, commItems);
+      }
+      return;
+    }
     if (typeof window.installPlaylistFolderContextMenuHook === 'function' && !window.openPlaylistInAppMenu?._riffFolderWrapped) {
       window.installPlaylistFolderContextMenuHook();
       if (typeof window.openPlaylistInAppMenu === 'function' && window.openPlaylistInAppMenu !== openPlaylistInAppMenu) {
@@ -4281,8 +4320,8 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
 
     unobserveContainerCovers(container);
     container.innerHTML = '';
-    container.style.paddingTop = '0px';
-    container.style.paddingBottom = '0px';
+    container.style.removeProperty('padding-top');
+    container.style.removeProperty('padding-bottom');
 
     if (!tracks || tracks.length === 0) {
       const emptyMessages = {
@@ -15917,8 +15956,8 @@ function bindCoverHoldZoom(wrapEl) {
         catEl.className = 'sp-category-detail hidden';
         catEl.innerHTML = `
           <div class="artist-category-header">
-            <button type="button" class="btn-icon-pill btn-back-artist-cat" id="btn-back-sp-cat" aria-label="Back">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            <button type="button" class="btn-icon-pill btn-back-artist-cat" id="btn-back-sp-cat" title="Back" aria-label="Back">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
             </button>
             <div class="artist-category-info">
               <h2 class="artist-category-title" id="sp-category-title"></h2>
