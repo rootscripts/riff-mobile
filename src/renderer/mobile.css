@@ -20094,6 +20094,11 @@ html body.perf #tv-karaoke #tvk-hero-art .tvk-hero-layer {
     border-radius: 0 !important;
   }
 
+  html body #view-favorites #favorites-hero-backdrop :is(.artist-hero-bg-sharp, .artist-hero-bg-blur) {
+    object-position: center 42% !important;
+    transform-origin: center center !important;
+  }
+
   html body #view-favorites #favorites-subtitle,
   html body #view-playlist-detail #playlist-detail-count,
   html body #view-album #album-detail-count {

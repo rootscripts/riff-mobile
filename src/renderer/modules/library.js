@@ -1349,27 +1349,24 @@ window.HomeCache = HomeCache;
   }
   window.renderFavoritesTracksOnly = renderFavoritesTracksOnly;
 
-  function syncFavoritesHeroBackdrop(tracksList) {
+  function syncFavoritesHeroBackdrop() {
     const favBackdrop = document.getElementById('favorites-hero-backdrop');
     const favHeader = document.getElementById('favorites-playlist-header');
     if (!favBackdrop) return;
-    const sourceTracks = Array.isArray(tracksList) && tracksList.length > 0
-      ? tracksList
-      : (Array.isArray(state.favorites) ? state.favorites : []);
-    const candidates = [];
-    for (let i = 0; i < Math.min(sourceTracks.length, 8); i++) {
-      const tr = sourceTracks[i];
-      if (!tr) continue;
-      const thumb = (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(tr) : '') || tr.thumbnail || tr.cover || '';
-      const clean = String(thumb || '').trim();
-      if (clean && candidates.indexOf(clean) === -1) candidates.push(clean);
-    }
-    if (candidates.length > 0) {
-      if (typeof window.syncViewHeroBackdrop === 'function') {
-        window.syncViewHeroBackdrop(favBackdrop, favHeader, candidates[0], candidates.slice(1), 'favorites', null);
-      }
-    } else if (typeof window.resetViewHeroBackdrop === 'function') {
-      window.resetViewHeroBackdrop(favBackdrop, favHeader, 'favorites');
+    let themedUrl = '';
+    try {
+      const rawVar = getComputedStyle(document.documentElement).getPropertyValue('--liked-cover-img').trim();
+      const m = rawVar.match(/url\(\s*["']?([^"')]+)["']?\s*\)/i);
+      if (m && m[1]) themedUrl = m[1].trim();
+    } catch (_) {}
+    const candidates = [
+      themedUrl,
+      'assets/liked.png',
+      '/assets/liked.png',
+      '../../assets/liked.png'
+    ].filter((u, idx, arr) => u && arr.indexOf(u) === idx);
+    if (candidates.length > 0 && typeof window.syncViewHeroBackdrop === 'function') {
+      window.syncViewHeroBackdrop(favBackdrop, favHeader, candidates[0], candidates.slice(1), 'favorites', null);
     }
   }
   window.syncFavoritesHeroBackdrop = syncFavoritesHeroBackdrop;

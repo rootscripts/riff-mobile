@@ -1197,6 +1197,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       ctx.putImageData(outImg, 0, 0);
       const dataUrl = _likedBaseCanvas.toDataURL('image/png');
       document.documentElement.style.setProperty('--liked-cover-img', `url("${dataUrl}")`);
+      if (typeof window.syncFavoritesHeroBackdrop === 'function') window.syncFavoritesHeroBackdrop();
       const heroHex = isMono
         ? hslToHex(0, 0, Math.round(25 + monoFactor * 35))
         : hslToHex(targetHsl.h, Math.min(100, Math.round(65 * intensityFactor * (style.priSatScale || 1))), mode === 'light' ? 52 : 42);
@@ -2833,6 +2834,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
         }
         ctx.putImageData(out, 0, 0);
         document.documentElement.style.setProperty('--liked-cover-img', `url("${likedCanvas.toDataURL('image/png')}")`);
+        if (typeof window.syncFavoritesHeroBackdrop === 'function') window.syncFavoritesHeroBackdrop();
         const heroHex = isMono
           ? hslToHex(0, 0, Math.round(25 + monoF * 35))
           : hslToHex(thsl.h, Math.min(100, Math.round(65 * intF * (style.priSatScale || 1))), mode === 'light' ? 52 : 42);
