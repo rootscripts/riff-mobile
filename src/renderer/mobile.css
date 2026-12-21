@@ -3368,27 +3368,6 @@
     box-shadow: none !important;
   }
 
-  html body #view-local .playlist-cover-wrapper.local-cloud-cover,
-  html body #view-local .local-cloud-cover,
-  #view-local .local-cloud-cover {
-    position: relative !important;
-    width: 196px !important;
-    height: 196px !important;
-    min-width: 196px !important;
-    min-height: 196px !important;
-    max-width: 196px !important;
-    max-height: 196px !important;
-    aspect-ratio: 1 / 1 !important;
-    border-radius: 8px !important;
-    overflow: hidden !important;
-    background: var(--local-cover-img, url("../../assets/local.png")) center / cover no-repeat !important;
-    border: none !important;
-    outline: none !important;
-    box-shadow: none !important;
-    flex-shrink: 0 !important;
-    margin: 0 auto !important;
-  }
-
   html body #view-local .local-cloud-cover svg,
   html body #view-local .playlist-cover-wrapper.local-cloud-cover svg,
   html body #card-local-files .mobile-lib-card-art > svg,
@@ -3429,31 +3408,15 @@
     margin: 0 !important;
   }
 
+  html body #view-local #btn-add-local,
   html body #view-local #btn-add-local-folder,
+  html body #view-local #btn-rescan-local,
   html body #view-local #btn-add-local-folder-empty {
     display: none !important;
   }
 
-  html body #view-local :is(.btn-outline-pill, .btn-pill-primary, #btn-add-local, #btn-rescan-local, #btn-add-local-files-empty, .sp-quiet-icon-btn, #btn-play-local, #btn-shuffle-local, #btn-toggle-local-search, #local-sort-trigger) {
-    border-radius: 8px !important;
-  }
-
-  html body #view-local #btn-add-local,
-  html body #view-local #btn-rescan-local {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    width: 38px !important;
-    height: 38px !important;
-    min-width: 38px !important;
-    padding: 0 !important;
-    background: transparent !important;
-    color: var(--md-sys-color-on-surface-variant) !important;
-    border: none !important;
-    box-shadow: none !important;
-    outline: none !important;
-    flex-shrink: 0 !important;
-    cursor: pointer !important;
+  html body #view-local #local-albums-row {
+    display: none !important;
   }
 
   html body #view-local .playlist-table-toolbar,
@@ -6047,7 +6010,7 @@
     padding-top: 0 !important;
   }
 
-  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) {
+  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) {
     position: relative !important;
     background: transparent !important;
     background-image: none !important;
@@ -6064,7 +6027,7 @@
     box-sizing: border-box !important;
   }
 
-  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album).active {
+  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local).active {
     display: block !important;
     opacity: 1 !important;
     transform: none !important;
@@ -6072,9 +6035,10 @@
     pointer-events: auto !important;
   }
 
-  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) .artist-compact-header,
+  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) .artist-compact-header,
   html body #view-artist #artist-hero,
   html body #view-favorites #favorites-playlist-header,
+  html body #view-local #local-playlist-header,
   html body #view-playlist-detail #playlist-detail-header,
   html body #view-album .album-side {
     position: relative !important;
@@ -6100,6 +6064,7 @@
 
   html body #view-artist #artist-hero:not(.has-artist-banner),
   html body #view-favorites #favorites-playlist-header:not(.has-artist-banner),
+  html body #view-local #local-playlist-header:not(.has-artist-banner),
   html body #view-playlist-detail #playlist-detail-header:not(.has-artist-banner),
   html body #view-album .album-side:not(.has-artist-banner) {
     background: linear-gradient(
@@ -6112,6 +6077,7 @@
 
   html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-artist #artist-hero:not(.has-artist-banner),
   html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-favorites #favorites-playlist-header:not(.has-artist-banner),
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-local #local-playlist-header:not(.has-artist-banner),
   html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-playlist-detail #playlist-detail-header:not(.has-artist-banner),
   html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-album .album-side:not(.has-artist-banner) {
     background: linear-gradient(
@@ -6142,7 +6108,7 @@
     animation: none !important;
   }
 
-  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop) {
+  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop, #local-hero-backdrop) {
     position: absolute !important;
     top: 0 !important;
     left: 0 !important;
@@ -6162,11 +6128,11 @@
     transition: opacity 220ms cubic-bezier(0.2, 0, 0, 1) !important;
   }
 
-  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop).is-empty {
+  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop, #local-hero-backdrop).is-empty {
     opacity: 0 !important;
   }
 
-  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop) .artist-hero-bg-layer {
+  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop, #local-hero-backdrop) .artist-hero-bg-layer {
     position: absolute !important;
     inset: 0 !important;
     width: 100% !important;
@@ -6177,11 +6143,11 @@
     transition: opacity 220ms cubic-bezier(0.2, 0, 0, 1) !important;
   }
 
-  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop) .artist-hero-bg-layer.active {
+  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop, #local-hero-backdrop) .artist-hero-bg-layer.active {
     opacity: 1 !important;
   }
 
-  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop) .artist-hero-bg-sharp {
+  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop, #local-hero-backdrop) .artist-hero-bg-sharp {
     position: absolute !important;
     inset: 0 !important;
     width: 100% !important;
@@ -6199,7 +6165,7 @@
     box-shadow: none !important;
   }
 
-  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop) .artist-hero-bg-blur {
+  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop, #local-hero-backdrop) .artist-hero-bg-blur {
     position: absolute !important;
     inset: 0 !important;
     width: 100% !important;
@@ -6222,18 +6188,18 @@
     box-shadow: none !important;
   }
 
-  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop).is-bright-banner .artist-hero-bg-blur {
+  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop, #local-hero-backdrop).is-bright-banner .artist-hero-bg-blur {
     filter: blur(22px) saturate(1.12) brightness(0.46) !important;
     -webkit-filter: blur(22px) saturate(1.12) brightness(0.46) !important;
   }
 
-  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop) .artist-hero-bg-blur,
-  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop).is-bright-banner .artist-hero-bg-blur {
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop, #local-hero-backdrop) .artist-hero-bg-blur,
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop, #local-hero-backdrop).is-bright-banner .artist-hero-bg-blur {
     filter: blur(22px) saturate(1.12) !important;
     -webkit-filter: blur(22px) saturate(1.12) !important;
   }
 
-  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop) .artist-hero-bg-scrim {
+  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop, #local-hero-backdrop) .artist-hero-bg-scrim {
     position: absolute !important;
     inset: 0 !important;
     width: 100% !important;
@@ -6253,7 +6219,7 @@
     ) !important;
   }
 
-  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop).is-bright-banner .artist-hero-bg-scrim {
+  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop, #local-hero-backdrop).is-bright-banner .artist-hero-bg-scrim {
     background: linear-gradient(
       to bottom,
       rgba(0, 0, 0, 0.36) 0%,
@@ -6267,8 +6233,8 @@
     ) !important;
   }
 
-  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop) .artist-hero-bg-scrim,
-  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop).is-bright-banner .artist-hero-bg-scrim {
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop, #local-hero-backdrop) .artist-hero-bg-scrim,
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop, #local-hero-backdrop).is-bright-banner .artist-hero-bg-scrim {
     background: linear-gradient(
       to bottom,
       rgba(0, 0, 0, 0.28) 0%,
@@ -6282,8 +6248,8 @@
     ) !important;
   }
 
-  html body:is(.disable-animations, .perf, .force-reduced-motion) :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop),
-  html body:is(.disable-animations, .perf, .force-reduced-motion) :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop) .artist-hero-bg-layer {
+  html body:is(.disable-animations, .perf, .force-reduced-motion) :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop, #local-hero-backdrop),
+  html body:is(.disable-animations, .perf, .force-reduced-motion) :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop, #local-hero-backdrop) .artist-hero-bg-layer {
     transition: none !important;
   }
 
@@ -6370,7 +6336,7 @@
     flex-shrink: 0 !important;
   }
 
-  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) .artist-compact-body {
+  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) .artist-compact-body {
     position: relative !important;
     z-index: 2 !important;
     display: flex !important;
@@ -6687,7 +6653,7 @@
     border-radius: 5px !important;
   }
 
-  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) .artist-hero-info,
+  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) .artist-hero-info,
   .artist-hero-info {
     position: relative !important;
     left: auto !important;
@@ -6706,7 +6672,7 @@
     opacity: 1 !important;
   }
 
-  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) .artist-title-wrap,
+  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) .artist-title-wrap,
   .artist-title-wrap {
     display: inline-flex !important;
     flex-wrap: nowrap !important;
@@ -6718,7 +6684,7 @@
     text-align: center !important;
   }
 
-  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) .artist-title,
+  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) .artist-title,
   html body #view-artist #artist-profile-name,
   .artist-title,
   #artist-profile-name {
@@ -6739,7 +6705,7 @@
     flex: 0 1 auto !important;
   }
 
-  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) .artist-title,
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) .artist-title,
   html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-artist #artist-profile-name {
     color: var(--md-sys-color-on-surface, #141418) !important;
   }
@@ -6782,7 +6748,7 @@
     stroke-width: 3.2 !important;
   }
 
-  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) .artist-fans-line,
+  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) .artist-fans-line,
   .artist-fans-line {
     font-size: calc(13px * var(--font-scale, 1)) !important;
     font-weight: 400 !important;
@@ -6803,11 +6769,11 @@
     max-width: 100% !important;
   }
 
-  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) .artist-fans-line {
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) .artist-fans-line {
     color: var(--md-sys-color-on-surface-variant, rgba(20, 20, 24, 0.72)) !important;
   }
 
-  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) :is(.artist-title, #artist-profile-name, .artist-fans-line):is(.fade-end, .is-overflowing, .fade-overflow) {
+  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) :is(.artist-title, #artist-profile-name, .artist-fans-line):is(.fade-end, .is-overflowing, .fade-overflow) {
     -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 22px), transparent 100%) !important;
     mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 22px), transparent 100%) !important;
   }
@@ -6826,7 +6792,7 @@
     color: var(--md-sys-color-on-surface-variant, rgba(20, 20, 24, 0.72)) !important;
   }
 
-  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) .artist-action-buttons {
+  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) .artist-action-buttons {
     position: relative !important;
     z-index: 2 !important;
     display: flex !important;
@@ -6839,7 +6805,7 @@
     opacity: 1 !important;
   }
 
-  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) :is(#btn-play-artist, #btn-play-favorites, #btn-play-playlist, #btn-play-album).artist-play-pill {
+  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) :is(#btn-play-artist, #btn-play-favorites, #btn-play-playlist, #btn-play-album, #btn-play-local).artist-play-pill {
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -6865,26 +6831,26 @@
     transition: opacity 140ms ease, transform 120ms cubic-bezier(0.2, 0, 0, 1) !important;
   }
 
-  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) :is(#btn-play-artist, #btn-play-favorites, #btn-play-playlist, #btn-play-album).artist-play-pill span {
+  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) :is(#btn-play-artist, #btn-play-favorites, #btn-play-playlist, #btn-play-album, #btn-play-local).artist-play-pill span {
     font-weight: 500 !important;
     line-height: 1 !important;
     white-space: nowrap !important;
   }
 
-  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) :is(#btn-play-artist, #btn-play-favorites, #btn-play-playlist, #btn-play-album).artist-play-pill {
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) :is(#btn-play-artist, #btn-play-favorites, #btn-play-playlist, #btn-play-album, #btn-play-local).artist-play-pill {
     background: #141418 !important;
     color: #ffffff !important;
   }
 
-  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) :is(#btn-play-artist, #btn-play-favorites, #btn-play-playlist, #btn-play-album).artist-play-pill svg {
+  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) :is(#btn-play-artist, #btn-play-favorites, #btn-play-playlist, #btn-play-album, #btn-play-local).artist-play-pill svg {
     width: 18px !important;
     height: 18px !important;
     flex-shrink: 0 !important;
     display: block !important;
   }
 
-  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) :is(#btn-shuffle-artist, #btn-shuffle-favorites, #btn-play-playlist-shuffle, #btn-shuffle-album).artist-shuffle-btn,
-  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) :is(.artist-follow-btn, .artist-bio-btn) {
+  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) :is(#btn-shuffle-artist, #btn-shuffle-favorites, #btn-play-playlist-shuffle, #btn-shuffle-album, #btn-shuffle-local).artist-shuffle-btn,
+  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) :is(.artist-follow-btn, .artist-bio-btn) {
     width: auto !important;
     min-width: 48px !important;
     height: 44px !important;
@@ -6908,46 +6874,46 @@
     transition: background-color 140ms ease, color 140ms ease, transform 120ms cubic-bezier(0.2, 0, 0, 1) !important;
   }
 
-  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) :is(#btn-shuffle-artist, #btn-shuffle-favorites, #btn-play-playlist-shuffle, #btn-shuffle-album).artist-shuffle-btn {
+  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) :is(#btn-shuffle-artist, #btn-shuffle-favorites, #btn-play-playlist-shuffle, #btn-shuffle-album, #btn-shuffle-local).artist-shuffle-btn {
     min-width: 50px !important;
   }
 
-  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) .artist-follow-btn.active,
-  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) .artist-follow-btn.following {
+  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) .artist-follow-btn.active,
+  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) .artist-follow-btn.following {
     background: var(--md-sys-color-primary, #5247d1) !important;
     color: var(--md-sys-color-on-primary, #ffffff) !important;
   }
 
-  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) :is(#btn-shuffle-artist, #btn-shuffle-favorites, #btn-play-playlist-shuffle, #btn-shuffle-album).artist-shuffle-btn,
-  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) :is(.artist-follow-btn, .artist-bio-btn) {
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) :is(#btn-shuffle-artist, #btn-shuffle-favorites, #btn-play-playlist-shuffle, #btn-shuffle-album, #btn-shuffle-local).artist-shuffle-btn,
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) :is(.artist-follow-btn, .artist-bio-btn) {
     background: color-mix(in srgb, var(--md-sys-color-on-surface, #141418) 10%, transparent) !important;
     color: var(--md-sys-color-on-surface, #141418) !important;
   }
 
-  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) .artist-follow-btn.active,
-  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) .artist-follow-btn.following {
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) .artist-follow-btn.active,
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) .artist-follow-btn.following {
     background: var(--md-sys-color-primary, #5247d1) !important;
     color: var(--md-sys-color-on-primary, #ffffff) !important;
   }
 
-  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) :is(#btn-shuffle-artist, #btn-shuffle-favorites, #btn-play-playlist-shuffle, #btn-shuffle-album).artist-shuffle-btn svg,
-  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) :is(.artist-follow-btn, .artist-bio-btn) svg {
+  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) :is(#btn-shuffle-artist, #btn-shuffle-favorites, #btn-play-playlist-shuffle, #btn-shuffle-album, #btn-shuffle-local).artist-shuffle-btn svg,
+  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) :is(.artist-follow-btn, .artist-bio-btn) svg {
     width: 20px !important;
     height: 20px !important;
     flex-shrink: 0 !important;
     display: block !important;
   }
 
-  html body:not(.disable-animations) :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) :is(.artist-play-pill, .artist-shuffle-btn, .artist-follow-btn, .artist-share-btn, .artist-block-btn, .artist-bio-btn, .btn-back-artist):active {
+  html body:not(.disable-animations) :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) :is(.artist-play-pill, .artist-shuffle-btn, .artist-follow-btn, .artist-share-btn, .artist-block-btn, .artist-bio-btn, .btn-back-artist):active {
     transform: scale(0.96) !important;
   }
 
-  html body.disable-animations :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) :is(.artist-play-pill, .artist-shuffle-btn, .artist-follow-btn, .artist-share-btn, .artist-block-btn, .artist-bio-btn, .btn-back-artist) {
+  html body.disable-animations :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) :is(.artist-play-pill, .artist-shuffle-btn, .artist-follow-btn, .artist-share-btn, .artist-block-btn, .artist-bio-btn, .btn-back-artist) {
     transition: none !important;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) :is(.artist-hero-backdrop, .artist-hero-backdrop .artist-hero-bg-layer, .artist-play-pill, .artist-shuffle-btn, .artist-follow-btn, .artist-share-btn, .artist-block-btn, .artist-bio-btn, .btn-back-artist) {
+    html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) :is(.artist-hero-backdrop, .artist-hero-backdrop .artist-hero-bg-layer, .artist-play-pill, .artist-shuffle-btn, .artist-follow-btn, .artist-share-btn, .artist-block-btn, .artist-bio-btn, .btn-back-artist) {
       transition: none !important;
     }
     html body #view-artist.artist-loading #artist-hero::before {
@@ -11471,91 +11437,8 @@
     z-index: 15 !important;
   }
 
-  html body #view-local .playlist-detail-header {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: center !important;
-    text-align: center !important;
-    padding: 16px 14px 10px 14px !important;
-    gap: 12px !important;
-    width: 100% !important;
-    box-sizing: border-box !important;
-  }
-
-  html body #view-local .playlist-cover-wrapper,
-  html body #view-local .local-cloud-cover {
-    position: relative !important;
-    width: 196px !important;
-    height: 196px !important;
-    min-width: 196px !important;
-    min-height: 196px !important;
-    max-width: 196px !important;
-    max-height: 196px !important;
-    padding: 0 !important;
-    padding-bottom: 0 !important;
-    margin: 0 auto !important;
-    align-self: center !important;
-    border-radius: 8px !important;
-    aspect-ratio: 1 / 1 !important;
-    flex-shrink: 0 !important;
-    overflow: hidden !important;
-  }
-
-  html body #view-local .playlist-meta {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: center !important;
-    text-align: center !important;
-    width: 100% !important;
-    gap: 4px !important;
-  }
-
-  html body #view-local #local-hero-title {
-    font-size: 24px !important;
-    font-weight: 800 !important;
-    line-height: 1.15 !important;
-    letter-spacing: -0.02em !important;
-    text-align: center !important;
-    align-self: center !important;
-    white-space: normal !important;
-    overflow: visible !important;
-    -webkit-mask-image: none !important;
-    mask-image: none !important;
-    margin: 0 auto !important;
-  }
-
-  html body #view-local .view-subtitle,
-  html body #view-local #local-subtitle {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    text-align: center !important;
-    align-self: center !important;
-    font-size: 13px !important;
-    margin: 0 auto !important;
-  }
-
-  html body #view-local .playlist-actions,
-  html body #view-local .favorites-actions-toolbar {
-    display: flex !important;
-    flex-direction: row !important;
-    flex-wrap: nowrap !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 8px !important;
-    width: 100% !important;
-    min-height: 40px !important;
-    margin: 8px auto 0 auto !important;
-    padding: 0 4px !important;
-    box-sizing: border-box !important;
-  }
-
   html body #view-favorites .playlist-actions .playlist-table-toolbar,
-  html body #view-playlist-detail .playlist-actions .playlist-table-toolbar,
-  html body #view-local .playlist-actions .playlist-table-toolbar,
-  html body #view-local .playlist-table-toolbar {
+  html body #view-playlist-detail .playlist-actions .playlist-table-toolbar {
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -19935,8 +19818,8 @@ html body.perf #tv-karaoke #tvk-hero-art .tvk-hero-layer {
   html body #playlist-detail-header,
   html body #local-playlist-header,
   html body #view-artist #artist-hero,
-  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) .artist-compact-header,
-  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) .artist-hero-backdrop,
+  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) .artist-compact-header,
+  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) .artist-hero-backdrop,
   html body #view-artist #artist-hero-backdrop,
   html body #favorites-hero-backdrop,
   html body #playlist-hero-backdrop,
@@ -20087,7 +19970,7 @@ html body.perf #tv-karaoke #tvk-hero-art .tvk-hero-layer {
     opacity: 0 !important;
   }
 
-  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop) .artist-hero-bg-scrim {
+  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop, #local-hero-backdrop) .artist-hero-bg-scrim {
     background: linear-gradient(
       to bottom,
       rgba(0, 0, 0, 0.28) 0%,
@@ -20101,7 +19984,7 @@ html body.perf #tv-karaoke #tvk-hero-art .tvk-hero-layer {
     ) !important;
   }
 
-  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop).is-bright-banner .artist-hero-bg-scrim {
+  html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop, #local-hero-backdrop).is-bright-banner .artist-hero-bg-scrim {
     background: linear-gradient(
       to bottom,
       rgba(0, 0, 0, 0.36) 0%,
@@ -20115,8 +19998,8 @@ html body.perf #tv-karaoke #tvk-hero-art .tvk-hero-layer {
     ) !important;
   }
 
-  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop) .artist-hero-bg-scrim,
-  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop).is-bright-banner .artist-hero-bg-scrim {
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop, #local-hero-backdrop) .artist-hero-bg-scrim,
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) :is(#artist-hero-backdrop, #favorites-hero-backdrop, #playlist-hero-backdrop, #album-hero-backdrop, #local-hero-backdrop).is-bright-banner .artist-hero-bg-scrim {
     background: linear-gradient(
       to bottom,
       rgba(0, 0, 0, 0.24) 0%,
@@ -20135,9 +20018,15 @@ html body.perf #tv-karaoke #tvk-hero-art .tvk-hero-layer {
   html body #view-favorites #favorites-playlist-header .playlist-cover-wrapper,
   html body #view-favorites .playlist-detail-header .favorites-heart-cover,
   html body #view-favorites .playlist-detail-header .playlist-cover-wrapper,
+  html body #view-local .local-cloud-cover,
+  html body #view-local #local-playlist-header .local-cloud-cover,
+  html body #view-local #local-playlist-header .playlist-cover-wrapper,
+  html body #view-local .playlist-detail-header .local-cloud-cover,
+  html body #view-local .playlist-detail-header .playlist-cover-wrapper,
   html body #view-playlist-detail .playlist-detail-header.has-artist-banner #playlist-detail-cover,
   html body #view-album.has-artist-banner #album-detail-cover,
   html body #view-favorites .favorites-playlist-label,
+  html body #view-local .favorites-playlist-label,
   html body #view-playlist-detail .playlist-type-badge,
   html body #view-local .playlist-type-badge {
     display: none !important;
@@ -20157,22 +20046,26 @@ html body.perf #tv-karaoke #tvk-hero-art .tvk-hero-layer {
   }
 
   html body #view-favorites #favorites-playlist-header:not(.has-artist-banner),
+  html body #view-local #local-playlist-header:not(.has-artist-banner),
   html body #view-playlist-detail #playlist-detail-header:not(.has-artist-banner),
   html body #view-album .album-side:not(.has-artist-banner) {
     border-radius: 0 !important;
   }
 
-  html body #view-favorites #favorites-hero-backdrop :is(.artist-hero-bg-sharp, .artist-hero-bg-blur) {
+  html body #view-favorites #favorites-hero-backdrop :is(.artist-hero-bg-sharp, .artist-hero-bg-blur),
+  html body #view-local #local-hero-backdrop :is(.artist-hero-bg-sharp, .artist-hero-bg-blur) {
     object-position: center 40% !important;
     transform-origin: center center !important;
   }
 
-  html body #view-favorites #favorites-hero-backdrop .artist-hero-bg-blur {
+  html body #view-favorites #favorites-hero-backdrop .artist-hero-bg-blur,
+  html body #view-local #local-hero-backdrop .artist-hero-bg-blur {
     -webkit-mask-image: linear-gradient(to bottom, transparent 44%, rgba(0, 0, 0, 0.48) 58%, #000 72%, #000 100%) !important;
     mask-image: linear-gradient(to bottom, transparent 44%, rgba(0, 0, 0, 0.48) 58%, #000 72%, #000 100%) !important;
   }
 
   html body #view-favorites #favorites-subtitle,
+  html body #view-local #local-subtitle,
   html body #view-playlist-detail #playlist-detail-count,
   html body #view-album #album-detail-count {
     display: block !important;
@@ -20302,101 +20195,6 @@ html body.perf #tv-karaoke #tvk-hero-art .tvk-hero-layer {
   html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #view-album #album-detail-artist {
     color: var(--md-sys-color-on-surface) !important;
   }
-
-  html body #view-local #local-hero-backdrop {
-    position: absolute !important;
-    top: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-    width: 100% !important;
-    height: calc(clamp(340px, 46dvh, 440px) + env(safe-area-inset-top, 0px)) !important;
-    border-radius: 0 !important;
-    pointer-events: none !important;
-    z-index: 0 !important;
-    background: linear-gradient(
-      to bottom,
-      color-mix(in srgb, var(--md-sys-color-primary-container) 52%, var(--md-sys-color-surface-container-high-solid)) 0%,
-      color-mix(in srgb, var(--md-sys-color-surface-container-solid) 64%, transparent) 58%,
-      var(--page-solid, var(--md-sys-color-background-solid)) 100%
-    ) !important;
-  }
-
-  html body #view-local #local-playlist-header {
-    position: relative !important;
-    z-index: 2 !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: flex-end !important;
-    gap: 10px !important;
-    width: 100% !important;
-    min-height: calc(clamp(280px, 38dvh, 380px) + env(safe-area-inset-top, 0px)) !important;
-    padding: calc(env(safe-area-inset-top, 0px) + 64px) 16px 22px 16px !important;
-    margin: 0 !important;
-    background: transparent !important;
-    border-radius: 0 !important;
-  }
-
-  html body #view-local .local-cloud-cover {
-    width: 68px !important;
-    height: 68px !important;
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    margin: 0 auto 2px auto !important;
-    color: var(--md-sys-color-primary) !important;
-  }
-
-  html body #view-local #local-hero-title {
-    font-family: 'Unbounded', 'Google Sans', var(--font-family) !important;
-    font-size: calc(clamp(22px, 6.2vw, 28px) * var(--font-scale, 1)) !important;
-    font-weight: var(--fw-semibold, 600) !important;
-    color: var(--md-sys-color-on-surface) !important;
-    margin: 0 !important;
-  }
-
-  html body #view-local #local-subtitle {
-    font-size: calc(13px * var(--font-scale, 1)) !important;
-    color: var(--md-sys-color-on-surface-variant) !important;
-    background: transparent !important;
-    padding: 0 !important;
-    border-radius: 0 !important;
-  }
-
-  html body #view-local #btn-play-local {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 8px !important;
-    width: auto !important;
-    min-width: 146px !important;
-    height: 44px !important;
-    padding: 0 24px !important;
-    border-radius: 12px !important;
-    border: none !important;
-    background: var(--md-sys-color-on-surface-solid) !important;
-    color: var(--md-sys-color-background-solid) !important;
-    font-size: calc(15px * var(--font-scale, 1)) !important;
-    font-weight: var(--fw-medium, 500) !important;
-  }
-
-  html body #view-local :is(#btn-shuffle-local, #btn-add-local, #btn-add-local-folder, #btn-rescan-local) {
-    width: auto !important;
-    min-width: 48px !important;
-    height: 44px !important;
-    padding: 0 14px !important;
-    border-radius: 12px !important;
-    border: none !important;
-    background: color-mix(in srgb, var(--md-sys-color-on-surface-solid) 14%, transparent) !important;
-    color: var(--md-sys-color-on-surface) !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-  }
-
 
   html body #view-favorites :is(#favorites-main-content),
   html body #view-playlist-detail :is(#playlist-main-content),

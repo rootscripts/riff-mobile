@@ -8107,16 +8107,8 @@
 
   function syncLocalHeaderCover() {
     try {
-      const localCover = document.querySelector('#view-local .local-cloud-cover');
-      if (localCover) {
-        let img = localCover.querySelector('img.local-cover-img');
-        if (!img) {
-          img = document.createElement('img');
-          img.src = '../../assets/local.png';
-          img.alt = 'Local Files';
-          img.className = 'local-cover-img';
-          localCover.appendChild(img);
-        }
+      if (typeof window.syncLocalHeroBackdrop === 'function') {
+        window.syncLocalHeroBackdrop();
       }
     } catch (_) {}
   }

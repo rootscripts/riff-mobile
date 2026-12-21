@@ -1250,6 +1250,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
         }
         lctx.putImageData(lOut, 0, 0);
         document.documentElement.style.setProperty('--local-cover-img', `url("${lc.canvas.toDataURL('image/png')}")`);
+        if (typeof window.syncLocalHeroBackdrop === 'function') window.syncLocalHeroBackdrop();
       };
       lc.fn = runLocalTransform;
       if (lc.data) {
@@ -1259,7 +1260,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
         lc.img.crossOrigin = 'Anonymous';
         lc.img.onload = () => {
           try {
-            const size = 200;
+            const size = 512;
             lc.canvas = document.createElement('canvas');
             lc.canvas.width = size;
             lc.canvas.height = size;
@@ -2881,6 +2882,7 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
           }
           lctx.putImageData(lOut, 0, 0);
           document.documentElement.style.setProperty('--local-cover-img', `url("${lc.canvas.toDataURL('image/png')}")`);
+          if (typeof window.syncLocalHeroBackdrop === 'function') window.syncLocalHeroBackdrop();
         };
         lc.fn = applyLocalPixels;
         if (lc.data) {
@@ -2891,11 +2893,11 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
           lc.img.onload = () => {
             try {
               lc.canvas = document.createElement('canvas');
-              lc.canvas.width = 200;
-              lc.canvas.height = 200;
+              lc.canvas.width = 512;
+              lc.canvas.height = 512;
               const lctx = lc.canvas.getContext('2d');
-              lctx.drawImage(lc.img, 0, 0, 200, 200);
-              lc.data = new Uint8ClampedArray(lctx.getImageData(0, 0, 200, 200).data);
+              lctx.drawImage(lc.img, 0, 0, 512, 512);
+              lc.data = new Uint8ClampedArray(lctx.getImageData(0, 0, 512, 512).data);
               if (typeof lc.fn === 'function') lc.fn();
             } catch (_) {}
           };
