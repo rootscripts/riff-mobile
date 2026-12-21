@@ -455,6 +455,7 @@
     if (window.state) {
       window.state.favorites = localFavs;
       window.state.playlists = localPls;
+      if (typeof window.invalidateFavoritesIndex === 'function') window.invalidateFavoritesIndex();
     }
     try {
       localStorage.setItem('devsize_favorites', JSON.stringify(localFavs));

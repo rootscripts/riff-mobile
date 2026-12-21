@@ -1509,11 +1509,13 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
 
   (function initMobileDropdownZIndexElevation() {
     const parentSelector = '.settings-card, .settings-row, .setting-item, .setting-row, .m3-group, .settings-section, .tvk-row, .hq-control-group';
+    let hasElevatedParent = false;
     const syncDropdownElevation = () => {
       document.querySelectorAll('.dropdown-parent-open, .is-dropdown-open').forEach((node) => {
         node.classList.remove('dropdown-parent-open', 'is-dropdown-open');
       });
       const openDropdowns = document.querySelectorAll('.m3-dropdown.open, .m3-dropdown-menu.open, .m3-dropdown-menu.visible');
+      hasElevatedParent = openDropdowns.length > 0;
       openDropdowns.forEach((node) => {
         let cur = node.parentElement;
         while (cur && cur !== document.body) {
@@ -1532,7 +1534,10 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
         syncDropdownElevation();
       });
     };
-    document.addEventListener('click', () => {
+    document.addEventListener('click', (ev) => {
+      const target = ev && ev.target;
+      const nearDropdown = Boolean(target && target.closest && target.closest('.m3-dropdown, .m3-dropdown-menu, .m3-dropdown-trigger'));
+      if (!nearDropdown && !hasElevatedParent) return;
       syncDropdownElevation();
       scheduleDropdownElevation();
       setTimeout(syncDropdownElevation, 0);
@@ -1857,9 +1862,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
         tvk.style.setProperty('--rp-grad-top', defTop);
         tvk.style.setProperty('--rp-grad-mid', defMid);
       }
-      if (document.documentElement) {
-        document.documentElement.style.setProperty('--rp-grad-top', defTop);
-        document.documentElement.style.setProperty('--rp-grad-mid', defMid);
+      if (document.documentElement && document.documentElement.style.getPropertyValue('--playbar-cover-tint')) {
         document.documentElement.style.removeProperty('--playbar-cover-tint');
       }
     };
@@ -1903,12 +1906,15 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
         tvk.style.setProperty('--rp-grad-mid', midColor);
       }
       if (document.documentElement) {
-        document.documentElement.style.setProperty('--rp-grad-top', topColor);
-        document.documentElement.style.setProperty('--rp-grad-mid', midColor);
         if (isDark || isGrayscale) {
-          document.documentElement.style.removeProperty('--playbar-cover-tint');
+          if (document.documentElement.style.getPropertyValue('--playbar-cover-tint')) {
+            document.documentElement.style.removeProperty('--playbar-cover-tint');
+          }
         } else {
-          document.documentElement.style.setProperty('--playbar-cover-tint', 'rgb(' + c.r + ', ' + c.g + ', ' + c.b + ')');
+          const nextTint = 'rgb(' + c.r + ', ' + c.g + ', ' + c.b + ')';
+          if (document.documentElement.style.getPropertyValue('--playbar-cover-tint') !== nextTint) {
+            document.documentElement.style.setProperty('--playbar-cover-tint', nextTint);
+          }
         }
       }
     }).catch(() => setNeutralGray());
@@ -3674,6 +3680,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         if (!alreadyFav) {
           const stamped = stampAddedAt(track);
           state.favorites.unshift(stamped);
+          if (typeof window.invalidateFavoritesIndex === 'function') window.invalidateFavoritesIndex();
           addedTracks.push(stamped);
         }
       });
@@ -3914,6 +3921,29 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     }, { passive: true });
   }
 
+  var _trackDateFmt = null;
+  var _trackDateCache = new Map();
+  function formatTrackDateAdded(addedAt) {
+    if (!addedAt) return '';
+    try {
+      const rawDate = Number.isFinite(Number(addedAt)) ? Number(addedAt) : addedAt;
+      const d = new Date(rawDate);
+      if (isNaN(d.getTime())) return '';
+      const key = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+      const cached = _trackDateCache.get(key);
+      if (cached !== undefined) return cached;
+      if (!_trackDateFmt) {
+        _trackDateFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      }
+      const str = _trackDateFmt.format(d);
+      if (_trackDateCache.size > 512) _trackDateCache.clear();
+      _trackDateCache.set(key, str);
+      return str;
+    } catch (_) {
+      return '';
+    }
+  }
+
   function createTrackRow(track, idx, currentCanonicalId, context, tracks, container) {
       if (track && track.artist) track.artist = stripYoutubeTopic(track.artist);
       applyTrackRenames(track);
@@ -3985,17 +4015,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         ? `<span class="track-unavail-wrap"><span class="track-unavail-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span><span class="track-unavail-tip">${escapeHtml(t('Track was removed from the platform, so a cover or remix may play'))}</span></span>`
         : '';
       const titleContent = `<span class="track-title-text">${escapeHtml(track.title || 'untitled')}</span>`;
-      const dateAddedStr = track.addedAt
-        ? (() => {
-            try {
-              const rawDate = Number.isFinite(Number(track.addedAt)) ? Number(track.addedAt) : track.addedAt;
-              const d = new Date(rawDate);
-              return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-            } catch (_) {
-              return '';
-            }
-          })()
-        : '';
+      const dateAddedStr = track.addedAt ? formatTrackDateAdded(track.addedAt) : '';
       const albumStr = track.album || '';
       let playsStr = context === 'artist' ? '' : (track.listenersText || track.playsText || '');
       const cacheKey = ((track.artist || '') + ':::' + (track.title || '')).toLowerCase().trim();
@@ -4436,12 +4456,17 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       container.style.setProperty('padding-top', (basePad + snappedStart * stride) + 'px', 'important');
       container.style.setProperty('padding-bottom', (basePad + Math.max(0, total - endIndex) * stride) + 'px', 'important');
       if (snappedStart === container._lastStartIndex && endIndex === container._lastEndIndex) return;
+      const prevStart = container._lastStartIndex;
+      const prevEnd = container._lastEndIndex;
+      const canReuse = isScrollUpdate && container._lastVirtualListRef === list &&
+        typeof prevStart === 'number' && prevStart >= 0 && typeof prevEnd === 'number' && prevEnd > prevStart &&
+        Math.max(snappedStart, prevStart) < Math.min(endIndex, prevEnd);
       container._lastStartIndex = snappedStart;
       container._lastEndIndex = endIndex;
+      container._lastVirtualListRef = list;
 
       const currentCanonicalId = state.currentTrack ? getTrackCanonicalId(state.currentTrack) : '';
-      const frag = document.createDocumentFragment();
-      for (let idx = snappedStart; idx < endIndex; idx++) {
+      const buildRow = (idx) => {
         const row = createTrackRow(list[idx], idx, currentCanonicalId, context, list, container);
         if (isScrollUpdate) {
           row.classList.add('no-enter-anim');
@@ -4452,7 +4477,73 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         } else {
           row.style.setProperty('--row-idx', String(Math.min(idx - snappedStart, 16)));
         }
-        frag.appendChild(row);
+        return row;
+      };
+
+      if (canReuse) {
+        const existing = Array.from(container.children);
+        const toRemove = [];
+        let minKept = Infinity;
+        let maxKept = -1;
+        let keptCount = 0;
+        let valid = true;
+        for (let i = 0; i < existing.length; i++) {
+          const node = existing[i];
+          if (!node.classList || !node.classList.contains('track-row')) {
+            valid = false;
+            break;
+          }
+          const rIdx = parseInt(node.dataset.trackIndex, 10);
+          if (!Number.isFinite(rIdx)) {
+            valid = false;
+            break;
+          }
+          if (rIdx < snappedStart || rIdx >= endIndex) {
+            toRemove.push(node);
+          } else {
+            if (rIdx < minKept) minKept = rIdx;
+            if (rIdx > maxKept) maxKept = rIdx;
+            keptCount++;
+          }
+        }
+        if (valid && keptCount > 0 && keptCount === (maxKept - minKept + 1)) {
+          for (let i = 0; i < toRemove.length; i++) toRemove[i].remove();
+          const addedRows = [];
+          if (snappedStart < minKept) {
+            const leadFrag = document.createDocumentFragment();
+            for (let idx = snappedStart; idx < minKept; idx++) {
+              const row = buildRow(idx);
+              addedRows.push(row);
+              leadFrag.appendChild(row);
+            }
+            container.insertBefore(leadFrag, container.firstChild);
+          }
+          if (maxKept + 1 < endIndex) {
+            const tailFrag = document.createDocumentFragment();
+            for (let idx = maxKept + 1; idx < endIndex; idx++) {
+              const row = buildRow(idx);
+              addedRows.push(row);
+              tailFrag.appendChild(row);
+            }
+            container.appendChild(tailFrag);
+          }
+          if (!container._rowStride) {
+            const rows = container.querySelectorAll('.track-row');
+            if (rows.length >= 2) {
+              const measured = rows[1].offsetTop - rows[0].offsetTop;
+              if (measured > 24 && measured < 150) container._rowStride = measured;
+            }
+          }
+          if (addedRows.length > 0 && typeof refreshOverflowFades === 'function') {
+            for (let i = 0; i < addedRows.length; i++) refreshOverflowFades(addedRows[i]);
+          }
+          return;
+        }
+      }
+
+      const frag = document.createDocumentFragment();
+      for (let idx = snappedStart; idx < endIndex; idx++) {
+        frag.appendChild(buildRow(idx));
       }
       unobserveContainerCovers(container);
       container.innerHTML = '';
@@ -15457,7 +15548,12 @@ function bindCoverHoldZoom(wrapEl) {
     document.addEventListener('click', handleIndicatorClick, false);
     var audioCardForInd = document.querySelector('.audio-menu-card');
     if (audioCardForInd) {
-      audioCardForInd.addEventListener('input', () => scheduleSlidingIndicators(false), false);
+      audioCardForInd.addEventListener('input', (ev) => {
+        const tgt = ev && ev.target;
+        const id = tgt && tgt.id ? tgt.id : '';
+        if (id && !/speed|pitch|preset/i.test(id) && !(tgt.closest && tgt.closest('#speed-preset-pills, .speed-preset-pills, .hq-presets-chips'))) return;
+        scheduleSlidingIndicators(false);
+      }, false);
     }
     window.addEventListener('resize', () => scheduleSlidingIndicators(true));
 

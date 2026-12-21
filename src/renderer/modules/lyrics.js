@@ -7,6 +7,12 @@ window.updateLyricsBadge = updateLyricsBadge;
   var tvkBraccatoScroller = null;
   var tvkBraccatoEl = null;
   var tvkBraccatoRafId = 0;
+  var tvkBraccatoTickOpts = {
+    playbackRate: 1,
+    passiveScrollEnabled: false,
+    followPausedSeeks: true,
+    smoothScroll: true
+  };
   var tvkBraccatoLoopToken = 0;
   var tvkBraccatoInLoop = false;
   var tvkBraccatoLastSig = '';
@@ -648,12 +654,9 @@ window.updateLyricsBadge = updateLyricsBadge;
     tvkBraccatoLastPlaying = isPlaying;
 
     const smoothScroll = !snapScroll && !document.body.classList.contains('perf');
-    view.tickOptions = {
-      playbackRate,
-      passiveScrollEnabled: false,
-      followPausedSeeks: true,
-      smoothScroll
-    };
+    tvkBraccatoTickOpts.playbackRate = playbackRate;
+    tvkBraccatoTickOpts.smoothScroll = smoothScroll;
+    view.tickOptions = tvkBraccatoTickOpts;
     if (typeof view.setClock === 'function') {
       view.setClock(nextTime, isPlaying);
     } else if (isPlaying && !view.playing) {
@@ -5547,7 +5550,6 @@ window.updateLyricsBadge = updateLyricsBadge;
     syncTvBanner();
     syncTvLayout();
     syncTvkAmbientBg(true);
-    requestAnimationFrame(updateTvkTitleMarquee);
     el.tvKaraoke.classList.remove('closing');
     el.tvKaraoke.classList.remove('hidden');
     requestAnimationFrame(() => updateTvkTitleMarquee(true));
@@ -5559,7 +5561,6 @@ window.updateLyricsBadge = updateLyricsBadge;
     if (typeof updateTopMomentPin === 'function') updateTopMomentPin();
     if (typeof window.drawTvkScrubberNow === 'function') window.drawTvkScrubberNow();
     requestAnimationFrame(() => {
-      resizeCanvases();
       if (typeof updateTopMomentPin === 'function') updateTopMomentPin();
       if (typeof window.drawTvkScrubberNow === 'function') window.drawTvkScrubberNow();
     });

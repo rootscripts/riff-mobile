@@ -47,6 +47,7 @@ window.HomeCache = HomeCache;
     if (!Array.isArray(state.favorites) || state.favorites.length === 0) {
       const storedFavs = typeof safeArray === 'function' ? safeArray('devsize_favorites') : [];
       state.favorites = storedFavs.length > 0 ? storedFavs : (Array.isArray(state.favorites) ? state.favorites : []);
+      if (typeof invalidateFavoritesIndex === 'function') invalidateFavoritesIndex();
     }
     if (!Array.isArray(state.playlists) || state.playlists.length === 0) {
       const storedPls = typeof safeArray === 'function' ? safeArray('devsize_playlists') : [];
@@ -61,6 +62,7 @@ window.HomeCache = HomeCache;
     const favorites = backfillAddedAt(state.favorites, true);
     if ((favChanged || favorites !== state.favorites) && favorites.length > 0) {
       state.favorites = favorites;
+      if (typeof invalidateFavoritesIndex === 'function') invalidateFavoritesIndex();
       localStorage.setItem('devsize_favorites', JSON.stringify(state.favorites));
     }
     let playlistsChanged = false;
@@ -809,9 +811,55 @@ window.HomeCache = HomeCache;
     });
   }
 
+  var favIndexCanonical = new Set();
+  var favIndexIds = new Set();
+  var favIndexKeys = new Set();
+  var _favIdxRef = null;
+  var _favIdxLen = -1;
+  var _favIdxFirst = null;
+  var _favIdxLast = null;
+  var _favIdxDirty = true;
+
+  function invalidateFavoritesIndex() {
+    _favIdxDirty = true;
+  }
+  window.invalidateFavoritesIndex = invalidateFavoritesIndex;
+
+  function ensureFavoritesIndex() {
+    const favs = state.favorites || [];
+    const len = favs.length;
+    const first = len > 0 ? favs[0] : null;
+    const last = len > 0 ? favs[len - 1] : null;
+    if (!_favIdxDirty && favs === _favIdxRef && len === _favIdxLen && first === _favIdxFirst && last === _favIdxLast) {
+      return;
+    }
+    favIndexCanonical.clear();
+    favIndexIds.clear();
+    favIndexKeys.clear();
+    for (let i = 0; i < len; i++) {
+      const f = favs[i];
+      if (!f) continue;
+      const cid = getTrackCanonicalId(f);
+      if (cid) favIndexCanonical.add(cid);
+      if (f.id) favIndexIds.add(String(f.id));
+      const key = getNormalizedFavTrackKey(f);
+      if (key) favIndexKeys.add(key);
+    }
+    _favIdxRef = favs;
+    _favIdxLen = len;
+    _favIdxFirst = first;
+    _favIdxLast = last;
+    _favIdxDirty = false;
+  }
+
   function isTrackFavorited(track) {
     if (!track) return false;
-    return (state.favorites || []).some(f => isSameFavoriteTrack(f, track));
+    ensureFavoritesIndex();
+    const cid = getTrackCanonicalId(track);
+    if (cid && favIndexCanonical.has(cid)) return true;
+    if (track.id && favIndexIds.has(String(track.id))) return true;
+    const key = getNormalizedFavTrackKey(track);
+    return Boolean(key && favIndexKeys.has(key));
   }
 
   function toggleFavorite(track) {
@@ -1140,10 +1188,11 @@ window.HomeCache = HomeCache;
   function toggleFavoriteTrack(track, sourceRow = null) {
     if (!track) return;
     repairTikTokTrack(track);
-    const exists = (state.favorites || []).some(f => isSameFavoriteTrack(f, track));
+    const exists = isTrackFavorited(track);
 
     if (exists) {
       state.favorites = (state.favorites || []).filter(f => !isSameFavoriteTrack(f, track));
+      invalidateFavoritesIndex();
     } else {
       const stamped = stampAddedAt(track);
       let resolvedThumb = (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(track) : '') || track.thumbnail || track.cover || '';
@@ -1156,6 +1205,7 @@ window.HomeCache = HomeCache;
         if (!track.thumbnail) track.thumbnail = resolvedThumb;
       }
       state.favorites.unshift(stamped);
+      invalidateFavoritesIndex();
     }
 
     if (state.favorites.length === 0) window.__riffAllowEmptyClear = true;
@@ -4082,6 +4132,7 @@ window.HomeCache = HomeCache;
       const [moved] = displayed.splice(fromIdx, 1);
       displayed.splice(toIdx, 0, moved);
       state.favorites = displayed.slice();
+      invalidateFavoritesIndex();
       localStorage.setItem('devsize_favorites', JSON.stringify(state.favorites));
       el.favoritesTracksList._lastStartIndex = -1;
       el.favoritesTracksList._lastEndIndex = -1;

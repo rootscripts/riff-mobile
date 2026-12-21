@@ -4580,14 +4580,18 @@
       document.body.classList.contains('force-reduced-motion') ||
       document.body.classList.contains('perf') ||
       (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const sig = `${pillW.toFixed(1)}|${x.toFixed(1)}|1`;
+    if (nav._indicatorPositioned && ind._lastPillSig === sig) return;
+    ind._lastPillSig = sig;
     if (reduced) {
       ind.classList.add('no-transition');
       ind.style.width = `${pillW.toFixed(1)}px`;
       ind.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
       ind.style.opacity = '1';
-      void ind.offsetWidth;
       requestAnimationFrame(() => {
-        if (ind) ind.classList.remove('no-transition');
+        requestAnimationFrame(() => {
+          if (ind) ind.classList.remove('no-transition');
+        });
       });
       nav._indicatorPositioned = true;
       return;
@@ -5995,6 +5999,14 @@
 
   function clearViewSlideStyles(viewEl) {
     if (!viewEl) return;
+    if (viewEl._slideRaf1) {
+      cancelAnimationFrame(viewEl._slideRaf1);
+      viewEl._slideRaf1 = 0;
+    }
+    if (viewEl._slideRaf2) {
+      cancelAnimationFrame(viewEl._slideRaf2);
+      viewEl._slideRaf2 = 0;
+    }
     if (viewEl._slideTimer) {
       clearTimeout(viewEl._slideTimer);
       viewEl._slideTimer = 0;
@@ -6020,27 +6032,30 @@
     nextViewEl.classList.add('ios-page-over');
     nextViewEl.style.setProperty('transition', 'none', 'important');
     nextViewEl.style.setProperty('transform', 'translate3d(100%, 0, 0)', 'important');
-    void nextViewEl.offsetWidth;
 
-    requestAnimationFrame(() => {
-      if (prevViewEl && prevViewEl !== nextViewEl) {
-        prevViewEl.style.setProperty('transition', 'transform 320ms cubic-bezier(0.32, 0.72, 0, 1)', 'important');
-        prevViewEl.style.setProperty('transform', 'translate3d(-24%, 0, 0)', 'important');
-      }
-      nextViewEl.style.setProperty('transition', 'transform 320ms cubic-bezier(0.32, 0.72, 0, 1)', 'important');
-      nextViewEl.style.setProperty('transform', 'translate3d(0, 0, 0)', 'important');
+    nextViewEl._slideRaf1 = requestAnimationFrame(() => {
+      nextViewEl._slideRaf1 = 0;
+      nextViewEl._slideRaf2 = requestAnimationFrame(() => {
+        nextViewEl._slideRaf2 = 0;
+        if (prevViewEl && prevViewEl !== nextViewEl) {
+          prevViewEl.style.setProperty('transition', 'transform 320ms cubic-bezier(0.32, 0.72, 0, 1)', 'important');
+          prevViewEl.style.setProperty('transform', 'translate3d(-24%, 0, 0)', 'important');
+        }
+        nextViewEl.style.setProperty('transition', 'transform 320ms cubic-bezier(0.32, 0.72, 0, 1)', 'important');
+        nextViewEl.style.setProperty('transform', 'translate3d(0, 0, 0)', 'important');
 
-      let done = false;
-      const finish = () => {
-        if (done) return;
-        done = true;
-        if (prevViewEl && prevViewEl !== nextViewEl) clearViewSlideStyles(prevViewEl);
-        clearViewSlideStyles(nextViewEl);
-      };
-      nextViewEl.addEventListener('transitionend', (ev) => {
-        if (ev.target === nextViewEl && ev.propertyName === 'transform') finish();
-      }, { once: true });
-      nextViewEl._slideTimer = setTimeout(finish, 340);
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          if (prevViewEl && prevViewEl !== nextViewEl) clearViewSlideStyles(prevViewEl);
+          clearViewSlideStyles(nextViewEl);
+        };
+        nextViewEl.addEventListener('transitionend', (ev) => {
+          if (ev.target === nextViewEl && ev.propertyName === 'transform') finish();
+        }, { once: true });
+        nextViewEl._slideTimer = setTimeout(finish, 340);
+      });
     });
   }
 
@@ -6070,26 +6085,29 @@
     leavingEl.style.setProperty('top', `-${Math.max(0, Math.round(leavingScrollTop || 0))}px`, 'important');
     leavingEl.style.setProperty('transition', 'none', 'important');
     leavingEl.style.setProperty('transform', 'translate3d(0, 0, 0)', 'important');
-    void leavingEl.offsetWidth;
 
-    requestAnimationFrame(() => {
-      enteringEl.style.setProperty('transition', 'transform 280ms cubic-bezier(0.32, 0.72, 0, 1)', 'important');
-      enteringEl.style.setProperty('transform', 'translate3d(0, 0, 0)', 'important');
+    leavingEl._slideRaf1 = requestAnimationFrame(() => {
+      leavingEl._slideRaf1 = 0;
+      leavingEl._slideRaf2 = requestAnimationFrame(() => {
+        leavingEl._slideRaf2 = 0;
+        enteringEl.style.setProperty('transition', 'transform 280ms cubic-bezier(0.32, 0.72, 0, 1)', 'important');
+        enteringEl.style.setProperty('transform', 'translate3d(0, 0, 0)', 'important');
 
-      leavingEl.style.setProperty('transition', 'transform 280ms cubic-bezier(0.32, 0.72, 0, 1)', 'important');
-      leavingEl.style.setProperty('transform', 'translate3d(100%, 0, 0)', 'important');
+        leavingEl.style.setProperty('transition', 'transform 280ms cubic-bezier(0.32, 0.72, 0, 1)', 'important');
+        leavingEl.style.setProperty('transform', 'translate3d(100%, 0, 0)', 'important');
 
-      let done = false;
-      const finish = () => {
-        if (done) return;
-        done = true;
-        clearViewSlideStyles(leavingEl);
-        clearViewSlideStyles(enteringEl);
-      };
-      leavingEl.addEventListener('transitionend', (ev) => {
-        if (ev.target === leavingEl && ev.propertyName === 'transform') finish();
-      }, { once: true });
-      leavingEl._slideTimer = setTimeout(finish, 300);
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          clearViewSlideStyles(leavingEl);
+          clearViewSlideStyles(enteringEl);
+        };
+        leavingEl.addEventListener('transitionend', (ev) => {
+          if (ev.target === leavingEl && ev.propertyName === 'transform') finish();
+        }, { once: true });
+        leavingEl._slideTimer = setTimeout(finish, 300);
+      });
     });
     return ok;
   }
@@ -10242,12 +10260,24 @@
     }
 
     try {
+      let lastObsPrimary = document.documentElement.style.getPropertyValue('--md-sys-color-primary')?.trim() || '';
+      let lastObsAccent = (window.state && window.state.themeAccent) || '';
+      let lastObsIntensity = (window.state && typeof window.state.themeIntensity === 'number') ? window.state.themeIntensity : -1;
+      let themeFilterTimer = 0;
       themeObsRef = new MutationObserver(() => {
-        if (isUpdatingLocalCoverFilter || themeFilterRaf) return;
-        themeFilterRaf = requestAnimationFrame(() => {
-          themeFilterRaf = 0;
-          updateLocalCoverFilter();
-        });
+        if (isUpdatingLocalCoverFilter) return;
+        const curPrimary = document.documentElement.style.getPropertyValue('--md-sys-color-primary')?.trim() || '';
+        const curAccent = (window.state && window.state.themeAccent) || '';
+        const curIntensity = (window.state && typeof window.state.themeIntensity === 'number') ? window.state.themeIntensity : -1;
+        if (curPrimary === lastObsPrimary && curAccent === lastObsAccent && curIntensity === lastObsIntensity) return;
+        lastObsPrimary = curPrimary;
+        lastObsAccent = curAccent;
+        lastObsIntensity = curIntensity;
+        if (themeFilterTimer) clearTimeout(themeFilterTimer);
+        themeFilterTimer = setTimeout(() => {
+          themeFilterTimer = 0;
+          if (!isUpdatingLocalCoverFilter) updateLocalCoverFilter();
+        }, 120);
       });
       themeObsRef.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'] });
     } catch (_) {}

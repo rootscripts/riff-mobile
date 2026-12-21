@@ -2923,7 +2923,21 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       }
     };
     refreshLikedCoverTint();
-    new MutationObserver(refreshLikedCoverTint).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+    let likedTintObsTimer = 0;
+    let lastObservedPrimary = document.documentElement.style.getPropertyValue('--md-sys-color-primary')?.trim() || '';
+    let lastObservedThemeState = `${document.body.classList.contains('theme-light') ? 'light' : 'dark'}|${state.themeIntensity ?? 85}|${state.themeBrightness ?? 20}|${state.monoBrightness ?? 100}|${state.paletteStyle || 'classic'}`;
+    new MutationObserver(() => {
+      const nextPrimary = document.documentElement.style.getPropertyValue('--md-sys-color-primary')?.trim() || '';
+      const nextThemeState = `${document.body.classList.contains('theme-light') ? 'light' : 'dark'}|${state.themeIntensity ?? 85}|${state.themeBrightness ?? 20}|${state.monoBrightness ?? 100}|${state.paletteStyle || 'classic'}`;
+      if (nextPrimary === lastObservedPrimary && nextThemeState === lastObservedThemeState) return;
+      lastObservedPrimary = nextPrimary;
+      lastObservedThemeState = nextThemeState;
+      if (likedTintObsTimer) clearTimeout(likedTintObsTimer);
+      likedTintObsTimer = setTimeout(() => {
+        likedTintObsTimer = 0;
+        refreshLikedCoverTint();
+      }, 120);
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
 
 window.generateM3Palette = generateM3Palette;
 window.analyzeCover = analyzeCover;
