@@ -1560,7 +1560,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     const slotTrackTitle = track.title || 'Untitled';
     const slotTrackArtist = track.artist || '';
     const slotTitleKey = String(track.id || '') + '|' + slotTrackTitle;
-    const slotArtistKey = String(track.id || '') + '|' + slotTrackArtist + '|' + (typeof isTrackExplicit === 'function' && isTrackExplicit(track) ? 'E' : '');
+    const slotArtistKey = String(track.id || '') + '|' + slotTrackArtist;
     const combinedTrackKey = slotTitleKey + '||' + slotArtistKey;
     const isSameTrackMeta = window._lastNowPlayingTrackKey === combinedTrackKey;
 
@@ -1588,13 +1588,10 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
         riffSlotSwap(el.playbarArtist, (s) => {
           renderClickableArtists(s, track.artist, track);
           s.insertAdjacentHTML('afterbegin', getTrackSourceBadgeHtml(track));
-          if (typeof isTrackExplicit === 'function' && isTrackExplicit(track)) {
-            const badge = document.createElement('span');
-            badge.className = 'explicit-badge';
-            badge.title = 'Explicit';
-            badge.textContent = 'E';
-            s.prepend(badge);
-          }
+          const expNode = typeof window.createExplicitBadgeNode === 'function'
+            ? window.createExplicitBadgeNode(track)
+            : (typeof isTrackExplicit === 'function' && isTrackExplicit(track) ? (() => { const b = document.createElement('span'); b.className = 'explicit-badge'; b.title = 'Explicit'; b.textContent = 'E'; return b; })() : null);
+          if (expNode) s.prepend(expNode);
         }, slotArtistKey, slotDir);
       }
       if (typeof window.applyArtistAvatar === 'function') {
@@ -1714,13 +1711,10 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
       if (!(el.rightPanelArtist._slotKey === slotArtistKey && el.rightPanelArtist.querySelector(':scope > .riff-slot-in'))) {
         riffSlotSwap(el.rightPanelArtist, (s) => {
           renderClickableArtists(s, track.artist, track);
-          if (typeof isTrackExplicit === 'function' && isTrackExplicit(track)) {
-            const badge = document.createElement('span');
-            badge.className = 'explicit-badge';
-            badge.title = 'Explicit';
-            badge.textContent = 'E';
-            s.prepend(badge);
-          }
+          const expNode = typeof window.createExplicitBadgeNode === 'function'
+            ? window.createExplicitBadgeNode(track)
+            : (typeof isTrackExplicit === 'function' && isTrackExplicit(track) ? (() => { const b = document.createElement('span'); b.className = 'explicit-badge'; b.title = 'Explicit'; b.textContent = 'E'; return b; })() : null);
+          if (expNode) s.prepend(expNode);
         }, slotArtistKey, slotDir);
       }
     }
@@ -1813,13 +1807,10 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
             }
             riffSlotSwap(tvkArtistEl, (s) => {
               renderClickableArtists(s, track.artist, track);
-              if (typeof isTrackExplicit === 'function' && isTrackExplicit(track)) {
-                const badge = document.createElement('span');
-                badge.className = 'explicit-badge';
-                badge.title = 'Explicit';
-                badge.textContent = 'E';
-                s.prepend(badge);
-              }
+              const expNode = typeof window.createExplicitBadgeNode === 'function'
+                ? window.createExplicitBadgeNode(track)
+                : (typeof isTrackExplicit === 'function' && isTrackExplicit(track) ? (() => { const b = document.createElement('span'); b.className = 'explicit-badge'; b.title = 'Explicit'; b.textContent = 'E'; return b; })() : null);
+              if (expNode) s.prepend(expNode);
             }, slotArtistKey, slotDir);
           }
           if (typeof window.applyArtistAvatar === 'function') {
@@ -3985,7 +3976,9 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         }
       }
       const showArtist = !isAlbum;
-      const explicitTag = isTrackExplicit(track) ? '<span class="explicit-badge" title="Explicit">E</span>' : '';
+      const explicitTag = typeof window.getExplicitBadgeHtml === 'function'
+        ? window.getExplicitBadgeHtml(track)
+        : (isTrackExplicit(track) ? '<span class="explicit-badge" title="Explicit">E</span>' : '');
       const sourceBadgeHtml = getTrackSourceBadgeHtml(track);
       const isUnavail = context === 'playlist' && Boolean(track.isUnavailable || track._gaveUp);
       const unavailBadgeHtml = isUnavail
