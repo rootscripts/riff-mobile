@@ -10,7 +10,7 @@
 
 <br/>
 
-<img width="542" height="600" alt="Riff Mobile" src="./github/readme/Group 43.png" />
+<img width="542" height="600" alt="изображение" src="https://github.com/user-attachments/assets/6ca1d05e-2743-44cb-b098-00a9943ebbea" />
 
 </div>
 
