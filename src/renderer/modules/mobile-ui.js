@@ -2130,10 +2130,10 @@
         const fb = document.getElementById('tv-cover-fallback');
         if (missing) {
           tvCover.style.setProperty('display', 'none', 'important');
-          if (fb) fb.style.setProperty('display', 'flex', 'important');
+          if (fb) fb.style.removeProperty('display');
         } else {
           tvCover.style.removeProperty('display');
-          if (fb) fb.style.setProperty('display', 'none', 'important');
+          if (fb) fb.style.removeProperty('display');
         }
       };
       new MutationObserver(syncCoverState).observe(tvCover, { attributes: true, attributeFilter: ['src', 'class'] });
@@ -2970,7 +2970,7 @@
       let lastDy = 0;
 
       railDrawer.addEventListener('touchstart', (e) => {
-        if (!isMobile() || !railDrawer.classList.contains('in-tvk') || !railDrawer.classList.contains('open')) return;
+        if (!isMobile() || !railDrawer.classList.contains('open')) return;
         if (!e.touches || e.touches.length !== 1) return;
         const scroller = railDrawer.querySelector('.presets-chips-container');
         if (scroller && scroller.contains(e.target) && scroller.scrollTop > 1) return;
@@ -4100,9 +4100,18 @@
       document.body.appendChild(navTooltip);
     }
 
+    let hideNavTip = () => {};
     if (!nav._tooltipBound) {
       nav._tooltipBound = true;
       let tipTimer = null;
+      hideNavTip = () => {
+        if (tipTimer) {
+          clearTimeout(tipTimer);
+          tipTimer = null;
+        }
+        if (navTooltip) navTooltip.classList.remove('visible');
+      };
+      nav._hideNavTip = hideNavTip;
       const showNavTip = (btn) => {
         if (!isMobile() || !btn || !navTooltip) return;
         const rect = btn.getBoundingClientRect();
@@ -4110,9 +4119,8 @@
         const rawLabel = btn.getAttribute('data-tip') || btn.getAttribute('aria-label') || '';
         const text = typeof window.t === 'function' ? window.t(rawLabel) : rawLabel;
         if (!text) return;
-        clearTimeout(tipTimer);
+        hideNavTip();
         navTooltip.textContent = text;
-        navTooltip.classList.remove('visible');
         const tipW = Math.max(44, navTooltip.offsetWidth || 64);
         const cx = rect.left + rect.width / 2;
         const pad = 10;
@@ -4133,6 +4141,8 @@
         const btn = e.target.closest('.mobile-nav-btn');
         if (btn) showNavTip(btn);
       }, { passive: true });
+    } else if (typeof nav._hideNavTip === 'function') {
+      hideNavTip = nav._hideNavTip;
     }
 
     let moreBackdrop = document.getElementById('mobile-more-backdrop');
@@ -4380,8 +4390,13 @@
       btnPresets.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
+        hideNavTip();
         closeNativeQueuePanel();
         closeMobileMoreSheet();
+        const rd = document.getElementById('rail-drawer');
+        if (rd && isMobile() && rd.parentElement !== document.body) {
+          document.body.appendChild(rd);
+        }
         const drawerBtn = document.getElementById('btn-toggle-presets-drawer') || document.getElementById('btn-sb-presets');
         if (drawerBtn) drawerBtn.click();
       });
@@ -6704,10 +6719,13 @@
       }
       const presetsBackdrop = document.getElementById('tvk-presets-backdrop');
       if (presetsBackdrop) {
-        const shouldHide = !(isOpen && inTvk);
+        const shouldHide = !isOpen;
         if (presetsBackdrop.classList.contains('hidden') !== shouldHide) {
           presetsBackdrop.classList.toggle('hidden', shouldHide);
         }
+      }
+      if (isOpen && nav && typeof nav._hideNavTip === 'function') {
+        nav._hideNavTip();
       }
     };
 

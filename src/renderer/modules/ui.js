@@ -1165,6 +1165,9 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
 
   function applyDrawerState(triggerBtn) {
     if (!railDrawer) return;
+    if ((typeof window.isMobile === 'function' ? window.isMobile() : window.innerWidth <= 768) && railDrawer.parentElement !== document.body) {
+      document.body.appendChild(railDrawer);
+    }
 
     const btnSbP = document.getElementById('btn-sb-presets');
     if (btnSbP) btnSbP.classList.toggle('active', openDrawerState === 'presets');

@@ -4759,6 +4759,9 @@ window.updateLyricsBadge = updateLyricsBadge;
           '<img class="tvk-hero-img-sharp" alt="" decoding="async" referrerpolicy="no-referrer">' +
           '<img class="tvk-hero-img-blur" alt="" decoding="async" referrerpolicy="no-referrer">' +
         '</div>' +
+        '<div class="tvk-hero-fallback" id="tvk-hero-fallback" aria-hidden="true">' +
+          '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10.0909 11.9629L19.3636 8.63087V14.1707C18.8126 13.8538 18.1574 13.67 17.4545 13.67C15.4964 13.67 13.9091 15.096 13.9091 16.855C13.9091 18.614 15.4964 20.04 17.4545 20.04C19.4126 20.04 21 18.614 21 16.855L21 7.49236C21 6.37238 21 5.4331 20.9123 4.68472C20.8999 4.57895 20.8852 4.4738 20.869 4.37569C20.7845 3.86441 20.6352 3.38745 20.347 2.98917C19.6621 2.36679 18.0233 1.93852 17.1298 2.14305C16.2657 2.34086 15.1944 2.74368 13.8808 3.23763L11.5963 4.09656C10.0494 4.72734 8.95707 5.57828 8.50501 6.81203C8.4545 7.22978 8.45452 7.7378 8.45455 8.33743V16.1307C7.90347 15.8138 7.24835 15.63 6.54545 15.63C4.58735 15.63 3 17.056 3 18.815C3 20.574 4.58735 22 6.54545 22C8.50355 22 10.0909 20.574 10.0909 18.815L10.0909 11.9629Z"/></svg>' +
+        '</div>' +
         '<div class="tvk-hero-scrim"></div>';
       const layoutRef = tv.querySelector('.tv-karaoke-layout');
       if (layoutRef) {
@@ -4775,13 +4778,20 @@ window.updateLyricsBadge = updateLyricsBadge;
     if (!hero) return;
     const cleanThumb = String(thumb || '').trim();
     if (!cleanThumb) {
+      tvkHeroToken++;
       activeTvkHeroThumb = '';
       hero.classList.add('is-empty');
+      hero.querySelectorAll('.tvk-hero-img-sharp, .tvk-hero-img-blur').forEach((img) => {
+        img.onload = null;
+        img.onerror = null;
+        img.removeAttribute('src');
+      });
       return;
     }
     if (cleanThumb === activeTvkHeroThumb && !hero.classList.contains('is-empty')) return;
     activeTvkHeroThumb = cleanThumb;
     const tok = ++tvkHeroToken;
+    const isLocalScheme = /^(data:|blob:|file:|capacitor:|_capacitor_file_)/i.test(cleanThumb);
     const curId = activeTvkHeroLayer === 'a' ? 'tvk-hero-layer-a' : 'tvk-hero-layer-b';
     const nextId = activeTvkHeroLayer === 'a' ? 'tvk-hero-layer-b' : 'tvk-hero-layer-a';
     const curLayer = document.getElementById(curId);
@@ -4797,6 +4807,7 @@ window.updateLyricsBadge = updateLyricsBadge;
       activeTvkHeroLayer = nextId === 'tvk-hero-layer-a' ? 'a' : 'b';
     };
     if (sharpImg) {
+      sharpImg.referrerPolicy = isLocalScheme ? '' : 'no-referrer';
       sharpImg.onload = commitSwap;
       sharpImg.onerror = () => {
         if (tok === tvkHeroToken) hero.classList.add('is-empty');
@@ -4804,6 +4815,7 @@ window.updateLyricsBadge = updateLyricsBadge;
       sharpImg.src = cleanThumb;
     }
     if (blurImg) {
+      blurImg.referrerPolicy = isLocalScheme ? '' : 'no-referrer';
       blurImg.src = cleanThumb;
     }
     if (sharpImg && sharpImg.complete && sharpImg.naturalWidth > 0) {
@@ -5025,17 +5037,35 @@ window.updateLyricsBadge = updateLyricsBadge;
       tvkMarqueeAnim = null;
     }
     if (tvkMarqueeTarget) {
-      tvkMarqueeTarget.style.transform = '';
+      try {
+        if (typeof tvkMarqueeTarget.getAnimations === 'function') {
+          tvkMarqueeTarget.getAnimations().forEach((a) => { try { a.cancel(); } catch (_) {} });
+        }
+      } catch (_) {}
+      tvkMarqueeTarget.style.transform = 'translate3d(0, 0, 0)';
       tvkMarqueeTarget.style.willChange = '';
       tvkMarqueeTarget = null;
     }
+    const titleElRef = el.tvKaraokeTitle || document.getElementById('tv-karaoke-title');
+    if (titleElRef) {
+      titleElRef.scrollLeft = 0;
+      const curInner = titleElRef.querySelector('.tvk-title-inner');
+      if (curInner) {
+        try {
+          if (typeof curInner.getAnimations === 'function') {
+            curInner.getAnimations().forEach((a) => { try { a.cancel(); } catch (_) {} });
+          }
+        } catch (_) {}
+        curInner.style.transform = 'translate3d(0, 0, 0)';
+        curInner.style.willChange = '';
+      }
+    }
     tvkMarqueeLastKey = '';
     if (resetVisual) {
-      const titleEl = el.tvKaraokeTitle || document.getElementById('tv-karaoke-title');
-      if (titleEl) {
-        titleEl.classList.remove('is-marquee', 'is-overflowing', 'marquee-phase-start', 'marquee-phase-scroll', 'marquee-phase-end');
-        titleEl.style.removeProperty('--tvk-marquee-dist');
-        titleEl.style.removeProperty('--tvk-marquee-dur');
+      if (titleElRef) {
+        titleElRef.classList.remove('is-marquee', 'is-overflowing', 'marquee-phase-start', 'marquee-phase-scroll', 'marquee-phase-end');
+        titleElRef.style.removeProperty('--tvk-marquee-dist');
+        titleElRef.style.removeProperty('--tvk-marquee-dur');
       }
     }
   }
@@ -5151,6 +5181,8 @@ window.updateLyricsBadge = updateLyricsBadge;
       }
       const boxW = titleEl.clientWidth;
       if (boxW <= 20) return;
+      titleEl.scrollLeft = 0;
+      inner.style.transform = 'translate3d(0, 0, 0)';
       const curText = inner.textContent || '';
       const reduced = _isTvkMarqueeReduced();
       const key = `${curText}|${boxW}|${reduced ? 1 : 0}`;
@@ -5326,11 +5358,11 @@ window.updateLyricsBadge = updateLyricsBadge;
           coverEl.classList.add('tv-cover-missing');
           coverEl.removeAttribute('src');
           coverEl.style.setProperty('display', 'none', 'important');
-          if (fallbackEl) fallbackEl.style.setProperty('display', 'flex', 'important');
+          if (fallbackEl) fallbackEl.style.removeProperty('display');
         } else {
           coverEl.classList.remove('tv-cover-missing', 'img-broken');
           coverEl.style.removeProperty('display');
-          if (fallbackEl) fallbackEl.style.setProperty('display', 'none', 'important');
+          if (fallbackEl) fallbackEl.style.removeProperty('display');
         }
       };
       coverEl.onerror = () => {
@@ -5340,9 +5372,14 @@ window.updateLyricsBadge = updateLyricsBadge;
       if (thumb) {
         if (coverEl.dataset.currentThumb !== thumb || coverEl.classList.contains('tv-cover-missing') || !coverEl.getAttribute('src')) {
           coverEl.dataset.currentThumb = thumb;
+          const isLocalScheme = /^(data:|blob:|file:|capacitor:|_capacitor_file_)/i.test(thumb);
           const preImg = new Image();
-          preImg.referrerPolicy = 'no-referrer';
-          coverEl.referrerPolicy = 'no-referrer';
+          if (!isLocalScheme) {
+            preImg.referrerPolicy = 'no-referrer';
+            coverEl.referrerPolicy = 'no-referrer';
+          } else {
+            coverEl.removeAttribute('referrerpolicy');
+          }
           preImg.onload = () => {
             if (coverEl.dataset.currentThumb === thumb) {
               setTvkCoverMissing(false);
