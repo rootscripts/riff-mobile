@@ -1208,7 +1208,7 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
     }
     const allowPending = Boolean(opts && opts.allowPending);
     const isCurrent = Boolean(typeof state !== 'undefined' && state && state.currentTrack && (track === state.currentTrack || (track.id && state.currentTrack.id && String(track.id) === String(state.currentTrack.id))));
-    const isLoadingCurrent = Boolean(isCurrent && typeof state !== 'undefined' && state && (state.isLoadingLyrics || !state.lyricsLoaded));
+    const isLoadingCurrent = Boolean(isCurrent && typeof state !== 'undefined' && state && state.isLoadingLyrics === true);
     if (track._explicitPending === true || isLoadingCurrent || allowPending) {
       return 'pending';
     }
@@ -1235,6 +1235,16 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
       const skel = document.createElement('span');
       skel.className = 'riff-explicit-skel';
       slot.appendChild(skel);
+      setTimeout(() => {
+        if (!slot.isConnected || slot.dataset.resolved === '1') return;
+        slot.dataset.resolved = '1';
+        if (_isExplicitMotionReduced()) {
+          slot.remove();
+        } else {
+          slot.classList.add('is-collapsing');
+          setTimeout(() => { if (slot.isConnected) slot.remove(); }, 200);
+        }
+      }, 5000);
       return slot;
     }
     return null;
@@ -1267,7 +1277,6 @@ window.verifyAndApplyPromocode = verifyAndApplyPromocode;
     const escKey = (typeof CSS !== 'undefined' && typeof CSS.escape === 'function') ? CSS.escape(key) : key.replace(/["\\]/g, '\\$&');
     const slots = key ? document.querySelectorAll(`.riff-explicit-slot[data-explicit-key="${escKey}"]`) : [];
     slots.forEach((slot) => {
-      if (token !== undefined && slot.dataset.explicitToken && slot.dataset.explicitToken !== String(token)) return;
       if (slot.dataset.resolved === '1') return;
       slot.dataset.resolved = '1';
       if (resolved) {

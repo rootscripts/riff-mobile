@@ -1664,7 +1664,10 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
       : hostEl.querySelector(':scope > .riff-artist-avatar-slot');
     if (guardEl._riffAvatarKey === key && existingSlot && existingSlot.isConnected && !existingSlot.classList.contains('is-collapsing')) {
       guardEl._riffAvatarTrackId = trackId;
-      return;
+      const stillPending = !existingSlot.classList.contains('is-resolved') && Boolean(existingSlot.querySelector('.riff-artist-avatar-skel'));
+      if (!stillPending) return;
+      const lateHit = _getCachedArtistAvatarSync(primary, hintTrack);
+      if (lateHit === undefined) return;
     }
 
     _clearAvatarNodes(hostEl, siblingRow);
@@ -1799,7 +1802,11 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     const pendingSlot = makeSlot(true);
     fetchArtistAvatarUrl(primary, hintTrack).then(url => {
       if (!isStillActive() || !pendingSlot.isConnected) {
-        if (pendingSlot.isConnected && guardEl._riffAvatarToken !== token) pendingSlot.remove();
+        if (pendingSlot.isConnected) pendingSlot.remove();
+        if (guardEl._riffAvatarToken === token) {
+          guardEl._riffAvatarPending = false;
+          guardEl._riffAvatarKey = '';
+        }
         return;
       }
       guardEl._riffAvatarPending = false;
@@ -1808,6 +1815,8 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
       } else {
         collapseSlot(pendingSlot);
       }
+    }).catch(() => {
+      if (pendingSlot.isConnected) collapseSlot(pendingSlot);
     });
   }
 
@@ -3157,9 +3166,11 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
       if (metaParts.length > 0) {
         el.artistFansLine.textContent = metaParts.join(' · ');
         el.artistFansLine.style.display = 'block';
+        el.artistFansLine.style.visibility = 'visible';
       } else {
-        el.artistFansLine.textContent = '';
-        el.artistFansLine.style.display = 'none';
+        el.artistFansLine.textContent = '\u00A0';
+        el.artistFansLine.style.display = 'block';
+        el.artistFansLine.style.visibility = 'hidden';
       }
     }
 
@@ -3308,8 +3319,9 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     syncArtistOverflowFades(document.getElementById('view-artist'));
 
     if (el.artistFansLine) {
-      el.artistFansLine.textContent = '';
-      el.artistFansLine.style.display = 'none';
+      el.artistFansLine.textContent = '\u00A0';
+      el.artistFansLine.style.display = 'block';
+      el.artistFansLine.style.visibility = 'hidden';
     }
     if (el.artistVerifiedBadge) el.artistVerifiedBadge.classList.add('hidden');
 

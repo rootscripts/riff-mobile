@@ -2111,10 +2111,11 @@
     const railDrawer = document.getElementById('rail-drawer');
     if (tvk) {
       const syncTvkState = () => {
-        const isTvkOpen = !tvk.classList.contains('hidden');
+        const isTvkOpen = !tvk.classList.contains('hidden') && !tvk.classList.contains('closing');
         if (railDrawer) railDrawer.classList.toggle('in-tvk', isTvkOpen);
         const queuePanel = document.getElementById('np-queue-panel') || document.getElementById('queue-panel');
         if (queuePanel) queuePanel.classList.toggle('in-tvk', isTvkOpen);
+        if (typeof syncMobileTopScrimState === 'function') syncMobileTopScrimState();
       };
       new MutationObserver(syncTvkState).observe(tvk, { attributes: true, attributeFilter: ['class'] });
       syncTvkState();
@@ -4048,6 +4049,14 @@
   }
 
   function initBottomNav() {
+    let topScrim = document.getElementById('mobile-top-scrim');
+    if (!topScrim) {
+      topScrim = document.createElement('div');
+      topScrim.id = 'mobile-top-scrim';
+      topScrim.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(topScrim);
+    }
+
     let bottomScrim = document.getElementById('mobile-bottom-scrim');
     if (!bottomScrim) {
       bottomScrim = document.createElement('div');
@@ -4061,89 +4070,49 @@
       nav = document.createElement('nav');
       nav.id = 'mobile-bottom-nav';
       nav.innerHTML = `
-        <button type="button" class="mobile-nav-btn active" id="btn-mobile-nav-home" data-tab="home" data-tip="Home" title="Home" aria-label="Home">
+        <button type="button" class="mobile-nav-btn active" id="btn-mobile-nav-home" data-tab="home" aria-label="Home">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M2.5192 7.82274C2 8.77128 2 9.91549 2 12.2039V13.725C2 17.6258 2 19.5763 3.17157 20.7881C4.34315 22 6.22876 22 10 22H14C17.7712 22 19.6569 22 20.8284 20.7881C22 19.5763 22 17.6258 22 13.725V12.2039C22 9.91549 22 8.77128 21.4808 7.82274C20.9616 6.87421 20.0131 6.28551 18.116 5.10812L16.116 3.86687C14.1106 2.62229 13.1079 2 12 2C10.8921 2 9.88939 2.62229 7.88403 3.86687L5.88403 5.10813C3.98695 6.28551 3.0384 6.87421 2.5192 7.82274ZM11.25 18C11.25 18.4142 11.5858 18.75 12 18.75C12.4142 18.75 12.75 18.4142 12.75 18V15C12.75 14.5858 12.4142 14.25 12 14.25C11.5858 14.25 11.25 14.5858 11.25 15V18Z" clip-rule="evenodd"/></svg>
         </button>
 
-        <button type="button" class="mobile-nav-btn" id="btn-mobile-nav-library" data-tab="library" data-tip="Library" title="Library" aria-label="Library">
+        <button type="button" class="mobile-nav-btn" id="btn-mobile-nav-library" data-tab="library" aria-label="Library">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M3 4.5C3 3.67157 3.67157 3 4.5 3H5.5C6.32843 3 7 3.67157 7 4.5V19.5C7 20.3284 6.32843 21 5.5 21H4.5C3.67157 21 3 20.3284 3 19.5V4.5Z"/><path fill="currentColor" d="M8.5 4.5C8.5 3.67157 9.17157 3 10 3H11C11.8284 3 12.5 3.67157 12.5 4.5V19.5C12.5 20.3284 11.8284 21 11 21H10C9.17157 21 8.5 20.3284 8.5 19.5V4.5Z"/><path fill="currentColor" d="M14.95 4.64L15.92 4.38C16.72 4.17 17.54 4.64 17.75 5.44L21.11 18.32C21.32 19.12 20.85 19.94 20.05 20.15L19.08 20.41C18.28 20.62 17.46 20.15 17.25 19.35L13.89 6.47C13.68 5.67 14.15 4.85 14.95 4.64Z"/></svg>
         </button>
 
-        <button type="button" class="mobile-nav-btn" id="btn-mobile-nav-search" data-tab="search" data-tip="Search" title="Search" aria-label="Search">
+        <button type="button" class="mobile-nav-btn" id="btn-mobile-nav-search" data-tab="search" aria-label="Search">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M11.5 2.75C6.66751 2.75 2.75 6.66751 2.75 11.5C2.75 16.3325 6.66751 20.25 11.5 20.25C16.3325 20.25 20.25 16.3325 20.25 11.5C20.25 6.66751 16.3325 2.75 11.5 2.75ZM1.25 11.5C1.25 5.83908 5.83908 1.25 11.5 1.25C17.1609 1.25 21.75 5.83908 21.75 11.5C21.75 14.0605 20.8111 16.4017 19.2589 18.1982L22.5303 21.4697C22.8232 21.7626 22.8232 22.2374 22.5303 22.5303C22.2374 22.8232 21.7626 22.8232 21.4697 22.5303L18.1982 19.2589C16.4017 20.8111 14.0605 21.75 11.5 21.75C5.83908 21.75 1.25 17.1609 1.25 11.5Z" clip-rule="evenodd"/></svg>
         </button>
 
-        <button type="button" class="mobile-nav-btn" id="btn-mobile-nav-presets" data-tab="presets" data-tip="Presets" title="Presets" aria-label="Presets">
+        <button type="button" class="mobile-nav-btn" id="btn-mobile-nav-presets" data-tab="presets" aria-label="Presets">
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="1.5" class="solar solar-tuning-2-bold"><path d="M9.25 14C10.9069 14 12.25 15.3431 12.25 17C12.25 18.6569 10.9069 20 9.25 20C7.59315 20 6.25 18.6569 6.25 17C6.25 15.3431 7.59315 14 9.25 14Z" fill="currentColor"/><path d="M14.25 4C12.5931 4 11.25 5.34315 11.25 7C11.25 8.65685 12.5931 10 14.25 10C15.9069 10 17.25 8.65685 17.25 7C17.25 5.34315 15.9069 4 14.25 4Z" fill="currentColor"/><path d="M8.75 6.20852C9.16421 6.20852 9.5 6.54431 9.5 6.95852C9.5 7.37273 9.16421 7.70852 8.75 7.70852L1.75 7.70852C1.33579 7.70852 1 7.37273 1 6.95852C1 6.54431 1.33579 6.20852 1.75 6.20852H8.75Z" fill="currentColor"/><path d="M14.75 16.2085C14.3358 16.2085 14 16.5443 14 16.9585C14 17.3727 14.3358 17.7085 14.75 17.7085H21.75C22.1642 17.7085 22.5 17.3727 22.5 16.9585C22.5 16.5443 22.1642 16.2085 21.75 16.2085H14.75Z" fill="currentColor"/><path d="M1 16.9585C1 16.5443 1.33579 16.2085 1.75 16.2085H3.75C4.16421 16.2085 4.5 16.5443 4.5 16.9585C4.5 17.3727 4.16421 17.7085 3.75 17.7085H1.75C1.33579 17.7085 1 17.3727 1 16.9585Z" fill="currentColor"/><path d="M21.75 6.20852C22.1642 6.20852 22.5 6.54431 22.5 6.95852C22.5 7.37273 22.1642 7.70852 21.75 7.70852L19.75 7.70852C19.3358 7.70852 19 7.37273 19 6.95852C19 6.54431 19.3358 6.20852 19.75 6.20852H21.75Z" fill="currentColor"/></svg>
         </button>
 
-        <button type="button" class="mobile-nav-btn" id="btn-mobile-nav-queue" data-tab="queue" data-tip="Queue" title="Queue" aria-label="Queue">
+        <button type="button" class="mobile-nav-btn" id="btn-mobile-nav-queue" data-tab="queue" aria-label="Queue">
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="1.5" class="solar solar-playlist-minimalistic-linear"><path d="M20 6L3 6" stroke-linecap="round" stroke="currentColor"/><path d="M10 16H3" stroke-linecap="round" stroke="currentColor"/><path d="M10 11H3" stroke-linecap="round" stroke="currentColor"/><path d="M14.25 13.5C14.25 11.604 14.25 10.656 14.6633 10.1174C14.9862 9.69661 15.4631 9.4213 15.9889 9.35206C16.662 9.26345 17.483 9.73744 19.125 10.6854C20.767 11.6334 21.588 12.1074 21.8478 12.7347C22.0507 13.2247 22.0507 13.7753 21.8478 14.2654C21.588 14.8926 20.767 15.3666 19.125 16.3146C17.483 17.2626 16.662 17.7366 15.9889 17.648C15.4631 17.5787 14.9862 17.3034 14.6633 16.8826C14.25 16.344 14.25 15.396 14.25 13.5Z" stroke-linecap="round" stroke="currentColor"/></svg>
         </button>
 
-        <button type="button" class="mobile-nav-btn" id="btn-mobile-nav-more" data-tab="more" data-tip="More" title="More" aria-label="More">
+        <button type="button" class="mobile-nav-btn" id="btn-mobile-nav-more" data-tab="more" aria-label="More">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" d="M12 7C13.1046 7 14 6.10457 14 5C14 3.89543 13.1046 3 12 3C10.8954 3 10 3.89543 10 5C10 6.10457 10.8954 7 12 7Z"/><path fill="currentColor" d="M12 14C13.1046 14 14 13.1046 14 12C14 10.8954 13.1046 10 12 10C10.8954 10 10 10.8954 10 12C10 13.1046 10.8954 14 12 14Z"/><path fill="currentColor" d="M12 21C13.1046 21 14 20.1046 14 19C14 17.8954 13.1046 17 12 17C10.8954 17 10 17.8954 10 19C10 20.1046 10.8954 21 12 21Z"/></svg>
         </button>
       `;
       document.body.appendChild(nav);
     }
 
+    nav.querySelectorAll('.mobile-nav-btn').forEach((b) => {
+      if (b.hasAttribute('title')) b.removeAttribute('title');
+      if (b.hasAttribute('data-tip')) b.removeAttribute('data-tip');
+    });
+
     ensureMobileNavSlidingIndicator(nav);
     bindMobileNavIndicatorObservers(nav);
 
-    let navTooltip = document.getElementById('mobile-nav-tooltip');
-    if (!navTooltip) {
-      navTooltip = document.createElement('div');
-      navTooltip.id = 'mobile-nav-tooltip';
-      navTooltip.setAttribute('role', 'tooltip');
-      navTooltip.setAttribute('aria-hidden', 'true');
-      document.body.appendChild(navTooltip);
-    }
-
-    let hideNavTip = () => {};
-    if (!nav._tooltipBound) {
-      nav._tooltipBound = true;
-      let tipTimer = null;
-      hideNavTip = () => {
-        if (tipTimer) {
-          clearTimeout(tipTimer);
-          tipTimer = null;
-        }
-        if (navTooltip) navTooltip.classList.remove('visible');
-      };
-      nav._hideNavTip = hideNavTip;
-      const showNavTip = (btn) => {
-        if (!isMobile() || !btn || !navTooltip) return;
-        const rect = btn.getBoundingClientRect();
-        if (!rect.width || !rect.height) return;
-        const rawLabel = btn.getAttribute('data-tip') || btn.getAttribute('aria-label') || '';
-        const text = typeof window.t === 'function' ? window.t(rawLabel) : rawLabel;
-        if (!text) return;
-        hideNavTip();
-        navTooltip.textContent = text;
-        const tipW = Math.max(44, navTooltip.offsetWidth || 64);
-        const cx = rect.left + rect.width / 2;
-        const pad = 10;
-        const clampedLeft = Math.max(pad, Math.min(window.innerWidth - tipW - pad, cx - tipW / 2));
-        const arrowX = Math.max(12, Math.min(tipW - 12, cx - clampedLeft));
-        const bottomOffset = Math.max(70, Math.round(window.innerHeight - rect.top + 8));
-        navTooltip.style.left = `${Math.round(clampedLeft)}px`;
-        navTooltip.style.bottom = `${bottomOffset}px`;
-        navTooltip.style.setProperty('--tip-arrow-x', `${Math.round(arrowX)}px`);
-        void navTooltip.offsetWidth;
-        navTooltip.classList.add('visible');
-        tipTimer = setTimeout(() => {
-          navTooltip.classList.remove('visible');
-          tipTimer = null;
-        }, 1100);
-      };
-      nav.addEventListener('pointerdown', (e) => {
-        const btn = e.target.closest('.mobile-nav-btn');
-        if (btn) showNavTip(btn);
-      }, { passive: true });
-    } else if (typeof nav._hideNavTip === 'function') {
-      hideNavTip = nav._hideNavTip;
-    }
+    const oldNavTooltip = document.getElementById('mobile-nav-tooltip');
+    if (oldNavTooltip) oldNavTooltip.classList.remove('visible');
+    let hideNavTip = () => {
+      const tt = document.getElementById('mobile-nav-tooltip');
+      if (tt) tt.classList.remove('visible');
+    };
+    nav._tooltipBound = true;
+    nav._hideNavTip = hideNavTip;
 
     let moreBackdrop = document.getElementById('mobile-more-backdrop');
     if (!moreBackdrop) {
@@ -6020,7 +5989,8 @@
   }
 
   function runIosOverlappingPush(prevViewEl, nextViewEl, prevScrollTop) {
-    if (!nextViewEl || !isMobile() || document.body.classList.contains('perf')) return;
+    if (!nextViewEl || !isMobile()) return;
+    if (document.body.classList.contains('perf') || document.body.classList.contains('disable-animations') || document.body.classList.contains('force-reduced-motion') || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
     clearViewSlideStyles(nextViewEl);
     if (prevViewEl && prevViewEl !== nextViewEl) {
       clearViewSlideStyles(prevViewEl);
@@ -6038,10 +6008,10 @@
       nextViewEl._slideRaf2 = requestAnimationFrame(() => {
         nextViewEl._slideRaf2 = 0;
         if (prevViewEl && prevViewEl !== nextViewEl) {
-          prevViewEl.style.setProperty('transition', 'transform 320ms cubic-bezier(0.32, 0.72, 0, 1)', 'important');
-          prevViewEl.style.setProperty('transform', 'translate3d(-24%, 0, 0)', 'important');
+          prevViewEl.style.setProperty('transition', 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)', 'important');
+          prevViewEl.style.setProperty('transform', 'translate3d(-18%, 0, 0)', 'important');
         }
-        nextViewEl.style.setProperty('transition', 'transform 320ms cubic-bezier(0.32, 0.72, 0, 1)', 'important');
+        nextViewEl.style.setProperty('transition', 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)', 'important');
         nextViewEl.style.setProperty('transform', 'translate3d(0, 0, 0)', 'important');
 
         let done = false;
@@ -6054,14 +6024,15 @@
         nextViewEl.addEventListener('transitionend', (ev) => {
           if (ev.target === nextViewEl && ev.propertyName === 'transform') finish();
         }, { once: true });
-        nextViewEl._slideTimer = setTimeout(finish, 340);
+        nextViewEl._slideTimer = setTimeout(finish, 250);
       });
     });
   }
 
   function animateSubpageOutAndNavigate(curViewName, targetEntry) {
     const leavingEl = document.getElementById('view-' + curViewName);
-    if (!isMobile() || document.body.classList.contains('perf') || !MOBILE_SLIDE_SUBPAGES.has(curViewName) || !leavingEl) {
+    const reducedMotion = document.body.classList.contains('perf') || document.body.classList.contains('disable-animations') || document.body.classList.contains('force-reduced-motion') || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (!isMobile() || reducedMotion || !MOBILE_SLIDE_SUBPAGES.has(curViewName) || !leavingEl) {
       return navigateToMobileHistoryEntry(targetEntry);
     }
     const mc = document.getElementById('main-content');
@@ -6079,7 +6050,7 @@
     enteringEl.style.setProperty('transition', 'none', 'important');
     enteringEl.style.setProperty('will-change', 'transform', 'important');
     enteringEl.style.setProperty('backface-visibility', 'hidden', 'important');
-    enteringEl.style.setProperty('transform', 'translate3d(-24%, 0, 0)', 'important');
+    enteringEl.style.setProperty('transform', 'translate3d(-18%, 0, 0)', 'important');
 
     leavingEl.classList.add('ios-page-leaving');
     leavingEl.style.setProperty('top', `-${Math.max(0, Math.round(leavingScrollTop || 0))}px`, 'important');
@@ -6090,10 +6061,10 @@
       leavingEl._slideRaf1 = 0;
       leavingEl._slideRaf2 = requestAnimationFrame(() => {
         leavingEl._slideRaf2 = 0;
-        enteringEl.style.setProperty('transition', 'transform 280ms cubic-bezier(0.32, 0.72, 0, 1)', 'important');
+        enteringEl.style.setProperty('transition', 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)', 'important');
         enteringEl.style.setProperty('transform', 'translate3d(0, 0, 0)', 'important');
 
-        leavingEl.style.setProperty('transition', 'transform 280ms cubic-bezier(0.32, 0.72, 0, 1)', 'important');
+        leavingEl.style.setProperty('transition', 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)', 'important');
         leavingEl.style.setProperty('transform', 'translate3d(100%, 0, 0)', 'important');
 
         let done = false;
@@ -6106,7 +6077,7 @@
         leavingEl.addEventListener('transitionend', (ev) => {
           if (ev.target === leavingEl && ev.propertyName === 'transform') finish();
         }, { once: true });
-        leavingEl._slideTimer = setTimeout(finish, 300);
+        leavingEl._slideTimer = setTimeout(finish, 250);
       });
     });
     return ok;
@@ -6629,6 +6600,19 @@
     });
   }
 
+  const MOBILE_HERO_TOP_VIEWS = new Set(['artist', 'favorites', 'album', 'playlist-detail', 'local']);
+
+  function syncMobileTopScrimState(viewName) {
+    const tvk = document.getElementById('tv-karaoke');
+    const isTvkOpen = Boolean(tvk && !tvk.classList.contains('hidden') && !tvk.classList.contains('closing'));
+    const mc = document.getElementById('main-content') || document.querySelector('.main-content');
+    const activeView = viewName || (mc && mc.getAttribute('data-active-view')) || getCurrentMobileActiveView() || '';
+    const hideScrim = isTvkOpen || MOBILE_HERO_TOP_VIEWS.has(activeView);
+    if (document.body.classList.contains('mobile-hero-top-active') !== hideScrim) {
+      document.body.classList.toggle('mobile-hero-top-active', hideScrim);
+    }
+  }
+
   function syncMainContentActiveView(viewName) {
     const mc = document.getElementById('main-content') || document.querySelector('.main-content');
     if (!mc) return;
@@ -6639,6 +6623,7 @@
     if (resolved) {
       mc.setAttribute('data-active-view', resolved);
     }
+    syncMobileTopScrimState(resolved);
     if (!mc._activeViewObsBound) {
       mc._activeViewObsBound = true;
       const vObs = new MutationObserver(() => {
@@ -6648,6 +6633,7 @@
           if (mc.getAttribute('data-active-view') !== nextName) {
             mc.setAttribute('data-active-view', nextName);
           }
+          syncMobileTopScrimState(nextName);
         }
       });
       mc.querySelectorAll(':scope > .content-view').forEach((sec) => {

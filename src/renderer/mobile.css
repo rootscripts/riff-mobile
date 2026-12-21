@@ -2,6 +2,7 @@
 
 @media (min-width: 769px) {
   #mobile-bottom-nav,
+  #mobile-top-scrim,
   #mobile-bottom-scrim,
   #mobile-nav-tooltip,
   #mobile-search-results-popup,
@@ -283,7 +284,7 @@
     overflow-x: hidden !important;
     -webkit-overflow-scrolling: touch !important;
     touch-action: pan-y !important;
-    padding: 0 10px calc(var(--mobile-nav-height, 68px) + var(--playbar-height, 68px) + 22px + env(safe-area-inset-bottom, 0px)) 10px !important;
+    padding: env(safe-area-inset-top, 0px) 10px calc(var(--mobile-nav-height, 68px) + var(--playbar-height, 68px) + 22px + env(safe-area-inset-bottom, 0px)) 10px !important;
   }
 
   body.no-track .main-content,
@@ -790,6 +791,26 @@
     padding: 6px 0 !important;
     -webkit-mask-image: linear-gradient(to bottom, transparent 0px, #000 14px, #000 calc(100% - 14px), transparent 100%) !important;
     mask-image: linear-gradient(to bottom, transparent 0px, #000 14px, #000 calc(100% - 14px), transparent 100%) !important;
+  }
+
+  html body #mobile-top-scrim,
+  #mobile-top-scrim {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    height: calc(env(safe-area-inset-top, 0px) + 18px) !important;
+    z-index: 8980 !important;
+    pointer-events: none !important;
+    background: linear-gradient(to bottom, var(--md-sys-color-background, #121212) 0%, color-mix(in srgb, var(--md-sys-color-background, #121212) 72%, transparent) 58%, transparent 100%) !important;
+    opacity: 1 !important;
+    transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+
+  html body.mobile-hero-top-active #mobile-top-scrim,
+  html body.mobile-hero-top-active > #mobile-top-scrim {
+    opacity: 0 !important;
   }
 
   html body #mobile-bottom-scrim,
@@ -6748,6 +6769,12 @@
     stroke-width: 3.2 !important;
   }
 
+  html body #view-artist #artist-fans-line {
+    display: block !important;
+    min-height: 1.4em !important;
+    line-height: 1.4 !important;
+  }
+
   html body :is(#view-artist, #view-favorites, #view-playlist-detail, #view-album, #view-local) .artist-fans-line,
   .artist-fans-line {
     font-size: calc(13px * var(--font-scale, 1)) !important;
@@ -7766,18 +7793,24 @@
 
   @keyframes mobilePageIn {
     from {
-      opacity: 0;
-      transform: translateY(10px);
+      opacity: 0.92;
+      transform: translate3d(0, 6px, 0);
     }
     to {
       opacity: 1;
-      transform: translateY(0);
+      transform: translate3d(0, 0, 0);
     }
   }
 
   html body .content-view.active,
   html body #view-settings.mobile-settings-subpage .settings-section.active {
-    animation: mobilePageIn 200ms cubic-bezier(0.2, 0, 0, 1) both !important;
+    animation: mobilePageIn 190ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+  }
+
+  html body .content-view.active.ios-page-over,
+  html body .content-view.ios-page-under,
+  html body .content-view.ios-page-leaving {
+    animation: none !important;
   }
 
   html body .track-row:not(.is-swiping):active,
@@ -7843,17 +7876,17 @@
     margin-bottom: 0 !important;
   }
 
-  html body main .content-view:not(.active),
-  html body .content-view:not(.active),
-  html body #view-album:not(.active),
-  html body #view-settings:not(.active),
-  html body #view-library:not(.active),
-  html body #view-favorites:not(.active),
-  html body #view-playlist-detail:not(.active),
-  html body #view-artist:not(.active),
-  html body #view-local:not(.active),
-  html body #view-history:not(.active),
-  html body #view-queue:not(.active) {
+  html body main .content-view:not(.active):not(.ios-page-under):not(.ios-page-leaving),
+  html body .content-view:not(.active):not(.ios-page-under):not(.ios-page-leaving),
+  html body #view-album:not(.active):not(.ios-page-under):not(.ios-page-leaving),
+  html body #view-settings:not(.active):not(.ios-page-under):not(.ios-page-leaving),
+  html body #view-library:not(.active):not(.ios-page-under):not(.ios-page-leaving),
+  html body #view-favorites:not(.active):not(.ios-page-under):not(.ios-page-leaving),
+  html body #view-playlist-detail:not(.active):not(.ios-page-under):not(.ios-page-leaving),
+  html body #view-artist:not(.active):not(.ios-page-under):not(.ios-page-leaving),
+  html body #view-local:not(.active):not(.ios-page-under):not(.ios-page-leaving),
+  html body #view-history:not(.active):not(.ios-page-under):not(.ios-page-leaving),
+  html body #view-queue:not(.active):not(.ios-page-under):not(.ios-page-leaving) {
     display: none !important;
     height: 0 !important;
     min-height: 0 !important;
@@ -10015,36 +10048,54 @@
 
   @keyframes mobileTvkSlideIn {
     from {
-      opacity: 0;
       transform: translate3d(0, 100%, 0);
     }
     to {
-      opacity: 1;
       transform: translate3d(0, 0, 0);
     }
   }
 
   @keyframes mobileTvkSlideOut {
     from {
-      opacity: 1;
       transform: translate3d(0, 0, 0);
     }
     to {
-      opacity: 0;
       transform: translate3d(0, 100%, 0);
     }
   }
 
   html body #tv-karaoke:not(.hidden):not(.closing),
   html body .tv-karaoke:not(.hidden):not(.closing) {
-    animation: mobileTvkSlideIn 280ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+    animation: mobileTvkSlideIn 260ms cubic-bezier(0.32, 0.72, 0, 1) both !important;
+    will-change: transform !important;
+    backface-visibility: hidden !important;
   }
 
   html body #tv-karaoke.closing,
   html body .tv-karaoke.closing {
     display: flex !important;
     pointer-events: none !important;
-    animation: mobileTvkSlideOut 240ms cubic-bezier(0.4, 0, 0.2, 1) both !important;
+    animation: mobileTvkSlideOut 260ms cubic-bezier(0.32, 0.72, 0, 1) both !important;
+    will-change: transform !important;
+    backface-visibility: hidden !important;
+  }
+
+  html body:is(.disable-animations, .force-reduced-motion) #tv-karaoke:not(.hidden):not(.closing),
+  html body:is(.disable-animations, .force-reduced-motion) #tv-karaoke.closing {
+    animation: none !important;
+    transform: translate3d(0, 0, 0) !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html body #tv-karaoke:not(.hidden):not(.closing),
+    html body #tv-karaoke.closing {
+      animation: none !important;
+      transform: translate3d(0, 0, 0) !important;
+    }
+  }
+
+  html body #tv-karaoke #tv-karaoke-title {
+    min-height: 1.36em !important;
   }
   html body #tv-karaoke,
   html body .tv-karaoke,
@@ -12484,14 +12535,21 @@
     position: relative !important;
   }
 
+  html body:not(.perf) #main-content.main-content > .content-view.ios-page-under,
   html body:not(.perf) .main-content > .content-view.ios-page-under {
     display: block !important;
+    content-visibility: visible !important;
     position: absolute !important;
     left: 0 !important;
     right: 0 !important;
     top: 0 !important;
     width: 100% !important;
+    height: auto !important;
+    min-height: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
     z-index: 1 !important;
+    background: var(--md-sys-color-background, #121212) !important;
     pointer-events: none !important;
     will-change: transform !important;
     backface-visibility: hidden !important;
@@ -12500,6 +12558,7 @@
 
   html body:not(.perf) .main-content > .content-view.ios-page-over {
     display: block !important;
+    content-visibility: visible !important;
     position: relative !important;
     z-index: 5 !important;
     min-height: 100% !important;
@@ -12509,14 +12568,19 @@
     contain: layout paint !important;
   }
 
+  html body:not(.perf) #main-content.main-content > .content-view.ios-page-leaving,
   html body:not(.perf) .main-content > .content-view.ios-page-leaving {
     display: block !important;
+    content-visibility: visible !important;
     position: absolute !important;
     left: 0 !important;
     right: 0 !important;
     top: 0 !important;
     width: 100% !important;
+    height: auto !important;
     min-height: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
     z-index: 6 !important;
     background: var(--md-sys-color-background, #121212) !important;
     pointer-events: none !important;
@@ -15352,46 +15416,25 @@ html body #tv-karaoke[data-tvk-align="right"] #tv-karaoke-content .blyrics-conta
   --playbar-height: 68px;
 }
 
-html body #mobile-nav-tooltip {
-  position: fixed !important;
-  left: 16px;
-  bottom: 76px;
-  z-index: 100300 !important;
-  padding: 5px 12px !important;
-  border-radius: 8px !important;
-  background: var(--md-sys-color-surface-container-highest-solid, var(--md-sys-color-surface-container-high-solid, #242424)) !important;
-  color: var(--md-sys-color-on-surface) !important;
-  font-size: calc(12px * var(--font-scale, 1)) !important;
-  font-weight: 600 !important;
-  line-height: 1.2 !important;
-  white-space: nowrap !important;
-  pointer-events: none !important;
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
-  text-shadow: none !important;
-  opacity: 0 !important;
-  transform: translate3d(0, 6px, 0) scale(0.95) !important;
-  transition: opacity 160ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1) !important;
-}
-
+html body #mobile-nav-tooltip,
 html body #mobile-nav-tooltip.visible {
-  opacity: 1 !important;
-  transform: translate3d(0, 0, 0) scale(1) !important;
+  display: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
 
-html body #mobile-nav-tooltip::after {
-  content: "" !important;
-  position: absolute !important;
-  left: var(--tip-arrow-x, 50%) !important;
-  bottom: -5px !important;
-  transform: translateX(-50%) !important;
-  width: 0 !important;
-  height: 0 !important;
-  border-left: 5px solid transparent !important;
-  border-right: 5px solid transparent !important;
-  border-top: 5px solid var(--md-sys-color-surface-container-highest-solid, var(--md-sys-color-surface-container-high-solid, #242424)) !important;
-  pointer-events: none !important;
+@media (hover: none) {
+  html body #mobile-nav-tooltip,
+  html body #mobile-nav-tooltip.visible,
+  html body .playlist-import-tooltip,
+  html body .nav-tooltip,
+  html body .hover-tip {
+    display: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
 }
 
 html body #view-settings #settings-nav-account.settings-account-nav-btn {
