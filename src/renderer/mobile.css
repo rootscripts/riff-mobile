@@ -5326,16 +5326,23 @@
     max-width: 100% !important;
     flex: 1 1 auto !important;
     min-height: 0 !important;
-    max-height: calc(min(62dvh, 460px) - 88px) !important;
+    max-height: calc(min(62dvh, 460px) - 88px - env(safe-area-inset-bottom, 0px)) !important;
     overflow-y: auto !important;
     overflow-x: hidden !important;
     -webkit-overflow-scrolling: touch !important;
-    padding: 4px 0 8px 0 !important;
+    overscroll-behavior-y: contain !important;
+    touch-action: pan-y !important;
+    padding: 4px 0 calc(env(safe-area-inset-bottom, 0px) + 12px) 0 !important;
     border: none !important;
     box-sizing: border-box !important;
   }
 
   #rail-drawer #drawer-section-presets {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
     gap: 0 !important;
   }
 

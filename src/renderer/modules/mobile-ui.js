@@ -2974,7 +2974,7 @@
         if (!isMobile() || !railDrawer.classList.contains('open')) return;
         if (!e.touches || e.touches.length !== 1) return;
         const scroller = railDrawer.querySelector('.presets-chips-container');
-        if (scroller && scroller.contains(e.target) && scroller.scrollTop > 1) return;
+        if (scroller && scroller.contains(e.target) && (scroller.scrollTop > 1 || scroller.scrollHeight > scroller.clientHeight + 2)) return;
         startY = e.touches[0].clientY;
         lastDy = 0;
         dragging = true;

@@ -4143,17 +4143,19 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
             e.stopPropagation();
             return;
           }
-          if (e.target.closest('.track-row-actions') || e.target.closest('.artist-link-part')) return;
+          const artistLinkPart = e.target.closest('.artist-link-part');
+          if (e.target.closest('.track-row-actions') || (artistLinkPart && !artistLinkPart.classList.contains('is-same-artist'))) return;
           const isMobileSelectionActive = Boolean(
             (typeof window.isMobile === 'function' && window.isMobile()) &&
             ((state.selectedTracks && state.selectedTracks.size > 0) || (document.body && document.body.classList.contains('track-selection-mode')))
           );
           if (!isMobileSelectionActive && e.target.classList.contains('track-row-artist')) {
-            e.stopPropagation();
             if (track.platform === 'local' || String(track.id || '').startsWith('local_')) return;
-            if (typeof window.isSameAsActiveArtistView === 'function' && window.isSameAsActiveArtistView(track.artist)) return;
-            openArtistProfile(track.artist, track);
-            return;
+            if (typeof window.isSameAsActiveArtistView !== 'function' || !window.isSameAsActiveArtistView(track.artist)) {
+              e.stopPropagation();
+              openArtistProfile(track.artist, track);
+              return;
+            }
           }
           if (isMobileSelectionActive || e.shiftKey || e.ctrlKey || e.metaKey || e.target.closest('.tg-select-check')) {
             e.preventDefault();
