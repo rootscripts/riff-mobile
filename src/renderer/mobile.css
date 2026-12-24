@@ -22236,5 +22236,97 @@ html body #main-content #view-artist :is(#artist-popular-tracks-list, #artist-al
   box-shadow: none !important;
 }
 
+html body #main-content .track-row,
+html body #main-content #view-artist .track-row,
+html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, .search-top-songs-list, #history-tracks-list, #queue-tracks-list) .track-row {
+  padding-top: 6px !important;
+  padding-bottom: 6px !important;
+  min-height: auto !important;
+  height: auto !important;
+  padding-left: 4px !important;
+  padding-right: 4px !important;
+  margin-bottom: 0px !important;
+  gap: 11px !important;
+  border-radius: 15px !important;
+}
 
+html body #main-content :is(#view-discover, #view-library, #view-search, #view-settings, #view-favorites, #view-history, #view-queue) {
+  padding-left: 0px !important;
+  padding-right: 0px !important;
+}
 
+html body #sp-home {
+  gap: 31px !important;
+}
+
+html body #main-content :is(.btn-pill-primary, .btn-outline-pill, .chip-btn, .preset-chip) {
+  border-radius: 8px !important;
+}
+
+html body #main-content :is(input[type="text"], input[type="search"], .pill-text-input, .m3-dropdown-trigger) {
+  border-radius: 10px !important;
+}
+
+html body #view-settings .m3-group {
+  border-radius: 12px !important;
+}
+
+html body #playbar-title > span.riff-slot-item.riff-slot-in {
+  font-weight: 400 !important;
+  font-variation-settings: "wght" 400 !important;
+  padding-left: 2px !important;
+  padding-right: 19px !important;
+  margin-top: 0px !important;
+  margin-bottom: 9px !important;
+  gap: 16px !important;
+  border-radius: 0px !important;
+  opacity: 0.96 !important;
+}
+
+html body #playbar-artist > span.riff-slot-item.riff-slot-in > span.artist-link-part {
+  font-weight: 400 !important;
+  font-variation-settings: "wght" 400 !important;
+  gap: 18px !important;
+  border-radius: 32px !important;
+  opacity: 0.78 !important;
+}
+
+html body #btn-play-favorites {
+  font-size: 28px !important;
+  border-radius: 30px !important;
+  opacity: 0.72 !important;
+}
+
+html body #sp-made-sec > div.sp-sec-head.sp-sec-clickable > h2 > span {
+  font-size: 25.5px !important;
+}
+
+html body #sp-something-new-sec > div.sp-sec-head.hd-sec-head > h2.hd-sec-title > span {
+  font-size: 26px !important;
+}
+
+html body #sp-community-sec > div.sp-sec-head.hd-sec-head > h2.hd-sec-title > span {
+  font-size: 25.5px !important;
+}
+
+html body #sp-similar-artists-title {
+  font-size: 31px !important;
+}
+
+html body #sp-trend-sec > div.sp-sec-head.sp-sec-clickable > h2 > span {
+  font-size: 24.5px !important;
+}
+
+html body #sp-artists-sec > div.sp-sec-head.sp-sec-clickable > h2 > span {
+  font-size: 25.5px !important;
+}
+
+html body #main-content div.track-row > div.track-row-info > div.track-row-title-row > span.track-row-title > span.track-title-text,
+html body #main-content #view-artist :is(#artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list) div.track-row > div.track-row-info > div.track-row-title-row > span.track-row-title > span.track-title-text,
+html body #main-content :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #playlist-recs-list, #favorites-recs-list, #search-tracks-list, #search-top-songs-list, .search-top-songs-list, #history-tracks-list, #queue-tracks-list) div.track-row > div.track-row-info > div.track-row-title-row > span.track-row-title > span.track-title-text {
+  font-size: 27px !important;
+  font-weight: 500 !important;
+  font-variation-settings: "wght" 500 !important;
+  line-height: 1.50 !important;
+  padding-bottom: 19px !important;
+}
