@@ -8235,18 +8235,11 @@
             const list = lists[i];
             const playingRow = list.querySelector(':scope > .track-row.playing');
             const pill = list.querySelector(':scope > .mobile-track-active-pill');
-            if (!playingRow) {
-              if (pill && pill.classList.contains('visible')) {
-                jobs.push({ list, pill, hide: true });
-              }
-            } else {
-              jobs.push({
-                list,
-                playingRow,
-                pill,
-                top: playingRow.offsetTop,
-                height: playingRow.offsetHeight || 65
-              });
+            if (pill || list.classList.contains('has-pill-active')) {
+              jobs.push({ list, pill, hide: true });
+            }
+            if (playingRow) {
+              jobs.push({ list, playingRow });
             }
           }
         }
@@ -8263,38 +8256,12 @@
         for (let i = 0; i < jobs.length; i++) {
           const job = jobs[i];
           if (job.hide) {
-            job.pill.classList.remove('visible');
+            if (job.pill) job.pill.remove();
             job.list.classList.remove('has-pill-active');
             continue;
           }
-          ensureEqBarsInRow(job.playingRow);
-          let pill = job.pill;
-          if (!pill) {
-            pill = document.createElement('div');
-            pill.className = 'mobile-track-active-pill';
-            job.list.insertBefore(pill, job.list.firstChild);
-          } else if (pill !== job.list.firstElementChild) {
-            job.list.insertBefore(pill, job.list.firstChild);
-          }
-          job.list.classList.add('has-pill-active');
-          const wasVisible = pill.classList.contains('visible');
-          const geomChanged = pill._lastTop !== job.top || pill._lastHeight !== job.height;
-          if (!wasVisible) {
-            pill._lastTop = job.top;
-            pill._lastHeight = job.height;
-            pill.style.transition = 'none';
-            pill.style.transform = `translate3d(0, ${job.top}px, 0)`;
-            pill.style.height = `${job.height}px`;
-            const pillRef = pill;
-            requestAnimationFrame(() => {
-              pillRef.style.transition = '';
-              pillRef.classList.add('visible');
-            });
-          } else if (geomChanged) {
-            pill._lastTop = job.top;
-            pill._lastHeight = job.height;
-            pill.style.transform = `translate3d(0, ${job.top}px, 0)`;
-            pill.style.height = `${job.height}px`;
+          if (job.playingRow) {
+            ensureEqBarsInRow(job.playingRow);
           }
         }
       } finally {
