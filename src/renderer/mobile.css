@@ -16200,11 +16200,11 @@ html body .hd-sec-title,
 html body .hd-sec-title span,
 html body .sp-section-title,
 html body .home-pane-label {
-  font-family: 'Unbounded', 'Google Sans', 'Inter', sans-serif !important;
+  font-family: 'Unbounded', var(--font-display, var(--font-family)), sans-serif !important;
   font-size: calc(17px * var(--font-scale, 1)) !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
+  font-variation-settings: 'wght' 500 !important;
   letter-spacing: -0.02em !important;
-  text-shadow: none !important;
 }
 
 html body #sp-home .sp-sec-head,
@@ -16272,23 +16272,18 @@ html body #sp-home .home-table-section.is-expanded .sp-sec-open-btn svg {
   transform: rotate(90deg) !important;
 }
 
-html body #sp-home #sp-trend.home-compact-grid,
-html body #sp-home #sp-chart.home-compact-grid,
-html body #sp-home #sp-trend,
-html body #sp-home #sp-chart {
+html body #sp-home .home-compact-grid {
   display: flex !important;
   flex-direction: column !important;
   flex-wrap: nowrap !important;
   width: 100% !important;
   max-width: 100% !important;
   margin: 0 !important;
-  padding: 8px !important;
+  padding: 0 !important;
   gap: 0 !important;
-  border-radius: 12px !important;
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-solid, #181818) var(--ui-alpha, 100%), transparent) !important;
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
   overflow: visible !important;
   -webkit-mask-image: none !important;
   mask-image: none !important;
@@ -16296,11 +16291,9 @@ html body #sp-home #sp-chart {
   touch-action: pan-y !important;
 }
 
-html body:is(.light, .theme-light, [data-theme="light"]) #sp-home #sp-trend.home-compact-grid,
-html body:is(.light, .theme-light, [data-theme="light"]) #sp-home #sp-chart.home-compact-grid,
-html body:is(.light, .theme-light, [data-theme="light"]) #sp-home #sp-trend,
-html body:is(.light, .theme-light, [data-theme="light"]) #sp-home #sp-chart {
-  background: rgba(0, 0, 0, 0.04) !important;
+html body:is(.light, .theme-light, [data-theme="light"]) #sp-home .home-compact-grid {
+  background: transparent !important;
+  background-color: transparent !important;
 }
 
 html body #sp-home .home-compact-list-primary,
@@ -16862,9 +16855,7 @@ html body :is(
   #artist-all-tracks-list,
   #artist-cat-tracks-list,
   #favorites-recs-list,
-  #playlist-recs-list,
-  #sp-home #sp-trend,
-  #sp-home #sp-chart
+  #playlist-recs-list
 ) {
   background: color-mix(in srgb, rgba(255, 255, 255, 0.05) var(--ui-alpha, 100%), transparent) !important;
   border-radius: 12px !important;
@@ -16890,9 +16881,7 @@ html body :is(
   #artist-all-tracks-list,
   #artist-cat-tracks-list,
   #favorites-recs-list,
-  #playlist-recs-list,
-  #sp-home #sp-trend,
-  #sp-home #sp-chart
+  #playlist-recs-list
 ):empty {
   background: transparent !important;
   padding: 0 !important;
@@ -16912,9 +16901,7 @@ html body:is(.light, .theme-light, [data-theme="light"]) :is(
   #artist-all-tracks-list,
   #artist-cat-tracks-list,
   #favorites-recs-list,
-  #playlist-recs-list,
-  #sp-home #sp-trend,
-  #sp-home #sp-chart
+  #playlist-recs-list
 ) {
   background: rgba(0, 0, 0, 0.03) !important;
 }
@@ -17096,16 +17083,9 @@ html body #view-discover #sp-home > .sp-section[hidden] {
 
 html body #sp-home > .sp-section > :is(.sp-row, .hd-row, .comm-row, .fav-artists-row, .sp-quick, .home-compact-grid),
 html body #sp-home :is(#sp-community, #sp-something-new, #sp-similar-artists, #sp-made, #sp-quick, #sp-trend, #sp-chart, #sp-artists) {
-  width: 100% !important;
-  max-width: 100% !important;
-  margin-left: 0 !important;
-  margin-right: 0 !important;
-  padding: 10px !important;
-  border-radius: 12px !important;
-  background: color-mix(in srgb, rgba(255, 255, 255, 0.05) var(--ui-alpha, 100%), transparent) !important;
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border-radius: 0 !important;
   box-sizing: border-box !important;
   -webkit-mask-image: none !important;
   mask-image: none !important;
@@ -17119,7 +17099,8 @@ html body #sp-home :is(#sp-community, #sp-something-new, #sp-similar-artists, #s
 
 html body:is(.light, .theme-light, [data-theme="light"]) #sp-home > .sp-section > :is(.sp-row, .hd-row, .comm-row, .fav-artists-row, .sp-quick, .home-compact-grid),
 html body:is(.light, .theme-light, [data-theme="light"]) #sp-home :is(#sp-community, #sp-something-new, #sp-similar-artists, #sp-made, #sp-quick, #sp-trend, #sp-chart, #sp-artists) {
-  background: rgba(0, 0, 0, 0.03) !important;
+  background: transparent !important;
+  background-color: transparent !important;
 }
 
 html body #sp-quick .sp-tile,
@@ -17369,16 +17350,9 @@ html body #view-discover #sp-home > .sp-section[hidden] {
 
 html body #sp-home > .sp-section > :is(.sp-row, .hd-row, .comm-row, .fav-artists-row, .sp-quick, .home-compact-grid),
 html body #sp-home :is(#sp-community, #sp-something-new, #sp-similar-artists, #sp-made, #sp-quick, #sp-trend, #sp-chart, #sp-artists) {
-  width: 100% !important;
-  max-width: 100% !important;
-  margin-left: 0 !important;
-  margin-right: 0 !important;
-  padding: 10px !important;
-  border-radius: 12px !important;
-  background: color-mix(in srgb, rgba(255, 255, 255, 0.05) var(--ui-alpha, 100%), transparent) !important;
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border-radius: 0 !important;
   box-sizing: border-box !important;
   -webkit-mask-image: none !important;
   mask-image: none !important;
@@ -17386,7 +17360,8 @@ html body #sp-home :is(#sp-community, #sp-something-new, #sp-similar-artists, #s
 
 html body:is(.light, .theme-light, [data-theme="light"]) #sp-home > .sp-section > :is(.sp-row, .hd-row, .comm-row, .fav-artists-row, .sp-quick, .home-compact-grid),
 html body:is(.light, .theme-light, [data-theme="light"]) #sp-home :is(#sp-community, #sp-something-new, #sp-similar-artists, #sp-made, #sp-quick, #sp-trend, #sp-chart, #sp-artists) {
-  background: rgba(0, 0, 0, 0.03) !important;
+  background: transparent !important;
+  background-color: transparent !important;
 }
 
 html body #sp-home > .sp-section > :is(.sp-row, .hd-row, .comm-row, .fav-artists-row, .sp-quick, .home-compact-grid):empty,
@@ -20878,6 +20853,10 @@ html body #sp-quick-sec {
   display: none !important;
 }
 
+html body #sp-home .hd-nav-arrows {
+  display: none !important;
+}
+
 html body #sp-home .comm-halftone-overlay {
   display: none !important;
 }
@@ -20919,6 +20898,19 @@ html body .supermix-scrim {
   background: linear-gradient(180deg, color-mix(in srgb, var(--md-sys-color-scrim) 18%, transparent) 0%, color-mix(in srgb, var(--md-sys-color-scrim) 44%, transparent) 55%, color-mix(in srgb, var(--md-sys-color-scrim) 82%, transparent) 100%) !important;
 }
 
+html body .supermix-title-line {
+  font-family: 'Unbounded', var(--font-display, var(--font-family)), sans-serif !important;
+  font-weight: 600 !important;
+  font-variation-settings: 'wght' 600 !important;
+  font-size: 18px !important;
+  line-height: 0.94 !important;
+  letter-spacing: -0.025em !important;
+}
+
+html body .dm-cover-wrap .dm-cover-overlay {
+  z-index: 2 !important;
+}
+
 html body #sp-home .comm-halftone-wrap,
 html body #playlist-detail-cover.comm-halftone-wrap {
   position: relative !important;
@@ -20926,97 +20918,191 @@ html body #playlist-detail-cover.comm-halftone-wrap {
   background: var(--md-sys-color-surface-container-lowest-solid) !important;
 }
 
-html body #sp-home :is(.sp-row, .hd-row, .comm-row, .sp-chart-row, .hd-artist-row, .fav-artists-row),
-html body #sp-chart.sp-chart-row {
+html body #sp-home h2,
+html body #sp-home h2 span,
+html body #sp-home .sp-section h2,
+html body #sp-home .sp-section h2 span,
+html body #sp-home .hd-sec-title,
+html body #sp-home .hd-sec-title span {
+  font-family: 'Unbounded', var(--font-display, var(--font-family)), sans-serif !important;
+  font-weight: 500 !important;
+  font-variation-settings: 'wght' 500 !important;
+  font-size: calc(17px * var(--font-scale, 1)) !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.02em !important;
+  color: var(--md-sys-color-on-surface) !important;
+}
+
+html body #sp-home > .sp-section,
+html body #view-discover #sp-home > .sp-section,
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) #sp-home > .sp-section,
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) #view-discover #sp-home > .sp-section {
+  background: transparent !important;
+  background-color: transparent !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+html body #sp-home :is(#sp-made, #sp-trend, #sp-chart, #sp-community, #sp-something-new, #sp-similar-artists, #sp-artists),
+html body #sp-home :is(.sp-row, .hd-row, .comm-row, .sp-chart-row, .sp-trend-row, .sp-fresh-row, .hd-artist-row, .fav-artists-row),
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) #sp-home :is(#sp-made, #sp-trend, #sp-chart, #sp-community, #sp-something-new, #sp-similar-artists, #sp-artists),
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) #sp-home :is(.sp-row, .hd-row, .comm-row, .sp-chart-row, .sp-trend-row, .sp-fresh-row, .hd-artist-row, .fav-artists-row) {
   display: flex !important;
   flex-direction: row !important;
   flex-wrap: nowrap !important;
-  width: calc(100% + 16px) !important;
-  max-width: calc(100% + 16px) !important;
-  margin-left: -8px !important;
-  margin-right: -8px !important;
-  padding: 2px 16px 8px 12px !important;
+  grid-auto-flow: unset !important;
+  grid-auto-columns: unset !important;
+  width: calc(100% + 24px) !important;
+  max-width: calc(100% + 24px) !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  margin-left: -12px !important;
+  margin-right: -12px !important;
+  padding: 2px 16px 6px 12px !important;
   gap: 12px !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
   overflow-x: auto !important;
   overflow-y: hidden !important;
   touch-action: pan-x pan-y !important;
   -webkit-overflow-scrolling: touch !important;
   box-sizing: border-box !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
 }
 
-html body #sp-home :is(.sp-card, .sp-card.has-cover-tint, .hd-card, .comm-card, .mix-card, .hd-artist-card, .fav-artist-card, .sp-tile, .sp-tile.has-cover-tint, .sp-tile.liked-tile),
-html body #sp-home :is(.sp-card, .sp-card.has-cover-tint, .hd-card, .comm-card, .mix-card, .hd-artist-card, .fav-artist-card, .sp-tile, .sp-tile.has-cover-tint, .sp-tile.liked-tile):hover,
-html body #sp-home :is(.sp-card, .sp-card.has-cover-tint, .hd-card, .comm-card, .mix-card, .hd-artist-card, .fav-artist-card, .sp-tile, .sp-tile.has-cover-tint, .sp-tile.liked-tile):active {
+html body #sp-home :is(.sp-card, .sp-card.has-cover-tint, .supermix-card, .hd-card, .comm-card, .mix-card, .hd-artist-card, .fav-artist-card, .sp-tile, .sp-tile.has-cover-tint, .sp-tile.liked-tile),
+html body #sp-home :is(.sp-card, .sp-card.has-cover-tint, .supermix-card, .hd-card, .comm-card, .mix-card, .hd-artist-card, .fav-artist-card, .sp-tile, .sp-tile.has-cover-tint, .sp-tile.liked-tile):is(:hover, :active, :focus, :focus-visible),
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) #sp-home :is(.sp-card, .sp-card.has-cover-tint, .supermix-card, .hd-card, .comm-card, .mix-card, .hd-artist-card, .fav-artist-card, .sp-tile, .sp-tile.has-cover-tint, .sp-tile.liked-tile),
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) #sp-home :is(.sp-card, .sp-card.has-cover-tint, .supermix-card, .hd-card, .comm-card, .mix-card, .hd-artist-card, .fav-artist-card, .sp-tile, .sp-tile.has-cover-tint, .sp-tile.liked-tile):is(:hover, :active, :focus, :focus-visible) {
   background: transparent !important;
   background-color: transparent !important;
   padding: 0 !important;
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
   transform: none !important;
+  --hl: 0% !important;
 }
 
-html body #sp-home :is(.sp-row, .hd-row, .comm-row, .sp-chart-row) > :is(.sp-card, .hd-card, .comm-card, .mix-card) {
-  flex: 0 0 144px !important;
-  width: 144px !important;
-  min-width: 144px !important;
-  max-width: 144px !important;
+html body #sp-home :is(.sp-card, .hd-card, .comm-card, .mix-card):is(::before, ::after),
+html body #sp-home :is(.sp-card, .hd-card, .comm-card, .mix-card):hover:is(::before, ::after) {
+  background: transparent !important;
+  opacity: 0 !important;
+}
+
+html body #sp-home :is(#sp-made, #sp-trend, #sp-chart, #sp-community, #sp-something-new, .sp-row, .hd-row, .comm-row, .sp-chart-row, .sp-trend-row, .sp-fresh-row) > :is(.sp-card, .hd-card, .comm-card, .mix-card) {
+  flex: 0 0 clamp(132px, 36vw, 152px) !important;
+  width: clamp(132px, 36vw, 152px) !important;
+  min-width: clamp(132px, 36vw, 152px) !important;
+  max-width: clamp(132px, 36vw, 152px) !important;
   display: flex !important;
   flex-direction: column !important;
   gap: 0 !important;
+  padding: 0 !important;
 }
 
-html body #sp-home .sp-chart-row > .riff-skel-album-card {
-  flex: 0 0 144px !important;
-  width: 144px !important;
-  min-width: 144px !important;
-  max-width: 144px !important;
+html body #sp-home :is(#sp-artists, #sp-similar-artists, .fav-artists-row, .hd-artist-row) > :is(.fav-artist-card, .hd-artist-card) {
+  flex: 0 0 clamp(112px, 30vw, 128px) !important;
+  width: clamp(112px, 30vw, 128px) !important;
+  min-width: clamp(112px, 30vw, 128px) !important;
+  max-width: clamp(112px, 30vw, 128px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 0 !important;
+  padding: 0 !important;
 }
 
-html body #sp-home .sp-chart-row .riff-skel-album-cover {
-  width: 144px !important;
-  height: 144px !important;
+html body #sp-home :is(.sp-chart-row, .sp-trend-row) > .riff-skel-album-card {
+  flex: 0 0 clamp(132px, 36vw, 152px) !important;
+  width: clamp(132px, 36vw, 152px) !important;
+  min-width: clamp(132px, 36vw, 152px) !important;
+  max-width: clamp(132px, 36vw, 152px) !important;
+}
+
+html body #sp-home :is(.sp-chart-row, .sp-trend-row) .riff-skel-album-cover {
+  width: 100% !important;
+  height: auto !important;
   aspect-ratio: 1 / 1 !important;
   border-radius: 9px !important;
 }
 
-html body #sp-home :is(.sp-card-cover, .hd-card-cover, .comm-card-cover) {
+html body #sp-home :is(.sp-card-cover, .hd-card-cover, .comm-card-cover, .sp-card-cover.supermix-cover) {
   position: relative !important;
   width: 100% !important;
+  height: auto !important;
   aspect-ratio: 1 / 1 !important;
   border-radius: 9px !important;
   overflow: hidden !important;
-  border: none !important;
-  outline: none !important;
-  box-shadow: none !important;
+  background: var(--md-sys-color-surface-container-low-solid) !important;
 }
 
 html body #sp-home :is(.sp-card-title, .hd-card-title, .comm-card-title) {
   margin-top: 8px !important;
   margin-bottom: 0 !important;
   padding: 0 !important;
-  font-family: "Inter", var(--font-ui) !important;
+  font-family: "Inter", var(--font-ui, var(--font-family)), sans-serif !important;
   font-weight: 500 !important;
   font-size: calc(13.25px * var(--font-scale, 1)) !important;
   line-height: 1.25 !important;
+  letter-spacing: -0.005em !important;
   color: color-mix(in srgb, var(--md-sys-color-on-surface) 94%, transparent) !important;
   white-space: nowrap !important;
   overflow: hidden !important;
   text-overflow: clip !important;
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
 }
 
 html body #sp-home :is(.sp-card-sub, .hd-card-sub, .comm-card-sub) {
   margin-top: 2px !important;
   margin-bottom: 0 !important;
   padding: 0 !important;
-  font-family: "Inter", var(--font-ui) !important;
+  font-family: "Inter", var(--font-ui, var(--font-family)), sans-serif !important;
   font-weight: 400 !important;
   font-size: calc(12px * var(--font-scale, 1)) !important;
   line-height: 1.25 !important;
-  color: color-mix(in srgb, var(--md-sys-color-on-surface) 54%, transparent) !important;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 52%, transparent) !important;
   white-space: nowrap !important;
   overflow: hidden !important;
   text-overflow: clip !important;
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+html body #sp-home :is(.hd-artist-name, .fav-artist-name) {
+  margin-top: 8px !important;
+  margin-bottom: 0 !important;
+  padding: 0 !important;
+  font-family: "Inter", var(--font-ui, var(--font-family)), sans-serif !important;
+  font-weight: 500 !important;
+  font-size: calc(13.25px * var(--font-scale, 1)) !important;
+  line-height: 1.25 !important;
+  letter-spacing: -0.005em !important;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 94%, transparent) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: clip !important;
+  max-width: 100% !important;
+}
+
+html body #sp-home .hd-artist-sub {
+  margin-top: 2px !important;
+  margin-bottom: 0 !important;
+  padding: 0 !important;
+  font-family: "Inter", var(--font-ui, var(--font-family)), sans-serif !important;
+  font-weight: 400 !important;
+  font-size: calc(12px * var(--font-scale, 1)) !important;
+  line-height: 1.25 !important;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 52%, transparent) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: clip !important;
+  max-width: 100% !important;
 }
 
 html body #sp-home :is(.sp-card-title, .sp-card-sub, .hd-card-title, .hd-card-sub, .comm-card-title, .comm-card-sub, .hd-artist-name, .hd-artist-sub, .fav-artist-name):is(.is-overflowing, .fade-end, .fade-overflow) {
@@ -21026,6 +21112,11 @@ html body #sp-home :is(.sp-card-title, .sp-card-sub, .hd-card-title, .hd-card-su
 
 html body #sp-home .hd-artist-avatar-wrap,
 html body #sp-home .fav-artist-circle {
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 1 / 1 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
   border-radius: 50% !important;
 }
 

@@ -12480,6 +12480,66 @@ function bindCoverHoldZoom(wrapEl) {
     ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
   }
 
+  function loadProxiedBlobImage(proxiedUrl, timeoutMs = 6500) {
+    return new Promise((resolve) => {
+      if (!proxiedUrl || typeof proxiedUrl !== 'string') return resolve(null);
+      let settled = false;
+      const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      const timer = setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          if (ctrl) try { ctrl.abort(); } catch (_) {}
+          resolve(null);
+        }
+      }, timeoutMs);
+      fetch(proxiedUrl, ctrl ? { signal: ctrl.signal } : undefined)
+        .then((res) => {
+          if (!res || !res.ok) throw new Error('proxy fail');
+          return res.blob();
+        })
+        .then((blob) => {
+          if (settled || !blob || blob.size < 100) {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              resolve(null);
+            }
+            return;
+          }
+          const objUrl = URL.createObjectURL(blob);
+          const img = new Image();
+          img.onload = () => {
+            if (settled) {
+              try { URL.revokeObjectURL(objUrl); } catch (_) {}
+              return;
+            }
+            settled = true;
+            clearTimeout(timer);
+            if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+              resolve({ img, revoke: () => { try { URL.revokeObjectURL(objUrl); } catch (_) {} } });
+            } else {
+              try { URL.revokeObjectURL(objUrl); } catch (_) {}
+              resolve(null);
+            }
+          };
+          img.onerror = () => {
+            try { URL.revokeObjectURL(objUrl); } catch (_) {}
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            resolve(null);
+          };
+          img.src = objUrl;
+        })
+        .catch(() => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(null);
+        });
+    });
+  }
+
   async function renderMixHalftoneDataUrl(urls, opts) {
     const isSingle = Boolean(opts && opts.single);
     const rawList = (Array.isArray(urls) ? urls : []).slice(0, 4).map(u => typeof u === 'string' ? u.trim() : '');
@@ -12498,12 +12558,21 @@ function bindCoverHoldZoom(wrapEl) {
     const job = (async () => {
       const port = (typeof state !== 'undefined' && state.serverPort) ? state.serverPort : 38472;
       const loadedMap = new Map();
+      const revokers = [];
       const uniqueUrls = Array.from(new Set(drawUrls.filter(Boolean)));
       await Promise.all(uniqueUrls.map(async (rawUrl) => {
-        let img = await loadCorsImage(rawUrl, 4500);
-        if (!img && /^https?:\/\//i.test(rawUrl)) {
+        let img = null;
+        if (/^https?:\/\//i.test(rawUrl) && !/^https?:\/\/(?:127\.0\.0\.1|localhost)(?::|\/|$)/i.test(rawUrl)) {
           const proxied = `http://127.0.0.1:${port}/api/image-proxy?url=${encodeURIComponent(rawUrl)}`;
-          img = await loadCorsImage(proxied, 5500);
+          const blobRes = await loadProxiedBlobImage(proxied, 6500);
+          if (blobRes && blobRes.img) {
+            img = blobRes.img;
+            if (typeof blobRes.revoke === 'function') revokers.push(blobRes.revoke);
+          }
+          if (!img) img = await loadCorsImage(rawUrl, 4500);
+          if (!img) img = await loadCorsImage(proxied, 5500);
+        } else {
+          img = await loadCorsImage(rawUrl, 4500);
         }
         loadedMap.set(rawUrl, img);
       }));
@@ -12512,11 +12581,11 @@ function bindCoverHoldZoom(wrapEl) {
       srcCanvas.width = size;
       srcCanvas.height = size;
       const srcCtx = srcCanvas.getContext('2d', { willReadFrequently: true });
-      if (!srcCtx) return { dataUrl: null, tainted: true };
-      const baseSurface = (typeof getComputedStyle === 'function'
-        ? getComputedStyle(document.documentElement).getPropertyValue('--md-sys-color-surface-container-lowest-solid').trim()
-        : '') || 'rgb(14, 14, 16)';
-      srcCtx.fillStyle = baseSurface;
+      if (!srcCtx) {
+        revokers.forEach(fn => fn());
+        return { dataUrl: null, tainted: true };
+      }
+      srcCtx.fillStyle = 'rgb(14, 14, 16)';
       srcCtx.fillRect(0, 0, size, size);
 
       let drawnCount = 0;
@@ -12537,6 +12606,7 @@ function bindCoverHoldZoom(wrapEl) {
           drawnCount++;
         }
       }
+      revokers.forEach(fn => fn());
 
       if (drawnCount === 0) {
         const failRes = { dataUrl: null, tainted: true };
@@ -12821,6 +12891,17 @@ function bindCoverHoldZoom(wrapEl) {
     return 'us';
   }
 
+  function renderHomeCarouselSkeleton(row, count = 6) {
+    if (!row) return;
+    row.classList.remove('home-compact-grid');
+    row.classList.add('sp-row', 'hd-row');
+    let skelHtml = '';
+    for (let si = 0; si < count; si++) {
+      skelHtml += '<div class="riff-skel-album-card"><div class="riff-skel-album-cover"></div><div class="riff-skel-line" style="width:76%;height:12px;margin-top:8px;"></div><div class="riff-skel-line" style="width:52%;height:10px;margin-top:4px;"></div></div>';
+    }
+    row.innerHTML = skelHtml;
+  }
+
   async function renderTrending() {
     const sec = document.getElementById('sp-trend-sec');
     const row = document.getElementById('sp-trend');
@@ -12832,62 +12913,67 @@ function bindCoverHoldZoom(wrapEl) {
 
     const region = detectUserMusicRegion();
     const artistCounts = new Map();
-    const allTracks = [...(state.favorites || []), ...(state.history || [])];
-    for (const t of allTracks) {
-      const art = (t && (t.artist || t.uploader || '')).trim();
-      if (art && !/^unknown artist$/i.test(art)) {
-        artistCounts.set(art, (artistCounts.get(art) || 0) + 1);
-      }
-    }
+    const displayMap = new Map();
+    const addArt = (raw, weight = 1) => {
+      const clean = String(raw || '').replace(/\s*-\s*Topic$/i, '').split(/[,;&\/×]|\s+(?:feat\.?|ft\.?|featuring|with|x)\s+/i)[0].trim();
+      if (!clean || clean.length < 2 || /^unknown\s+artist$/i.test(clean)) return;
+      const key = clean.toLowerCase();
+      artistCounts.set(key, (artistCounts.get(key) || 0) + weight);
+      if (!displayMap.has(key)) displayMap.set(key, clean);
+    };
+    (state.favorites || []).forEach((t) => t && addArt(t.artist || t.uploader, 3));
+    (state.history || []).slice(0, 60).forEach((t) => t && addArt(t.artist || t.uploader, 2));
+    (state.playlists || []).slice(0, 8).forEach((pl) => {
+      (pl && Array.isArray(pl.tracks) ? pl.tracks.slice(0, 25) : []).forEach((t) => t && addArt(t.artist || t.uploader, 1));
+    });
     const topArtists = [...artistCounts.entries()]
       .sort((a, b) => b[1] - a[1])
-      .slice(0, 3)
-      .map(e => e[0]);
+      .slice(0, 5)
+      .map(([k]) => displayMap.get(k));
+    const trendSig = `${region}::${topArtists.map((a) => a.toLowerCase()).join('|')}`;
 
-    const artistsSig = topArtists.map((a) => a.toLowerCase()).join('|');
-    const cachedTrendRegion = localStorage.getItem('riff_trending_region');
-    const cachedTrendArtists = localStorage.getItem('riff_trending_artists') || '';
-    const regionMatches = cachedTrendRegion === region && cachedTrendArtists === artistsSig;
+    const rawLocal = safeJson('riff_trending_cache_v3', null);
+    const localMatches = Boolean(rawLocal && rawLocal.sig === trendSig && Array.isArray(rawLocal.tracks));
+    const memItem = window.HomeCache && window.HomeCache.store ? window.HomeCache.store['home_trending_v3'] : null;
+    const memMatches = Boolean(memItem && memItem.data && memItem.data.sig === trendSig && Array.isArray(memItem.data.tracks));
+    const cachedRaw = memMatches ? memItem.data.tracks : (localMatches ? rawLocal.tracks : null);
+    const cachedPool = Array.isArray(cachedRaw) ? cachedRaw.filter((t) => !isIrrelevantRecommendationClientTrack(t, topArtists)) : null;
+    const cacheTs = memMatches ? (memItem.ts || 0) : (localMatches ? (rawLocal.ts || 0) : 0);
+    const isFresh = Boolean(cachedPool && cachedPool.length > 0 && cacheTs > 0 && (Date.now() - cacheTs < 2 * 3600 * 1000));
 
-    const rawCachedTrend = regionMatches ? ((window.HomeCache && window.HomeCache.get('home_trending')) || safeJson('riff_trending_cache', null)?.tracks) : null;
-    const cachedTrend = Array.isArray(rawCachedTrend) ? rawCachedTrend.filter((t) => !isIrrelevantRecommendationClientTrack(t, topArtists)) : null;
-    const rawLocal = regionMatches ? safeJson('riff_trending_cache', null) : null;
-    const cacheItem = (regionMatches && window.HomeCache && window.HomeCache.store) ? window.HomeCache.store['home_trending'] : null;
-    const cacheTs = (cacheItem && cacheItem.ts) ? cacheItem.ts : (rawLocal?.ts || 0);
-    const isFresh = regionMatches && cacheTs > 0 && (Date.now() - cacheTs < 2 * 3600 * 1000) && Boolean(cachedTrend && cachedTrend.length > 0);
-
-    if (cachedTrend && cachedTrend.length > 0) {
-      renderTrendingCards(row, cachedTrend);
+    if (cachedPool && cachedPool.length > 0) {
+      row._lastHomeSig = '';
+      renderTrendingCards(row, cachedPool);
       sec.hidden = false;
-      if (isFresh) {
-        return;
-      }
+      if (isFresh) return;
     } else {
       sec.hidden = false;
-      renderHomeCompactSkeleton(row, 5);
+      row.classList.add('sp-trend-row');
+      renderHomeCarouselSkeleton(row, 6);
     }
 
     try {
       const port = state.serverPort || 38472;
-      const res = await fetch(`http://127.0.0.1:${port}/api/trending?region=${encodeURIComponent(region)}&artists=${encodeURIComponent(topArtists.join(','))}`);
+      const res = await fetch(`http://127.0.0.1:${port}/api/trending?region=${encodeURIComponent(region)}&artists=${encodeURIComponent(topArtists.join(','))}`, {
+        signal: AbortSignal.timeout(12000)
+      });
       const data = await res.json();
       const cleanTracks = (data && data.success && Array.isArray(data.tracks) ? data.tracks : []).filter((t) => !isIrrelevantRecommendationClientTrack(t, topArtists));
       if (cleanTracks.length > 0) {
-        localStorage.setItem('riff_trending_region', region);
-        localStorage.setItem('riff_trending_artists', artistsSig);
         if (window.HomeCache) {
-          window.HomeCache.set('home_trending', cleanTracks);
+          window.HomeCache.set('home_trending_v3', { sig: trendSig, tracks: cleanTracks });
         }
         try {
-          localStorage.setItem('riff_trending_cache', JSON.stringify({ ts: Date.now(), tracks: cleanTracks }));
+          localStorage.setItem('riff_trending_cache_v3', JSON.stringify({ ts: Date.now(), sig: trendSig, tracks: cleanTracks }));
         } catch (_) {}
+        row._lastHomeSig = '';
         renderTrendingCards(row, cleanTracks);
         sec.hidden = false;
-      } else if (!cachedTrend || cachedTrend.length === 0) {
+      } else if (!cachedPool || cachedPool.length === 0) {
         sec.hidden = true;
       }
     } catch (_) {
-      if (!cachedTrend || cachedTrend.length === 0) {
+      if (!cachedPool || cachedPool.length === 0) {
         sec.hidden = true;
       }
     }
@@ -13164,37 +13250,30 @@ function bindCoverHoldZoom(wrapEl) {
 
   function renderTrendingCards(row, tracks) {
     if (!row) return;
-    const isCompactShelf = row.id === 'sp-trend';
-    const filteredTracks = (tracks || []).filter(t => t && !isTrackBlocked(t) && !isArtistBlocked(t.artist) && !isTrackFailedOrUnavailable(t) && Boolean((typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(t) : '') || t.thumbnail || t.cover));
+    const isTrendRow = row.id === 'sp-trend';
+    const isChartRow = row.id === 'sp-chart';
+    const rawFiltered = (tracks || []).filter(t => t && !isTrackBlocked(t) && !isArtistBlocked(t.artist) && !isTrackFailedOrUnavailable(t) && Boolean((typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(t) : '') || t.thumbnail || t.cover));
 
-    if (isCompactShelf) {
-      const seenKeys = new Set();
-      const cleanTracks = [];
-      for (const item of filteredTracks) {
-        const key = (cleanHomeTrackArtist(item.artist || item.uploader || '').toLowerCase() + '::' + String(item.title || '').trim().toLowerCase());
-        if (!key || seenKeys.has(key)) continue;
-        seenKeys.add(key);
-        cleanTracks.push(item);
-        if (cleanTracks.length >= 10) break;
-      }
-      const sig = 'compact|' + cleanTracks.map(item => (item.id || item.title) + ':' + (item.duration || 0)).join(',');
-      if (row._lastHomeSig === sig && row.children.length > 0) {
-        syncHomeCompactPlayingState();
-        return;
-      }
-      row._lastHomeSig = sig;
-      renderHomeCompactTrackTable(row, cleanTracks);
-      return;
+    const seenKeys = new Set();
+    const filteredTracks = [];
+    for (const item of rawFiltered) {
+      const key = (cleanHomeTrackArtist(item.artist || item.uploader || '').toLowerCase() + '::' + String(item.title || '').trim().toLowerCase());
+      if (!key || seenKeys.has(key)) continue;
+      seenKeys.add(key);
+      filteredTracks.push(item);
+      if (isTrendRow && filteredTracks.length >= 16) break;
     }
 
-    if (row.id === 'sp-chart') {
+    if (isChartRow || isTrendRow) {
       row.classList.remove('home-compact-grid');
-      row.classList.add('sp-row', 'hd-row', 'sp-chart-row');
-      const chartSec = row.closest('.sp-section');
-      if (chartSec) chartSec.classList.remove('home-table-section');
+      row.classList.add('sp-row', 'hd-row');
+      if (isChartRow) row.classList.add('sp-chart-row');
+      if (isTrendRow) row.classList.add('sp-trend-row');
+      const sec = row.closest('.sp-section');
+      if (sec) sec.classList.remove('home-table-section', 'is-expanded');
     }
 
-    const sig = filteredTracks.map(t => t.id).join(',');
+    const sig = (isChartRow ? 'chart|' : (isTrendRow ? 'trend|' : '')) + filteredTracks.map(t => t.id || t.title).join(',');
     if (row._lastHomeSig === sig && row.children.length > 0) return;
     row._lastHomeSig = sig;
     row.innerHTML = '';
@@ -16427,8 +16506,9 @@ function bindCoverHoldZoom(wrapEl) {
         }
       } else if (secId === 'sp-trend-sec') {
         if (titleEl) titleEl.textContent = t('Trending now') || 'Trending now';
-        const region = detectUserMusicRegion();
-        const cached = (window.HomeCache && window.HomeCache.get('home_trending')) || safeJson('riff_trending_cache', null)?.tracks || [];
+        const rawCurated = safeJson('riff_trending_cache_v3', null);
+        const memTrend = window.HomeCache && window.HomeCache.get('home_trending_v3');
+        const cached = (memTrend && Array.isArray(memTrend.tracks) ? memTrend.tracks : null) || (rawCurated && Array.isArray(rawCurated.tracks) ? rawCurated.tracks : null) || (window.HomeCache && window.HomeCache.get('home_trending')) || safeJson('riff_trending_cache', null)?.tracks || [];
         if (subEl) subEl.textContent = `${cached.length} tracks`;
         if (gridEl) gridEl.classList.add('hidden');
         if (tracksEl) {
@@ -16436,8 +16516,7 @@ function bindCoverHoldZoom(wrapEl) {
           renderTracks(tracksEl, cached, 'search');
         }
       } else if (secId === 'sp-chart-sec') {
-        const country = localStorage.getItem('riff_chart_country') || 'ua';
-        if (titleEl) titleEl.textContent = `${t('Top chart') || 'Top chart'} — ${getCountryLabel(country)}`;
+        if (titleEl) titleEl.textContent = t('Top chart') || 'Top chart';
         if (subEl) subEl.textContent = `${currentTopChartTracks.length} tracks`;
         if (gridEl) gridEl.classList.add('hidden');
         if (tracksEl) {
@@ -16684,24 +16763,26 @@ function bindCoverHoldZoom(wrapEl) {
     };
 
     var parseCommViewsCount = (str) => {
-      if (typeof str === 'number' && Number.isFinite(str)) return Math.max(0, Math.round(str));
+      if (typeof str === 'number') return Number.isFinite(str) && str > 0 ? Math.round(str) : 0;
       if (!str) return 0;
-      const s = String(str).replace(/[\u00a0\u202f]+/g, ' ').trim();
+      if (typeof window.parseListenerCount === 'function') return window.parseListenerCount(str);
+      const s = String(str).replace(/[\u00a0\u202f\s]+/g, ' ').trim();
       if (!s) return 0;
-      const spacedInt = s.match(/^(\d{1,3}(?:[\s,]\d{3})+)\b/);
-      if (spacedInt) {
-        const val = parseInt(spacedInt[1].replace(/[\s,]/g, ''), 10);
-        return Number.isFinite(val) ? val : 0;
-      }
-      const m = s.match(/(\d+(?:[.,]\d+)?)\s*([kmb]|тыс\.?|тис\.?|млн\.?|млрд\.?)?/i);
+      const m = s.match(/(?<![\d.,])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d{1,3}(?:\s\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)(?!\d)(?:\s*(k|m|b|t|тыс\.?|тис\.?|млн\.?|млрд\.?|трлн\.?|thousand|million|billion|trillion)(?![a-zа-яё]))?/i);
       if (!m) return 0;
-      const num = parseFloat(m[1].replace(',', '.'));
-      if (!Number.isFinite(num) || num <= 0) return 0;
-      const suf = (m[2] || '').toLowerCase();
-      if (suf === 'k' || suf.startsWith('тыс') || suf.startsWith('тис')) return Math.round(num * 1e3);
-      if (suf === 'm' || suf.startsWith('млн')) return Math.round(num * 1e6);
-      if (suf === 'b' || suf.startsWith('млрд')) return Math.round(num * 1e9);
-      return Math.round(num);
+      let numStr = m[1].trim();
+      const suf = (m[2] || '').toLowerCase().replace(/\.$/, '');
+      let mult = 1;
+      if (suf === 'k' || suf === 'тыс' || suf === 'тис' || suf === 'thousand') mult = 1e3;
+      else if (suf === 'm' || suf === 'млн' || suf === 'million') mult = 1e6;
+      else if (suf === 'b' || suf === 'млрд' || suf === 'billion') mult = 1e9;
+      else if (suf === 't' || suf === 'трлн' || suf === 'trillion') mult = 1e12;
+      if (/^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(numStr)) numStr = numStr.replace(/,/g, '');
+      else if (/^\d{1,3}(?:\.\d{3})+(?:,\d+)?$/.test(numStr)) numStr = numStr.replace(/\./g, '').replace(',', '.');
+      else if (/^\d{1,3}(?:\s\d{3})+(?:[.,]\d+)?$/.test(numStr)) numStr = numStr.replace(/\s+/g, '').replace(',', '.');
+      else numStr = numStr.replace(/\s+/g, '').replace(',', '.');
+      const num = parseFloat(numStr);
+      return Number.isFinite(num) && num > 0 ? Math.round(num * mult) : 0;
     };
 
     var getCommunityTastePayload = () => {
@@ -16934,6 +17015,7 @@ function bindCoverHoldZoom(wrapEl) {
       if (!raw || typeof raw !== 'object') return null;
       return {
         timestamp: Number(raw.timestamp) || 0,
+        dayKey: typeof raw.dayKey === 'string' ? raw.dayKey : '',
         somethingNewTs: Number(raw.somethingNewTs) || 0,
         seedSignature: typeof raw.seedSignature === 'string' ? raw.seedSignature : '',
         seedArtist: typeof raw.seedArtist === 'string' ? raw.seedArtist : '',
@@ -16946,6 +17028,7 @@ function bindCoverHoldZoom(wrapEl) {
     var writeHomeDiscoveryCache = (data) => {
       const payload = {
         timestamp: Number(data.timestamp) || Date.now(),
+        dayKey: typeof data.dayKey === 'string' && data.dayKey ? data.dayKey : getLocalDayKey(),
         somethingNewTs: Number(data.somethingNewTs) || Number(data.timestamp) || Date.now(),
         seedSignature: typeof data.seedSignature === 'string' ? data.seedSignature : '',
         seedArtist: typeof data.seedArtist === 'string' ? data.seedArtist : '',
@@ -16962,11 +17045,10 @@ function bindCoverHoldZoom(wrapEl) {
 
     var isHomeDiscoveryCacheFresh = (cached, expectedSig = '') => {
       if (!cached || !cached.timestamp) return false;
+      if (cached.dayKey !== getLocalDayKey()) return false;
       if (expectedSig && cached.seedSignature !== expectedSig) return false;
       if (Date.now() - cached.timestamp >= HD_TTL_MS) return false;
-      if (!Array.isArray(cached.somethingNew) || cached.somethingNew.length === 0) return false;
-      if (Date.now() - (cached.somethingNewTs || cached.timestamp) >= HD_FRESH_DROPS_TTL_MS) return false;
-      return cached.communityMade.length > 0 || cached.similarArtists.length > 0 || cached.somethingNew.length > 0;
+      return cached.communityMade.length > 0 && cached.similarArtists.length > 0;
     };
 
     var hdNormText = (str) => String(str || '')
@@ -17210,124 +17292,22 @@ function bindCoverHoldZoom(wrapEl) {
     };
 
     var buildSomethingNewCardElement = (tr, idx, queueRef) => {
-      const card = document.createElement('div');
-      card.className = 'hd-card';
-      card.setAttribute('role', 'button');
-      card.setAttribute('tabindex', '0');
-      card.style.setProperty('--elem-idx', String(idx));
-
-      const coverWrap = document.createElement('div');
-      coverWrap.className = 'hd-card-cover';
-      const rawThumb = (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(tr) : '') || tr.thumbnail || '';
-      const coverSrc = upgradeCommImgUrl(rawThumb, 544);
-      if (coverSrc) {
-        const img = document.createElement('img');
-        img.className = 'hd-card-img';
-        img.alt = tr.title || '';
-        img.loading = 'lazy';
-        img.src = coverSrc;
-        img.addEventListener('error', () => {
-          img.remove();
-          showCoverPlaceholder(coverWrap);
-        });
-        coverWrap.appendChild(img);
-      } else {
-        showCoverPlaceholder(coverWrap);
-      }
-
-      const footerEl = document.createElement('div');
-      footerEl.className = 'hd-card-footer';
-
-      const metaEl = document.createElement('div');
-      metaEl.className = 'hd-card-meta';
-
-      const titleEl = document.createElement('div');
-      titleEl.className = 'hd-card-title';
-      titleEl.textContent = tr.title || '';
-      titleEl.title = tr.title || '';
-
-      const subEl = document.createElement('div');
-      subEl.className = 'hd-card-sub';
-      subEl.textContent = tr.artist || 'Unknown artist';
-      subEl.title = tr.artist || '';
-      subEl.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        const primary = hdCleanPrimaryArtist(tr.artist || '');
-        if (primary && typeof openArtistProfile === 'function') {
-          openArtistProfile(primary, tr);
+      return spCard({
+        cover: (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(tr) : '') || tr.thumbnail || tr.cover || '',
+        title: tr.title || 'Untitled',
+        sub: cleanHomeTrackArtist(tr.artist || tr.uploader || ''),
+        isExplicit: typeof isTrackExplicit === 'function' && isTrackExplicit(tr),
+        onClick: () => {
+          if (state.currentTrack && typeof isSameTrack === 'function' && isSameTrack(state.currentTrack, tr)) {
+            if (typeof togglePlayPause === 'function') togglePlayPause();
+            return;
+          }
+          if (typeof playTrack === 'function') {
+            state.isRadioQueue = false;
+            playTrack(tr, queueRef.slice(), idx, 'discover');
+          }
         }
       });
-
-      metaEl.appendChild(titleEl);
-      metaEl.appendChild(subEl);
-
-      const actionsWrap = document.createElement('div');
-      actionsWrap.className = 'hd-card-actions';
-
-      const addBtn = document.createElement('button');
-      addBtn.type = 'button';
-      addBtn.className = 'hd-add-btn';
-      const addLabel = typeof t === 'function' ? t('Add to playlist') : 'Add to playlist';
-      addBtn.setAttribute('aria-label', addLabel);
-      addBtn.title = addLabel;
-      addBtn.innerHTML = HD_ADD_ICON;
-      addBtn.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        if (typeof openAddToPlaylistModal === 'function') {
-          openAddToPlaylistModal(tr);
-        } else if (typeof toggleFavoriteTrack === 'function') {
-          toggleFavoriteTrack(tr);
-        }
-      });
-
-      const trKey = (typeof getTrackCanonicalId === 'function' ? getTrackCanonicalId(tr) : '') || tr.id || '';
-      const playBtn = document.createElement('button');
-      playBtn.type = 'button';
-      playBtn.className = 'hd-play-btn';
-      playBtn.dataset.trackKey = trKey;
-      const playLabel = typeof t === 'function' ? t('Play') : 'Play';
-      playBtn.setAttribute('aria-label', playLabel);
-      playBtn.title = playLabel;
-      playBtn.innerHTML = HD_PLAY_ICON;
-      playBtn.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        if (state.currentTrack && typeof isSameTrack === 'function' && isSameTrack(state.currentTrack, tr)) {
-          if (typeof togglePlayPause === 'function') togglePlayPause();
-          return;
-        }
-        if (typeof playTrack === 'function') {
-          state.isRadioQueue = false;
-          playTrack(tr, queueRef.slice(), idx, 'discover');
-        }
-      });
-
-      actionsWrap.appendChild(addBtn);
-      actionsWrap.appendChild(playBtn);
-
-      footerEl.appendChild(metaEl);
-      footerEl.appendChild(actionsWrap);
-
-      card.appendChild(coverWrap);
-      card.appendChild(footerEl);
-
-      const playAction = () => {
-        if (state.currentTrack && typeof isSameTrack === 'function' && isSameTrack(state.currentTrack, tr)) {
-          if (typeof togglePlayPause === 'function') togglePlayPause();
-          return;
-        }
-        if (typeof playTrack === 'function') {
-          state.isRadioQueue = false;
-          playTrack(tr, queueRef.slice(), idx, 'discover');
-        }
-      };
-      card.addEventListener('click', playAction);
-      card.addEventListener('keydown', (ev) => {
-        if (ev.key === 'Enter' || ev.key === ' ') {
-          ev.preventDefault();
-          playAction();
-        }
-      });
-      return card;
     };
 
     var renderCommunityCards = (row, playlists) => {
@@ -17365,7 +17345,20 @@ function bindCoverHoldZoom(wrapEl) {
       const row = document.getElementById('sp-similar-artists');
       const titleNode = document.getElementById('sp-similar-artists-title');
       if (!sec || !row) return;
-      const list = (Array.isArray(artists) ? artists : []).filter(a => a && a.name && !(typeof isArtistBlocked === 'function' && isArtistBlocked(a.name)));
+      const seenNames = new Set();
+      const seenIds = new Set();
+      const seedNorm = hdNormText(hdCleanPrimaryArtist(seedArtist || '')).replace(/\s+/g, '');
+      const list = (Array.isArray(artists) ? artists : []).filter(a => {
+        if (!a || !a.name) return false;
+        if (typeof isArtistBlocked === 'function' && isArtistBlocked(a.name)) return false;
+        const nKey = hdNormText(hdCleanPrimaryArtist(a.name)).replace(/\s+/g, '');
+        if (!nKey || (seedNorm && nKey === seedNorm) || seenNames.has(nKey)) return false;
+        const aId = String(a.id || a.browseId || a.channelId || '').trim().toLowerCase();
+        if (aId && seenIds.has(aId)) return false;
+        seenNames.add(nKey);
+        if (aId) seenIds.add(aId);
+        return true;
+      });
       if (list.length === 0) {
         sec.hidden = true;
         row.innerHTML = '';
@@ -17419,8 +17412,8 @@ function bindCoverHoldZoom(wrapEl) {
         if (typeof isTrackBlocked === 'function' && isTrackBlocked(tr)) return false;
         if (typeof isArtistBlocked === 'function' && isArtistBlocked(tr.artist)) return false;
         if (typeof isTrackFailedOrUnavailable === 'function' && isTrackFailedOrUnavailable(tr)) return false;
-        return Boolean((typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(tr) : '') || tr.thumbnail);
-      });
+        return Boolean((typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(tr) : '') || tr.thumbnail || tr.cover);
+      }).slice(0, 16);
       if (list.length === 0) {
         sec.hidden = true;
         sec.style.display = 'none';
@@ -17430,9 +17423,9 @@ function bindCoverHoldZoom(wrapEl) {
       }
       sec.hidden = false;
       sec.style.display = '';
-      const sig = list.map(tr => tr.id || (tr.artist + ':' + tr.title)).join(',');
+      row.className = 'sp-row hd-row sp-fresh-row';
+      const sig = 'fresh|' + list.map(tr => (tr.id || (tr.artist + ':' + tr.title)) + ':' + (tr.duration || 0)).join(',');
       if (row._lastHomeSig === sig && row.children.length > 0) {
-        syncHdTrackCardPlayButtons();
         updateDiscoveryRowArrows('sp-something-new', 'btn-snew-prev', 'btn-snew-next');
         return;
       }
@@ -17457,11 +17450,26 @@ function bindCoverHoldZoom(wrapEl) {
       });
       row.innerHTML = '';
       const frag = document.createDocumentFragment();
-      st.items.forEach((tr, idx) => {
-        frag.appendChild(buildSomethingNewCardElement(tr, idx, st.items));
+      list.forEach((tr, idx) => {
+        const card = spCard({
+          cover: (typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(tr) : '') || tr.thumbnail || tr.cover || '',
+          title: tr.title || 'Untitled',
+          sub: cleanHomeTrackArtist(tr.artist || tr.uploader || ''),
+          isExplicit: typeof isTrackExplicit === 'function' && isTrackExplicit(tr),
+          onClick: () => {
+            if (state.currentTrack && typeof isSameTrack === 'function' && isSameTrack(state.currentTrack, tr)) {
+              if (typeof togglePlayPause === 'function') togglePlayPause();
+              return;
+            }
+            if (typeof playTrack === 'function') {
+              state.isRadioQueue = false;
+              playTrack(tr, list.slice(), idx, 'discover');
+            }
+          }
+        });
+        frag.appendChild(card);
       });
       row.appendChild(frag);
-      syncHdTrackCardPlayButtons();
       bindHorizontalWheel(row);
       refreshOverflowFades(row);
       requestAnimationFrame(() => updateDiscoveryRowArrows('sp-something-new', 'btn-snew-prev', 'btn-snew-next'));
@@ -17469,7 +17477,11 @@ function bindCoverHoldZoom(wrapEl) {
 
     var fetchCommunityMadeList = async (taste, force) => {
       const port = state.serverPort || 38472;
-      const pageRot = force ? (++commPageCounter) : commPageCounter;
+      let pageRot = 0;
+      try {
+        pageRot = (parseInt(localStorage.getItem('riff_comm_page_rot') || '0', 10) + 1) % 8;
+        localStorage.setItem('riff_comm_page_rot', String(pageRot));
+      } catch (_) {}
       const rotSlice = (arr, step) => {
         if (!Array.isArray(arr) || arr.length <= 1) return Array.isArray(arr) ? arr.slice() : [];
         const off = step % arr.length;
@@ -17513,11 +17525,11 @@ function bindCoverHoldZoom(wrapEl) {
       const authorCounts = new Map();
       const recentSet = new Set(recentIds);
       const seedCorpus = taste.seedCorpus || [...rotArtists, ...rotVibes].join(' ');
-      const pushList = (arr, isFallback) => {
+      const pushList = (arr) => {
         if (!Array.isArray(arr)) return;
         for (const p of arr) {
           if (!p || !p.title || (!p.browseId && !p.playlistId)) continue;
-          if (isFallback && isClientCommunityNoise(p, seedCorpus)) continue;
+          if (isClientCommunityNoise(p, seedCorpus)) continue;
           const k = String(p.playlistId || p.browseId).toLowerCase();
           if (seenKeys.has(k)) continue;
           const authorLow = String(p.author || '').trim().toLowerCase();
@@ -17531,10 +17543,10 @@ function bindCoverHoldZoom(wrapEl) {
         }
       };
       if (commRes.status === 'fulfilled' && commRes.value && commRes.value.success) {
-        pushList(commRes.value.playlists, false);
+        pushList(commRes.value.playlists);
       }
       if (fallbackRes.status === 'fulfilled' && fallbackRes.value && fallbackRes.value.success) {
-        pushList(fallbackRes.value.playlists, true);
+        pushList(fallbackRes.value.playlists);
       }
       const freshItems = combined.filter(p => !p._isRecent);
       const oldItems = combined.filter(p => p._isRecent);
@@ -18231,47 +18243,78 @@ function bindCoverHoldZoom(wrapEl) {
       const seedSignature = `${taste.tasteKey || ''}::${topArtists.map((a) => a.toLowerCase()).join(',')}`;
       const known = hdBuildKnownTrackSets();
       const cleanCachedNew = cached ? filterValidFreshDrops(cached.somethingNew, topArtists, known) : [];
+      const cleanCachedComm = cached ? (cached.communityMade || []).filter(p => !isClientCommunityNoise(p, taste.seedCorpus)) : [];
 
-      if (cached && (cached.communityMade.length > 0 || cached.similarArtists.length > 0 || cleanCachedNew.length > 0)) {
-        renderCommunityCards(commRow, cached.communityMade);
-        renderSimilarArtistsShelf(cached.seedArtist, cached.similarArtists);
+      const needSimRotate = force || !window._simSeedRotatedThisSession || (cached && cached.dayKey !== getLocalDayKey());
+      const needCommRefresh = force || !isHomeDiscoveryCacheFresh(cached, seedSignature);
+
+      if (cached && (cleanCachedComm.length > 0 || cached.similarArtists.length > 0 || cleanCachedNew.length > 0)) {
+        if (cleanCachedComm.length > 0) {
+          renderCommunityCards(commRow, cleanCachedComm);
+        }
+        if (cached.similarArtists.length > 0) {
+          renderSimilarArtistsShelf(cached.seedArtist, cached.similarArtists);
+        }
         renderSomethingNewShelf(cleanCachedNew);
+      } else {
+        renderSomethingNewShelf([]);
       }
 
-      if (!force && (isHomeDiscoveryCacheFresh(cached, seedSignature) || hdInFlight)) {
+      if (!needCommRefresh && !needSimRotate) {
         return;
+      }
+      if (hdInFlight && !force) {
+        return;
+      }
+
+      if (needSimRotate) {
+        window._simSeedRotatedThisSession = true;
       }
 
       hdInFlight = true;
       const myToken = ++commLoadToken;
       const merged = {
         timestamp: Date.now(),
+        dayKey: getLocalDayKey(),
         somethingNewTs: (cached && cached.somethingNewTs) || 0,
         seedSignature,
         seedArtist: cached ? cached.seedArtist : '',
-        communityMade: cached ? cached.communityMade : [],
+        communityMade: cleanCachedComm,
         similarArtists: cached ? cached.similarArtists : [],
         somethingNew: cleanCachedNew
       };
 
-      const pComm = fetchCommunityMadeList(taste, force).then((list) => {
-        if (myToken !== commLoadToken) return;
-        merged.communityMade = Array.isArray(list) ? list : [];
-        renderCommunityCards(commRow, merged.communityMade);
-      });
+      const pComm = needCommRefresh
+        ? fetchCommunityMadeList(taste, force).then((list) => {
+          if (myToken !== commLoadToken) return;
+          if (Array.isArray(list) && list.length > 0) {
+            merged.communityMade = list;
+            renderCommunityCards(commRow, merged.communityMade);
+          } else if (!merged.communityMade || merged.communityMade.length === 0) {
+            renderCommunityCards(commRow, []);
+          }
+        })
+        : Promise.resolve();
 
-      const pSim = fetchSimilarArtistsData(taste, cached ? cached.seedArtist : '').then((simObj) => {
-        if (myToken !== commLoadToken) return;
-        merged.seedArtist = (simObj && simObj.seedArtist) || '';
-        merged.similarArtists = (simObj && Array.isArray(simObj.artists)) ? simObj.artists : [];
-        renderSimilarArtistsShelf(merged.seedArtist, merged.similarArtists);
-      });
+      const pSim = needSimRotate
+        ? fetchSimilarArtistsData(taste, cached ? cached.seedArtist : '').then((simObj) => {
+          if (myToken !== commLoadToken) return;
+          const nextArtists = (simObj && Array.isArray(simObj.artists)) ? simObj.artists : [];
+          if (nextArtists.length > 0) {
+            merged.seedArtist = (simObj && simObj.seedArtist) || '';
+            merged.similarArtists = nextArtists;
+            renderSimilarArtistsShelf(merged.seedArtist, merged.similarArtists);
+          }
+        })
+        : Promise.resolve();
 
       const pNew = fetchFreshDropsTracks(taste, force).then((tracks) => {
         if (myToken !== commLoadToken) return;
-        merged.somethingNew = Array.isArray(tracks) ? tracks : [];
-        if (merged.somethingNew.length > 0) merged.somethingNewTs = Date.now();
-        renderSomethingNewShelf(merged.somethingNew);
+        if (Array.isArray(tracks) && tracks.length > 0) {
+          merged.somethingNew = tracks;
+          merged.somethingNewTs = Date.now();
+          renderSomethingNewShelf(merged.somethingNew);
+        }
       });
 
       Promise.allSettled([pComm, pSim, pNew]).then(() => {
@@ -18279,6 +18322,7 @@ function bindCoverHoldZoom(wrapEl) {
         hdInFlight = false;
         if (merged.communityMade.length > 0 || merged.similarArtists.length > 0 || merged.somethingNew.length > 0) {
           merged.timestamp = Date.now();
+          merged.dayKey = getLocalDayKey();
           writeHomeDiscoveryCache(merged);
         }
       });
@@ -18289,6 +18333,10 @@ function bindCoverHoldZoom(wrapEl) {
     var setupSpHomeEnhancements = () => {
       const spHome = document.getElementById('sp-home');
       if (!spHome) return;
+      const oldQuickSec = document.getElementById('sp-quick-sec');
+      if (oldQuickSec) oldQuickSec.remove();
+      const trendSecEl = document.getElementById('sp-trend-sec');
+      if (trendSecEl) trendSecEl.classList.remove('home-table-section', 'is-expanded');
       const commSec = document.getElementById('sp-community-sec');
       const newSec = document.getElementById('sp-something-new-sec');
       const simSec = document.getElementById('sp-similar-artists-sec');

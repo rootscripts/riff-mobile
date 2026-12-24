@@ -393,17 +393,36 @@ async function resolveLocalUrl(u) {
   throw new Error(`no file behind ${u} (${r.status})`);
 }
 
+const BINARY_IMAGE_URL_RE = /\.(?:jpe?g|png|webp|gif|avif|bmp|ico)(?:[?#]|$)|(?:^https?:\/\/(?:[^/]+\.)?(?:ytimg\.com|googleusercontent\.com|ggpht\.com|sndcdn\.com|dzcdn\.net|mzstatic\.com|scdn\.co|yandex\.net)\/)/i;
+
+function isBinaryImageRequest(url, init, headers) {
+  if (init && init._binary) return true;
+  const acc = (headers && (headers.Accept || headers.accept)) || '';
+  if (typeof acc === 'string' && /image\//i.test(acc)) return true;
+  return typeof url === 'string' && BINARY_IMAGE_URL_RE.test(url);
+}
+
+function decodeBase64Bytes(raw) {
+  const s = String(raw || '');
+  const cleaned = s.includes(',') && /^data:/i.test(s) ? s.slice(s.indexOf(',') + 1) : s;
+  const bin = atob(cleaned.replace(/\s+/g, ''));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
 async function nativeHttpFetch(url, init = {}) {
   const capHttp = CapacitorHttp || (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorHttp);
   if (!capHttp || typeof capHttp.request !== 'function') throw new Error('CapacitorHttp unavailable');
   if (init.signal && init.signal.aborted) throw abortError();
   const method = (init.method || 'GET').toUpperCase();
   const headers = plainHeaders(init.headers);
+  const wantBinary = method !== 'HEAD' && isBinaryImageRequest(url, init, headers);
   const reqOpts = {
     url,
     method,
     headers,
-    responseType: 'text',
+    responseType: wantBinary ? 'arraybuffer' : 'text',
     connectTimeout: 15000,
     readTimeout: 15000,
   };
@@ -423,9 +442,19 @@ async function nativeHttpFetch(url, init = {}) {
   }
   let body = null;
   if (status !== 204 && status !== 304 && method !== 'HEAD') {
-    if (typeof res.data === 'string') body = res.data;
-    else if (res.data != null) body = JSON.stringify(res.data);
-    else body = '';
+    if (wantBinary && typeof res.data === 'string' && res.data.length > 0) {
+      try {
+        body = decodeBase64Bytes(res.data);
+      } catch (_) {
+        body = res.data;
+      }
+    } else if (typeof res.data === 'string') {
+      body = res.data;
+    } else if (res.data != null) {
+      body = JSON.stringify(res.data);
+    } else {
+      body = '';
+    }
   }
   return new Response(body, { status, headers: safeHeaders });
 }

@@ -17031,11 +17031,24 @@ async function requestHandler(req, res) {
       res.writeHead(400);
       return res.end();
     }
+    const isValidImageBuffer = (buf) => {
+      if (!buf || buf.length < 12) return false;
+      if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return true;
+      if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return true;
+      if (buf[0] === 0x47 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x38) return true;
+      if (buf[0] === 0x52 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x46 && buf[8] === 0x57 && buf[9] === 0x45 && buf[10] === 0x42 && buf[11] === 0x50) return true;
+      if (buf[4] === 0x66 && buf[5] === 0x74 && buf[6] === 0x79 && buf[7] === 0x70) return true;
+      if (buf[0] === 0x42 && buf[1] === 0x4d) return true;
+      return false;
+    };
     const key = crypto.createHash('sha1').update(target).digest('hex');
     const cachePath = path.join(THUMBNAILS_DIR, `proxy-${key}.img`);
     let buffer = null;
     try {
-      if (fs.existsSync(cachePath)) buffer = await fs.promises.readFile(cachePath);
+      if (fs.existsSync(cachePath)) {
+        const cachedBuf = await fs.promises.readFile(cachePath);
+        if (isValidImageBuffer(cachedBuf)) buffer = cachedBuf;
+      }
     } catch (e) {}
     let host = '';
     try { host = new URL(target).hostname; } catch (e) {}
@@ -17043,12 +17056,16 @@ async function requestHandler(req, res) {
     if (!buffer && !hostDead) {
       try {
         const r = await fetch(target, {
+          _binary: true,
           signal: AbortSignal.timeout(6000),
-          headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36' }
+          headers: {
+            'Accept': 'image/*,*/*;q=0.8',
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36'
+          }
         });
         if (!r.ok) throw new Error(String(r.status));
         const data = Buffer.from(await r.arrayBuffer());
-        if (data.length < 500) throw new Error('empty image');
+        if (data.length < 500 || !isValidImageBuffer(data)) throw new Error('empty image');
         buffer = data;
         fs.promises.writeFile(cachePath, data).catch(() => {});
       } catch (e) {
@@ -17058,7 +17075,10 @@ async function requestHandler(req, res) {
     if (!buffer && parsedUrl.query.artist && parsedUrl.query.title) {
       const alt = await lookupCoverArt(parsedUrl.query.artist, parsedUrl.query.title);
       if (alt) {
-        try { buffer = await fs.promises.readFile(alt); } catch (e) {}
+        try {
+          const altBuf = await fs.promises.readFile(alt);
+          if (isValidImageBuffer(altBuf)) buffer = altBuf;
+        } catch (e) {}
       }
     }
     if (!buffer) {

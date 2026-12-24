@@ -201,7 +201,7 @@
 
     const findHorizontal = (target) => {
       if (!target || target.closest('input[type="range"], .sl, .no-drag-scroll')) return null;
-      return target.closest('.sp-row, .horizontal-scroll, .my-wave-tracks-row, .shelf-row, .carousel-row, .tracks-shelf, .album-shelf, .fav-artists-row, .search-albums-row, .search-playlists-row, .artist-albums-shelf');
+      return target.closest('.sp-row, .hd-row, .comm-row, .sp-chart-row, .sp-trend-row, .sp-fresh-row, .hd-artist-row, .horizontal-scroll, .my-wave-tracks-row, .shelf-row, .carousel-row, .tracks-shelf, .album-shelf, .fav-artists-row, .search-albums-row, .search-playlists-row, .artist-albums-shelf');
     };
 
     const findScrollable = (target) => {
