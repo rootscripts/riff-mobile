@@ -9496,7 +9496,11 @@ function bindCoverHoldZoom(wrapEl) {
         pluginsCache = readStoredArr(MOB_PLUGINS_KEY);
       }
     } else {
-      pluginsCache = readStoredArr(MOB_PLUGINS_KEY);
+      pluginsCache = [];
+      try {
+        localStorage.removeItem(MOB_PLUGINS_KEY);
+        Object.keys(localStorage).filter((k) => k.indexOf('riff_plugin_') === 0).forEach((k) => localStorage.removeItem(k));
+      } catch (_) {}
     }
     window.pluginsCache = pluginsCache;
     const enabledFiles = new Set(pluginsCache.filter((p) => p && p.enabled).map((p) => p.file));
