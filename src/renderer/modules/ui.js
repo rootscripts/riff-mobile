@@ -2268,15 +2268,38 @@ function ensureAboutSupportStyles() {}
 window.ensureAboutSupportStyles = ensureAboutSupportStyles;
 
   function updateRowFade(row) {
-
-    return;
+    if (!row) return;
+    const maxScroll = Math.max(0, row.scrollWidth - row.clientWidth);
+    const hasLeft = row.scrollLeft > 4;
+    const hasRight = maxScroll > 4 && row.scrollLeft < maxScroll - 4;
+    row.classList.toggle('fade-left', hasLeft);
+    row.classList.toggle('fade-right', hasRight);
   }
   window.updateRowFade = updateRowFade;
+
+  var HORIZONTAL_CAROUSEL_SEL = '.sp-row, .hd-row, .comm-row, .sp-chart-row, .sp-trend-row, .sp-fresh-row, .hd-artist-row, .search-albums-row, .search-playlists-row, .fav-artists-row, .horizontal-scroll, .shelf-row, .artist-shelf, .discover-row, #sp-community, #sp-similar-artists, #sp-made, #sp-chart, #sp-trend, #sp-something-new, #sp-artists, #saved-albums-grid, #artist-albums-grid, #artist-albums-shelf, .artist-albums-shelf, #search-albums-container .search-albums-row, #search-playlists-container .search-playlists-row';
 
   function bindHorizontalWheel(row) {
     if (!row || row._wheelBound) return;
     row._wheelBound = true;
     row.style.scrollBehavior = 'auto';
+
+    let fadeRaf = 0;
+    const scheduleRowFade = () => {
+      if (fadeRaf) return;
+      fadeRaf = requestAnimationFrame(() => {
+        fadeRaf = 0;
+        updateRowFade(row);
+      });
+    };
+    row.addEventListener('scroll', scheduleRowFade, { passive: true });
+    if (typeof ResizeObserver === 'function') {
+      new ResizeObserver(scheduleRowFade).observe(row);
+    }
+    if (typeof MutationObserver === 'function') {
+      new MutationObserver(scheduleRowFade).observe(row, { childList: true });
+    }
+    scheduleRowFade();
 
     let isDown = false;
     let startX = 0;
@@ -2330,9 +2353,16 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
   }
   window.bindHorizontalWheel = bindHorizontalWheel;
 
+  if (!window._horizontalFadeDelegated) {
+    window._horizontalFadeDelegated = true;
+    document.addEventListener('touchstart', (e) => {
+      const row = e.target && e.target.closest ? e.target.closest(HORIZONTAL_CAROUSEL_SEL) : null;
+      if (row && !row._wheelBound) bindHorizontalWheel(row);
+    }, { capture: true, passive: true });
+  }
+
   function attachAllHorizontalScroll(root = document) {
-    const selector = '.sp-row, .search-albums-row, .search-playlists-row, .fav-artists-row, #sp-made, #sp-quick, #sp-trend, #sp-artists, #saved-albums-grid, #artist-albums-grid, #artist-albums-shelf, .artist-albums-shelf, #search-albums-container .search-albums-row, #search-playlists-container .search-playlists-row';
-    (root || document).querySelectorAll(selector).forEach(bindHorizontalWheel);
+    (root || document).querySelectorAll(HORIZONTAL_CAROUSEL_SEL).forEach(bindHorizontalWheel);
   }
   window.attachAllHorizontalScroll = attachAllHorizontalScroll;
 
@@ -4164,7 +4194,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       ${!isAlbum ? `
       <div class="track-row-thumb-wrap">
         <svg class="track-row-fallback-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
-        ${rowThumb ? `<img class="track-row-thumb" width="44" height="44" ${(loadedCoverUrls.has(rowThumb) || (typeof window.isMobile === 'function' && window.isMobile())) ? `src="${escapeHtml(rowThumb)}" data-loaded="1" loading="${idx < 12 ? 'eager' : 'lazy'}"` : `data-src="${escapeHtml(rowThumb)}" loading="lazy"`} alt="" decoding="async" referrerpolicy="no-referrer" onerror="if(this.dataset.triedHq!=='1'&&/^[A-Za-z0-9_-]{11}$/.test('${escapeHtml(track.id||'')}')){this.dataset.triedHq='1';this.src='https://i.ytimg.com/vi/${escapeHtml(track.id||'')}/hqdefault.jpg';}else{this.style.display='none';}">` : ''}
+        ${rowThumb ? `<img class="track-row-thumb" width="51" height="51" ${(loadedCoverUrls.has(rowThumb) || (typeof window.isMobile === 'function' && window.isMobile())) ? `src="${escapeHtml(rowThumb)}" data-loaded="1" loading="${idx < 12 ? 'eager' : 'lazy'}"` : `data-src="${escapeHtml(rowThumb)}" loading="lazy"`} alt="" decoding="async" referrerpolicy="no-referrer" onerror="if(this.dataset.triedHq!=='1'&&/^[A-Za-z0-9_-]{11}$/.test('${escapeHtml(track.id||'')}')){this.dataset.triedHq='1';this.src='https://i.ytimg.com/vi/${escapeHtml(track.id||'')}/hqdefault.jpg';}else{this.style.display='none';}">` : ''}
       </div>` : ''}
       <div class="track-row-info">
       <div class="track-row-title-row">
@@ -4532,13 +4562,15 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         }
       }
 
-      const basePad = (container.id === 'playlist-tracks-list' || container.id === 'favorites-tracks-list' || container.id === 'local-tracks-list' || container.id === 'album-tracks-list' || container.id === 'artist-tracks-list' || container.id === 'artist-popular-tracks-list' || container.id === 'artist-all-tracks-list' || container.id === 'artist-cat-tracks-list') ? 6 : 0;
+      const isSurfaceList = (container.id === 'playlist-tracks-list' || container.id === 'favorites-tracks-list' || container.id === 'local-tracks-list' || container.id === 'album-tracks-list');
+      const basePadTop = isSurfaceList ? 2 : 0;
+      const basePadBottom = isSurfaceList ? 6 : 0;
       const cRect = isVisible ? container.getBoundingClientRect() : null;
       const pRect = isVisible && scrollParent ? scrollParent.getBoundingClientRect() : null;
       const scale = (isVisible && scrollParent && scrollParent.offsetHeight > 0 && pRect && pRect.height > 0)
         ? (pRect.height / scrollParent.offsetHeight)
         : (parseFloat(document.documentElement.style.getPropertyValue('--app-scale')) || 1);
-      const relTop = (isVisible && cRect && pRect) ? Math.max(0, (pRect.top - cRect.top) / (scale || 1) - basePad) : 0;
+      const relTop = (isVisible && cRect && pRect) ? Math.max(0, (pRect.top - cRect.top) / (scale || 1) - basePadTop) : 0;
       const viewportH = (scrollParent && scrollParent.clientHeight) || window.innerHeight || 800;
       const overscan = 10;
       const visibleCount = Math.ceil(viewportH / stride) + overscan * 2;
@@ -4556,8 +4588,8 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
               if (measured > 24 && measured < 160) {
                 container._measuredStride = measured;
                 if (Math.abs(measured - stride) >= 1 && container._lastStartIndex >= 0 && container._lastEndIndex >= container._lastStartIndex) {
-                  container.style.setProperty('padding-top', (basePad + container._lastStartIndex * measured) + 'px', 'important');
-                  container.style.setProperty('padding-bottom', (basePad + Math.max(0, total - container._lastEndIndex) * measured) + 'px', 'important');
+                  container.style.setProperty('padding-top', (basePadTop + container._lastStartIndex * measured) + 'px', 'important');
+                  container.style.setProperty('padding-bottom', (basePadBottom + Math.max(0, total - container._lastEndIndex) * measured) + 'px', 'important');
                 }
               }
             }
@@ -4566,8 +4598,8 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       }
 
       if (!forcePadRefresh && snappedStart === container._lastStartIndex && endIndex === container._lastEndIndex) return;
-      container.style.setProperty('padding-top', (basePad + snappedStart * stride) + 'px', 'important');
-      container.style.setProperty('padding-bottom', (basePad + Math.max(0, total - endIndex) * stride) + 'px', 'important');
+      container.style.setProperty('padding-top', (basePadTop + snappedStart * stride) + 'px', 'important');
+      container.style.setProperty('padding-bottom', (basePadBottom + Math.max(0, total - endIndex) * stride) + 'px', 'important');
       if (snappedStart === container._lastStartIndex && endIndex === container._lastEndIndex) return;
       const prevStart = container._lastStartIndex;
       const prevEnd = container._lastEndIndex;
@@ -11464,7 +11496,7 @@ function bindCoverHoldZoom(wrapEl) {
     });
   }
 
-  var titleOverflowSelector = '#right-panel-title, #right-panel-artist, #playbar-title, #playbar-artist, .riff-slot-in, .sp-card-title, .sp-card-sub, .sp-tile-title, .sp-tile-sub, .sp-fade, .search-album-title, .track-row-title, .track-title-text, .playlist-item-name, .fav-artist-name, .my-wave-focused-title, .my-wave-focused-artist, .m3-dropdown-label, .m3-dropdown-trigger > span, .mobile-swipe-opt-text, .np-queue-sub-title, .mobile-lib-card-title, .mobile-lib-card-sub, .pl-folder-name, .pl-folder-count, .hd-card-title, .hd-card-sub, .hd-artist-name, .hd-artist-sub';
+  var titleOverflowSelector = '#right-panel-title, #right-panel-artist, #playbar-title, #playbar-artist, .riff-slot-in, .sp-card-title, .sp-card-sub, .sp-tile-title, .sp-tile-sub, .sp-fade, .search-album-title, .track-row-title, .track-title-text, .track-row-artist, .playlist-item-name, .fav-artist-name, .my-wave-focused-title, .my-wave-focused-artist, .m3-dropdown-label, .m3-dropdown-trigger > span, .mobile-swipe-opt-text, .np-queue-sub-title, .mobile-lib-card-title, .mobile-lib-card-sub, .pl-folder-name, .pl-folder-count, .hd-card-title, .hd-card-sub, .hd-artist-name, .hd-artist-sub';
 
   var _overflowRaf = null;
   var _overflowPendingElements = new Set();

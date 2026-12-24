@@ -8245,7 +8245,7 @@
                 playingRow,
                 pill,
                 top: playingRow.offsetTop,
-                height: playingRow.offsetHeight || 56
+                height: playingRow.offsetHeight || 65
               });
             }
           }
