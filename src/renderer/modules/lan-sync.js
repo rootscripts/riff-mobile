@@ -138,6 +138,60 @@
     return `${parts[0]}.${parts[1]}.${parts[2]}`;
   }
 
+  let lanInfoPlugin = null;
+
+  function getLanInfoPlugin() {
+    const cap = window.Capacitor;
+    if (!cap || typeof cap.isNativePlatform !== 'function' || !cap.isNativePlatform()) return null;
+    if (lanInfoPlugin) return lanInfoPlugin;
+    if (cap.Plugins && cap.Plugins.LanInfo) lanInfoPlugin = cap.Plugins.LanInfo;
+    else if (typeof cap.registerPlugin === 'function') lanInfoPlugin = cap.registerPlugin('LanInfo');
+    return lanInfoPlugin;
+  }
+
+  async function detectNativeLan() {
+    try {
+      const plugin = getLanInfoPlugin();
+      if (!plugin || typeof plugin.getLocalIPv4 !== 'function') return [];
+      let timer = null;
+      const res = await Promise.race([
+        plugin.getLocalIPv4().catch(() => null),
+        new Promise((resolve) => { timer = setTimeout(() => resolve(null), 900); })
+      ]);
+      clearTimeout(timer);
+      const list = res && Array.isArray(res.interfaces) ? res.interfaces : [];
+      const score = (n) => {
+        const name = String(n || '').toLowerCase();
+        if (/^(rmnet|ccmni|pdp|tun|ppp|clat|v4-|dummy|ipsec|seth|qmi)/.test(name)) return 9;
+        if (/^(wlan|wifi|wl|eth|en)/.test(name)) return 0;
+        if (/^(ap|swlan|softap|p2p)/.test(name)) return 2;
+        return 1;
+      };
+      return list
+        .filter((x) => x && isPrivateIpv4(String(x.address || '')) && score(x.name) < 9)
+        .sort((a, b) => score(a.name) - score(b.name));
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function prefixesForIface(addr, prefixLength) {
+    const base = subnetPrefixOf(addr);
+    if (!base) return [];
+    const out = [base];
+    const len = Number(prefixLength) || 24;
+    if (len >= 24 || len < 16) return out;
+    const parts = addr.split('.').map(Number);
+    const span = Math.pow(2, 24 - len);
+    const start = parts[2] - (parts[2] % span);
+    const end = start + span - 1;
+    for (let d = 1; d <= 2 && out.length < 5; d++) {
+      if (parts[2] + d <= end) out.push(`${parts[0]}.${parts[1]}.${parts[2] + d}`);
+      if (parts[2] - d >= start) out.push(`${parts[0]}.${parts[1]}.${parts[2] - d}`);
+    }
+    return out.slice(0, 5);
+  }
+
   function detectWebRtcIp() {
     return new Promise((resolve) => {
       const RTCPeer = window.RTCPeerConnection || window.webkitRTCPeerConnection || window.mozRTCPeerConnection;
@@ -725,18 +779,23 @@
         }
       }
 
-      const detectedIp = await detectWebRtcIp();
+      const nativeIfaces = await detectNativeLan();
+      if (myRun !== scanRunId) return;
+      if (nativeIfaces.length > 0) ownLocalIp = nativeIfaces[0].address;
+      const detectedIp = nativeIfaces.length > 0 ? nativeIfaces[0].address : await detectWebRtcIp();
       if (myRun !== scanRunId) return;
 
       const prefixes = [];
       const addPrefix = (p) => {
         if (p && !prefixes.includes(p)) prefixes.push(p);
       };
+      nativeIfaces.forEach((x) => prefixesForIface(x.address, x.prefixLength).forEach(addPrefix));
+      const nativeCount = prefixes.length;
       if (detectedIp) addPrefix(subnetPrefixOf(detectedIp));
       savedList.forEach((entry) => addPrefix(subnetPrefixOf(entry.ip)));
       FALLBACK_SUBNETS.forEach(addPrefix);
 
-      const scanList = detectedIp ? prefixes.slice(0, 2) : prefixes.slice(0, 4);
+      const scanList = nativeCount > 0 ? prefixes.slice(0, Math.min(6, nativeCount + 1)) : (detectedIp ? prefixes.slice(0, 2) : prefixes.slice(0, 4));
       for (const prefix of scanList) {
         if (myRun !== scanRunId) return;
         const found = await scanSubnetPrefix(prefix, myRun);

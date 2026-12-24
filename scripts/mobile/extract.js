@@ -638,13 +638,22 @@ function isUsableOpusFormat(f) {
   return true;
 }
 
-async function verifyStreamRange(streamUrl, ua, rangeHeader, signal = undefined) {
+async function verifyStreamRange(streamUrl, ua, rangeSpec, useQueryRange = false, signal = undefined) {
   if (signal && signal.aborted) return false;
   const link = linkSignal(signal, 1800);
   try {
-    const r = await netFetch(streamUrl, {
+    let reqUrl = streamUrl;
+    const headers = { 'User-Agent': getGvUa(streamUrl, ua), Accept: '*/*' };
+    if (useQueryRange) {
+      const u = new URL(streamUrl);
+      u.searchParams.set('range', rangeSpec);
+      reqUrl = u.toString();
+    } else {
+      headers.Range = `bytes=${rangeSpec}`;
+    }
+    const r = await netFetch(reqUrl, {
       method: 'GET',
-      headers: { Range: rangeHeader, 'User-Agent': getGvUa(streamUrl, ua), Accept: '*/*' },
+      headers,
       signal: link.signal,
     });
     const ok = r.status === 200 || r.status === 206;
@@ -672,13 +681,25 @@ async function verifyDirectPlayable(streamUrl, ua, knownSize = 0, signal = undef
     const effUa = getGvUa(streamUrl, ua);
     if (isGv && clen > 131072) {
       const mid = Math.floor(clen / 2);
-      const [okStart, okMid] = await Promise.all([
-        verifyStreamRange(streamUrl, effUa, 'bytes=0-1023', signal),
-        verifyStreamRange(streamUrl, effUa, `bytes=${mid}-${mid + 1023}`, signal),
+      const [qStart, qMid] = await Promise.all([
+        verifyStreamRange(streamUrl, effUa, '0-1023', true, signal),
+        verifyStreamRange(streamUrl, effUa, `${mid}-${mid + 1023}`, true, signal),
       ]);
-      return okStart && okMid;
+      if (qStart && qMid) return true;
+      if (!qStart && !qMid) {
+        const [hStart, hMid] = await Promise.all([
+          verifyStreamRange(streamUrl, effUa, '0-1023', false, signal),
+          verifyStreamRange(streamUrl, effUa, `${mid}-${mid + 1023}`, false, signal),
+        ]);
+        return hStart && hMid;
+      }
+      return false;
     }
-    return verifyStreamRange(streamUrl, effUa, 'bytes=0-1023', signal);
+    if (isGv) {
+      const q0 = await verifyStreamRange(streamUrl, effUa, '0-1023', true, signal);
+      if (q0) return true;
+    }
+    return verifyStreamRange(streamUrl, effUa, '0-1023', false, signal);
   } catch (_) {
     return false;
   }

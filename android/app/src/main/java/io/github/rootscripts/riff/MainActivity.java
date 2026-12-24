@@ -27,6 +27,7 @@ public class MainActivity extends BridgeActivity {
         );
         registerPlugin(MediaControlsPlugin.class);
         registerPlugin(AppIconPlugin.class);
+        registerPlugin(LanInfoPlugin.class);
         super.onCreate(savedInstanceState);
 
         requestMediaAudioPermission();

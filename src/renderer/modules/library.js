@@ -87,7 +87,15 @@ window.HomeCache = HomeCache;
   if (typeof applyFont === 'function' && typeof state !== 'undefined' && state) applyFont(state.riffFont);
 
   var cachedTrackIds = new Set();
+  var cachedTrackMetaKeys = new Set();
+  var cachedTrackMetaToId = new Map();
   window.cachedTrackIds = cachedTrackIds;
+
+  function normalizeCacheMetaKey(artist, title) {
+    const a = String(artist || '').trim().toLowerCase();
+    const t = String(title || '').trim().toLowerCase();
+    return (a && t) ? `${a}\u0000${t}` : '';
+  }
 
   async function refreshCachedTrackIds() {
     try {
@@ -96,15 +104,35 @@ window.HomeCache = HomeCache;
       const data = await res.json();
       if (data && data.success && Array.isArray(data.tracks)) {
         cachedTrackIds.clear();
+        cachedTrackMetaKeys.clear();
+        cachedTrackMetaToId.clear();
+        const cleanFn = typeof cleanTrackId === 'function' ? cleanTrackId : (s) => String(s || '').replace(/[^a-zA-Z0-9_-]/g, '_');
         for (const t of data.tracks) {
-          if (t.cleanId) cachedTrackIds.add(t.cleanId);
-          if (t.id) {
-            const cid = typeof cleanTrackId === 'function' ? cleanTrackId(t.id) : String(t.id).replace(/[^a-zA-Z0-9_-]/g, '_');
-            cachedTrackIds.add(cid);
-            cachedTrackIds.add(t.id);
+          const primaryClean = t.cleanId || (t.id ? cleanFn(t.id) : '');
+          for (const raw of [t.cleanId, t.id, t.resolvedId, t.sourceMeta && t.sourceMeta.id].filter(Boolean)) {
+            cachedTrackIds.add(String(raw));
+            const cid = cleanFn(raw);
+            if (cid) cachedTrackIds.add(cid);
+          }
+          const mk = normalizeCacheMetaKey(t.artist, t.title);
+          if (mk) {
+            cachedTrackMetaKeys.add(mk);
+            if (primaryClean) cachedTrackMetaToId.set(mk, primaryClean);
           }
         }
         window._cachedTrackIdsLoaded = true;
+        if (state && Array.isArray(state.favorites)) {
+          for (const fav of state.favorites) {
+            if (!fav) continue;
+            if (isTrackLocallyCached(fav)) {
+              fav.isCached = true;
+              if (!fav._cachedId) {
+                const mk = normalizeCacheMetaKey(fav.artist, fav.title);
+                if (mk && cachedTrackMetaToId.has(mk)) fav._cachedId = cachedTrackMetaToId.get(mk);
+              }
+            }
+          }
+        }
       }
     } catch (_) {}
   }
@@ -113,10 +141,15 @@ window.HomeCache = HomeCache;
   function isTrackLocallyCached(t) {
     if (!t) return false;
     if (typeof isStaticTikTokTrack === 'function' && isStaticTikTokTrack(t)) return true;
-    const cid = typeof cleanTrackId === 'function' ? cleanTrackId(t.id) : String(t.id || '').replace(/[^a-zA-Z0-9_-]/g, '_');
-    const cachedCid = t._cachedId ? (typeof cleanTrackId === 'function' ? cleanTrackId(t._cachedId) : String(t._cachedId).replace(/[^a-zA-Z0-9_-]/g, '_')) : '';
-    const inSet = Boolean((cid && cachedTrackIds.has(cid)) || (t.id && cachedTrackIds.has(t.id)) || (cachedCid && cachedTrackIds.has(cachedCid)));
-    if (inSet) return true;
+    const cleanFn = typeof cleanTrackId === 'function' ? cleanTrackId : (s) => String(s || '').replace(/[^a-zA-Z0-9_-]/g, '_');
+    const candidates = [t._cachedId, t.resolvedYtId, t.id, t._sourceMeta && t._sourceMeta.id].filter(Boolean);
+    for (const raw of candidates) {
+      if (cachedTrackIds.has(String(raw))) return true;
+      const cid = cleanFn(raw);
+      if (cid && cachedTrackIds.has(cid)) return true;
+    }
+    const mk = normalizeCacheMetaKey(t.artist, t.title);
+    if (mk && cachedTrackMetaKeys.has(mk)) return true;
     if (window._cachedTrackIdsLoaded) {
       if (t.isCached) t.isCached = false;
       return false;

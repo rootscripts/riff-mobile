@@ -1183,6 +1183,9 @@ module.exports = function createStreamResolver({ fs, childProcess, extract, cryp
           };
         }
         writeMeta(freshMeta);
+        if (typeof fs._flush === 'function') {
+          try { await fs._flush(); } catch (_) {}
+        }
         if (typeof onCacheInvalidate === 'function') {
           for (const ext of AUDIO_EXTS) {
             try { onCacheInvalidate(`/data/tracks/${cachedId}${ext}`); } catch (_) {}
