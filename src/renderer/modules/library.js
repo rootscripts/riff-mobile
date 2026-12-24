@@ -4714,6 +4714,8 @@ window.HomeCache = HomeCache;
       author: item.author || '',
       views: item.views || '',
       cover: item.thumbnail || (Array.isArray(item.thumbnails) && item.thumbnails[0]) || '',
+      halftoneUrls: Array.isArray(item.halftoneUrls) ? item.halftoneUrls.slice() : [],
+      halftoneSingle: item.halftoneSingle !== false,
       syncUrl,
       importedPlatform: 'ytmusic',
       tracks: hasCached ? cachedTracks : [],
@@ -5240,7 +5242,23 @@ window.HomeCache = HomeCache;
     if (el.playlistDetailCount) el.playlistDetailCount.textContent = (query ? `${filtered.length} of ${pl.tracks.length} tracks` : `${pl.tracks.length} tracks`) + durStr;
     const detailCover = document.getElementById('playlist-detail-cover');
     if (detailCover) {
+      detailCover.classList.remove('comm-halftone-wrap', 'mix-halftone-ready', 'mix-halftone-fallback');
       renderPlaylistCover(detailCover, pl, 204);
+      if (isPreview && typeof window.applyMixHalftone === 'function') {
+        const htUrls = (Array.isArray(pl.halftoneUrls) && pl.halftoneUrls.length > 0)
+          ? pl.halftoneUrls
+          : (pl.cover ? [pl.cover] : []);
+        if (htUrls.length > 0) {
+          detailCover.classList.add('comm-halftone-wrap');
+          const htImg = document.createElement('img');
+          htImg.className = 'mix-halftone-img';
+          htImg.alt = '';
+          htImg.decoding = 'async';
+          htImg.setAttribute('aria-hidden', 'true');
+          detailCover.appendChild(htImg);
+          window.applyMixHalftone(detailCover, htUrls, { single: pl.halftoneSingle !== false && htUrls.length === 1 });
+        }
+      }
       detailCover.style.cursor = isPreview ? 'default' : 'pointer';
       detailCover.onclick = isPreview ? null : async () => {
         if (detailCover._zoomedFlag) return;
@@ -8235,43 +8253,21 @@ window.HomeCache = HomeCache;
       }
       card.classList.add('supermix-card');
       coverEl.classList.add('supermix-cover', 'supermix-on-dark');
-      coverEl.classList.remove('sp-card-cover-empty', 'supermix-on-light');
+      coverEl.classList.remove('sp-card-cover-empty', 'supermix-on-light', 'mix-halftone-ready', 'mix-halftone-fallback');
       coverEl.innerHTML = `
         <div class="supermix-grid">
           ${fourUrls.map((u) => `<div class="supermix-grid-cell">${u ? `<img src="${escapeHtml(u)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}</div>`).join('')}
         </div>
-        <div class="supermix-arc-layer" aria-hidden="true">
-          <div class="supermix-arc-blobs">
-            <span class="supermix-arc-circle supermix-arc-c1"></span>
-            <span class="supermix-arc-circle supermix-arc-c2"></span>
-            <span class="supermix-arc-circle supermix-arc-c3"></span>
-          </div>
-          <div class="supermix-arc-halftone"></div>
-        </div>
+        <img class="mix-halftone-img" alt="" decoding="async" aria-hidden="true">
+        <div class="supermix-scrim" aria-hidden="true"></div>
         <div class="supermix-logo" aria-hidden="true"></div>
         <div class="supermix-title-stack" aria-hidden="true">
           <span class="supermix-title-line">SUPER</span>
           <span class="supermix-title-line">MIX</span>
         </div>
       `;
-      if (uniqueCovers.length > 0) {
-        Promise.all(fourUrls.map(sampleSupermixImageLuminance)).then((lums) => {
-          if (!coverEl.isConnected) return;
-          const weights = [1.4, 0.8, 1.8, 0.9];
-          let wSum = 0;
-          let lumSum = 0;
-          lums.forEach((v, idx) => {
-            if (typeof v === 'number' && Number.isFinite(v)) {
-              lumSum += v * weights[idx];
-              wSum += weights[idx];
-            }
-          });
-          if (wSum > 0) {
-            const isBright = (lumSum / wSum) >= 162;
-            coverEl.classList.toggle('supermix-on-light', isBright);
-            coverEl.classList.toggle('supermix-on-dark', !isBright);
-          }
-        }).catch(() => {});
+      if (uniqueCovers.length > 0 && typeof window.applyMixHalftone === 'function') {
+        window.applyMixHalftone(coverEl, fourUrls);
       }
     };
 
@@ -8325,14 +8321,10 @@ window.HomeCache = HomeCache;
             if (clean && !order.includes(clean)) order.push(clean);
           });
         }
-        if (order.length <= 3) {
-          sub = order.join(', ');
-        } else {
-          sub = order.slice(0, 3).join(', ') + '...';
-        }
+        sub = order.slice(0, 6).join(', ');
       } else if (Array.isArray(mix.artists) && mix.artists.length > 0) {
         const cleanList = mix.artists.map(a => typeof stripYoutubeTopic === 'function' ? stripYoutubeTopic(a).trim() : String(a).trim()).filter(Boolean);
-        sub = cleanList.slice(0, 3).join(', ') + (cleanList.length > 3 ? '...' : '');
+        sub = cleanList.slice(0, 6).join(', ');
       }
 
       const mixNum = i + 1;
@@ -8513,7 +8505,7 @@ window.HomeCache = HomeCache;
   }
 
   function renderSpotifyHome() {
-    renderQuickAccess();
+    if (typeof renderQuickAccess === 'function') renderQuickAccess();
     renderTrending();
     if (typeof window.loadCountryChart === 'function') window.loadCountryChart(false);
     renderMadeForYou();

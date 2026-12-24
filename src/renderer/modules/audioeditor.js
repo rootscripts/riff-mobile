@@ -255,6 +255,15 @@
         }
       }
 
+      const syncChipOverflow = () => {
+        const label = chip.querySelector('.preset-name-label');
+        if (!label) return;
+        const inner = label.querySelector('.preset-name-inner') || label;
+        const isOv = inner.scrollWidth > label.clientWidth + 1;
+        label.classList.toggle('is-overflowing', isOv);
+      };
+      requestAnimationFrame(syncChipOverflow);
+
       chip.addEventListener('click', (e) => {
         if (e.target.closest('.btn-delete-p') || e.target.closest('.btn-rename-p')) return;
         applyPreset(p);

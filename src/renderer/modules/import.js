@@ -3129,6 +3129,15 @@
             fr.onload = () => res(fr.result);
             fr.readAsText(file);
           });
+          const trimmedJson = String(text || '').replace(/^\uFEFF/, '').trim();
+          let maybeMuriel = null;
+          try { maybeMuriel = JSON.parse(trimmedJson); } catch (_) {}
+          if (maybeMuriel && typeof maybeMuriel === 'object' && isMurielBackupObject(maybeMuriel)) {
+            const mStats = applyMurielBackupImport(maybeMuriel);
+            totalCreated += mStats.addedPlaylists + (mStats.addedFavorites > 0 ? 1 : 0);
+            totalTracks += mStats.addedFavorites + mStats.mergedPlaylistTracks;
+            continue;
+          }
           const playlists = parseJsonPlaylists(text);
           for (const pl of playlists) {
             const created = createPlaylist(pl.name, pl.tracks, pl.cover, {
@@ -4093,57 +4102,178 @@
 
   function parseJsonSafeValue(raw, fallback) {
     if (raw === undefined || raw === null) return fallback;
-    if (typeof raw !== 'string') return raw;
-    try {
-      return JSON.parse(raw);
-    } catch (_) {
-      return fallback;
+    let cur = raw;
+    for (let depth = 0; depth < 3 && typeof cur === 'string'; depth++) {
+      const trimmed = cur.replace(/^\uFEFF/, '').trim();
+      if (!trimmed) return fallback;
+      const firstCh = trimmed[0];
+      const looksJson = firstCh === '{' || firstCh === '[' || firstCh === '"' || trimmed === 'true' || trimmed === 'false' || trimmed === 'null' || /^-?\d+(?:\.\d+)?$/.test(trimmed);
+      if (!looksJson) return cur;
+      try {
+        cur = JSON.parse(trimmed);
+      } catch (_) {
+        return depth === 0 ? fallback : cur;
+      }
     }
+    return cur === undefined || cur === null ? fallback : cur;
+  }
+
+  function isMurielBackupObject(parsed) {
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false;
+    const dataObj = (parsed.data && typeof parsed.data === 'object' && !Array.isArray(parsed.data))
+      ? parsed.data
+      : ((parsed.localStorage && typeof parsed.localStorage === 'object' && !Array.isArray(parsed.localStorage))
+        ? parsed.localStorage
+        : ((parsed.storage && typeof parsed.storage === 'object' && !Array.isArray(parsed.storage))
+          ? parsed.storage
+          : parsed));
+    const appLow = String(parsed.app || '').toLowerCase();
+    const kindLow = String(parsed.kind || '').toLowerCase();
+    if (appLow.includes('muriel') || kindLow.includes('muriel') || appLow.includes('riff')) return true;
+    const keys = Object.keys(dataObj);
+    if (keys.some((k) => /^(?:muriel_|devsize_|riff_)/.test(k))) return true;
+    if (Array.isArray(parsed.favorites) || Array.isArray(parsed.liked) || Array.isArray(parsed.likedTracks)) return true;
+    if (parsed.data && typeof parsed.data === 'object' && !Array.isArray(parsed.data)) {
+      if (keys.some((k) => /(?:^|_)(?:favorites|playlists|liked|history)$/i.test(k))) return true;
+    }
+    return false;
   }
 
   function normalizeMurielTrack(t) {
-    if (!t || typeof t !== 'object') return null;
+    if (!t || typeof t !== 'object' || Array.isArray(t)) return null;
     const title = String(t.title || t.name || t.t || '').trim();
-    const artist = String(t.artist || t.artists || t.a || 'Unknown Artist').trim();
-    if (!title && !t.id && !t.url) return null;
-    const rawPlat = String(t.platform || t.source || t.p || 'ytmusic').toLowerCase();
-    const platform = ['youtube', 'ytmusic', 'soundcloud', 'local', 'tiktok'].includes(rawPlat) ? rawPlat : 'ytmusic';
-    const id = String(t.id || t.videoId || ('mr_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)));
-    const thumb = String(t.thumbnail || t.cover || t.th || t.image || '').trim();
-    const url = String(t.url || t.u || (platform === 'youtube' || platform === 'ytmusic' ? `https://music.youtube.com/watch?v=${id}` : '')).trim();
-    return {
-      id,
+    const rawArtist = Array.isArray(t.artists)
+      ? t.artists.map((a) => (typeof a === 'string' ? a : (a && a.name) || '')).filter(Boolean).join(', ')
+      : String(t.artist || t.albumArtist || t.artists || t.uploader || t.a || '').trim();
+    const artist = rawArtist || 'Unknown Artist';
+    if (!title && !t.id && !t.videoId && !t.url) return null;
+
+    const rawUrl = String(t.url || t.u || '').trim();
+    const rawPlatRaw = String(t.platform || t.source || t.p || '').trim().toLowerCase();
+    let platform = '';
+    if (['youtube', 'ytmusic', 'soundcloud', 'local', 'tiktok'].includes(rawPlatRaw)) {
+      platform = rawPlatRaw;
+    } else if (/soundcloud\.com/i.test(rawUrl)) {
+      platform = 'soundcloud';
+    } else if (/youtube\.com|youtu\.be/i.test(rawUrl)) {
+      platform = 'youtube';
+    } else if (/tiktok\.com/i.test(rawUrl)) {
+      platform = 'tiktok';
+    } else {
+      platform = 'ytmusic';
+    }
+
+    const rawId = t.id !== undefined && t.id !== null && String(t.id).trim() !== ''
+      ? String(t.id).trim()
+      : (t.videoId ? String(t.videoId).trim() : ('mr_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)));
+
+    const thumb = String(t.thumbnail || t.cover || t.th || t.image || t.artworkUrl || '').trim();
+    const isValidYtId = /^[A-Za-z0-9_-]{11}$/.test(rawId) && !/^(?:dz_|it_|sp_|ym_|mr_)/i.test(rawId);
+    const hasExplicitPlat = Boolean(rawPlatRaw);
+    const url = rawUrl || ((platform === 'youtube' || platform === 'ytmusic') && isValidYtId && hasExplicitPlat
+      ? `https://music.youtube.com/watch?v=${rawId}`
+      : '');
+
+    let duration = Number(t.duration ?? t.d) || 0;
+    const durationMs = Number(t.durationMs) || 0;
+    if (!duration && durationMs > 0) duration = Math.round(durationMs / 1000);
+    if (duration > 100000) duration = Math.round(duration / 1000);
+
+    const searchQuery = String(t.searchQuery || '').trim() || (!url && title
+      ? (artist && artist !== 'Unknown Artist' ? `${artist} - ${title}` : title)
+      : '');
+
+    const out = {
+      id: rawId,
       title: title || 'Untitled',
-      artist: artist || 'Unknown Artist',
-      album: String(t.album || ''),
-      duration: Number(t.duration || t.d) || 0,
+      artist,
+      album: String(t.album || '').trim(),
+      duration,
       thumbnail: thumb,
       cover: thumb,
       url,
       platform,
       source: platform,
-      artistId: t.artistId || '',
+      artistId: String(t.artistId || '').trim(),
       isExplicit: Boolean(t.isExplicit),
       isCached: false,
-      addedAt: Number(t.addedAt || t.playedAt) || Date.now(),
-      playedAt: Number(t.playedAt) || undefined
+      addedAt: Number(t.addedAt || t.playedAt) || Date.now()
     };
+    if (t.albumArtist) out.albumArtist = String(t.albumArtist).trim();
+    if (durationMs > 0) out.durationMs = durationMs;
+    if (searchQuery) out.searchQuery = searchQuery;
+    if (t.no !== undefined && Number.isFinite(Number(t.no))) out.no = Number(t.no);
+    if (t.disc !== undefined && Number.isFinite(Number(t.disc))) out.disc = Number(t.disc);
+    if (Number.isFinite(Number(t.playedAt)) && Number(t.playedAt) > 0) out.playedAt = Number(t.playedAt);
+    return out;
   }
 
-  function isSameImportedTrack(a, b) {
-    if (!a || !b) return false;
-    if (typeof isSameTrack === 'function') return Boolean(isSameTrack(a, b));
-    if (a.id && b.id && String(a.id) === String(b.id)) return true;
-    return String(a.title || '').trim().toLowerCase() === String(b.title || '').trim().toLowerCase() &&
-      String(a.artist || '').trim().toLowerCase() === String(b.artist || '').trim().toLowerCase();
+  function murielTrackDedupeKeys(track) {
+    const keys = [];
+    if (!track || typeof track !== 'object') return keys;
+    if (typeof getTrackCanonicalId === 'function') {
+      const cid = getTrackCanonicalId(track);
+      if (cid) keys.push('c:' + String(cid).toLowerCase());
+    }
+    if (track.id !== undefined && track.id !== null && String(track.id).trim()) {
+      keys.push('i:' + String(track.id).trim().toLowerCase());
+    }
+    const title = String(track.title || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const artist = String(track.artist || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    if (title && artist) keys.push('ta:' + title + '::' + artist);
+    return keys;
+  }
+
+  function buildTrackKeySet(list) {
+    const set = new Set();
+    if (!Array.isArray(list)) return set;
+    for (let i = 0; i < list.length; i++) {
+      const ks = murielTrackDedupeKeys(list[i]);
+      for (let j = 0; j < ks.length; j++) set.add(ks[j]);
+    }
+    return set;
+  }
+
+  function hasTrackInKeySet(set, track) {
+    const ks = murielTrackDedupeKeys(track);
+    for (let i = 0; i < ks.length; i++) {
+      if (set.has(ks[i])) return true;
+    }
+    return false;
+  }
+
+  function addTrackToKeySet(set, track) {
+    const ks = murielTrackDedupeKeys(track);
+    for (let i = 0; i < ks.length; i++) set.add(ks[i]);
   }
 
   function persistMurielStorageKey(key, val) {
     const strVal = typeof val === 'string' ? val : JSON.stringify(val);
-    try { localStorage.setItem(key, strVal); } catch (_) {}
     if (window.__RIFF_STORAGE_MAP__ && typeof window.__RIFF_STORAGE_MAP__ === 'object') {
       try { window.__RIFF_STORAGE_MAP__[key] = strVal; } catch (_) {}
     }
+    try { localStorage.setItem(key, strVal); } catch (_) {}
+  }
+
+  function extractPlaylistListFromRaw(rawVal) {
+    const parsed = parseJsonSafeValue(rawVal, null);
+    if (!parsed) return [];
+    if (Array.isArray(parsed)) return parsed;
+    if (typeof parsed === 'object') {
+      if (Array.isArray(parsed.playlists)) return parsed.playlists;
+      if (Array.isArray(parsed.items)) return parsed.items;
+      const out = [];
+      for (const [k, v] of Object.entries(parsed)) {
+        const entry = parseJsonSafeValue(v, null);
+        if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
+          if (entry.tracks || entry.songs || entry.items || entry.name || entry.title) {
+            out.push(Object.assign({ id: entry.id || k }, entry));
+          }
+        }
+      }
+      return out;
+    }
+    return [];
   }
 
   function applyMurielBackupImport(parsed) {
@@ -4159,29 +4289,49 @@
           ? parsed.storage
           : parsed));
 
-    const looksLikeMurielOrRiff = Boolean(
-      String(parsed.app || '').toLowerCase().includes('muriel') ||
-      String(parsed.kind || '').toLowerCase().includes('muriel') ||
-      String(parsed.app || '').toLowerCase().includes('riff') ||
-      Object.keys(dataObj).some((k) => /^(muriel_|devsize_|riff_)/.test(k)) ||
-      Array.isArray(parsed.playlists) ||
-      Array.isArray(parsed.favorites) ||
-      Array.isArray(parsed.liked)
-    );
-    if (!looksLikeMurielOrRiff) {
+    if (!isMurielBackupObject(parsed)) {
       throw new Error('Unrecognized Muriel backup format');
     }
 
+    const activeState = (typeof state !== 'undefined' && state) ? state : (window.state || (window.state = {}));
+    const allSources = dataObj !== parsed ? [dataObj, parsed] : [dataObj];
+
     const pickFirst = (keys) => {
       for (const k of keys) {
-        if (Object.prototype.hasOwnProperty.call(dataObj, k) && dataObj[k] !== undefined && dataObj[k] !== null) {
-          return dataObj[k];
-        }
-        if (dataObj !== parsed && Object.prototype.hasOwnProperty.call(parsed, k) && parsed[k] !== undefined && parsed[k] !== null) {
-          return parsed[k];
+        for (const src of allSources) {
+          if (Object.prototype.hasOwnProperty.call(src, k) && src[k] !== undefined && src[k] !== null && src[k] !== '') {
+            return src[k];
+          }
         }
       }
       return null;
+    };
+
+    const collectMatchingValues = (priorityKeys, pattern, excludePattern) => {
+      const results = [];
+      const seenKeys = new Set();
+      const pushFrom = (src, k) => {
+        if (!src || !Object.prototype.hasOwnProperty.call(src, k)) return;
+        const val = src[k];
+        if (val === undefined || val === null || val === '') return;
+        const tag = (src === parsed ? 'top:' : 'data:') + k;
+        if (seenKeys.has(tag)) return;
+        seenKeys.add(tag);
+        results.push(val);
+      };
+      for (const k of priorityKeys) {
+        for (const src of allSources) pushFrom(src, k);
+      }
+      if (pattern) {
+        for (const src of allSources) {
+          for (const k of Object.keys(src)) {
+            if (pattern.test(k) && (!excludePattern || !excludePattern.test(k))) {
+              pushFrom(src, k);
+            }
+          }
+        }
+      }
+      return results;
     };
 
     let addedFavorites = 0;
@@ -4190,63 +4340,165 @@
     let addedHistory = 0;
     let importedSettings = 0;
 
-    const rawFavs = parseJsonSafeValue(pickFirst(['devsize_favorites', 'muriel_favorites', 'riff_favorites', 'favorites', 'muriel_liked', 'liked']), null);
-    if (Array.isArray(rawFavs) && rawFavs.length > 0) {
-      if (!Array.isArray(state.favorites)) state.favorites = [];
-      for (const item of rawFavs) {
-        const norm = normalizeMurielTrack(item);
-        if (!norm) continue;
-        if (!state.favorites.some((existing) => isSameImportedTrack(existing, norm))) {
-          state.favorites.push(typeof stampAddedAt === 'function' ? stampAddedAt(norm) : norm);
-          if (typeof window.invalidateFavoritesIndex === 'function') window.invalidateFavoritesIndex();
-          addedFavorites++;
+    const trackPoolById = new Map();
+    const registerTrackInPool = (tr) => {
+      const norm = normalizeMurielTrack(tr);
+      if (!norm) return null;
+      if (norm.id) trackPoolById.set(String(norm.id), norm);
+      return norm;
+    };
+
+    const rawPoolVals = collectMatchingValues(
+      ['devsize_tracks', 'muriel_tracks', 'riff_tracks', 'tracks', 'tracksById'],
+      /(?:^|_)(?:tracks|tracks_by_id|tracksbyid)$/i,
+      /local_tracks|failed_tracks|pinned_tracks|library_tracks|liked_tracks|likedtracks/i
+    );
+    for (const rv of rawPoolVals) {
+      const pv = parseJsonSafeValue(rv, null);
+      if (Array.isArray(pv)) {
+        for (const item of pv) registerTrackInPool(item);
+      } else if (pv && typeof pv === 'object') {
+        for (const [k, item] of Object.entries(pv)) {
+          if (item && typeof item === 'object') {
+            const norm = registerTrackInPool(Object.assign({ id: item.id || k }, item));
+            if (norm) trackPoolById.set(String(k), norm);
+          }
         }
-      }
-      if (addedFavorites > 0) {
-        persistMurielStorageKey('devsize_favorites', JSON.stringify(state.favorites));
       }
     }
 
-    const rawPlaylists = parseJsonSafeValue(pickFirst(['devsize_playlists', 'muriel_playlists', 'riff_playlists', 'playlists']), null);
-    if (Array.isArray(rawPlaylists) && rawPlaylists.length > 0) {
-      if (!Array.isArray(state.playlists)) state.playlists = [];
-      for (const pl of rawPlaylists) {
-        if (!pl || typeof pl !== 'object') continue;
-        const plName = String(pl.name || pl.title || 'Imported Playlist').trim();
-        const rawTracks = Array.isArray(pl.tracks) ? pl.tracks : [];
-        const normTracks = rawTracks.map(normalizeMurielTrack).filter(Boolean);
-        const existingPl = state.playlists.find((p) => (pl.id && p.id === pl.id) || (p.name && p.name.toLowerCase() === plName.toLowerCase()));
+    const rawFavVals = collectMatchingValues(
+      ['devsize_favorites', 'muriel_favorites', 'riff_favorites', 'favorites', 'muriel_liked', 'liked', 'likedTracks', 'liked_tracks'],
+      /(?:^|_)(?:favorites|liked|liked_tracks|likedtracks)$/i,
+      /artist/i
+    );
+    if (!Array.isArray(activeState.favorites)) activeState.favorites = [];
+    const favKeySet = buildTrackKeySet(activeState.favorites);
+    for (const rawFavVal of rawFavVals) {
+      const parsedFavs = parseJsonSafeValue(rawFavVal, null);
+      const favList = Array.isArray(parsedFavs)
+        ? parsedFavs
+        : (parsedFavs && typeof parsedFavs === 'object' && Array.isArray(parsedFavs.tracks)
+          ? parsedFavs.tracks
+          : (parsedFavs && typeof parsedFavs === 'object' && !Array.isArray(parsedFavs) ? Object.values(parsedFavs) : []));
+      for (const item of favList) {
+        const norm = registerTrackInPool(item);
+        if (!norm) continue;
+        if (!hasTrackInKeySet(favKeySet, norm)) {
+          const stamped = typeof stampAddedAt === 'function' ? stampAddedAt(norm) : norm;
+          activeState.favorites.push(stamped);
+          addTrackToKeySet(favKeySet, stamped);
+          addedFavorites++;
+        }
+      }
+    }
+    if (addedFavorites > 0) {
+      if (window.state && window.state !== activeState) window.state.favorites = activeState.favorites;
+      if (typeof window.invalidateFavoritesIndex === 'function') window.invalidateFavoritesIndex();
+      persistMurielStorageKey('devsize_favorites', JSON.stringify(activeState.favorites));
+    }
+
+    const rawHistVals = collectMatchingValues(
+      ['devsize_history', 'muriel_history', 'riff_history', 'history', 'recent_tracks'],
+      /(?:^|_)(?:history|recent_tracks)$/i,
+      /search_history/i
+    );
+    if (!Array.isArray(activeState.history)) activeState.history = [];
+    const histKeySet = buildTrackKeySet(activeState.history);
+    for (const rawHistVal of rawHistVals) {
+      const parsedHist = parseJsonSafeValue(rawHistVal, null);
+      if (!Array.isArray(parsedHist)) continue;
+      for (const item of parsedHist) {
+        const norm = registerTrackInPool(item);
+        if (!norm) continue;
+        if (!hasTrackInKeySet(histKeySet, norm)) {
+          activeState.history.push(norm);
+          addTrackToKeySet(histKeySet, norm);
+          addedHistory++;
+        }
+      }
+    }
+    if (addedHistory > 0) {
+      activeState.history = activeState.history.slice(0, 300);
+      if (window.state && window.state !== activeState) window.state.history = activeState.history;
+      persistMurielStorageKey('devsize_history', JSON.stringify(activeState.history));
+    }
+
+    const rawQueue = parseJsonSafeValue(pickFirst(['muriel_queue_state', 'devsize_queue_state', 'riff_queue_state', 'queue_state']), null);
+    if (rawQueue && typeof rawQueue === 'object' && Array.isArray(rawQueue.queue)) {
+      for (const qItem of rawQueue.queue) registerTrackInPool(qItem);
+    }
+
+    const rawPlVals = collectMatchingValues(
+      ['devsize_playlists', 'muriel_playlists', 'riff_playlists', 'playlists', 'user_playlists', 'custom_playlists'],
+      /(?:^|_)(?:playlists|user_playlists|custom_playlists)$/i,
+      /folder|pinned|order|cache|community/i
+    );
+    if (!Array.isArray(activeState.playlists)) activeState.playlists = [];
+    for (const rawPlVal of rawPlVals) {
+      const plList = extractPlaylistListFromRaw(rawPlVal);
+      for (const rawPl of plList) {
+        const pl = parseJsonSafeValue(rawPl, null);
+        if (!pl || typeof pl !== 'object' || Array.isArray(pl)) continue;
+        const plName = String(pl.name || pl.title || '').trim();
+        const rawTracksVal = pl.tracks !== undefined ? pl.tracks : (pl.songs !== undefined ? pl.songs : pl.items);
+        const parsedTracks = parseJsonSafeValue(rawTracksVal, []);
+        const rawTracks = Array.isArray(parsedTracks)
+          ? parsedTracks
+          : (parsedTracks && typeof parsedTracks === 'object' ? Object.values(parsedTracks) : []);
+        const normTracks = [];
+        const plSeenKeys = new Set();
+        for (const trRaw of rawTracks) {
+          let norm = null;
+          if (typeof trRaw === 'string' || typeof trRaw === 'number') {
+            norm = trackPoolById.get(String(trRaw)) || null;
+          } else {
+            norm = normalizeMurielTrack(trRaw);
+          }
+          if (!norm) continue;
+          if (!hasTrackInKeySet(plSeenKeys, norm)) {
+            normTracks.push(norm);
+            addTrackToKeySet(plSeenKeys, norm);
+          }
+        }
+        if (normTracks.length === 0) continue;
+        const resolvedName = plName || 'Imported Playlist';
+        const existingPl = activeState.playlists.find((p) => (pl.id && String(p.id) === String(pl.id)) || (p.name && p.name.toLowerCase() === resolvedName.toLowerCase()));
         if (existingPl) {
           if (!Array.isArray(existingPl.tracks)) existingPl.tracks = [];
+          const exKeySet = buildTrackKeySet(existingPl.tracks);
           for (const tr of normTracks) {
-            if (!existingPl.tracks.some((e) => isSameImportedTrack(e, tr))) {
+            if (!hasTrackInKeySet(exKeySet, tr)) {
               existingPl.tracks.push(tr);
+              addTrackToKeySet(exKeySet, tr);
               mergedPlaylistTracks++;
             }
           }
-          if (!existingPl.cover && pl.cover) existingPl.cover = pl.cover;
+          const plCover = String(pl.cover || pl.thumbnail || '').trim();
+          if (!existingPl.cover && plCover) existingPl.cover = plCover;
         } else {
           const newPl = {
             id: pl.id ? String(pl.id) : ('pl_mr_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
-            name: plName,
+            name: resolvedName,
             description: String(pl.description || ''),
-            cover: String(pl.cover || ''),
+            cover: String(pl.cover || pl.thumbnail || ''),
             tracks: normTracks,
             createdAt: Number(pl.createdAt) || Date.now(),
             importedPlatform: 'muriel',
             importedAt: Date.now()
           };
-          state.playlists.push(newPl);
+          activeState.playlists.push(newPl);
           addedPlaylists++;
           mergedPlaylistTracks += normTracks.length;
         }
       }
-      if (addedPlaylists > 0 || mergedPlaylistTracks > 0) {
-        persistMurielStorageKey('devsize_playlists', JSON.stringify(state.playlists));
-      }
+    }
+    if (addedPlaylists > 0 || mergedPlaylistTracks > 0) {
+      if (window.state && window.state !== activeState) window.state.playlists = activeState.playlists;
+      persistMurielStorageKey('devsize_playlists', JSON.stringify(activeState.playlists));
     }
 
-    const rawFolders = parseJsonSafeValue(pickFirst(['muriel_playlist_folders', 'riff_playlist_folders', 'devsize_playlist_folders']), null);
+    const rawFolders = parseJsonSafeValue(pickFirst(['muriel_playlist_folders', 'riff_playlist_folders', 'devsize_playlist_folders', 'playlist_folders']), null);
     if (Array.isArray(rawFolders) && rawFolders.length > 0) {
       const existingFolders = parseJsonSafeValue(localStorage.getItem('riff_playlist_folders'), []);
       const mergedFolders = Array.isArray(existingFolders) ? [...existingFolders] : [];
@@ -4261,23 +4513,6 @@
       if (foldersChanged) {
         persistMurielStorageKey('riff_playlist_folders', JSON.stringify(mergedFolders));
         if (window.state) window.state.playlistFolders = mergedFolders;
-      }
-    }
-
-    const rawHistory = parseJsonSafeValue(pickFirst(['devsize_history', 'muriel_history', 'riff_history', 'history']), null);
-    if (Array.isArray(rawHistory) && rawHistory.length > 0) {
-      if (!Array.isArray(state.history)) state.history = [];
-      for (const item of rawHistory) {
-        const norm = normalizeMurielTrack(item);
-        if (!norm) continue;
-        if (!state.history.some((h) => isSameImportedTrack(h, norm))) {
-          state.history.push(norm);
-          addedHistory++;
-        }
-      }
-      if (addedHistory > 0) {
-        state.history = state.history.slice(0, 300);
-        persistMurielStorageKey('devsize_history', JSON.stringify(state.history));
       }
     }
 
@@ -4299,7 +4534,7 @@
       }
     }
 
-    const rawAlbums = parseJsonSafeValue(pickFirst(['muriel_saved_albums', 'riff_saved_albums']), null);
+    const rawAlbums = parseJsonSafeValue(pickFirst(['muriel_saved_albums', 'devsize_saved_albums', 'riff_saved_albums', 'saved_albums']), null);
     if (Array.isArray(rawAlbums) && rawAlbums.length > 0) {
       const existingAlbums = parseJsonSafeValue(localStorage.getItem('riff_saved_albums'), []);
       const mergedAlbums = Array.isArray(existingAlbums) ? [...existingAlbums] : [];
@@ -4317,38 +4552,63 @@
       }
     }
 
-    const rawFavArtists = parseJsonSafeValue(pickFirst(['muriel_favorite_artists', 'riff_favorite_artists']), null);
-    if (Array.isArray(rawFavArtists) && rawFavArtists.length > 0) {
+    const rawFavArtistsVals = collectMatchingValues(
+      ['muriel_favorite_artists', 'muriel_followed_artists', 'devsize_followed_artists', 'riff_favorite_artists', 'followed_artists', 'favorite_artists'],
+      /(?:^|_)(?:favorite_artists|followed_artists)$/i
+    );
+    if (rawFavArtistsVals.length > 0) {
       const existingArtists = parseJsonSafeValue(localStorage.getItem('riff_favorite_artists'), []);
       const mergedArtists = Array.isArray(existingArtists) ? [...existingArtists] : [];
       let changed = false;
-      for (const art of rawFavArtists) {
-        if (!art) continue;
-        const name = typeof art === 'string' ? art : (art.name || '');
-        if (!name) continue;
-        if (!mergedArtists.some((a) => (typeof a === 'string' ? a : (a.name || '')).toLowerCase() === name.toLowerCase())) {
-          mergedArtists.push(art);
-          changed = true;
+      for (const rawArtVal of rawFavArtistsVals) {
+        const parsedArts = parseJsonSafeValue(rawArtVal, null);
+        if (!Array.isArray(parsedArts)) continue;
+        for (const art of parsedArts) {
+          if (!art) continue;
+          const name = typeof art === 'string' ? art.trim() : String(art.name || '').trim();
+          if (!name) continue;
+          if (!mergedArtists.some((a) => (typeof a === 'string' ? a : (a.name || '')).toLowerCase() === name.toLowerCase())) {
+            mergedArtists.push(art);
+            changed = true;
+          }
         }
       }
       if (changed) persistMurielStorageKey('riff_favorite_artists', JSON.stringify(mergedArtists));
     }
 
-    const rawPresets = parseJsonSafeValue(pickFirst(['devsize_custom_presets', 'muriel_custom_presets']), null);
-    if (Array.isArray(rawPresets) && rawPresets.length > 0) {
-      const existingPresets = Array.isArray(state.customPresets) ? [...state.customPresets] : [];
+    const rawPresetVals = collectMatchingValues(
+      ['devsize_custom_presets', 'muriel_custom_presets', 'riff_custom_presets', 'custom_presets', 'presets'],
+      /(?:^|_)(?:custom_presets|presets)$/i,
+      /active_preset/i
+    );
+    if (rawPresetVals.length > 0) {
+      const existingPresets = Array.isArray(activeState.customPresets) ? [...activeState.customPresets] : [];
       let changed = false;
-      for (const p of rawPresets) {
-        const norm = typeof normalizePreset === 'function' ? normalizePreset(p) : p;
-        if (!norm || !norm.id) continue;
-        if (!existingPresets.some((ep) => ep.id === norm.id)) {
-          existingPresets.push(norm);
-          changed = true;
+      for (const rawPVal of rawPresetVals) {
+        const parsedPresets = parseJsonSafeValue(rawPVal, null);
+        if (!Array.isArray(parsedPresets)) continue;
+        for (const p of parsedPresets) {
+          const norm = typeof normalizePreset === 'function' ? normalizePreset(p) : p;
+          if (!norm || !norm.id) continue;
+          if (!existingPresets.some((ep) => ep.id === norm.id)) {
+            existingPresets.push(norm);
+            changed = true;
+          }
         }
       }
       if (changed) {
-        state.customPresets = existingPresets;
+        activeState.customPresets = existingPresets;
+        if (window.state && window.state !== activeState) window.state.customPresets = existingPresets;
         persistMurielStorageKey('devsize_custom_presets', JSON.stringify(existingPresets));
+      }
+    }
+
+    const rawMixFb = parseJsonSafeValue(pickFirst(['muriel_mix_feedback', 'riff_mix_feedback']), null);
+    if (rawMixFb && typeof rawMixFb === 'object' && !Array.isArray(rawMixFb)) {
+      const existingFb = parseJsonSafeValue(localStorage.getItem('riff_mix_feedback'), null);
+      if (!existingFb || typeof existingFb !== 'object') {
+        persistMurielStorageKey('riff_mix_feedback', JSON.stringify(rawMixFb));
+        importedSettings++;
       }
     }
 
@@ -4379,11 +4639,13 @@
       ['muriel_tvk_visualizer', 'riff_tvk_visualizer'],
       ['muriel_tvk_visualizer_lyrics', 'riff_tvk_visualizer_lyrics'],
       ['muriel_tvk_visualizer_opacity', 'riff_tvk_visualizer_opacity'],
+      ['muriel_palette_style', 'riff_palette_style'],
       ['muriel_theme_mode', 'riff_theme_mode'],
       ['muriel_theme_accent', 'riff_theme_accent'],
       ['muriel_theme_intensity', 'riff_theme_intensity'],
       ['muriel_theme_hue', 'riff_theme_hue'],
       ['muriel_theme_brightness', 'riff_theme_brightness'],
+      ['muriel_ui_lang', 'riff_ui_lang'],
       ['muriel_lang', 'riff_lang'],
       ['muriel_language', 'riff_lang'],
       ['muriel_persist_sound_settings', 'riff_persist_sound_settings'],
@@ -4402,8 +4664,7 @@
       }
     }
 
-    const rawQueue = parseJsonSafeValue(pickFirst(['muriel_queue_state', 'riff_queue_state']), null);
-    if (rawQueue && typeof rawQueue === 'object' && Array.isArray(rawQueue.queue) && rawQueue.queue.length > 0 && (!Array.isArray(state.queue) || state.queue.length === 0)) {
+    if (rawQueue && typeof rawQueue === 'object' && Array.isArray(rawQueue.queue) && rawQueue.queue.length > 0 && (!Array.isArray(activeState.queue) || activeState.queue.length === 0)) {
       const normQueue = rawQueue.queue.map(normalizeMurielTrack).filter(Boolean);
       if (normQueue.length > 0) {
         const qIdx = Number.isInteger(rawQueue.queueIndex) && rawQueue.queueIndex >= 0 && rawQueue.queueIndex < normQueue.length ? rawQueue.queueIndex : 0;
@@ -4432,13 +4693,15 @@
     if (typeof window.renderPlaylistsList === 'function') window.renderPlaylistsList();
     if (typeof window.renderSidebarLibraryFeed === 'function') window.renderSidebarLibraryFeed();
     if (typeof window.renderMobileLibraryItems === 'function') window.renderMobileLibraryItems();
-    if (state.currentView === 'favorites' && typeof window.renderFavoritesView === 'function') window.renderFavoritesView();
+    if (typeof window.renderMobileLibraryView === 'function') window.renderMobileLibraryView();
+    if (activeState.currentView === 'favorites' && typeof window.renderFavoritesView === 'function') window.renderFavoritesView();
+    if (typeof window.renderSpotifyHome === 'function') window.renderSpotifyHome();
     if (typeof window.hydrateMobileAccountUI === 'function') window.hydrateMobileAccountUI();
     if (typeof window.syncLocalAccountUI === 'function') window.syncLocalAccountUI();
     if (typeof window.refreshAppleStorageBar === 'function') window.refreshAppleStorageBar();
 
     const importedFontScale = parseInt(localStorage.getItem('riff_font_scale') || '', 10);
-    if (Number.isFinite(importedFontScale) && importedFontScale >= 70 && importedFontScale <= 160) {
+    if (Number.isFinite(importedFontScale) && importedFontScale >= 70 && importedFontScale <= 160 && typeof document !== 'undefined') {
       const ratio = String(importedFontScale / 100);
       document.documentElement.style.setProperty('--font-scale', ratio, 'important');
       if (document.body) document.body.style.setProperty('--font-scale', ratio, 'important');
@@ -4454,7 +4717,10 @@
     const input = document.createElement('input');
     input.id = 'riff-muriel-json-picker';
     input.type = 'file';
-    input.accept = '.json,application/json';
+    const isAndroidUa = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent || '');
+    if (!isAndroidUa) {
+      input.accept = '.json,application/json,text/plain';
+    }
     input.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;';
     document.body.appendChild(input);
 
@@ -4474,11 +4740,17 @@
       try {
         const bytes = await readFileBytesReliable(file);
         const text = new TextDecoder('utf-8').decode(bytes).replace(/^\uFEFF/, '').trim();
-        const parsed = JSON.parse(text);
+        let parsed = null;
+        try {
+          parsed = JSON.parse(text);
+        } catch (_) {
+          throw new Error('Selected file is not valid JSON');
+        }
         const stats = applyMurielBackupImport(parsed);
         const parts = [];
         if (stats.addedFavorites > 0) parts.push(`${stats.addedFavorites} liked`);
         if (stats.addedPlaylists > 0) parts.push(`${stats.addedPlaylists} playlists`);
+        else if (stats.mergedPlaylistTracks > 0) parts.push(`${stats.mergedPlaylistTracks} playlist tracks`);
         if (stats.addedHistory > 0) parts.push(`${stats.addedHistory} history`);
         if (stats.importedSettings > 0) parts.push(`${stats.importedSettings} settings`);
         const summary = parts.length > 0
@@ -4519,4 +4791,6 @@ window.openLinkImportModal = openLinkImportModal;
 window.triggerJsonPlaylistImport = triggerJsonPlaylistImport;
 window.exportPlaylistsAsJson = exportPlaylistsAsJson;
 window.pickAndImportMurielBackup = pickAndImportMurielBackup;
+window.applyMurielBackupImport = applyMurielBackupImport;
+window.normalizeMurielTrack = normalizeMurielTrack;
 

@@ -20874,3 +20874,645 @@ html body.perf .riff-explicit-skel::after {
   }
 }
 
+html body #sp-quick-sec {
+  display: none !important;
+}
+
+html body #sp-home .comm-halftone-overlay {
+  display: none !important;
+}
+
+html body .mix-halftone-img {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  z-index: 1 !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  user-select: none !important;
+  -webkit-user-drag: none !important;
+  transition: opacity 180ms ease !important;
+}
+
+html body .sp-card-cover.mix-halftone-ready .mix-halftone-img,
+html body .dm-cover-wrap.mix-halftone-ready .mix-halftone-img,
+html body .comm-halftone-wrap.mix-halftone-ready .mix-halftone-img,
+html body #playlist-detail-cover.comm-halftone-wrap.mix-halftone-ready .mix-halftone-img {
+  opacity: 1 !important;
+}
+
+html body .sp-card-cover.mix-halftone-fallback .supermix-grid,
+html body .sp-card-cover.mix-halftone-fallback .sp-grid-cover,
+html body .dm-cover-wrap.mix-halftone-fallback .sp-grid-cover,
+html body .comm-halftone-wrap.mix-halftone-fallback .hd-card-img,
+html body .comm-halftone-wrap.mix-halftone-fallback .comm-cover-grid {
+  filter: contrast(1.12) saturate(1.08) brightness(0.92) !important;
+}
+
+html body .supermix-scrim {
+  position: absolute !important;
+  inset: 0 !important;
+  pointer-events: none !important;
+  z-index: 2 !important;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--md-sys-color-scrim) 18%, transparent) 0%, color-mix(in srgb, var(--md-sys-color-scrim) 44%, transparent) 55%, color-mix(in srgb, var(--md-sys-color-scrim) 82%, transparent) 100%) !important;
+}
+
+html body #sp-home .comm-halftone-wrap,
+html body #playlist-detail-cover.comm-halftone-wrap {
+  position: relative !important;
+  overflow: hidden !important;
+  background: var(--md-sys-color-surface-container-lowest-solid) !important;
+}
+
+html body #sp-home :is(.sp-row, .hd-row, .comm-row, .sp-chart-row, .hd-artist-row, .fav-artists-row),
+html body #sp-chart.sp-chart-row {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  width: calc(100% + 16px) !important;
+  max-width: calc(100% + 16px) !important;
+  margin-left: -8px !important;
+  margin-right: -8px !important;
+  padding: 2px 16px 8px 12px !important;
+  gap: 12px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  touch-action: pan-x pan-y !important;
+  -webkit-overflow-scrolling: touch !important;
+  box-sizing: border-box !important;
+}
+
+html body #sp-home :is(.sp-card, .sp-card.has-cover-tint, .hd-card, .comm-card, .mix-card, .hd-artist-card, .fav-artist-card, .sp-tile, .sp-tile.has-cover-tint, .sp-tile.liked-tile),
+html body #sp-home :is(.sp-card, .sp-card.has-cover-tint, .hd-card, .comm-card, .mix-card, .hd-artist-card, .fav-artist-card, .sp-tile, .sp-tile.has-cover-tint, .sp-tile.liked-tile):hover,
+html body #sp-home :is(.sp-card, .sp-card.has-cover-tint, .hd-card, .comm-card, .mix-card, .hd-artist-card, .fav-artist-card, .sp-tile, .sp-tile.has-cover-tint, .sp-tile.liked-tile):active {
+  background: transparent !important;
+  background-color: transparent !important;
+  padding: 0 !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+html body #sp-home :is(.sp-row, .hd-row, .comm-row, .sp-chart-row) > :is(.sp-card, .hd-card, .comm-card, .mix-card) {
+  flex: 0 0 144px !important;
+  width: 144px !important;
+  min-width: 144px !important;
+  max-width: 144px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+}
+
+html body #sp-home .sp-chart-row > .riff-skel-album-card {
+  flex: 0 0 144px !important;
+  width: 144px !important;
+  min-width: 144px !important;
+  max-width: 144px !important;
+}
+
+html body #sp-home .sp-chart-row .riff-skel-album-cover {
+  width: 144px !important;
+  height: 144px !important;
+  aspect-ratio: 1 / 1 !important;
+  border-radius: 9px !important;
+}
+
+html body #sp-home :is(.sp-card-cover, .hd-card-cover, .comm-card-cover) {
+  position: relative !important;
+  width: 100% !important;
+  aspect-ratio: 1 / 1 !important;
+  border-radius: 9px !important;
+  overflow: hidden !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html body #sp-home :is(.sp-card-title, .hd-card-title, .comm-card-title) {
+  margin-top: 8px !important;
+  margin-bottom: 0 !important;
+  padding: 0 !important;
+  font-family: "Inter", var(--font-ui) !important;
+  font-weight: 500 !important;
+  font-size: calc(13.25px * var(--font-scale, 1)) !important;
+  line-height: 1.25 !important;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 94%, transparent) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: clip !important;
+}
+
+html body #sp-home :is(.sp-card-sub, .hd-card-sub, .comm-card-sub) {
+  margin-top: 2px !important;
+  margin-bottom: 0 !important;
+  padding: 0 !important;
+  font-family: "Inter", var(--font-ui) !important;
+  font-weight: 400 !important;
+  font-size: calc(12px * var(--font-scale, 1)) !important;
+  line-height: 1.25 !important;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 54%, transparent) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: clip !important;
+}
+
+html body #sp-home :is(.sp-card-title, .sp-card-sub, .hd-card-title, .hd-card-sub, .comm-card-title, .comm-card-sub, .hd-artist-name, .hd-artist-sub, .fav-artist-name):is(.is-overflowing, .fade-end, .fade-overflow) {
+  -webkit-mask-image: linear-gradient(to right, var(--md-sys-color-on-surface-solid) 0%, var(--md-sys-color-on-surface-solid) calc(100% - 20px), transparent 100%) !important;
+  mask-image: linear-gradient(to right, var(--md-sys-color-on-surface-solid) 0%, var(--md-sys-color-on-surface-solid) calc(100% - 20px), transparent 100%) !important;
+}
+
+html body #sp-home .hd-artist-avatar-wrap,
+html body #sp-home .fav-artist-circle {
+  border-radius: 50% !important;
+}
+
+html body #view-settings {
+  --settings-panel-bg: var(--md-sys-color-surface-container-lowest-solid);
+  --settings-card-bg: var(--md-sys-color-surface-container-low-solid);
+  --settings-control-bg: var(--md-sys-color-surface-container-high-solid);
+  --settings-control-hover-bg: var(--md-sys-color-surface-container-highest-solid);
+}
+
+html body #view-settings .m3-group {
+  background: var(--settings-card-bg) !important;
+  border-radius: 12px !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html body #view-settings .m3-group .setting-item {
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html body #view-settings .m3-group .setting-item::before,
+html body #view-settings .m3-group .setting-item::after {
+  display: none !important;
+}
+
+html body #view-settings :is(.pill-text-input, .m3-dropdown-trigger, .m3-dropdown-search, .theme-mode-toggle, .theme-mode-selector, .cache-limit-seg, .setting-stepper) {
+  background: var(--settings-control-bg) !important;
+  color: var(--md-sys-color-on-surface) !important;
+  border-radius: 10px !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html body #view-settings .m3-dropdown-menu {
+  background: var(--settings-control-bg) !important;
+  background-color: var(--settings-control-bg) !important;
+  border-radius: 12px !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html body #view-settings .integration-theme-icon {
+  color: var(--accent, var(--md-sys-color-primary)) !important;
+  flex-shrink: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: color 180ms ease !important;
+}
+
+html body.intensity-zero #view-settings .integration-theme-icon {
+  color: var(--md-sys-color-on-surface) !important;
+}
+
+html body #view-settings .setting-item-top-inline {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  width: 100% !important;
+}
+
+html body #view-settings .setting-item-top-inline > .setting-name {
+  flex: 0 1 auto !important;
+  min-width: 0 !important;
+  white-space: nowrap !important;
+}
+
+html body #view-settings .setting-item-top-inline .theme-mode-toggle {
+  position: relative !important;
+  display: inline-flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  width: auto !important;
+  max-width: none !important;
+  flex: 0 0 auto !important;
+  padding: 3px !important;
+  gap: 2px !important;
+  border-radius: 10px !important;
+}
+
+html body #view-settings .setting-item-top-inline .theme-toggle-indicator {
+  display: block !important;
+  position: absolute !important;
+  top: 3px !important;
+  left: 0 !important;
+  height: calc(100% - 6px) !important;
+  border-radius: 8px !important;
+  background: var(--md-sys-color-secondary-container) !important;
+  pointer-events: none !important;
+  z-index: 0 !important;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), width 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease !important;
+}
+
+html body #view-settings .setting-item-top-inline .theme-mode-btn {
+  position: relative !important;
+  z-index: 1 !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 30px !important;
+  padding: 0 12px !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+  font-size: calc(12.5px * var(--font-scale, 1)) !important;
+  font-weight: 500 !important;
+  white-space: nowrap !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html body #view-settings .setting-item-top-inline .theme-mode-btn.active {
+  background: transparent !important;
+  color: var(--md-sys-color-on-secondary-container, var(--md-sys-color-on-surface)) !important;
+}
+
+html body #view-settings .palette-style-inline-controls {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 10px !important;
+  flex: 0 1 auto !important;
+  min-width: 0 !important;
+}
+
+html body #view-settings .palette-style-inline-controls .setting-inline-dropdown {
+  width: auto !important;
+  min-width: 118px !important;
+  max-width: 156px !important;
+  flex: 0 0 auto !important;
+}
+
+html body #view-settings .palette-preview-dots {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  flex-shrink: 0 !important;
+}
+
+html body #view-settings .palette-dot {
+  width: 12px !important;
+  height: 12px !important;
+  border-radius: 50% !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html body #view-settings .setting-accent-row {
+  gap: 10px !important;
+}
+
+html body #view-settings .theme-palette-picker {
+  display: inline-flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 7px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  flex: 0 1 auto !important;
+  overflow-x: auto !important;
+}
+
+html body #view-settings .theme-swatch,
+html body #view-settings .theme-custom-color-btn {
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  min-height: 24px !important;
+  flex: 0 0 24px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 50% !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  position: relative !important;
+  background: transparent !important;
+}
+
+html body #view-settings .theme-swatch > .swatch-ring-gap,
+html body #view-settings .theme-custom-color-btn > .swatch-ring-gap {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  height: 100% !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  box-sizing: border-box !important;
+}
+
+html body #view-settings .theme-swatch > .swatch-ring-gap > .swatch-dot-core,
+html body #view-settings .theme-custom-color-btn > .swatch-ring-gap > .swatch-dot-core {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 50% !important;
+  background: var(--swatch-color, var(--settings-control-bg)) !important;
+  color: var(--md-sys-color-on-surface) !important;
+  box-sizing: border-box !important;
+}
+
+html body #view-settings .theme-swatch.active,
+html body #view-settings .theme-custom-color-btn.active {
+  padding: 2px !important;
+  background: var(--swatch-ring, var(--md-sys-color-primary)) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html body #view-settings .theme-swatch.active > .swatch-ring-gap,
+html body #view-settings .theme-custom-color-btn.active > .swatch-ring-gap {
+  padding: 2px !important;
+  background: var(--settings-card-bg) !important;
+}
+
+html body #view-settings .theme-custom-color-btn input[type="color"] {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  opacity: 0 !important;
+  cursor: pointer !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+html body #view-settings .setting-hue-row {
+  gap: 12px !important;
+}
+
+html body #view-settings .setting-hue-inline {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 10px !important;
+  flex: 1 1 auto !important;
+  min-width: 150px !important;
+  max-width: 280px !important;
+}
+
+html body #view-settings .setting-hue-inline .hue-seg {
+  flex: 1 1 auto !important;
+  width: auto !important;
+  min-width: 100px !important;
+  margin: 0 !important;
+}
+
+html body #view-settings .setting-hue-inline #val-theme-hue {
+  min-width: 36px !important;
+  text-align: right !important;
+  flex-shrink: 0 !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+@media (max-width: 360px) {
+  html body #view-settings .setting-item-top-inline {
+    flex-wrap: wrap !important;
+  }
+  html body #view-settings .setting-hue-inline,
+  html body #view-settings .palette-style-inline-controls,
+  html body #view-settings .theme-palette-picker {
+    width: 100% !important;
+    max-width: 100% !important;
+    justify-content: flex-start !important;
+  }
+}
+
+html body #view-settings .setting-collapse,
+html body #view-settings .settings-group-collapse {
+  display: grid !important;
+  grid-template-rows: 1fr !important;
+  opacity: 1 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  transition: grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 190ms ease !important;
+}
+
+html body #view-settings .setting-collapse > .setting-collapse-inner,
+html body #view-settings .settings-group-collapse > .setting-collapse-inner {
+  overflow: hidden !important;
+  min-height: 0 !important;
+  min-width: 0 !important;
+}
+
+html body #view-settings .setting-collapse.is-collapsed,
+html body #view-settings .settings-group-collapse.is-collapsed {
+  grid-template-rows: 0fr !important;
+  opacity: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  pointer-events: none !important;
+}
+
+html body #view-settings .setting-collapse.search-reveal,
+html body #view-settings .settings-group-collapse.search-reveal {
+  grid-template-rows: 1fr !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+html body #view-settings .setting-collapse.no-collapse-anim,
+html body #view-settings .settings-group-collapse.no-collapse-anim {
+  transition: none !important;
+}
+
+html body #view-settings .setting-collapse:not(.is-collapsed).dropdown-parent-open > .setting-collapse-inner,
+html body #view-settings .settings-group-collapse:not(.is-collapsed).dropdown-parent-open > .setting-collapse-inner {
+  overflow: visible !important;
+}
+
+html body .m3-dropdown > .m3-dropdown-menu,
+html body .sp-chart-country-wrap > .sp-chart-country-menu {
+  transform-origin: top center !important;
+  transform: translate3d(0, -4px, 0) scale(0.98) !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transition: opacity 160ms cubic-bezier(0.22, 1, 0.36, 1), transform 160ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+html body .m3-dropdown.open > .m3-dropdown-menu,
+html body .sp-chart-country-wrap.open > .sp-chart-country-menu {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  transform: translate3d(0, 0, 0) scale(1) !important;
+}
+
+html body .m3-dropdown.is-closing > .m3-dropdown-menu,
+html body .m3-dropdown-menu.is-closing,
+html body .sp-chart-country-wrap.is-closing > .sp-chart-country-menu,
+html body .sp-chart-country-menu.is-closing {
+  visibility: visible !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: translate3d(0, -4px, 0) scale(0.98) !important;
+  transition: opacity 150ms cubic-bezier(0.4, 0, 1, 1), transform 150ms cubic-bezier(0.4, 0, 1, 1) !important;
+}
+
+html body .presets-container,
+html body #presets-container {
+  gap: 8px !important;
+}
+
+html body .preset-chip {
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 14px !important;
+  gap: 8px !important;
+  border-radius: 10px !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  font-size: calc(13px * var(--font-scale, 1)) !important;
+}
+
+html body .preset-chip.has-preset-actions {
+  padding-right: 8px !important;
+}
+
+html body .preset-name-label {
+  overflow: hidden !important;
+  text-overflow: clip !important;
+  white-space: nowrap !important;
+}
+
+html body .preset-name-label.is-overflowing {
+  -webkit-mask-image: linear-gradient(to right, var(--md-sys-color-on-surface-solid) 0%, var(--md-sys-color-on-surface-solid) calc(100% - 18px), transparent 100%) !important;
+  mask-image: linear-gradient(to right, var(--md-sys-color-on-surface-solid) 0%, var(--md-sys-color-on-surface-solid) calc(100% - 18px), transparent 100%) !important;
+}
+
+html body .preset-actions {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  flex-shrink: 0 !important;
+}
+
+html body .preset-btn-action,
+html body .btn-rename-p,
+html body .btn-delete-p {
+  width: 26px !important;
+  height: 26px !important;
+  min-width: 26px !important;
+  min-height: 26px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  color: currentColor !important;
+  opacity: 0.78 !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  border-radius: 50% !important;
+}
+
+html body .preset-btn-action:hover,
+html body .preset-btn-action:active,
+html body .btn-rename-p:hover,
+html body .btn-rename-p:active,
+html body .btn-delete-p:hover,
+html body .btn-delete-p:active {
+  background: transparent !important;
+  opacity: 1 !important;
+}
+
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) #view-artist .artist-title,
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) #view-artist #artist-profile-name {
+  color: #ffffff !important;
+}
+
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) #tv-karaoke,
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) .tv-karaoke {
+  --tvk-fg: #ffffff !important;
+  --md-sys-color-on-surface: #ffffff !important;
+  --md-sys-color-on-surface-solid: #ffffff !important;
+  --md-sys-color-on-surface-variant: rgba(255, 255, 255, 0.78) !important;
+  --md-sys-color-on-surface-variant-solid: rgba(255, 255, 255, 0.78) !important;
+}
+
+html body #tv-karaoke,
+html body #tv-karaoke .tv-karaoke-title,
+html body #tv-karaoke #tv-karaoke-title,
+html body #tv-karaoke #tv-karaoke-title *,
+html body #tv-karaoke .tvk-controls .btn-play-pause,
+html body #tv-karaoke .tv-karaoke-close,
+html body #tv-karaoke #btn-close-tv-karaoke,
+html body #tv-karaoke #btn-tvk-more,
+html body #tv-karaoke #btn-tvk-lyrics-toggle,
+html body #tv-karaoke #btn-tvk-presets,
+html body #tv-karaoke #btn-tvk-save-track,
+html body #tv-karaoke #tvk-mobile-bottom-actions .tvk-bottom-action-btn,
+html body #tv-karaoke #tvk-mobile-bottom-actions #btn-tvk-lan-sync,
+html body #tv-karaoke .tvk-panel .tvk-label,
+html body #tv-karaoke .tvk-panel .tvk-val,
+html body #tv-karaoke .tvk-panel .m3-dropdown-trigger,
+html body #tv-karaoke .tv-karaoke-content .lyric-line.active,
+html body #tv-karaoke .tvk-line.active {
+  color: #ffffff !important;
+}
+
+html body #tv-karaoke .tv-karaoke-artist,
+html body #tv-karaoke #tv-karaoke-artist,
+html body #tv-karaoke #tv-karaoke-artist *,
+html body #tv-karaoke .tvk-progress-row .time-label,
+html body #tv-karaoke #tvk-time-current,
+html body #tv-karaoke #tvk-time-duration,
+html body #tv-karaoke .tv-karaoke-lyrics-status,
+html body #tv-karaoke .tvk-controls .control-btn {
+  color: rgba(255, 255, 255, 0.78) !important;
+}
+
+html body #tv-karaoke .tv-karaoke-content .lyric-line:not(.active),
+html body #tv-karaoke .tvk-line:not(.active) {
+  color: rgba(255, 255, 255, 0.52) !important;
+}
+
+html body #tv-karaoke-content .blyrics-container {
+  --blyrics-text-color: #ffffff;
+  --blyrics-ui-text-color: #ffffff;
+  --blyrics-lyric-active-color: #ffffff;
+  --blyrics-lyric-inactive-color: rgba(255, 255, 255, 0.36);
+  --blyrics-translated-color: rgba(255, 255, 255, 0.65);
+}
+
+
