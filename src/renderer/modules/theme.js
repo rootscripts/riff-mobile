@@ -1551,7 +1551,10 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       <input type="range" class="theme-brightness-slider pill-range" id="slider-theme-mono-brightness" min="0" max="100" step="1" value="${val}">
       <div class="setting-hints"><span>Muted</span><span>Default</span><span>Pure white</span></div>
     `;
-    brItem.parentNode.insertBefore(item, brItem.nextSibling);
+    const brAnchor = brItem.closest('.setting-collapse') || brItem;
+    if (brAnchor && brAnchor.parentNode) {
+      brAnchor.parentNode.insertBefore(item, brAnchor.nextSibling);
+    }
     const input = item.querySelector('#slider-theme-mono-brightness');
     const valDisplay = item.querySelector('#val-theme-mono-brightness');
     const onMonoChange = (e) => {
@@ -2153,8 +2156,11 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       <div class="setting-hints"><span>12s (fast)</span><span>24s</span><span>48s (slow)</span></div>
     `;
 
-    refItem.parentNode.insertBefore(driftItem, refItem.nextSibling);
-    refItem.parentNode.insertBefore(speedItem, driftItem.nextSibling);
+    const refAnchor = refItem.closest('.setting-collapse') || refItem;
+    if (refAnchor && refAnchor.parentNode) {
+      refAnchor.parentNode.insertBefore(driftItem, refAnchor.nextSibling);
+      refAnchor.parentNode.insertBefore(speedItem, driftItem.nextSibling);
+    }
     if (typeof window.initSettingsSegmentedControls === 'function') window.initSettingsSegmentedControls(speedItem);
     if (typeof window.syncBannersDependentVisibility === 'function') window.syncBannersDependentVisibility();
 

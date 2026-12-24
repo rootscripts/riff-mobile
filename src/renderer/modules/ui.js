@@ -7540,8 +7540,11 @@ function bindCoverHoldZoom(wrapEl) {
     `;
 
     const m3Group = aboutSec.querySelector('.m3-group');
-    if (m3Group) {
-      aboutSec.insertBefore(group, m3Group);
+    const insertRef = (m3Group && m3Group.closest('.settings-group-collapse')) || m3Group;
+    if (insertRef && insertRef.parentNode === aboutSec) {
+      aboutSec.insertBefore(group, insertRef);
+    } else if (m3Group && m3Group.parentNode) {
+      m3Group.parentNode.insertBefore(group, m3Group);
     } else {
       aboutSec.appendChild(group);
     }
@@ -8841,19 +8844,21 @@ function bindCoverHoldZoom(wrapEl) {
     if (viewSettings._activeCat === cat) return;
     viewSettings._activeCat = cat;
 
-    if (typeof ensureMonoBrightnessSliderDOM === 'function') ensureMonoBrightnessSliderDOM();
-    if (typeof ensureDisableAnimationsDOM === 'function') ensureDisableAnimationsDOM();
-    if (typeof ensureTrackRowHeightSliderDOM === 'function') ensureTrackRowHeightSliderDOM();
-    if (typeof ensureTopMomentIconSettingsDOM === 'function') ensureTopMomentIconSettingsDOM();
-    if (typeof ensureRiffHomeIconSettingDOM === 'function') ensureRiffHomeIconSettingDOM();
-    if (typeof ensureCoverBgSettingsDOM === 'function') ensureCoverBgSettingsDOM();
-    if (typeof ensureAboutSupportDOM === 'function') ensureAboutSupportDOM();
-    if (typeof updateAboutSupportLottieState === 'function') updateAboutSupportLottieState(cat === 'about');
-    if (cat === 'about' && typeof initAboutSupportLottie === 'function') initAboutSupportLottie();
+    try { if (typeof ensureMonoBrightnessSliderDOM === 'function') ensureMonoBrightnessSliderDOM(); } catch (_) {}
+    try { if (typeof ensureDisableAnimationsDOM === 'function') ensureDisableAnimationsDOM(); } catch (_) {}
+    try { if (typeof ensureTrackRowHeightSliderDOM === 'function') ensureTrackRowHeightSliderDOM(); } catch (_) {}
+    try { if (typeof ensureTopMomentIconSettingsDOM === 'function') ensureTopMomentIconSettingsDOM(); } catch (_) {}
+    try { if (typeof ensureRiffHomeIconSettingDOM === 'function') ensureRiffHomeIconSettingDOM(); } catch (_) {}
+    try { if (typeof ensureCoverBgSettingsDOM === 'function') ensureCoverBgSettingsDOM(); } catch (_) {}
+    try { if (typeof ensureAboutSupportDOM === 'function') ensureAboutSupportDOM(); } catch (_) {}
+    try { if (typeof updateAboutSupportLottieState === 'function') updateAboutSupportLottieState(cat === 'about'); } catch (_) {}
+    try { if (cat === 'about' && typeof initAboutSupportLottie === 'function') initAboutSupportLottie(); } catch (_) {}
     document.querySelectorAll('#view-settings .setting-item.hidden').forEach(i => i.classList.remove('hidden'));
     document.querySelectorAll('#view-settings .settings-section').forEach(s => {
+      const isMatch = s.dataset.cat === cat;
       s.style.display = '';
-      s.classList.toggle('cat-hidden', s.dataset.cat !== cat);
+      s.classList.toggle('cat-hidden', !isMatch);
+      s.classList.toggle('active', isMatch);
     });
     document.querySelectorAll('#settings-nav .settings-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.cat === cat));
     const pane = document.querySelector('#view-settings .settings-pane'); if (pane) pane.scrollTop = 0;
@@ -8901,12 +8906,16 @@ function bindCoverHoldZoom(wrapEl) {
     const input = document.getElementById('settings-search-input');
     const clearBtn = document.getElementById('settings-search-clear');
     const viewSettings = document.getElementById('view-settings');
+    const wasSearching = Boolean(
+      (input && input.value) ||
+      (viewSettings && (viewSettings.classList.contains('mobile-settings-searching') || viewSettings.classList.contains('searching')))
+    );
     if (viewSettings) {
       viewSettings.classList.remove('mobile-settings-searching', 'searching');
     }
     if (input) {
       input.value = '';
-      input.dispatchEvent(new Event('input'));
+      if (wasSearching) input.dispatchEvent(new Event('input'));
     }
     if (clearBtn) clearBtn.classList.add('hidden');
   }
