@@ -2229,12 +2229,14 @@
     display: none !important;
   }
 
-  #view-settings .settings-layout {
+  html body #view-settings .settings-layout {
     display: flex !important;
     flex-direction: column !important;
+    flex: 0 0 auto !important;
     width: 100% !important;
     max-width: 100% !important;
     height: auto !important;
+    min-height: 0 !important;
     max-height: none !important;
     gap: 0 !important;
     align-items: stretch !important;
@@ -2245,6 +2247,8 @@
   #view-settings:not(.mobile-settings-subpage) .settings-nav {
     display: flex !important;
     flex-direction: column !important;
+    flex: 0 0 auto !important;
+    flex-basis: auto !important;
     width: 100% !important;
     max-width: 100% !important;
     height: auto !important;
@@ -9336,7 +9340,20 @@
   html body #view-settings:is(.mobile-settings-searching, .searching) .settings-nav,
   html body #view-settings:is(.mobile-settings-searching, .searching) #settings-nav {
     display: flex !important;
+    flex: 0 0 auto !important;
+    flex-basis: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
     padding-bottom: 4px !important;
+  }
+
+  html body #view-settings:is(.mobile-settings-searching, .searching) .settings-nav > :not(.mobile-settings-nav-header):not(.settings-search-box),
+  html body #view-settings:is(.mobile-settings-searching, .searching) #settings-nav > :not(.mobile-settings-nav-header):not(.settings-search-box) {
+    display: none !important;
+  }
+
+  html body #view-settings:is(.mobile-settings-searching, .searching) .settings-nav .settings-search-box {
+    margin-bottom: 8px !important;
   }
 
   html body #view-settings:is(.mobile-settings-searching, .searching) .settings-nav::after,
@@ -12743,14 +12760,46 @@
 
   html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control.m-setting-stack {
     display: flex !important;
-    flex-direction: column !important;
-    align-items: stretch !important;
-    justify-content: flex-start !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px 12px !important;
+  }
+
+  html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control.m-setting-stack > .setting-item-top {
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
     gap: 8px !important;
   }
 
+  html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control.m-setting-stack > .setting-item-top > span.setting-name:first-child,
+  html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control.m-setting-stack > .setting-item-top > div:first-child {
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+  }
+
+  html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control.m-setting-stack > .setting-item-top > .setting-top-actions {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    margin-left: auto !important;
+    display: inline-flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+
   html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control.m-setting-stack > .setting-stepper {
-    align-self: flex-end !important;
+    flex: 0 0 auto !important;
+    align-self: center !important;
+    margin-left: auto !important;
   }
 
   html body #view-settings .setting-stepper {
@@ -12822,8 +12871,8 @@
   }
 
   html body #view-settings :is(.setting-item, .setting-subitem).has-seg-control.m-setting-stack > .setting-item-top {
-    width: 100% !important;
-    flex: 0 0 auto !important;
+    width: auto !important;
+    flex: 1 1 auto !important;
     justify-content: space-between !important;
   }
 
