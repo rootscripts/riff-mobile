@@ -21296,6 +21296,76 @@ html body.intensity-zero #view-settings .integration-theme-icon {
   color: var(--md-sys-color-on-surface) !important;
 }
 
+html body #view-settings .setting-name,
+html body #view-settings .setting-item-top > span.setting-name:first-child,
+html body #view-settings .setting-item-top > div:first-child > span.setting-name {
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+}
+
+html body .effect-switch-btn,
+html body .m3-switch,
+html body:is(.theme-light, .light, [data-theme="light"]) .effect-switch-btn,
+html body:is(.theme-light, .light, [data-theme="light"]) .m3-switch {
+  width: 52px !important;
+  height: 32px !important;
+  border-radius: 999px !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: var(--md-sys-color-surface-container-highest) !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+  transition: background-color 180ms cubic-bezier(0.2, 0, 0.2, 1) !important;
+}
+
+html body .effect-switch-btn .thumb,
+html body .m3-switch .thumb {
+  width: 18px !important;
+  height: 18px !important;
+  border-radius: 50% !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: var(--md-sys-color-on-surface-variant) !important;
+  left: 7px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+}
+
+html body .effect-switch-btn.active,
+html body .m3-switch.active,
+html body .m3-switch:checked,
+html body:is(.theme-light, .light, [data-theme="light"]) .effect-switch-btn.active,
+html body:is(.theme-light, .light, [data-theme="light"]) .m3-switch.active,
+html body:is(.theme-light, .light, [data-theme="light"]) .m3-switch:checked {
+  background: var(--md-sys-color-primary) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+html body .effect-switch-btn.active .thumb,
+html body .m3-switch.active .thumb,
+html body .m3-switch:checked .thumb {
+  width: 24px !important;
+  height: 24px !important;
+  border-radius: 50% !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: var(--md-sys-color-on-primary) !important;
+  left: 24px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+}
+
+html body #view-settings .settings-section[data-cat="theme"] :is(.btn-outline-pill, .m3-dropdown-trigger, .m3-dropdown-menu, .setting-stepper) {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
 html body #view-settings .setting-item-top-inline {
   display: flex !important;
   flex-direction: row !important;
@@ -21310,20 +21380,35 @@ html body #view-settings .setting-item-top-inline > .setting-name {
   flex: 0 1 auto !important;
   min-width: 0 !important;
   white-space: nowrap !important;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+}
+
+html body #view-settings #setting-theme-mode-row > .setting-item-top-inline {
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  gap: 10px !important;
+}
+
+html body #view-settings #setting-theme-mode-row > .setting-item-top-inline > .setting-name {
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  white-space: nowrap !important;
 }
 
 html body #view-settings .setting-item-top-inline .theme-mode-toggle {
   position: relative !important;
-  display: inline-flex !important;
-  flex-direction: row !important;
-  flex-wrap: nowrap !important;
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   align-items: center !important;
-  width: auto !important;
-  max-width: none !important;
+  width: 100% !important;
+  max-width: 100% !important;
   flex: 0 0 auto !important;
   padding: 3px !important;
   gap: 2px !important;
   border-radius: 10px !important;
+  box-sizing: border-box !important;
 }
 
 html body #view-settings .setting-item-top-inline .theme-toggle-indicator {
@@ -21334,6 +21419,9 @@ html body #view-settings .setting-item-top-inline .theme-toggle-indicator {
   height: calc(100% - 6px) !important;
   border-radius: 8px !important;
   background: var(--md-sys-color-secondary-container) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
   pointer-events: none !important;
   z-index: 0 !important;
   transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), width 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease !important;
@@ -21342,12 +21430,15 @@ html body #view-settings .setting-item-top-inline .theme-toggle-indicator {
 html body #view-settings .setting-item-top-inline .theme-mode-btn {
   position: relative !important;
   z-index: 1 !important;
-  flex: 0 0 auto !important;
-  width: auto !important;
+  flex: 1 1 0% !important;
+  width: 100% !important;
   min-width: 0 !important;
-  height: 30px !important;
-  padding: 0 12px !important;
+  height: 34px !important;
+  padding: 0 8px !important;
   border-radius: 8px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   background: transparent !important;
   color: var(--md-sys-color-on-surface-variant) !important;
   font-size: calc(12.5px * var(--font-scale, 1)) !important;
@@ -21363,27 +21454,48 @@ html body #view-settings .setting-item-top-inline .theme-mode-btn.active {
   color: var(--md-sys-color-on-secondary-container, var(--md-sys-color-on-surface)) !important;
 }
 
-html body #view-settings .palette-style-inline-controls {
-  display: inline-flex !important;
+html body #view-settings #setting-palette-style > .setting-item-top-inline {
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
   align-items: center !important;
-  justify-content: flex-end !important;
-  gap: 10px !important;
-  flex: 0 1 auto !important;
-  min-width: 0 !important;
+  justify-content: space-between !important;
+  gap: 10px 12px !important;
 }
 
-html body #view-settings .palette-style-inline-controls .setting-inline-dropdown {
+html body #view-settings #setting-palette-style > .setting-item-top-inline > .setting-name {
+  order: 1 !important;
+  flex: 0 1 auto !important;
   width: auto !important;
-  min-width: 118px !important;
-  max-width: 156px !important;
-  flex: 0 0 auto !important;
+  white-space: nowrap !important;
+}
+
+html body #view-settings .palette-style-inline-controls {
+  display: contents !important;
+}
+
+html body #view-settings #setting-palette-style .palette-style-inline-controls .setting-inline-dropdown {
+  order: 3 !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  flex: 0 0 100% !important;
+}
+
+html body #view-settings #setting-palette-style #palette-style-trigger {
+  width: 100% !important;
+  border-radius: 10px !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 html body #view-settings .palette-preview-dots {
+  order: 2 !important;
   display: inline-flex !important;
   align-items: center !important;
-  gap: 5px !important;
+  gap: 6px !important;
   margin: 0 !important;
+  margin-left: auto !important;
   padding: 0 !important;
   flex-shrink: 0 !important;
 }
@@ -21397,29 +21509,44 @@ html body #view-settings .palette-dot {
   box-shadow: none !important;
 }
 
+html body #view-settings #setting-theme-accent-row > .setting-accent-row,
 html body #view-settings .setting-accent-row {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
   gap: 10px !important;
+  width: 100% !important;
+}
+
+html body #view-settings #setting-theme-accent-row > .setting-accent-row > .setting-name {
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  white-space: nowrap !important;
 }
 
 html body #view-settings .theme-palette-picker {
-  display: inline-flex !important;
+  display: flex !important;
+  flex-direction: row !important;
   flex-wrap: nowrap !important;
   align-items: center !important;
-  justify-content: flex-end !important;
-  gap: 7px !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  width: 100% !important;
+  max-width: 100% !important;
   margin: 0 !important;
   padding: 0 !important;
-  flex: 0 1 auto !important;
+  flex: 0 0 auto !important;
   overflow-x: auto !important;
 }
 
 html body #view-settings .theme-swatch,
 html body #view-settings .theme-custom-color-btn {
-  width: 24px !important;
-  height: 24px !important;
-  min-width: 24px !important;
-  min-height: 24px !important;
-  flex: 0 0 24px !important;
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
+  flex: 0 0 28px !important;
   padding: 0 !important;
   margin: 0 !important;
   border-radius: 50% !important;
@@ -21487,7 +21614,14 @@ html body #view-settings .theme-custom-color-btn input[type="color"] {
 }
 
 html body #view-settings .setting-hue-row {
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
   gap: 12px !important;
+}
+
+html body #view-settings .setting-hue-row > .setting-name {
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
 }
 
 html body #view-settings .setting-hue-inline {
@@ -21496,35 +21630,74 @@ html body #view-settings .setting-hue-inline {
   justify-content: flex-end !important;
   gap: 10px !important;
   flex: 1 1 auto !important;
-  min-width: 150px !important;
+  min-width: 0 !important;
   max-width: 280px !important;
 }
 
 html body #view-settings .setting-hue-inline .hue-seg {
   flex: 1 1 auto !important;
   width: auto !important;
-  min-width: 100px !important;
+  min-width: 0 !important;
   margin: 0 !important;
 }
 
 html body #view-settings .setting-hue-inline #val-theme-hue {
   min-width: 36px !important;
   text-align: right !important;
+  white-space: nowrap !important;
   flex-shrink: 0 !important;
   font-variant-numeric: tabular-nums !important;
 }
 
-@media (max-width: 360px) {
-  html body #view-settings .setting-item-top-inline {
-    flex-wrap: wrap !important;
-  }
-  html body #view-settings .setting-hue-inline,
-  html body #view-settings .palette-style-inline-controls,
-  html body #view-settings .theme-palette-picker {
-    width: 100% !important;
-    max-width: 100% !important;
-    justify-content: flex-start !important;
-  }
+html body #view-settings #setting-mesh-brightness-row {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px 12px !important;
+  width: 100% !important;
+}
+
+html body #view-settings #setting-mesh-brightness-row > .setting-item-top {
+  display: contents !important;
+}
+
+html body #view-settings #setting-mesh-brightness-row > .setting-item-top > .setting-name {
+  order: 1 !important;
+  flex: 0 0 100% !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  white-space: normal !important;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+}
+
+html body #view-settings #setting-mesh-brightness-row > .setting-item-top > .setting-top-actions {
+  order: 2 !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  margin: 0 !important;
+  margin-left: 0 !important;
+  display: inline-flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+html body #view-settings #setting-mesh-brightness-row > .setting-stepper {
+  order: 3 !important;
+  flex: 0 0 auto !important;
+  margin: 0 !important;
+  margin-left: auto !important;
+  align-self: center !important;
+}
+
+html body #view-settings #setting-mesh-brightness-row > .pill-range,
+html body #view-settings #setting-mesh-brightness-row > .setting-hints {
+  order: 4 !important;
+  flex: 0 0 100% !important;
+  width: 100% !important;
 }
 
 html body #view-settings .setting-collapse,
