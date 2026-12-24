@@ -20924,10 +20924,15 @@ html body #sp-home .sp-section h2,
 html body #sp-home .sp-section h2 span,
 html body #sp-home .hd-sec-title,
 html body #sp-home .hd-sec-title span {
-  font-family: 'Unbounded', var(--font-display, var(--font-family)), sans-serif !important;
+  font-family: "Unbounded", var(--font-display, var(--font-family)), sans-serif !important;
   font-weight: 500 !important;
   font-variation-settings: 'wght' 500 !important;
-  font-size: calc(17px * var(--font-scale, 1)) !important;
+  font-synthesis: none !important;
+  font-synthesis-weight: none !important;
+  font-synthesis-style: none !important;
+  font-optical-sizing: auto !important;
+  -webkit-font-smoothing: antialiased !important;
+  font-size: 18px !important;
   line-height: 1.2 !important;
   letter-spacing: -0.02em !important;
   color: var(--md-sys-color-on-surface) !important;
@@ -21026,7 +21031,7 @@ html body #sp-home :is(.sp-chart-row, .sp-trend-row) .riff-skel-album-cover {
   width: 100% !important;
   height: auto !important;
   aspect-ratio: 1 / 1 !important;
-  border-radius: 9px !important;
+  border-radius: 8px !important;
 }
 
 html body #sp-home :is(.sp-card-cover, .hd-card-cover, .comm-card-cover, .sp-card-cover.supermix-cover) {
@@ -21034,80 +21039,126 @@ html body #sp-home :is(.sp-card-cover, .hd-card-cover, .comm-card-cover, .sp-car
   width: 100% !important;
   height: auto !important;
   aspect-ratio: 1 / 1 !important;
-  border-radius: 9px !important;
+  border-radius: 8px !important;
   overflow: hidden !important;
   background: var(--md-sys-color-surface-container-low-solid) !important;
 }
 
-html body #sp-home :is(.sp-card-title, .hd-card-title, .comm-card-title) {
-  margin-top: 8px !important;
+html body #sp-home :is(.sp-card-title, .hd-card-title, .comm-card-title),
+html body #sp-home :is(#sp-chart, #sp-trend, #sp-made, #sp-community, #sp-something-new) :is(.sp-card-title, .hd-card-title, .comm-card-title),
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) #sp-home :is(.sp-card-title, .hd-card-title, .comm-card-title) {
+  margin-top: 10px !important;
   margin-bottom: 0 !important;
   padding: 0 !important;
   font-family: "Inter", var(--font-ui, var(--font-family)), sans-serif !important;
-  font-weight: 500 !important;
-  font-size: calc(13.25px * var(--font-scale, 1)) !important;
+  font-weight: 460 !important;
+  font-variation-settings: 'wght' 460 !important;
+  font-synthesis: none !important;
+  font-synthesis-weight: none !important;
+  font-synthesis-style: none !important;
+  font-optical-sizing: auto !important;
+  -webkit-font-smoothing: antialiased !important;
+  font-size: 13.5px !important;
   line-height: 1.25 !important;
   letter-spacing: -0.005em !important;
   color: color-mix(in srgb, var(--md-sys-color-on-surface) 94%, transparent) !important;
+  opacity: 1 !important;
   white-space: nowrap !important;
   overflow: hidden !important;
   text-overflow: clip !important;
   display: block !important;
+  -webkit-line-clamp: unset !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
   width: 100% !important;
   max-width: 100% !important;
 }
 
-html body #sp-home :is(.sp-card-sub, .hd-card-sub, .comm-card-sub) {
+html body #sp-home :is(.sp-card-sub, .hd-card-sub, .comm-card-sub),
+html body #sp-home :is(#sp-chart, #sp-trend, #sp-made, #sp-community, #sp-something-new) :is(.sp-card-sub, .hd-card-sub, .comm-card-sub),
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) #sp-home :is(.sp-card-sub, .hd-card-sub, .comm-card-sub) {
   margin-top: 2px !important;
   margin-bottom: 0 !important;
   padding: 0 !important;
   font-family: "Inter", var(--font-ui, var(--font-family)), sans-serif !important;
-  font-weight: 400 !important;
-  font-size: calc(12px * var(--font-scale, 1)) !important;
+  font-weight: 370 !important;
+  font-variation-settings: 'wght' 370 !important;
+  font-synthesis: none !important;
+  font-synthesis-weight: none !important;
+  font-synthesis-style: none !important;
+  font-optical-sizing: auto !important;
+  -webkit-font-smoothing: antialiased !important;
+  font-size: 13px !important;
   line-height: 1.25 !important;
+  letter-spacing: 0 !important;
   color: color-mix(in srgb, var(--md-sys-color-on-surface) 52%, transparent) !important;
+  opacity: 1 !important;
   white-space: nowrap !important;
   overflow: hidden !important;
   text-overflow: clip !important;
   display: block !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
   width: 100% !important;
   max-width: 100% !important;
 }
 
-html body #sp-home :is(.hd-artist-name, .fav-artist-name) {
-  margin-top: 8px !important;
+html body #sp-home :is(.hd-artist-name, .fav-artist-name),
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) #sp-home :is(.hd-artist-name, .fav-artist-name) {
+  margin-top: 10px !important;
   margin-bottom: 0 !important;
   padding: 0 !important;
   font-family: "Inter", var(--font-ui, var(--font-family)), sans-serif !important;
-  font-weight: 500 !important;
-  font-size: calc(13.25px * var(--font-scale, 1)) !important;
+  font-weight: 460 !important;
+  font-variation-settings: 'wght' 460 !important;
+  font-synthesis: none !important;
+  font-synthesis-weight: none !important;
+  font-synthesis-style: none !important;
+  font-optical-sizing: auto !important;
+  -webkit-font-smoothing: antialiased !important;
+  font-size: 13.5px !important;
   line-height: 1.25 !important;
   letter-spacing: -0.005em !important;
   color: color-mix(in srgb, var(--md-sys-color-on-surface) 94%, transparent) !important;
+  opacity: 1 !important;
   white-space: nowrap !important;
   overflow: hidden !important;
   text-overflow: clip !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
   max-width: 100% !important;
 }
 
-html body #sp-home .hd-artist-sub {
+html body #sp-home .hd-artist-sub,
+html body:is(.light, .theme-light, .light-theme, [data-theme="light"]) #sp-home .hd-artist-sub {
   margin-top: 2px !important;
   margin-bottom: 0 !important;
   padding: 0 !important;
   font-family: "Inter", var(--font-ui, var(--font-family)), sans-serif !important;
-  font-weight: 400 !important;
-  font-size: calc(12px * var(--font-scale, 1)) !important;
+  font-weight: 370 !important;
+  font-variation-settings: 'wght' 370 !important;
+  font-synthesis: none !important;
+  font-synthesis-weight: none !important;
+  font-synthesis-style: none !important;
+  font-optical-sizing: auto !important;
+  -webkit-font-smoothing: antialiased !important;
+  font-size: 12px !important;
   line-height: 1.25 !important;
+  letter-spacing: 0 !important;
   color: color-mix(in srgb, var(--md-sys-color-on-surface) 52%, transparent) !important;
+  opacity: 1 !important;
   white-space: nowrap !important;
   overflow: hidden !important;
   text-overflow: clip !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
   max-width: 100% !important;
 }
 
-html body #sp-home :is(.sp-card-title, .sp-card-sub, .hd-card-title, .hd-card-sub, .comm-card-title, .comm-card-sub, .hd-artist-name, .hd-artist-sub, .fav-artist-name):is(.is-overflowing, .fade-end, .fade-overflow) {
-  -webkit-mask-image: linear-gradient(to right, var(--md-sys-color-on-surface-solid) 0%, var(--md-sys-color-on-surface-solid) calc(100% - 20px), transparent 100%) !important;
-  mask-image: linear-gradient(to right, var(--md-sys-color-on-surface-solid) 0%, var(--md-sys-color-on-surface-solid) calc(100% - 20px), transparent 100%) !important;
+html body #sp-home :is(.sp-card-title, .sp-card-sub, .hd-card-title, .hd-card-sub, .comm-card-title, .comm-card-sub, .hd-artist-name, .hd-artist-sub, .fav-artist-name):is(.is-overflowing, .fade-end, .fade-overflow),
+html body #sp-home :is(#sp-chart, #sp-trend, #sp-made, #sp-community, #sp-something-new, #sp-artists, #sp-similar-artists) :is(.sp-card-title, .sp-card-sub, .hd-card-title, .hd-card-sub, .comm-card-title, .comm-card-sub, .hd-artist-name, .hd-artist-sub, .fav-artist-name):is(.is-overflowing, .fade-end, .fade-overflow) {
+  -webkit-mask-image: linear-gradient(to right, var(--md-sys-color-on-surface-solid) 0%, var(--md-sys-color-on-surface-solid) calc(100% - 26px), transparent 100%) !important;
+  mask-image: linear-gradient(to right, var(--md-sys-color-on-surface-solid) 0%, var(--md-sys-color-on-surface-solid) calc(100% - 26px), transparent 100%) !important;
 }
 
 html body #sp-home .hd-artist-avatar-wrap,

@@ -265,7 +265,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
       const link = document.createElement('link');
       link.id = 'font-inter';
       link.rel = 'stylesheet';
-      link.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap';
+      link.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@300..700&display=swap';
       document.head.appendChild(link);
     }
   }
