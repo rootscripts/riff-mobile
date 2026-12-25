@@ -6723,7 +6723,59 @@
     }
   }
 
+  const MOBILE_TAB_ORDER = ['discover', 'library', 'search'];
+  let mobileTabSwitchAnim = null;
+  let mobileTabSwitchEl = null;
+
+  function cancelMobileTabSwitchAnim() {
+    if (mobileTabSwitchAnim) {
+      try { mobileTabSwitchAnim.cancel(); } catch (_) {}
+      mobileTabSwitchAnim = null;
+    }
+    if (mobileTabSwitchEl) {
+      mobileTabSwitchEl.classList.remove('m-tab-entering');
+      mobileTabSwitchEl = null;
+    }
+  }
+
+  function playMobileTabSwitchAnim(viewEl, fromViewName, toViewName) {
+    if (!viewEl || !isMobile() || isMobileReducedMotion()) return;
+    if (typeof viewEl.animate !== 'function') return;
+    if (window.__mobileNavTransitionActive) return;
+    if (MOBILE_SLIDE_SUBPAGES.has(toViewName)) return;
+    if (!fromViewName || fromViewName === toViewName) return;
+
+    cancelMobileTabSwitchAnim();
+
+    const fromIdx = MOBILE_TAB_ORDER.indexOf(fromViewName);
+    const toIdx = MOBILE_TAB_ORDER.indexOf(toViewName);
+    const dx = (fromIdx >= 0 && toIdx >= 0) ? (toIdx > fromIdx ? 34 : -34) : -24;
+
+    viewEl.classList.add('m-tab-entering');
+    mobileTabSwitchEl = viewEl;
+    const anim = viewEl.animate(
+      [
+        { opacity: 0, transform: `translate3d(${dx}px, 0, 0) scale(0.982)` },
+        { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' }
+      ],
+      { duration: 280, easing: 'cubic-bezier(0.28, 0.85, 0.32, 1)', fill: 'none' }
+    );
+    mobileTabSwitchAnim = anim;
+    const cleanup = () => {
+      if (mobileTabSwitchAnim === anim) {
+        mobileTabSwitchAnim = null;
+      }
+      if (mobileTabSwitchEl === viewEl) {
+        viewEl.classList.remove('m-tab-entering');
+        mobileTabSwitchEl = null;
+      }
+    };
+    anim.onfinish = cleanup;
+    anim.oncancel = cleanup;
+  }
+
   function cancelActiveMobileNavTransition() {
+    cancelMobileTabSwitchAnim();
     mobileNavSeq += 1;
     if (mobileNavFallbackTimer) {
       clearTimeout(mobileNavFallbackTimer);
@@ -7481,6 +7533,9 @@
         }
         pushMobileNavHistory({ view: 'library' });
         updateBottomNavActiveState('library');
+        if (!isMobileBackNavigating && viewLib && curBeforeLib && curBeforeLib !== 'library') {
+          playMobileTabSwitchAnim(viewLib, curBeforeLib, 'library');
+        }
         return;
       }
 
@@ -7561,6 +7616,8 @@
       if (nextViewEl) setInactiveViewInert(nextViewEl, false);
       if (shouldSlideIn) {
         runIosOverlappingPush(prevActiveViewEl, nextViewEl, prevScrollTop, prevSnapshot, true);
+      } else if (!isMobileBackNavigating && !isSameView && nextViewEl && prevViewName) {
+        playMobileTabSwitchAnim(nextViewEl, prevViewName, viewName);
       }
       if (viewName === 'playlist-detail') {
         if (window.state && window.state.currentPlaylistId) {

@@ -18288,8 +18288,8 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
 
   html body.mobile-view-library #main-content,
   html body.mobile-view-library .main-content,
-  html body #view-library,
-  html body #view-library.active,
+  html body #view-library:not(.m-tab-entering),
+  html body #view-library.active:not(.m-tab-entering),
   html body #view-library #mobile-lib-list,
   html body #view-library #mobile-lib-folder-grid-view,
   html body #view-library .mobile-lib-card,
