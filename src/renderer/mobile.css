@@ -22539,8 +22539,174 @@ html body #tv-karaoke:not(#_):not(#_) .tvk-mobile-header-actions {
   gap: 8px !important;
 }
 
-html body #tv-karaoke:not(#_):not(#_) #btn-tvk-track-more::before,
-html body #tv-karaoke:not(#_):not(#_) #btn-tvk-track-more::after {
-  content: none !important;
-  display: none !important;
-}
+  html body #sp-home #sp-similar-artists-sec .sp-sec-head,
+  html body #sp-home #sp-similar-artists-sec .hd-sec-head {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    gap: 8px !important;
+    margin: 0 0 12px 0 !important;
+    padding: 0 2px !important;
+  }
+
+  html body #sp-home .sp-sec-head > h2,
+  html body #sp-home .hd-sec-title,
+  html body #sp-home #sp-similar-artists-sec .hd-sec-title {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+  }
+
+  html body #sp-home #sp-similar-artists-sec .hd-sec-ico {
+    width: 20px !important;
+    height: 20px !important;
+    flex: 0 0 20px !important;
+    flex-shrink: 0 !important;
+    display: block !important;
+    color: var(--md-sys-color-on-surface) !important;
+  }
+
+  html body #sp-home #sp-similar-artists-sec .hd-sec-title,
+  html body #sp-home #sp-similar-artists-sec #sp-similar-artists-title {
+    font-family: "Unbounded", var(--font-display, var(--font-family)), sans-serif !important;
+    font-size: clamp(16px, 4.7vw, 19px) !important;
+    font-weight: 500 !important;
+    font-variation-settings: "wght" 500 !important;
+    line-height: 1.2 !important;
+    letter-spacing: -0.02em !important;
+    color: var(--md-sys-color-on-surface) !important;
+  }
+
+  html body #sp-home #sp-similar-artists-sec #sp-similar-artists-title {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: clip !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+
+  html body #sp-home #sp-similar-artists-sec #sp-similar-artists-title.is-overflowing {
+    -webkit-mask-image: linear-gradient(to right, var(--md-sys-color-on-surface-solid) 0%, var(--md-sys-color-on-surface-solid) calc(100% - 28px), transparent 100%) !important;
+    mask-image: linear-gradient(to right, var(--md-sys-color-on-surface-solid) 0%, var(--md-sys-color-on-surface-solid) calc(100% - 28px), transparent 100%) !important;
+  }
+
+  html body #sp-home #sp-similar-artists > .hd-artist-card {
+    background: transparent !important;
+    background-color: transparent !important;
+  }
+
+  html body #sp-home #sp-similar-artists .hd-artist-avatar-wrap,
+  html body #sp-home #sp-similar-artists .hd-artist-avatar {
+    border-radius: 50% !important;
+  }
+
+  html body #sp-home #sp-similar-artists .hd-artist-name,
+  html body #sp-home #sp-similar-artists .hd-artist-sub {
+    text-align: center !important;
+    width: 100% !important;
+  }
+
+  html body.mobile-view-transitioning #main-content,
+  html body.mobile-view-transitioning .main-content {
+    overflow: hidden !important;
+    isolation: isolate !important;
+    position: relative !important;
+  }
+
+  html body.mobile-view-transitioning .content-view {
+    animation: none !important;
+  }
+
+  html body.mobile-view-transitioning .content-view * {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  html body #mobile-nav-scrim {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 3 !important;
+    background: color-mix(in srgb, var(--md-sys-color-scrim, var(--md-sys-color-surface-container-lowest-solid)) 52%, transparent) !important;
+    opacity: 0;
+    pointer-events: none !important;
+    transform: translateZ(0) !important;
+  }
+
+  html body.mobile-view-transitioning #mobile-nav-scrim {
+    will-change: opacity !important;
+  }
+
+  html body:not(.perf) #main-content.main-content > .content-view.ios-page-under,
+  html body:not(.perf) .main-content > .content-view.ios-page-under {
+    display: block !important;
+    content-visibility: visible !important;
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+    z-index: 1 !important;
+    background: var(--page-solid, var(--md-sys-color-background-solid, var(--md-sys-color-surface-container-lowest-solid))) !important;
+    pointer-events: none !important;
+    opacity: 1 !important;
+    backface-visibility: hidden !important;
+    contain: layout paint !important;
+  }
+
+  html body:not(.perf) #main-content.main-content > .content-view.ios-page-over,
+  html body:not(.perf) .main-content > .content-view.ios-page-over {
+    display: block !important;
+    content-visibility: visible !important;
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    min-height: 100% !important;
+    z-index: 5 !important;
+    background: var(--page-solid, var(--md-sys-color-background-solid, var(--md-sys-color-surface-container-lowest-solid))) !important;
+    opacity: 1 !important;
+    backface-visibility: hidden !important;
+    contain: layout paint !important;
+  }
+
+  html body:not(.perf) #main-content.main-content > .content-view.ios-page-leaving,
+  html body:not(.perf) .main-content > .content-view.ios-page-leaving {
+    display: block !important;
+    content-visibility: visible !important;
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+    z-index: 6 !important;
+    background: var(--page-solid, var(--md-sys-color-background-solid, var(--md-sys-color-surface-container-lowest-solid))) !important;
+    pointer-events: none !important;
+    opacity: 1 !important;
+    backface-visibility: hidden !important;
+    contain: layout paint !important;
+  }
+
+  html body #tv-karaoke:not(#_):not(#_) #btn-tvk-track-more::before,
+  html body #tv-karaoke:not(#_):not(#_) #btn-tvk-track-more::after {
+    content: none !important;
+    display: none !important;
+  }

@@ -4792,10 +4792,12 @@ window.HomeCache = HomeCache;
     state.currentPlaylist = pl;
     if (isSwitchingPlaylist) {
       if (typeof clearTrackSelection === 'function') clearTrackSelection();
-      const plMainScrollEl = el.mainContent || document.getElementById('main-content') || document.querySelector('.main-content');
-      if (plMainScrollEl) plMainScrollEl.scrollTop = 0;
-      const plViewScrollEl = el.viewPlaylistDetail || document.getElementById('view-playlist-detail');
-      if (plViewScrollEl) plViewScrollEl.scrollTop = 0;
+      if (!(typeof window.isMobile === 'function' && window.isMobile())) {
+        const plMainScrollEl = el.mainContent || document.getElementById('main-content') || document.querySelector('.main-content');
+        if (plMainScrollEl) plMainScrollEl.scrollTop = 0;
+        const plViewScrollEl = el.viewPlaylistDetail || document.getElementById('view-playlist-detail');
+        if (plViewScrollEl) plViewScrollEl.scrollTop = 0;
+      }
     }
     pl.lastOpenedAt = Date.now();
     if (!Array.isArray(pl.tracks)) {

@@ -5134,10 +5134,12 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       switchViewRafId = 0;
       if (token !== switchViewToken || state.currentView !== viewName) return;
 
-      if (el.mainContent && el.mainContent.scrollTop !== 0) el.mainContent.scrollTop = 0;
-      const scrollParent = document.querySelector('.main-content');
-      if (scrollParent && scrollParent !== el.mainContent && scrollParent.scrollTop !== 0) scrollParent.scrollTop = 0;
-      if (window.scrollY !== 0) window.scrollTo(0, 0);
+      if (!window.__mobileNavTransitionActive) {
+        if (el.mainContent && el.mainContent.scrollTop !== 0) el.mainContent.scrollTop = 0;
+        const scrollParent = document.querySelector('.main-content');
+        if (scrollParent && scrollParent !== el.mainContent && scrollParent.scrollTop !== 0) scrollParent.scrollTop = 0;
+        if (window.scrollY !== 0) window.scrollTo(0, 0);
+      }
       updateNavIndicator(true);
 
       if (viewName === 'discover') {
@@ -5164,7 +5166,13 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         if (typeof syncHomeAmbientVisibility === 'function') syncHomeAmbientVisibility();
         updateFxVisibility();
         if (typeof renderSidebarLibraryFeed === 'function') renderSidebarLibraryFeed();
-        if (typeof updateActiveCoverBg === 'function') updateActiveCoverBg();
+        if (typeof window.__deferAfterMobileNav === 'function' && window.__mobileNavTransitionActive) {
+          window.__deferAfterMobileNav(() => {
+            if (typeof updateActiveCoverBg === 'function') updateActiveCoverBg();
+          });
+        } else if (typeof updateActiveCoverBg === 'function') {
+          updateActiveCoverBg();
+        }
       });
     });
   }
@@ -17093,6 +17101,17 @@ function bindCoverHoldZoom(wrapEl) {
       .replace(/\s+/g, ' ')
       .trim();
 
+    var SIM_ARTIST_NOISE_RE = /(?:rofls?|рофл|clips?|клип(?:ы|а|ов)?|нарезк|стрим|twitch|реакц|reaction|мемы?|memes?|shorts|podcast|подкаст|reupload|highlights?|moments|fan\s*(?:page|channel|acc)|lyrics?|karaoke|ringtone|asmr|audiobook|gameplay|walkthrough|speedrun|interview|интервью|новости|tribute|cover\s*band|compilation|mixtape\s*channel|beats\s*channel|slowed|sped\s*up|nightcore|tiktok|тикто[кк]|архив|archive\s*channel|перезалив|слив[ы]?|озвучк|\bost\b|soundtrack)/i;
+    var SIM_HANDLE_YEAR_RE = /^[a-zа-яё]{4,}(?:19\d{2}|20[0-2]\d)$/i;
+    var isNoiseSimilarArtist = (raw) => {
+      const cleaned = hdCleanPrimaryArtist(raw);
+      if (!cleaned) return true;
+      if (/^[\d\s\-_]+$/.test(cleaned)) return true;
+      if (SIM_ARTIST_NOISE_RE.test(cleaned)) return true;
+      if (SIM_HANDLE_YEAR_RE.test(cleaned.replace(/[_\-.]/g, ''))) return true;
+      return false;
+    };
+
     var hdCleanPrimaryArtist = (raw) => {
       if (!raw || typeof raw !== 'string') return '';
       const cleaned = raw
@@ -17385,6 +17404,7 @@ function bindCoverHoldZoom(wrapEl) {
       const seedNorm = hdNormText(hdCleanPrimaryArtist(seedArtist || '')).replace(/\s+/g, '');
       const list = (Array.isArray(artists) ? artists : []).filter(a => {
         if (!a || !a.name) return false;
+        if (isNoiseSimilarArtist(a.name)) return false;
         if (typeof isArtistBlocked === 'function' && isArtistBlocked(a.name)) return false;
         const nKey = hdNormText(hdCleanPrimaryArtist(a.name)).replace(/\s+/g, '');
         if (!nKey || (seedNorm && nKey === seedNorm) || seenNames.has(nKey)) return false;
@@ -17403,6 +17423,11 @@ function bindCoverHoldZoom(wrapEl) {
       if (titleNode) {
         const prefix = typeof t === 'function' ? t('Similar to') : 'Similar to';
         titleNode.textContent = seedArtist ? `${prefix} ${seedArtist}` : (typeof t === 'function' ? t('Similar artists') : 'Similar artists');
+        requestAnimationFrame(() => {
+          if (!titleNode.isConnected) return;
+          const overflows = titleNode.scrollWidth > titleNode.clientWidth + 1;
+          titleNode.classList.toggle('is-overflowing', overflows);
+        });
       }
       sec.hidden = false;
       const sig = (seedArtist || '') + '|' + list.map(a => a.name).join(',');
@@ -17625,7 +17650,8 @@ function bindCoverHoldZoom(wrapEl) {
           const n = hdCleanPrimaryArtist(typeof item === 'string' ? item : (item && item.name) || '');
           if (n) followedSet.add(n.toLowerCase());
         });
-        const [artistRes, ytmRes, vibeRes] = await Promise.allSettled([
+        const [simApiRes, artistRes, ytmRes, vibeRes] = await Promise.allSettled([
+          hdFetchJson(`http://127.0.0.1:${port}/api/artist/similar?name=${encodeURIComponent(nextSeed)}`, {}, HD_REQ_TIMEOUT_MS),
           hdFetchJson(`http://127.0.0.1:${port}/api/artist?name=${encodeURIComponent(nextSeed)}`, {}, HD_REQ_TIMEOUT_MS),
           hdFetchJson(`http://127.0.0.1:${port}/api/search?q=${encodeURIComponent(nextSeed + ' similar artists')}&platform=ytmusic&limit=14&offset=${st.page * 8}`, {}, HD_REQ_TIMEOUT_MS),
           hdFetchJson(`http://127.0.0.1:${port}/api/vibe`, {
@@ -17635,19 +17661,27 @@ function bindCoverHoldZoom(wrapEl) {
           }, HD_REQ_TIMEOUT_MS)
         ]);
         const freshMap = new Map();
-        const addCand = (rawName, avatarFallback, fansFallback) => {
+        const addCand = (rawName, avatarFallback, fansFallback, rawId) => {
           const name = hdCleanPrimaryArtist(rawName);
-          if (!name) return;
+          if (!name || isNoiseSimilarArtist(name)) return;
           const low = name.toLowerCase();
+          const idClean = String(rawId || '').trim().toLowerCase();
           if (st.seenNames.has(low) || followedSet.has(low) || blockedCheck(name)) return;
+          if (idClean && st.items.some(it => String((it && it.id) || '').trim().toLowerCase() === idClean)) return;
           if (!freshMap.has(low)) {
-            freshMap.set(low, { name, avatar: avatarFallback || '', fans: Number(fansFallback) || 0 });
+            freshMap.set(low, { id: idClean, name, avatar: avatarFallback || '', fans: Number(fansFallback) || 0 });
           } else {
             const ex = freshMap.get(low);
             if (!ex.avatar && avatarFallback) ex.avatar = avatarFallback;
             if (!ex.fans && fansFallback) ex.fans = Number(fansFallback) || 0;
+            if (!ex.id && idClean) ex.id = idClean;
           }
         };
+        if (simApiRes.status === 'fulfilled' && simApiRes.value && simApiRes.value.success && Array.isArray(simApiRes.value.artists)) {
+          simApiRes.value.artists.forEach(item => {
+            if (item && item.name) addCand(item.name, item.avatar || item.thumbnail || '', item.fans || item.nb_fan || 0, item.id || '');
+          });
+        }
         if (artistRes.status === 'fulfilled' && artistRes.value && artistRes.value.success && artistRes.value.artist) {
           const aObj = artistRes.value.artist;
           const rel = aObj.relatedArtists || aObj.similarArtists || aObj.related || [];
@@ -17864,7 +17898,7 @@ function bindCoverHoldZoom(wrapEl) {
         if (!tr) return;
         const name = hdCleanPrimaryArtist(tr.artist || tr.uploader || '');
         const key = normArtistKey(name);
-        if (!name || !key || blockedCheck(name)) return;
+        if (!name || !key || blockedCheck(name) || isNoiseSimilarArtist(name)) return;
         likedCounts.set(key, (likedCounts.get(key) || 0) + 1);
         seedWeights.set(key, (seedWeights.get(key) || 0) + 3);
         if (!seedDisplay.has(key)) seedDisplay.set(key, name);
@@ -17874,7 +17908,7 @@ function bindCoverHoldZoom(wrapEl) {
         if (!tr) return;
         const name = hdCleanPrimaryArtist(tr.artist || tr.uploader || '');
         const key = normArtistKey(name);
-        if (!name || !key || blockedCheck(name)) return;
+        if (!name || !key || blockedCheck(name) || isNoiseSimilarArtist(name)) return;
         seedWeights.set(key, (seedWeights.get(key) || 0) + 2);
         if (!seedDisplay.has(key)) seedDisplay.set(key, name);
       });
@@ -17888,7 +17922,7 @@ function bindCoverHoldZoom(wrapEl) {
             if (!tr) continue;
             const name = hdCleanPrimaryArtist(tr.artist || tr.uploader || '');
             const key = normArtistKey(name);
-            if (!name || !key || blockedCheck(name)) continue;
+            if (!name || !key || blockedCheck(name) || isNoiseSimilarArtist(name)) continue;
             seedWeights.set(key, (seedWeights.get(key) || 0) + 1);
             if (!seedDisplay.has(key)) seedDisplay.set(key, name);
           }
@@ -17906,31 +17940,34 @@ function bindCoverHoldZoom(wrapEl) {
 
       const allEligible = [...seedWeights.entries()]
         .sort((a, b) => b[1] - a[1])
-        .map(([k]) => ({ key: k, name: seedDisplay.get(k) }))
-        .filter(x => x.name);
+        .map(([k, w]) => ({ key: k, name: seedDisplay.get(k), weight: w }))
+        .filter(x => x.name && !isNoiseSimilarArtist(x.name));
+
+      const strongEligible = allEligible.filter(x => x.weight >= 3);
+      const seedCandidates = strongEligible.length >= 2 ? strongEligible : allEligible;
 
       let seedEntry = null;
-      if (allEligible.length > 0) {
+      if (seedCandidates.length > 0) {
         const recentKeys = readRecentSimSeeds();
         const recentSet = new Set(recentKeys);
         const excludeKey = normArtistKey(excludeSeed);
-        let pool = allEligible.filter(x => !recentSet.has(x.key) && (!excludeKey || x.key !== excludeKey));
+        let pool = seedCandidates.filter(x => !recentSet.has(x.key) && (!excludeKey || x.key !== excludeKey));
         if (pool.length === 0) {
-          const lastTwo = new Set(recentKeys.slice(-Math.min(2, Math.max(0, allEligible.length - 1))));
+          const lastTwo = new Set(recentKeys.slice(-Math.min(2, Math.max(0, seedCandidates.length - 1))));
           if (excludeKey) lastTwo.add(excludeKey);
-          pool = allEligible.filter(x => !lastTwo.has(x.key));
-          if (pool.length === 0) pool = allEligible;
+          pool = seedCandidates.filter(x => !lastTwo.has(x.key));
+          if (pool.length === 0) pool = seedCandidates;
         }
         seedEntry = pool[Math.floor(Math.random() * pool.length)];
       } else {
-        const fallbackSeeds = (taste.artists || []).filter(a => a && !blockedCheck(a));
+        const fallbackSeeds = (taste.artists || []).filter(a => a && !blockedCheck(a) && !isNoiseSimilarArtist(a));
         if (fallbackSeeds.length > 0) {
           const fb = fallbackSeeds[Math.floor(Math.random() * fallbackSeeds.length)];
           seedEntry = { key: normArtistKey(fb), name: fb };
         } else if (Array.isArray(state.vibeTracks) && state.vibeTracks.length > 0) {
           for (const vt of state.vibeTracks) {
             const cand = hdCleanPrimaryArtist(vt && vt.artist);
-            if (cand && !blockedCheck(cand)) {
+            if (cand && !blockedCheck(cand) && !isNoiseSimilarArtist(cand)) {
               seedEntry = { key: normArtistKey(cand), name: cand };
               break;
             }
@@ -17948,7 +17985,7 @@ function bindCoverHoldZoom(wrapEl) {
 
       const addCand = (rawName, avatarFallback, fansFallback, rawId) => {
         const name = hdCleanPrimaryArtist(rawName);
-        if (!name) return;
+        if (!name || isNoiseSimilarArtist(name)) return;
         const low = name.toLowerCase();
         const normKey = normArtistKey(name);
         if (!normKey || normKey === seedKey || low === seedLow || low.includes(seedLow) || seedLow.includes(low) || blockedCheck(name)) return;
@@ -17972,7 +18009,8 @@ function bindCoverHoldZoom(wrapEl) {
         }
       };
 
-      const [artistRes, vibeRes, ytmSearchRes, scSearchRes] = await Promise.allSettled([
+      const [simApiRes, artistRes, vibeRes, ytmSearchRes, scSearchRes] = await Promise.allSettled([
+        hdFetchJson(`http://127.0.0.1:${port}/api/artist/similar?name=${encodeURIComponent(seedArtist)}`, {}, HD_REQ_TIMEOUT_MS),
         hdFetchJson(`http://127.0.0.1:${port}/api/artist?name=${encodeURIComponent(seedArtist)}`, {}, HD_REQ_TIMEOUT_MS),
         hdFetchJson(`http://127.0.0.1:${port}/api/vibe`, {
           method: 'POST',
@@ -17982,6 +18020,14 @@ function bindCoverHoldZoom(wrapEl) {
         hdFetchJson(`http://127.0.0.1:${port}/api/search?q=${encodeURIComponent(seedArtist + ' similar artists')}&platform=ytmusic&limit=18`, {}, HD_REQ_TIMEOUT_MS),
         hdFetchJson(`http://127.0.0.1:${port}/api/search?q=${encodeURIComponent(seedArtist)}&platform=soundcloud&limit=18`, {}, HD_REQ_TIMEOUT_MS)
       ]);
+
+      if (simApiRes.status === 'fulfilled' && simApiRes.value && simApiRes.value.success && Array.isArray(simApiRes.value.artists)) {
+        simApiRes.value.artists.forEach(item => {
+          if (item && item.name) {
+            addCand(item.name, item.avatar || item.thumbnail || '', item.fans || item.nb_fan || 0, item.id || item.browseId || item.channelId || '');
+          }
+        });
+      }
 
       if (artistRes.status === 'fulfilled' && artistRes.value && artistRes.value.success && artistRes.value.artist) {
         const aObj = artistRes.value.artist;
@@ -18279,19 +18325,24 @@ function bindCoverHoldZoom(wrapEl) {
       const known = hdBuildKnownTrackSets();
       const cleanCachedNew = cached ? filterValidFreshDrops(cached.somethingNew, topArtists, known) : [];
       const cleanCachedComm = cached ? (cached.communityMade || []).filter(p => !isClientCommunityNoise(p, taste.seedCorpus)) : [];
+      const cachedSeedValid = Boolean(cached && cached.seedArtist && !isNoiseSimilarArtist(cached.seedArtist));
+      const cleanCachedSim = cachedSeedValid ? (cached.similarArtists || []).filter(a => a && a.name && !isNoiseSimilarArtist(a.name)) : [];
 
-      const needSimRotate = force || !window._simSeedRotatedThisSession || (cached && cached.dayKey !== getLocalDayKey());
+      const needSimRotate = force || !window._simSeedRotatedThisSession || !cachedSeedValid || cleanCachedSim.length === 0 || (cached && cached.dayKey !== getLocalDayKey());
       const needCommRefresh = force || !isHomeDiscoveryCacheFresh(cached, seedSignature);
 
-      if (cached && (cleanCachedComm.length > 0 || cached.similarArtists.length > 0 || cleanCachedNew.length > 0)) {
+      if (cached && (cleanCachedComm.length > 0 || cleanCachedSim.length > 0 || cleanCachedNew.length > 0)) {
         if (cleanCachedComm.length > 0) {
           renderCommunityCards(commRow, cleanCachedComm);
         }
-        if (cached.similarArtists.length > 0) {
-          renderSimilarArtistsShelf(cached.seedArtist, cached.similarArtists);
+        if (cleanCachedSim.length > 0) {
+          renderSimilarArtistsShelf(cached.seedArtist, cleanCachedSim);
+        } else {
+          renderSimilarArtistsShelf('', []);
         }
         renderSomethingNewShelf(cleanCachedNew);
       } else {
+        renderSimilarArtistsShelf('', []);
         renderSomethingNewShelf([]);
       }
 
@@ -18313,9 +18364,9 @@ function bindCoverHoldZoom(wrapEl) {
         dayKey: getLocalDayKey(),
         somethingNewTs: (cached && cached.somethingNewTs) || 0,
         seedSignature,
-        seedArtist: cached ? cached.seedArtist : '',
+        seedArtist: cachedSeedValid ? cached.seedArtist : '',
         communityMade: cleanCachedComm,
-        similarArtists: cached ? cached.similarArtists : [],
+        similarArtists: cleanCachedSim,
         somethingNew: cleanCachedNew
       };
 

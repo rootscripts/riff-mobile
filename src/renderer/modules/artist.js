@@ -3265,9 +3265,11 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     if (typeof window.switchView === 'function') window.switchView('artist');
     else if (typeof switchView === 'function') switchView('artist');
 
-    const mainScroll = document.getElementById('main-content') || document.querySelector('.main-content');
-    if (mainScroll) mainScroll.scrollTop = 0;
-    window.scrollTo(0, 0);
+    if (!window.__mobileNavTransitionActive) {
+      const mainScroll = document.getElementById('main-content') || document.querySelector('.main-content');
+      if (mainScroll) mainScroll.scrollTop = 0;
+      window.scrollTo(0, 0);
+    }
     clampArtistHorizontalScroll();
 
     closeArtistCategory();

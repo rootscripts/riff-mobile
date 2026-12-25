@@ -11889,6 +11889,7 @@ const TOKEN_PROTECTED_ROUTES = new Set([
   '/api/track-radio',
   '/api/search',
   '/api/artist',
+  '/api/artist/similar',
   '/api/lyrics',
   '/api/download',
   '/api/spotify-import',
@@ -16801,6 +16802,101 @@ async function requestHandler(req, res) {
       user,
       error: importedBrowser ? '' : 'No active YouTube session found in system browsers (try Firefox, Edge, Brave, or Chrome)'
     }));
+  }
+
+  if (parsedUrl.pathname === '/api/artist/similar') {
+    const name = (parsedUrl.query.name || '').trim();
+    if (!name) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ success: false, error: 'Missing artist name' }));
+    }
+    if (!global._riffArtistSimilarCache) global._riffArtistSimilarCache = new Map();
+    if (!global._riffArtistSimilarInFlight) global._riffArtistSimilarInFlight = new Map();
+    const targetNorm = normalizeArtistName(name) || name.toLowerCase();
+    const cachedHit = global._riffArtistSimilarCache.get(targetNorm);
+    if (cachedHit && cachedHit.expires > Date.now()) {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ success: true, artists: cachedHit.data }));
+    }
+    let pending = global._riffArtistSimilarInFlight.get(targetNorm);
+    if (!pending) {
+      pending = (async () => {
+        const noiseRe = /(?:rofls?|рофл|clips?|клип(?:ы|а|ов)?|нарезк|стрим|twitch|реакц|reaction|мемы?|memes?|shorts|podcast|подкаст|reupload|highlights?|moments|fan\s*(?:page|channel|acc)|lyrics?|karaoke|ringtone|asmr|audiobook|gameplay|walkthrough|speedrun|interview|интервью|новости|tribute|compilation|slowed|sped\s*up|nightcore|tiktok|тикто[кк])/i;
+        const fetchDeezerRelated = async () => {
+          try {
+            const dzId = await dzArtistId(name);
+            if (!dzId) return [];
+            const relData = await httpGetJson(`https://api.deezer.com/artist/${encodeURIComponent(dzId)}/related?limit=14`, 4000);
+            const rows = Array.isArray(relData?.data) ? relData.data : [];
+            return rows
+              .filter(a => a && a.name && normalizeArtistName(a.name) !== targetNorm && !noiseRe.test(String(a.name)))
+              .map(a => ({
+                id: a.id ? `dz_${a.id}` : '',
+                name: String(a.name).trim(),
+                avatar: a.picture_big || a.picture_medium || a.picture_xl || '',
+                fans: Number(a.nb_fan) || 0
+              }));
+          } catch (_) {
+            return [];
+          }
+        };
+        const fetchLfmSimilar = async () => {
+          try {
+            const lfm = await httpGetJson(`https://ws.audioscrobbler.com/2.0/?method=artist.getsimilar&artist=${encodeURIComponent(name)}&api_key=4cb074e4b8ec4ee9ad3eb37d6f7eb240&format=json&limit=12`, 3500);
+            const rows = Array.isArray(lfm?.similarartists?.artist) ? lfm.similarartists.artist : [];
+            return rows
+              .filter(a => a && a.name && normalizeArtistName(a.name) !== targetNorm && !noiseRe.test(String(a.name)))
+              .map(a => ({
+                id: a.mbid ? `lfm_${a.mbid}` : '',
+                name: String(a.name).trim(),
+                avatar: '',
+                fans: 0
+              }));
+          } catch (_) {
+            return [];
+          }
+        };
+        const [dzRelRes, lfmRelRes] = await Promise.allSettled([
+          fetchDeezerRelated(),
+          fetchLfmSimilar()
+        ]);
+        const artists = [];
+        const seenNames = new Set([targetNorm]);
+        const seenIds = new Set();
+        const addArtist = (a) => {
+          if (!a || !a.name) return;
+          const k = normalizeArtistName(a.name);
+          if (!k || seenNames.has(k)) return;
+          const aid = String(a.id || '').trim().toLowerCase();
+          if (aid && seenIds.has(aid)) return;
+          seenNames.add(k);
+          if (aid) seenIds.add(aid);
+          artists.push(a);
+        };
+        if (dzRelRes.status === 'fulfilled' && Array.isArray(dzRelRes.value)) {
+          dzRelRes.value.forEach(addArtist);
+        }
+        if (artists.length < 8 && lfmRelRes.status === 'fulfilled' && Array.isArray(lfmRelRes.value)) {
+          lfmRelRes.value.forEach(addArtist);
+        }
+        const finalList = artists.slice(0, 14);
+        if (global._riffArtistSimilarCache.size >= 80) {
+          const oldest = global._riffArtistSimilarCache.keys().next().value;
+          if (oldest) global._riffArtistSimilarCache.delete(oldest);
+        }
+        global._riffArtistSimilarCache.set(targetNorm, {
+          data: finalList,
+          expires: Date.now() + (finalList.length > 0 ? 20 * 60 * 1000 : 2 * 60 * 1000)
+        });
+        return finalList;
+      })().finally(() => {
+        global._riffArtistSimilarInFlight.delete(targetNorm);
+      });
+      global._riffArtistSimilarInFlight.set(targetNorm, pending);
+    }
+    const finalList = await pending;
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ success: true, artists: finalList }));
   }
 
   if (parsedUrl.pathname === '/api/artist') {
