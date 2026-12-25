@@ -6368,12 +6368,13 @@
   }
 
   const MOBILE_SLIDE_SUBPAGES = new Set(['favorites', 'playlist-detail', 'album', 'artist', 'local']);
-  const MOBILE_NAV_PUSH_DURATION = 340;
+  const MOBILE_NAV_PUSH_DURATION = 380;
   const MOBILE_NAV_POP_DURATION = 340;
-  const MOBILE_NAV_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
+  const MOBILE_NAV_PARALLAX = '-26%';
+  const MOBILE_NAV_EASING = 'cubic-bezier(0.32, 0.72, 0, 1)';
   const MOBILE_NAV_BG_TOKEN = 'var(--page-solid, var(--md-sys-color-background-solid))';
-  const MOBILE_NAV_SCRIM_DARK_TOKEN = 'color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid) 58%, transparent)';
-  const MOBILE_NAV_SCRIM_LIGHT_TOKEN = 'color-mix(in srgb, var(--md-sys-color-on-surface-solid) 38%, transparent)';
+  const MOBILE_NAV_SCRIM_DARK_TOKEN = 'color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid) 28%, transparent)';
+  const MOBILE_NAV_SCRIM_LIGHT_TOKEN = 'color-mix(in srgb, var(--md-sys-color-on-surface-solid) 16%, transparent)';
   const mobileViewScrollMap = new Map();
   const mobileDeferredNavQueue = [];
   let mobileNavSeq = 0;
@@ -6770,7 +6771,7 @@
           mobileNavAnimations.push(nextAnim);
           if (prevViewEl && prevViewEl !== nextViewEl) {
             const prevAnim = prevViewEl.animate(
-              [{ transform: 'translate3d(0, 0, 0)' }, { transform: 'translate3d(-18%, 0, 0)' }],
+              [{ transform: 'translate3d(0, 0, 0)' }, { transform: `translate3d(${MOBILE_NAV_PARALLAX}, 0, 0)` }],
               opts
             );
             mobileNavAnimations.push(prevAnim);
@@ -6788,7 +6789,7 @@
           const timing = `${MOBILE_NAV_PUSH_DURATION}ms ${MOBILE_NAV_EASING}`;
           if (prevViewEl && prevViewEl !== nextViewEl) {
             prevViewEl.style.setProperty('transition', `transform ${timing}`);
-            prevViewEl.style.transform = 'translate3d(-18%, 0, 0)';
+            prevViewEl.style.transform = `translate3d(${MOBILE_NAV_PARALLAX}, 0, 0)`;
           }
           if (scrim) {
             scrim.style.setProperty('transition', `opacity ${timing}`);
@@ -6853,7 +6854,7 @@
     enteringEl.classList.add('ios-page-under');
     applyMobileStageViewStyles(enteringEl, 'under', null, enteringTopOffset, mcPadLeft, mcPadRight);
     enteringEl.style.removeProperty('transform');
-    enteringEl.style.transform = 'translate3d(-18%, 0, 0)';
+    enteringEl.style.transform = `translate3d(${MOBILE_NAV_PARALLAX}, 0, 0)`;
 
     if (scrim) {
       applyMobileScrimStageStyles(scrim, 1);
@@ -6910,7 +6911,7 @@
           );
           mobileNavAnimations.push(leaveAnim);
           const enterAnim = enteringEl.animate(
-            [{ transform: 'translate3d(-18%, 0, 0)' }, { transform: 'translate3d(0, 0, 0)' }],
+            [{ transform: `translate3d(${MOBILE_NAV_PARALLAX}, 0, 0)` }, { transform: 'translate3d(0, 0, 0)' }],
             opts
           );
           mobileNavAnimations.push(enterAnim);
@@ -7360,9 +7361,21 @@
       if (viewName === 'library') {
         const mcLib = document.getElementById('main-content') || document.querySelector('.main-content');
         const libListEl = document.getElementById('mobile-lib-list');
+        const curBeforeLib = getCurrentMobileActiveView();
+        if (!isMobileBackNavigating && curBeforeLib && curBeforeLib !== 'library' && MOBILE_SLIDE_SUBPAGES.has(curBeforeLib) && !isMobileReducedMotion()) {
+          if (mcLib) mobileViewScrollMap.set(getMobileScrollKeyForView(curBeforeLib), mcLib.scrollTop || 0);
+          const libIdx = mobileNavStack.findIndex((item) => item && item.view === 'library');
+          if (libIdx >= 0) {
+            mobileNavStack.splice(libIdx + 1);
+          } else {
+            mobileNavStack.push({ view: 'library' });
+          }
+          syncPageNavHistoryFromMobile();
+          animateSubpageOutAndNavigate(curBeforeLib, { view: 'library' });
+          return;
+        }
         if (!isMobileBackNavigating) {
           cancelActiveMobileNavTransition();
-          const curBeforeLib = getCurrentMobileActiveView();
           if (curBeforeLib && curBeforeLib !== 'library' && mcLib) {
             mobileViewScrollMap.set(getMobileScrollKeyForView(curBeforeLib), mcLib.scrollTop || 0);
           }
@@ -7375,10 +7388,12 @@
           viewLib.classList.add('active');
           setInactiveViewInert(viewLib, false);
           if (isMobileBackNavigating && libListEl && libListEl.childElementCount > 0) {
-            mobileLibNeedsDeferredRefresh = true;
-          } else {
+            mobileLibNeedsDeferredRefresh = false;
+          } else if (!libListEl || libListEl.childElementCount === 0) {
             mobileLibNeedsDeferredRefresh = false;
             renderMobileLibraryItems();
+          } else {
+            mobileLibNeedsDeferredRefresh = false;
           }
         }
         document.body.classList.add('mobile-view-library');

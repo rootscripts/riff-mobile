@@ -7816,7 +7816,7 @@
 
   html body .content-view.active,
   html body #view-settings.mobile-settings-subpage .settings-section.active {
-    animation: mobilePageIn 190ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+    animation: none !important;
   }
 
   html body .content-view.active.ios-page-over,
@@ -22624,13 +22624,23 @@ html body #tv-karaoke:not(#_):not(#_) .tvk-mobile-header-actions {
     width: 100% !important;
     height: 100% !important;
     z-index: 20 !important;
-    background-color: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid) 58%, transparent) !important;
+    background-color: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid) 28%, transparent) !important;
     opacity: 0;
     pointer-events: none !important;
   }
 
   html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #mobile-nav-scrim {
-    background-color: color-mix(in srgb, var(--md-sys-color-on-surface-solid) 38%, transparent) !important;
+    background-color: color-mix(in srgb, var(--md-sys-color-on-surface-solid) 16%, transparent) !important;
+  }
+
+  @media (max-width: 768px) {
+    html body .content-view.active,
+    html body:not(.perf) .content-view.active,
+    html body:not(.perf) #view-album.view-cascade-anim,
+    html body:not(.perf) #view-discover.active :is(.sp-section, .sp-tile, .sp-card, .fav-artist-card, #spotify-promo),
+    html body:not(.perf) #view-album.active :is(.album-side, #album-tracks-list .track-row) {
+      animation: none !important;
+    }
   }
 
   html body.mobile-view-transitioning #mobile-nav-scrim {
