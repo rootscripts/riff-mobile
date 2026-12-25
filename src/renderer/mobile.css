@@ -22314,9 +22314,16 @@ html body #mobile-search-results-popup .msp-filter-bar {
 }
 
 html body #mobile-search-results-popup .msp-filter-bar::after {
-  content: "" !important;
-  flex: 0 0 3px !important;
-  height: 1px !important;
+  content: none !important;
+  display: none !important;
+}
+
+html body #mobile-search-results-popup .msp-filter-chip:first-child {
+  margin-left: auto !important;
+}
+
+html body #mobile-search-results-popup .msp-filter-chip:last-child {
+  margin-right: auto !important;
 }
 
 html body #mobile-search-results-popup .msp-filter-bar.has-fade-right {
