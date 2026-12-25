@@ -22644,6 +22644,197 @@ html body #tv-karaoke:not(#_):not(#_) .tvk-mobile-header-actions {
     html body:not(.perf) #view-album.active :is(.album-side, #album-tracks-list .track-row) {
       animation: none !important;
     }
+
+    html body #view-settings .settings-section[data-cat="custom-themes"] {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 4px 0 12px 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
+    }
+
+    html body #view-settings .settings-section[data-cat="custom-themes"] .ct-head {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
+      gap: 12px !important;
+      margin: 0 0 12px 0 !important;
+      padding: 14px 16px !important;
+      border-radius: 12px !important;
+      background: var(--md-sys-color-surface-container) !important;
+      box-sizing: border-box !important;
+      flex: 0 0 auto !important;
+      border: none !important;
+      outline: none !important;
+      box-shadow: none !important;
+    }
+
+    html body #view-settings .settings-section[data-cat="custom-themes"] .ct-head > div:first-child {
+      flex: 0 0 auto !important;
+      min-height: 0 !important;
+      width: 100% !important;
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 0 !important;
+    }
+
+    html body #view-settings .settings-section[data-cat="custom-themes"] .ct-head .settings-section-title {
+      display: none !important;
+    }
+
+    html body #view-settings .settings-section[data-cat="custom-themes"] .ct-head > div:first-child > div:not(.settings-section-title) {
+      font-size: calc(12.5px * var(--font-scale, 1)) !important;
+      line-height: 1.48 !important;
+      color: var(--md-sys-color-on-surface-variant) !important;
+      font-weight: 400 !important;
+    }
+
+    html body #view-settings .settings-section[data-cat="custom-themes"] .ct-head > #btn-add-theme {
+      align-self: stretch !important;
+      width: 100% !important;
+      height: 42px !important;
+      min-height: 42px !important;
+      padding: 0 18px !important;
+      margin: 0 !important;
+      border-radius: 10px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      font-size: calc(14px * var(--font-scale, 1)) !important;
+      font-weight: 600 !important;
+      line-height: 1 !important;
+      background: var(--md-sys-color-primary) !important;
+      color: var(--md-sys-color-on-primary) !important;
+      border: none !important;
+      outline: none !important;
+      box-shadow: none !important;
+    }
+
+    html body #view-settings .settings-section[data-cat="custom-themes"] #custom-themes-list.ct-list {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 8px !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: transparent !important;
+      border-radius: 0 !important;
+      overflow: visible !important;
+      width: 100% !important;
+    }
+
+    html body #view-settings .settings-section[data-cat="custom-themes"] #custom-themes-list .ct-card {
+      width: 100% !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
+      padding: 14px 14px 14px 16px !important;
+      margin: 0 !important;
+      border-radius: 12px !important;
+      background: var(--md-sys-color-surface-container) !important;
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 12px !important;
+      border: none !important;
+      outline: none !important;
+      box-shadow: none !important;
+    }
+
+    html body #view-settings .settings-section[data-cat="custom-themes"] #custom-themes-list .ct-info {
+      flex: 1 1 0% !important;
+      min-width: 0 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 3px !important;
+      overflow: hidden !important;
+    }
+
+    html body #view-settings .settings-section[data-cat="custom-themes"] #custom-themes-list .ct-name {
+      font-size: calc(14.5px * var(--font-scale, 1)) !important;
+      font-weight: 600 !important;
+      line-height: 1.28 !important;
+      color: var(--md-sys-color-on-surface) !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: clip !important;
+      -webkit-mask-image: none !important;
+      mask-image: none !important;
+    }
+
+    html body #view-settings .settings-section[data-cat="custom-themes"] #custom-themes-list .ct-name.is-overflowing {
+      -webkit-mask-image: linear-gradient(to right, var(--md-sys-color-on-surface-solid) 0%, var(--md-sys-color-on-surface-solid) calc(100% - 22px), transparent 100%) !important;
+      mask-image: linear-gradient(to right, var(--md-sys-color-on-surface-solid) 0%, var(--md-sys-color-on-surface-solid) calc(100% - 22px), transparent 100%) !important;
+    }
+
+    html body #view-settings .settings-section[data-cat="custom-themes"] #custom-themes-list .ct-meta {
+      font-size: calc(12.5px * var(--font-scale, 1)) !important;
+      font-weight: 400 !important;
+      line-height: 1.38 !important;
+      color: var(--md-sys-color-on-surface-variant) !important;
+      opacity: 0.9 !important;
+      margin: 0 !important;
+      white-space: normal !important;
+      overflow: hidden !important;
+      text-overflow: clip !important;
+      display: -webkit-box !important;
+      -webkit-line-clamp: 2 !important;
+      -webkit-box-orient: vertical !important;
+      word-break: break-word !important;
+    }
+
+    html body #view-settings .settings-section[data-cat="custom-themes"] #custom-themes-list .ct-card-actions {
+      flex: 0 0 auto !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 8px !important;
+    }
+
+    html body #view-settings .settings-section[data-cat="custom-themes"] #custom-themes-list .effect-switch-btn {
+      width: 50px !important;
+      min-width: 50px !important;
+      height: 30px !important;
+      min-height: 30px !important;
+      border-radius: 999px !important;
+      border: none !important;
+      outline: none !important;
+      box-shadow: none !important;
+    }
+
+    html body #view-settings .settings-section[data-cat="custom-themes"] #custom-themes-list .effect-switch-btn .thumb {
+      border-radius: 50% !important;
+    }
+
+    html body #view-settings .settings-section[data-cat="custom-themes"] #custom-themes-list .ct-remove {
+      width: 34px !important;
+      min-width: 34px !important;
+      height: 34px !important;
+      min-height: 34px !important;
+      border-radius: 10px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent) !important;
+      color: var(--md-sys-color-on-surface-variant) !important;
+      border: none !important;
+      outline: none !important;
+      box-shadow: none !important;
+      padding: 0 !important;
+    }
+
+    html body #view-settings .settings-section[data-cat="custom-themes"] #custom-themes-list .ct-empty {
+      padding: 24px 16px !important;
+      border-radius: 12px !important;
+      background: var(--md-sys-color-surface-container) !important;
+      color: var(--md-sys-color-on-surface-variant) !important;
+      font-size: calc(13px * var(--font-scale, 1)) !important;
+      line-height: 1.45 !important;
+      opacity: 1 !important;
+      border: none !important;
+      outline: none !important;
+      box-shadow: none !important;
+    }
   }
 
   html body.mobile-view-transitioning #mobile-nav-scrim {

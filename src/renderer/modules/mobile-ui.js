@@ -4282,6 +4282,20 @@
     syncMobileAccountSubtitle();
     hydrateMobileAccountUI();
 
+    const ctListEl = document.getElementById('custom-themes-list');
+    if (ctListEl && !ctListEl._fadeObsBound) {
+      ctListEl._fadeObsBound = true;
+      const syncCtFades = () => {
+        if (!isMobile()) return;
+        ctListEl.querySelectorAll('.ct-name').forEach((el) => {
+          el.classList.toggle('is-overflowing', el.scrollWidth > el.clientWidth + 1);
+        });
+      };
+      new MutationObserver(() => requestAnimationFrame(syncCtFades)).observe(ctListEl, { childList: true, subtree: true, characterData: true });
+      window.addEventListener('resize', syncCtFades, { passive: true });
+      requestAnimationFrame(syncCtFades);
+    }
+
     if (!window._mobileAccStorageBound) {
       window._mobileAccStorageBound = true;
       window.addEventListener('storage', (e) => {
