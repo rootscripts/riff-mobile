@@ -22621,6 +22621,7 @@ html body #tv-karaoke:not(#_):not(#_) .tvk-mobile-header-actions {
     overflow: hidden !important;
     isolation: isolate !important;
     position: relative !important;
+    background: var(--page-solid, var(--md-sys-color-background-solid)) !important;
   }
 
   html body.mobile-view-transitioning .content-view {
@@ -22633,13 +22634,19 @@ html body #tv-karaoke:not(#_):not(#_) .tvk-mobile-header-actions {
   }
 
   html body #mobile-nav-scrim {
-    position: fixed !important;
+    position: absolute !important;
     inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
     z-index: 3 !important;
-    background: color-mix(in srgb, var(--md-sys-color-scrim, var(--md-sys-color-surface-container-lowest-solid)) 52%, transparent) !important;
+    background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid) 72%, transparent) !important;
     opacity: 0;
     pointer-events: none !important;
     transform: translateZ(0) !important;
+  }
+
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #mobile-nav-scrim {
+    background: color-mix(in srgb, var(--md-sys-color-on-surface-solid) 38%, transparent) !important;
   }
 
   html body.mobile-view-transitioning #mobile-nav-scrim {
@@ -22660,9 +22667,11 @@ html body #tv-karaoke:not(#_):not(#_) .tvk-mobile-header-actions {
     max-height: none !important;
     overflow: visible !important;
     z-index: 1 !important;
-    background: var(--page-solid, var(--md-sys-color-background-solid, var(--md-sys-color-surface-container-lowest-solid))) !important;
+    background: var(--page-solid, var(--md-sys-color-background-solid)) !important;
     pointer-events: none !important;
     opacity: 1 !important;
+    animation: none !important;
+    transition: none !important;
     backface-visibility: hidden !important;
     contain: layout paint !important;
   }
@@ -22678,8 +22687,10 @@ html body #tv-karaoke:not(#_):not(#_) .tvk-mobile-header-actions {
     width: 100% !important;
     min-height: 100% !important;
     z-index: 5 !important;
-    background: var(--page-solid, var(--md-sys-color-background-solid, var(--md-sys-color-surface-container-lowest-solid))) !important;
+    background: var(--page-solid, var(--md-sys-color-background-solid)) !important;
     opacity: 1 !important;
+    animation: none !important;
+    transition: none !important;
     backface-visibility: hidden !important;
     contain: layout paint !important;
   }
@@ -22698,9 +22709,11 @@ html body #tv-karaoke:not(#_):not(#_) .tvk-mobile-header-actions {
     max-height: none !important;
     overflow: visible !important;
     z-index: 6 !important;
-    background: var(--page-solid, var(--md-sys-color-background-solid, var(--md-sys-color-surface-container-lowest-solid))) !important;
+    background: var(--page-solid, var(--md-sys-color-background-solid)) !important;
     pointer-events: none !important;
     opacity: 1 !important;
+    animation: none !important;
+    transition: none !important;
     backface-visibility: hidden !important;
     contain: layout paint !important;
   }

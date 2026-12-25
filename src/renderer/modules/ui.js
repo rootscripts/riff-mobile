@@ -11286,12 +11286,22 @@ function bindCoverHoldZoom(wrapEl) {
         return;
       }
       if (state.currentView === 'album') {
+        if (typeof window.isMobile === 'function' && window.isMobile() && typeof window.__riffHandleMobileBack === 'function') {
+          e.preventDefault();
+          window.__riffHandleMobileBack();
+          return;
+        }
         e.preventDefault();
         const target = (state.previousView && state.previousView !== 'album') ? state.previousView : 'discover';
         switchView(target);
         return;
       }
       if (state.currentView === 'artist') {
+        if (typeof window.isMobile === 'function' && window.isMobile() && typeof window.__riffHandleMobileBack === 'function') {
+          e.preventDefault();
+          window.__riffHandleMobileBack();
+          return;
+        }
         e.preventDefault();
         const target = (state.previousView && state.previousView !== 'artist') ? state.previousView : 'discover';
         switchView(target);
@@ -11347,6 +11357,10 @@ function bindCoverHoldZoom(wrapEl) {
   var btnNavBack = document.getElementById('btn-nav-back');
   if (btnNavBack) {
     btnNavBack.addEventListener('click', () => {
+      if (typeof window.isMobile === 'function' && window.isMobile() && typeof window.__riffHandleMobileBack === 'function') {
+        window.__riffHandleMobileBack();
+        return;
+      }
       pageNavHistory.back();
     });
   }
@@ -11360,6 +11374,10 @@ function bindCoverHoldZoom(wrapEl) {
   window.addEventListener('mouseup', (e) => {
     if (e.button === 3) {
       e.preventDefault();
+      if (typeof window.isMobile === 'function' && window.isMobile() && typeof window.__riffHandleMobileBack === 'function') {
+        window.__riffHandleMobileBack();
+        return;
+      }
       pageNavHistory.back();
     } else if (e.button === 4) {
       e.preventDefault();
@@ -11370,6 +11388,10 @@ function bindCoverHoldZoom(wrapEl) {
   window.addEventListener('keydown', (e) => {
     if (e.altKey && e.key === 'ArrowLeft') {
       e.preventDefault();
+      if (typeof window.isMobile === 'function' && window.isMobile() && typeof window.__riffHandleMobileBack === 'function') {
+        window.__riffHandleMobileBack();
+        return;
+      }
       pageNavHistory.back();
     } else if (e.altKey && e.key === 'ArrowRight') {
       e.preventDefault();

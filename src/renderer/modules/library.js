@@ -5327,11 +5327,18 @@ window.HomeCache = HomeCache;
         );
       }
       getCoverDominantColors(coverSrc).then(([domColor]) => {
-        if (state.currentPlaylistId === playlistId) {
-          if (el.viewPlaylistDetail) el.viewPlaylistDetail.style.setProperty('--playlist-accent-color', domColor);
-          if (plHeroFx) plHeroFx.style.setProperty('--playlist-accent-color', domColor);
-          if (headerEl) headerEl.style.setProperty('--playlist-accent-color', domColor);
-          document.documentElement.style.setProperty('--playlist-accent-color', domColor);
+        const applyDomColor = () => {
+          if (state.currentPlaylistId === playlistId) {
+            if (el.viewPlaylistDetail) el.viewPlaylistDetail.style.setProperty('--playlist-accent-color', domColor);
+            if (plHeroFx) plHeroFx.style.setProperty('--playlist-accent-color', domColor);
+            if (headerEl) headerEl.style.setProperty('--playlist-accent-color', domColor);
+            document.documentElement.style.setProperty('--playlist-accent-color', domColor);
+          }
+        };
+        if (typeof window.__deferAfterMobileNav === 'function' && window.__mobileNavTransitionActive) {
+          window.__deferAfterMobileNav(applyDomColor);
+        } else {
+          applyDomColor();
         }
       });
     } else {
@@ -5356,14 +5363,21 @@ window.HomeCache = HomeCache;
       }
     }
     switchView('playlist-detail');
-    renderPlaylistsList();
-    if (!isPreview) {
-      loadPlaylistRecommendations(pl, false);
+    const runPostOpenWork = () => {
+      renderPlaylistsList();
+      if (!isPreview) {
+        loadPlaylistRecommendations(pl, false);
+      } else {
+        const recSec = document.getElementById('playlist-recs-section');
+        if (recSec) recSec.classList.add('hidden');
+      }
+      refreshOverflowFades();
+    };
+    if (typeof window.__deferAfterMobileNav === 'function' && window.__mobileNavTransitionActive) {
+      window.__deferAfterMobileNav(runPostOpenWork);
     } else {
-      const recSec = document.getElementById('playlist-recs-section');
-      if (recSec) recSec.classList.add('hidden');
+      runPostOpenWork();
     }
-    refreshOverflowFades();
   }
 
   var btnRefreshPlaylistRecs = document.getElementById('btn-refresh-playlist-recs');

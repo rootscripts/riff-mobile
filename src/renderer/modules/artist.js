@@ -843,10 +843,17 @@
         );
       }
       getCoverDominantColors(colorCover).then(([domColor]) => {
-        if (state.currentView === 'album' && currentAlbumRunId === runId) {
-          if (albumView) albumView.style.setProperty('--playlist-accent-color', domColor);
-          if (albumHeroFx) albumHeroFx.style.setProperty('--playlist-accent-color', domColor);
-          document.documentElement.style.setProperty('--playlist-accent-color', domColor);
+        const applyDomColor = () => {
+          if (state.currentView === 'album' && currentAlbumRunId === runId) {
+            if (albumView) albumView.style.setProperty('--playlist-accent-color', domColor);
+            if (albumHeroFx) albumHeroFx.style.setProperty('--playlist-accent-color', domColor);
+            document.documentElement.style.setProperty('--playlist-accent-color', domColor);
+          }
+        };
+        if (typeof window.__deferAfterMobileNav === 'function' && window.__mobileNavTransitionActive) {
+          window.__deferAfterMobileNav(applyDomColor);
+        } else {
+          applyDomColor();
         }
       });
     } else {
@@ -3527,6 +3534,10 @@ function renderClickableArtists(container, rawArtist, hintTrack = null) {
     el.btnBackAlbum.onclick = (e) => {
       e.preventDefault();
       e.stopPropagation();
+      if (typeof window.isMobile === 'function' && window.isMobile() && typeof window.__riffHandleMobileBack === 'function') {
+        window.__riffHandleMobileBack();
+        return;
+      }
       const target = (state.previousView && state.previousView !== 'album') ? state.previousView : 'discover';
       switchView(target);
     };
