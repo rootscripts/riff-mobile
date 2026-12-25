@@ -6368,9 +6368,12 @@
   }
 
   const MOBILE_SLIDE_SUBPAGES = new Set(['favorites', 'playlist-detail', 'album', 'artist', 'local']);
-  const MOBILE_NAV_PUSH_DURATION = 360;
-  const MOBILE_NAV_POP_DURATION = 320;
-  const MOBILE_NAV_EASING = 'cubic-bezier(0.33, 0.45, 0.30, 1)';
+  const MOBILE_NAV_PUSH_DURATION = 340;
+  const MOBILE_NAV_POP_DURATION = 340;
+  const MOBILE_NAV_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
+  const MOBILE_NAV_BG_TOKEN = 'var(--page-solid, var(--md-sys-color-background-solid))';
+  const MOBILE_NAV_SCRIM_DARK_TOKEN = 'color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid) 58%, transparent)';
+  const MOBILE_NAV_SCRIM_LIGHT_TOKEN = 'color-mix(in srgb, var(--md-sys-color-on-surface-solid) 38%, transparent)';
   const mobileViewScrollMap = new Map();
   const mobileDeferredNavQueue = [];
   let mobileNavSeq = 0;
@@ -6379,6 +6382,154 @@
   let mobileNavAnimations = [];
   let mobileNavScrimEl = null;
   let mobileLibNeedsDeferredRefresh = false;
+
+  function isMobileLightTheme() {
+    const b = document.body;
+    if (!b) return false;
+    return (
+      b.classList.contains('theme-light') ||
+      b.classList.contains('light') ||
+      b.classList.contains('light-theme') ||
+      b.getAttribute('data-theme') === 'light'
+    );
+  }
+
+  function captureMobileViewSnapshot(mc, viewEl, scrollTop) {
+    if (!mc || !viewEl) return null;
+    const cs = getComputedStyle(viewEl);
+    const vRect = viewEl.getBoundingClientRect();
+    const mcRect = mc.getBoundingClientRect();
+    const disp = cs.display && cs.display !== 'none' ? cs.display : 'block';
+    return {
+      scrollTop: Math.max(0, Math.round(scrollTop || 0)),
+      top: Math.round((vRect.top - mcRect.top) * 100) / 100,
+      left: Math.round((vRect.left - mcRect.left) * 100) / 100,
+      width: Math.round(vRect.width * 100) / 100,
+      display: disp,
+      paddingTop: cs.paddingTop,
+      paddingRight: cs.paddingRight,
+      paddingBottom: cs.paddingBottom,
+      paddingLeft: cs.paddingLeft,
+      boxSizing: cs.boxSizing || 'border-box',
+    };
+  }
+
+  function getMobileActiveDisplay(viewEl) {
+    if (!viewEl) return 'block';
+    const prevDisplay = viewEl.style.display;
+    const prevPriority = viewEl.style.getPropertyPriority('display');
+    viewEl.style.removeProperty('display');
+    const disp = getComputedStyle(viewEl).display;
+    if (prevDisplay) viewEl.style.setProperty('display', prevDisplay, prevPriority);
+    return disp && disp !== 'none' ? disp : 'block';
+  }
+
+  function applyMobileStageViewStyles(viewEl, role, snapshot, fallbackTop, fallbackLeft, fallbackRight) {
+    if (!viewEl) return;
+    const disp = (snapshot && snapshot.display) ? snapshot.display : getMobileActiveDisplay(viewEl);
+    viewEl.style.setProperty('display', disp, 'important');
+    viewEl.style.setProperty('visibility', 'visible', 'important');
+    viewEl.style.setProperty('opacity', '1', 'important');
+    viewEl.style.setProperty('position', 'absolute', 'important');
+    viewEl.style.setProperty('margin', '0', 'important');
+    viewEl.style.setProperty('animation', 'none', 'important');
+    viewEl.style.setProperty('transition', 'none', 'important');
+    viewEl.style.setProperty('backface-visibility', 'hidden', 'important');
+    viewEl.style.setProperty('will-change', 'transform', 'important');
+    viewEl.style.setProperty('background-color', MOBILE_NAV_BG_TOKEN, 'important');
+    viewEl.style.removeProperty('inset');
+
+    if (role === 'under') {
+      viewEl.style.setProperty('z-index', '10', 'important');
+      viewEl.style.setProperty('pointer-events', 'none', 'important');
+      viewEl.style.setProperty('height', 'auto', 'important');
+      viewEl.style.setProperty('min-height', '100%', 'important');
+      viewEl.style.setProperty('max-height', 'none', 'important');
+      viewEl.style.setProperty('overflow', 'visible', 'important');
+      if (snapshot) {
+        viewEl.style.setProperty('top', `${snapshot.top}px`, 'important');
+        viewEl.style.setProperty('left', `${snapshot.left}px`, 'important');
+        viewEl.style.setProperty('right', 'auto', 'important');
+        viewEl.style.setProperty('bottom', 'auto', 'important');
+        viewEl.style.setProperty('width', `${snapshot.width}px`, 'important');
+        viewEl.style.setProperty('padding-top', snapshot.paddingTop, 'important');
+        viewEl.style.setProperty('padding-right', snapshot.paddingRight, 'important');
+        viewEl.style.setProperty('padding-bottom', snapshot.paddingBottom, 'important');
+        viewEl.style.setProperty('padding-left', snapshot.paddingLeft, 'important');
+        viewEl.style.setProperty('box-sizing', snapshot.boxSizing, 'important');
+      } else {
+        viewEl.style.setProperty('top', `${Math.round(fallbackTop || 0)}px`, 'important');
+        viewEl.style.setProperty('left', `${Math.round(fallbackLeft || 0)}px`, 'important');
+        viewEl.style.setProperty('right', `${Math.round(fallbackRight || 0)}px`, 'important');
+        viewEl.style.setProperty('bottom', 'auto', 'important');
+        viewEl.style.setProperty('width', 'auto', 'important');
+      }
+      return;
+    }
+
+    if (role === 'over') {
+      viewEl.style.setProperty('z-index', '30', 'important');
+      viewEl.style.setProperty('pointer-events', 'auto', 'important');
+      viewEl.style.setProperty('top', '0px', 'important');
+      viewEl.style.setProperty('right', '0px', 'important');
+      viewEl.style.setProperty('bottom', '0px', 'important');
+      viewEl.style.setProperty('left', '0px', 'important');
+      viewEl.style.setProperty('width', '100%', 'important');
+      viewEl.style.setProperty('height', '100%', 'important');
+      viewEl.style.setProperty('min-height', '100%', 'important');
+      viewEl.style.setProperty('max-height', 'none', 'important');
+      viewEl.style.setProperty('overflow', 'hidden', 'important');
+      viewEl.style.setProperty('box-sizing', 'border-box', 'important');
+      return;
+    }
+
+    if (role === 'leaving') {
+      viewEl.style.setProperty('z-index', '30', 'important');
+      viewEl.style.setProperty('pointer-events', 'none', 'important');
+      viewEl.style.setProperty('height', 'auto', 'important');
+      viewEl.style.setProperty('min-height', '100%', 'important');
+      viewEl.style.setProperty('max-height', 'none', 'important');
+      viewEl.style.setProperty('overflow', 'visible', 'important');
+      if (snapshot) {
+        viewEl.style.setProperty('top', `${snapshot.top}px`, 'important');
+        viewEl.style.setProperty('left', `${snapshot.left}px`, 'important');
+        viewEl.style.setProperty('right', 'auto', 'important');
+        viewEl.style.setProperty('bottom', 'auto', 'important');
+        viewEl.style.setProperty('width', `${snapshot.width}px`, 'important');
+        viewEl.style.setProperty('padding-top', snapshot.paddingTop, 'important');
+        viewEl.style.setProperty('padding-right', snapshot.paddingRight, 'important');
+        viewEl.style.setProperty('padding-bottom', snapshot.paddingBottom, 'important');
+        viewEl.style.setProperty('padding-left', snapshot.paddingLeft, 'important');
+        viewEl.style.setProperty('box-sizing', snapshot.boxSizing, 'important');
+      } else {
+        viewEl.style.setProperty('top', `${Math.round(fallbackTop || 0)}px`, 'important');
+        viewEl.style.setProperty('left', '0px', 'important');
+        viewEl.style.setProperty('right', '0px', 'important');
+        viewEl.style.setProperty('bottom', 'auto', 'important');
+        viewEl.style.setProperty('width', '100%', 'important');
+      }
+    }
+  }
+
+  function applyMobileScrimStageStyles(scrim, initialOpacity) {
+    if (!scrim) return;
+    scrim.style.setProperty('display', 'block', 'important');
+    scrim.style.setProperty('visibility', 'visible', 'important');
+    scrim.style.setProperty('position', 'absolute', 'important');
+    scrim.style.setProperty('top', '0px', 'important');
+    scrim.style.setProperty('right', '0px', 'important');
+    scrim.style.setProperty('bottom', '0px', 'important');
+    scrim.style.setProperty('left', '0px', 'important');
+    scrim.style.setProperty('width', '100%', 'important');
+    scrim.style.setProperty('height', '100%', 'important');
+    scrim.style.setProperty('z-index', '20', 'important');
+    scrim.style.setProperty('pointer-events', 'none', 'important');
+    scrim.style.setProperty('background-color', isMobileLightTheme() ? MOBILE_NAV_SCRIM_LIGHT_TOKEN : MOBILE_NAV_SCRIM_DARK_TOKEN, 'important');
+    scrim.style.setProperty('transition', 'none', 'important');
+    scrim.style.setProperty('will-change', 'opacity', 'important');
+    scrim.style.removeProperty('opacity');
+    scrim.style.opacity = String(initialOpacity);
+  }
 
   function getMobileViewTopOffset(mc, viewEl, scrollTop) {
     const safeTop = Math.max(0, Math.round(scrollTop || 0));
@@ -6461,19 +6612,32 @@
       viewEl._slideTimer = 0;
     }
     viewEl.classList.remove('m-subpage-slide-in', 'm-subpage-slide-out', 'ios-page-under', 'ios-page-over', 'ios-page-leaving');
-    viewEl.style.removeProperty('transition');
-    viewEl.style.removeProperty('transform');
-    viewEl.style.removeProperty('will-change');
-    viewEl.style.removeProperty('backface-visibility');
-    viewEl.style.removeProperty('top');
-    viewEl.style.removeProperty('opacity');
+    const props = [
+      'display', 'visibility', 'opacity', 'position', 'inset',
+      'top', 'right', 'bottom', 'left',
+      'width', 'height', 'min-height', 'max-height',
+      'margin', 'padding', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
+      'box-sizing', 'overflow', 'z-index', 'background-color', 'pointer-events',
+      'animation', 'transition', 'transform', 'will-change', 'backface-visibility', 'contain'
+    ];
+    for (let i = 0; i < props.length; i++) {
+      viewEl.style.removeProperty(props[i]);
+    }
   }
 
   function resetMobileNavScrim() {
     if (!mobileNavScrimEl) return;
-    mobileNavScrimEl.style.setProperty('transition', 'none', 'important');
-    mobileNavScrimEl.style.setProperty('opacity', '0', 'important');
-    mobileNavScrimEl.style.removeProperty('will-change');
+    const props = [
+      'display', 'visibility', 'opacity', 'position', 'inset',
+      'top', 'right', 'bottom', 'left', 'width', 'height',
+      'z-index', 'pointer-events', 'background-color',
+      'transition', 'transform', 'will-change'
+    ];
+    for (let i = 0; i < props.length; i++) {
+      mobileNavScrimEl.style.removeProperty(props[i]);
+    }
+    mobileNavScrimEl.style.setProperty('display', 'none', 'important');
+    mobileNavScrimEl.style.opacity = '0';
   }
 
   function setInactiveViewInert(viewEl, isInert) {
@@ -6512,7 +6676,7 @@
     window.__mobileNavTransitionActive = false;
   }
 
-  function runIosOverlappingPush(prevViewEl, nextViewEl, prevScrollTop) {
+  function runIosOverlappingPush(prevViewEl, nextViewEl, prevScrollTop, prevSnapshot, skipCancel) {
     if (!nextViewEl || !isMobile()) return;
     if (isMobileReducedMotion()) {
       cancelActiveMobileNavTransition();
@@ -6523,7 +6687,21 @@
       flushMobileDeferredNavCallbacks();
       return;
     }
-    cancelActiveMobileNavTransition();
+    if (!skipCancel) {
+      cancelActiveMobileNavTransition();
+    } else {
+      mobileNavSeq += 1;
+      if (mobileNavFallbackTimer) {
+        clearTimeout(mobileNavFallbackTimer);
+        mobileNavFallbackTimer = 0;
+      }
+      if (mobileNavAnimations.length > 0) {
+        const anims = mobileNavAnimations.splice(0, mobileNavAnimations.length);
+        for (let i = 0; i < anims.length; i++) {
+          try { anims[i].cancel(); } catch (_) {}
+        }
+      }
+    }
     const seq = mobileNavSeq;
     const mc = document.getElementById('main-content') || document.querySelector('.main-content');
     const scrim = ensureMobileNavScrim();
@@ -6535,25 +6713,19 @@
     setInactiveViewInert(nextViewEl, false);
     if (prevViewEl && prevViewEl !== nextViewEl) {
       prevViewEl.classList.add('ios-page-under');
-      prevViewEl.style.setProperty('top', `${prevTopOffset}px`, 'important');
-      prevViewEl.style.setProperty('transition', 'none', 'important');
-      prevViewEl.style.setProperty('will-change', 'transform', 'important');
-      prevViewEl.style.setProperty('opacity', '1', 'important');
-      prevViewEl.style.setProperty('transform', 'translate3d(0, 0, 0)', 'important');
+      applyMobileStageViewStyles(prevViewEl, 'under', prevSnapshot, prevTopOffset, 0, 0);
+      prevViewEl.style.removeProperty('transform');
+      prevViewEl.style.transform = 'translate3d(0, 0, 0)';
     }
 
     if (scrim) {
-      scrim.style.setProperty('transition', 'none', 'important');
-      scrim.style.setProperty('will-change', 'opacity', 'important');
-      scrim.style.setProperty('opacity', '0', 'important');
+      applyMobileScrimStageStyles(scrim, 0);
     }
 
     nextViewEl.classList.add('ios-page-over');
-    nextViewEl.style.setProperty('top', '0px', 'important');
-    nextViewEl.style.setProperty('transition', 'none', 'important');
-    nextViewEl.style.setProperty('will-change', 'transform', 'important');
-    nextViewEl.style.setProperty('opacity', '1', 'important');
-    nextViewEl.style.setProperty('transform', 'translate3d(100%, 0, 0)', 'important');
+    applyMobileStageViewStyles(nextViewEl, 'over', null, 0, 0, 0);
+    nextViewEl.style.removeProperty('transform');
+    nextViewEl.style.transform = 'translate3d(100%, 0, 0)';
 
     if (mc) mc.scrollTop = 0;
 
@@ -6590,7 +6762,7 @@
         if (seq !== mobileNavSeq) return;
         const canAnimate = typeof nextViewEl.animate === 'function';
         if (canAnimate) {
-          const opts = { duration: MOBILE_NAV_PUSH_DURATION, easing: MOBILE_NAV_EASING, fill: 'both' };
+          const opts = { duration: MOBILE_NAV_PUSH_DURATION, easing: MOBILE_NAV_EASING, fill: 'forwards' };
           const nextAnim = nextViewEl.animate(
             [{ transform: 'translate3d(100%, 0, 0)' }, { transform: 'translate3d(0, 0, 0)' }],
             opts
@@ -6598,7 +6770,7 @@
           mobileNavAnimations.push(nextAnim);
           if (prevViewEl && prevViewEl !== nextViewEl) {
             const prevAnim = prevViewEl.animate(
-              [{ transform: 'translate3d(0, 0, 0)' }, { transform: 'translate3d(-16%, 0, 0)' }],
+              [{ transform: 'translate3d(0, 0, 0)' }, { transform: 'translate3d(-18%, 0, 0)' }],
               opts
             );
             mobileNavAnimations.push(prevAnim);
@@ -6611,20 +6783,20 @@
             mobileNavAnimations.push(scrimAnim);
           }
           nextAnim.onfinish = finish;
-          mobileNavFallbackTimer = setTimeout(finish, MOBILE_NAV_PUSH_DURATION + 90);
+          mobileNavFallbackTimer = setTimeout(finish, MOBILE_NAV_PUSH_DURATION + 120);
         } else {
           const timing = `${MOBILE_NAV_PUSH_DURATION}ms ${MOBILE_NAV_EASING}`;
           if (prevViewEl && prevViewEl !== nextViewEl) {
-            prevViewEl.style.setProperty('transition', `transform ${timing}`, 'important');
-            prevViewEl.style.setProperty('transform', 'translate3d(-16%, 0, 0)', 'important');
+            prevViewEl.style.setProperty('transition', `transform ${timing}`);
+            prevViewEl.style.transform = 'translate3d(-18%, 0, 0)';
           }
           if (scrim) {
-            scrim.style.setProperty('transition', `opacity ${timing}`, 'important');
-            scrim.style.setProperty('opacity', '1', 'important');
+            scrim.style.setProperty('transition', `opacity ${timing}`);
+            scrim.style.opacity = '1';
           }
-          nextViewEl.style.setProperty('transition', `transform ${timing}`, 'important');
-          nextViewEl.style.setProperty('transform', 'translate3d(0, 0, 0)', 'important');
-          mobileNavFallbackTimer = setTimeout(finish, MOBILE_NAV_PUSH_DURATION + 90);
+          nextViewEl.style.setProperty('transition', `transform ${timing}`);
+          nextViewEl.style.transform = 'translate3d(0, 0, 0)';
+          mobileNavFallbackTimer = setTimeout(finish, MOBILE_NAV_PUSH_DURATION + 120);
         }
       });
     });
@@ -6647,10 +6819,13 @@
       return ok;
     }
 
+    const mcPre = document.getElementById('main-content') || document.querySelector('.main-content');
+    const leavingScrollTop = mcPre ? mcPre.scrollTop : 0;
+    const leavingSnapshot = captureMobileViewSnapshot(mcPre, leavingEl, leavingScrollTop);
+
     cancelActiveMobileNavTransition();
     const seq = mobileNavSeq;
-    const mc = document.getElementById('main-content') || document.querySelector('.main-content');
-    const leavingScrollTop = mc ? mc.scrollTop : 0;
+    const mc = mcPre || document.getElementById('main-content') || document.querySelector('.main-content');
     const targetKey = targetEntry ? mobileNavEntryKey(targetEntry) : '';
     const targetScrollTop = Math.max(0, Math.round(mobileViewScrollMap.get(targetKey) || 0));
 
@@ -6668,29 +6843,26 @@
     }
 
     const scrim = ensureMobileNavScrim();
+    const mcCS = mc ? getComputedStyle(mc) : null;
+    const mcPadLeft = mcCS ? (parseFloat(mcCS.paddingLeft) || 0) : 0;
+    const mcPadRight = mcCS ? (parseFloat(mcCS.paddingRight) || 0) : 0;
     const enteringTopOffset = getMobileViewTopOffset(mc, enteringEl, targetScrollTop);
     const leavingTopOffset = getMobileViewTopOffset(mc, leavingEl, leavingScrollTop);
 
     setInactiveViewInert(enteringEl, false);
     enteringEl.classList.add('ios-page-under');
-    enteringEl.style.setProperty('top', `${enteringTopOffset}px`, 'important');
-    enteringEl.style.setProperty('transition', 'none', 'important');
-    enteringEl.style.setProperty('will-change', 'transform', 'important');
-    enteringEl.style.setProperty('opacity', '1', 'important');
-    enteringEl.style.setProperty('transform', 'translate3d(-16%, 0, 0)', 'important');
+    applyMobileStageViewStyles(enteringEl, 'under', null, enteringTopOffset, mcPadLeft, mcPadRight);
+    enteringEl.style.removeProperty('transform');
+    enteringEl.style.transform = 'translate3d(-18%, 0, 0)';
 
     if (scrim) {
-      scrim.style.setProperty('transition', 'none', 'important');
-      scrim.style.setProperty('will-change', 'opacity', 'important');
-      scrim.style.setProperty('opacity', '1', 'important');
+      applyMobileScrimStageStyles(scrim, 1);
     }
 
     leavingEl.classList.add('ios-page-leaving');
-    leavingEl.style.setProperty('top', `${leavingTopOffset}px`, 'important');
-    leavingEl.style.setProperty('transition', 'none', 'important');
-    leavingEl.style.setProperty('will-change', 'transform', 'important');
-    leavingEl.style.setProperty('opacity', '1', 'important');
-    leavingEl.style.setProperty('transform', 'translate3d(0, 0, 0)', 'important');
+    applyMobileStageViewStyles(leavingEl, 'leaving', leavingSnapshot, leavingTopOffset, 0, 0);
+    leavingEl.style.removeProperty('transform');
+    leavingEl.style.transform = 'translate3d(0, 0, 0)';
 
     if (mc) mc.scrollTop = 0;
 
@@ -6731,14 +6903,14 @@
         if (seq !== mobileNavSeq) return;
         const canAnimate = typeof leavingEl.animate === 'function';
         if (canAnimate) {
-          const opts = { duration: MOBILE_NAV_POP_DURATION, easing: MOBILE_NAV_EASING, fill: 'both' };
+          const opts = { duration: MOBILE_NAV_POP_DURATION, easing: MOBILE_NAV_EASING, fill: 'forwards' };
           const leaveAnim = leavingEl.animate(
             [{ transform: 'translate3d(0, 0, 0)' }, { transform: 'translate3d(100%, 0, 0)' }],
             opts
           );
           mobileNavAnimations.push(leaveAnim);
           const enterAnim = enteringEl.animate(
-            [{ transform: 'translate3d(-16%, 0, 0)' }, { transform: 'translate3d(0, 0, 0)' }],
+            [{ transform: 'translate3d(-18%, 0, 0)' }, { transform: 'translate3d(0, 0, 0)' }],
             opts
           );
           mobileNavAnimations.push(enterAnim);
@@ -6750,18 +6922,18 @@
             mobileNavAnimations.push(scrimAnim);
           }
           leaveAnim.onfinish = finish;
-          mobileNavFallbackTimer = setTimeout(finish, MOBILE_NAV_POP_DURATION + 90);
+          mobileNavFallbackTimer = setTimeout(finish, MOBILE_NAV_POP_DURATION + 120);
         } else {
           const timing = `${MOBILE_NAV_POP_DURATION}ms ${MOBILE_NAV_EASING}`;
-          enteringEl.style.setProperty('transition', `transform ${timing}`, 'important');
-          enteringEl.style.setProperty('transform', 'translate3d(0, 0, 0)', 'important');
+          enteringEl.style.setProperty('transition', `transform ${timing}`);
+          enteringEl.style.transform = 'translate3d(0, 0, 0)';
           if (scrim) {
-            scrim.style.setProperty('transition', `opacity ${timing}`, 'important');
-            scrim.style.setProperty('opacity', '0', 'important');
+            scrim.style.setProperty('transition', `opacity ${timing}`);
+            scrim.style.opacity = '0';
           }
-          leavingEl.style.setProperty('transition', `transform ${timing}`, 'important');
-          leavingEl.style.setProperty('transform', 'translate3d(100%, 0, 0)', 'important');
-          mobileNavFallbackTimer = setTimeout(finish, MOBILE_NAV_POP_DURATION + 90);
+          leavingEl.style.setProperty('transition', `transform ${timing}`);
+          leavingEl.style.transform = 'translate3d(100%, 0, 0)';
+          mobileNavFallbackTimer = setTimeout(finish, MOBILE_NAV_POP_DURATION + 120);
         }
       });
     });
@@ -7252,22 +7424,35 @@
       const prevActiveViewEl = shouldSlideIn ? currentActiveEl : null;
       const prevScrollTop = mcEl ? (mcEl.scrollTop || 0) : 0;
 
+      if (!isMobileBackNavigating) {
+        cancelActiveMobileNavTransition();
+      }
+      const prevSnapshot = (shouldSlideIn && prevActiveViewEl && mcEl)
+        ? captureMobileViewSnapshot(mcEl, prevActiveViewEl, prevScrollTop)
+        : null;
+
       if (!isSameView && prevViewName) {
         mobileViewScrollMap.set(getMobileScrollKeyForView(prevViewName), prevScrollTop);
-      }
-      if (!shouldSlideIn && !isMobileBackNavigating) {
-        cancelActiveMobileNavTransition();
       }
       if (shouldSlideIn) {
         const preNextEl = document.getElementById('view-' + viewName);
         if (preNextEl && !isMobileReducedMotion()) {
           window.__mobileNavTransitionActive = true;
           document.body.classList.add('mobile-view-transitioning');
+          if (prevActiveViewEl && prevActiveViewEl !== preNextEl) {
+            prevActiveViewEl.classList.add('ios-page-under');
+            applyMobileStageViewStyles(prevActiveViewEl, 'under', prevSnapshot, 0, 0, 0);
+            prevActiveViewEl.style.removeProperty('transform');
+            prevActiveViewEl.style.transform = 'translate3d(0, 0, 0)';
+          }
+          const preScrim = ensureMobileNavScrim();
+          if (preScrim) {
+            applyMobileScrimStageStyles(preScrim, 0);
+          }
           preNextEl.classList.add('ios-page-over');
-          preNextEl.style.setProperty('top', '0px', 'important');
-          preNextEl.style.setProperty('transition', 'none', 'important');
-          preNextEl.style.setProperty('opacity', '1', 'important');
-          preNextEl.style.setProperty('transform', 'translate3d(100%, 0, 0)', 'important');
+          applyMobileStageViewStyles(preNextEl, 'over', null, 0, 0, 0);
+          preNextEl.style.removeProperty('transform');
+          preNextEl.style.transform = 'translate3d(100%, 0, 0)';
         } else {
           window.__mobileNavTransitionActive = true;
         }
@@ -7288,7 +7473,7 @@
       const nextViewEl = document.getElementById('view-' + viewName);
       if (nextViewEl) setInactiveViewInert(nextViewEl, false);
       if (shouldSlideIn) {
-        runIosOverlappingPush(prevActiveViewEl, nextViewEl, prevScrollTop);
+        runIosOverlappingPush(prevActiveViewEl, nextViewEl, prevScrollTop, prevSnapshot, true);
       }
       if (viewName === 'playlist-detail') {
         if (window.state && window.state.currentPlaylistId) {
