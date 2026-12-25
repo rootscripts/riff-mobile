@@ -10379,7 +10379,7 @@
         btn.insertAdjacentHTML('beforeend', MOBILE_SOLAR_ICONS.pause(sz, 'mobile-solar-pause-ico'));
       }
     };
-    injectPlayPausePair('btn-play-pause', 18);
+    injectPlayPausePair('btn-play-pause', 19);
     injectPlayPausePair('btn-tvk-play', 36);
 
     if (!isMobile()) return;
