@@ -22646,9 +22646,6 @@ html body #tv-karaoke:not(#_):not(#_) .tvk-mobile-header-actions {
     }
 
     html body #view-settings .settings-section[data-cat="custom-themes"] {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
       padding: 4px 0 12px 0 !important;
       width: 100% !important;
       max-width: 100% !important;
@@ -22657,13 +22654,14 @@ html body #tv-karaoke:not(#_):not(#_) .tvk-mobile-header-actions {
 
     html body #view-settings .settings-section[data-cat="custom-themes"] .ct-head {
       display: flex !important;
-      flex-direction: column !important;
-      align-items: stretch !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
       gap: 12px !important;
-      margin: 0 0 12px 0 !important;
-      padding: 14px 16px !important;
-      border-radius: 12px !important;
-      background: var(--md-sys-color-surface-container) !important;
+      margin: 0 0 14px 0 !important;
+      padding: 2px 2px 0 2px !important;
+      border-radius: 0 !important;
+      background: transparent !important;
       box-sizing: border-box !important;
       flex: 0 0 auto !important;
       border: none !important;
@@ -22672,9 +22670,9 @@ html body #tv-karaoke:not(#_):not(#_) .tvk-mobile-header-actions {
     }
 
     html body #view-settings .settings-section[data-cat="custom-themes"] .ct-head > div:first-child {
-      flex: 0 0 auto !important;
+      flex: 1 1 0% !important;
+      min-width: 0 !important;
       min-height: 0 !important;
-      width: 100% !important;
       display: flex !important;
       flex-direction: column !important;
       gap: 0 !important;
@@ -22685,24 +22683,24 @@ html body #tv-karaoke:not(#_):not(#_) .tvk-mobile-header-actions {
     }
 
     html body #view-settings .settings-section[data-cat="custom-themes"] .ct-head > div:first-child > div:not(.settings-section-title) {
-      font-size: calc(12.5px * var(--font-scale, 1)) !important;
-      line-height: 1.48 !important;
+      font-size: calc(13px * var(--font-scale, 1)) !important;
+      line-height: 1.35 !important;
       color: var(--md-sys-color-on-surface-variant) !important;
       font-weight: 400 !important;
     }
 
     html body #view-settings .settings-section[data-cat="custom-themes"] .ct-head > #btn-add-theme {
-      align-self: stretch !important;
-      width: 100% !important;
-      height: 42px !important;
-      min-height: 42px !important;
-      padding: 0 18px !important;
+      flex: 0 0 auto !important;
+      width: auto !important;
+      height: 36px !important;
+      min-height: 36px !important;
+      padding: 0 16px !important;
       margin: 0 !important;
       border-radius: 10px !important;
       display: inline-flex !important;
       align-items: center !important;
       justify-content: center !important;
-      font-size: calc(14px * var(--font-scale, 1)) !important;
+      font-size: calc(13.5px * var(--font-scale, 1)) !important;
       font-weight: 600 !important;
       line-height: 1 !important;
       background: var(--md-sys-color-primary) !important;
@@ -22728,7 +22726,7 @@ html body #tv-karaoke:not(#_):not(#_) .tvk-mobile-header-actions {
       width: 100% !important;
       max-width: 100% !important;
       box-sizing: border-box !important;
-      padding: 14px 14px 14px 16px !important;
+      padding: 14px 12px 14px 16px !important;
       margin: 0 !important;
       border-radius: 12px !important;
       background: var(--md-sys-color-surface-container) !important;
@@ -22752,9 +22750,9 @@ html body #tv-karaoke:not(#_):not(#_) .tvk-mobile-header-actions {
     }
 
     html body #view-settings .settings-section[data-cat="custom-themes"] #custom-themes-list .ct-name {
-      font-size: calc(14.5px * var(--font-scale, 1)) !important;
+      font-size: calc(15px * var(--font-scale, 1)) !important;
       font-weight: 600 !important;
-      line-height: 1.28 !important;
+      line-height: 1.25 !important;
       color: var(--md-sys-color-on-surface) !important;
       white-space: nowrap !important;
       overflow: hidden !important;
@@ -22771,31 +22769,34 @@ html body #tv-karaoke:not(#_):not(#_) .tvk-mobile-header-actions {
     html body #view-settings .settings-section[data-cat="custom-themes"] #custom-themes-list .ct-meta {
       font-size: calc(12.5px * var(--font-scale, 1)) !important;
       font-weight: 400 !important;
-      line-height: 1.38 !important;
+      line-height: 1.35 !important;
       color: var(--md-sys-color-on-surface-variant) !important;
-      opacity: 0.9 !important;
+      opacity: 0.85 !important;
       margin: 0 !important;
-      white-space: normal !important;
+      white-space: nowrap !important;
       overflow: hidden !important;
       text-overflow: clip !important;
-      display: -webkit-box !important;
-      -webkit-line-clamp: 2 !important;
-      -webkit-box-orient: vertical !important;
-      word-break: break-word !important;
+      -webkit-mask-image: none !important;
+      mask-image: none !important;
+    }
+
+    html body #view-settings .settings-section[data-cat="custom-themes"] #custom-themes-list .ct-meta.is-overflowing {
+      -webkit-mask-image: linear-gradient(to right, var(--md-sys-color-on-surface-solid) 0%, var(--md-sys-color-on-surface-solid) calc(100% - 22px), transparent 100%) !important;
+      mask-image: linear-gradient(to right, var(--md-sys-color-on-surface-solid) 0%, var(--md-sys-color-on-surface-solid) calc(100% - 22px), transparent 100%) !important;
     }
 
     html body #view-settings .settings-section[data-cat="custom-themes"] #custom-themes-list .ct-card-actions {
       flex: 0 0 auto !important;
       display: flex !important;
       align-items: center !important;
-      gap: 8px !important;
+      gap: 4px !important;
     }
 
     html body #view-settings .settings-section[data-cat="custom-themes"] #custom-themes-list .effect-switch-btn {
-      width: 50px !important;
-      min-width: 50px !important;
-      height: 30px !important;
-      min-height: 30px !important;
+      width: 48px !important;
+      min-width: 48px !important;
+      height: 28px !important;
+      min-height: 28px !important;
       border-radius: 999px !important;
       border: none !important;
       outline: none !important;
@@ -22815,8 +22816,9 @@ html body #tv-karaoke:not(#_):not(#_) .tvk-mobile-header-actions {
       display: inline-flex !important;
       align-items: center !important;
       justify-content: center !important;
-      background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent) !important;
+      background: transparent !important;
       color: var(--md-sys-color-on-surface-variant) !important;
+      opacity: 0.72 !important;
       border: none !important;
       outline: none !important;
       box-shadow: none !important;
@@ -22824,7 +22826,7 @@ html body #tv-karaoke:not(#_):not(#_) .tvk-mobile-header-actions {
     }
 
     html body #view-settings .settings-section[data-cat="custom-themes"] #custom-themes-list .ct-empty {
-      padding: 24px 16px !important;
+      padding: 28px 16px !important;
       border-radius: 12px !important;
       background: var(--md-sys-color-surface-container) !important;
       color: var(--md-sys-color-on-surface-variant) !important;

@@ -4285,12 +4285,23 @@
     const ctListEl = document.getElementById('custom-themes-list');
     if (ctListEl && !ctListEl._fadeObsBound) {
       ctListEl._fadeObsBound = true;
+      const syncCtHint = () => {
+        if (!isMobile()) return;
+        const ctHint = document.querySelector('#view-settings .settings-section[data-cat="custom-themes"] .ct-head > div:first-child > div:not(.settings-section-title)');
+        if (ctHint && !ctHint._mobileCompact) {
+          ctHint._mobileCompact = true;
+          const tr = (s) => (typeof window.t === 'function' ? window.t(s) : s);
+          ctHint.textContent = tr('CSS stylesheets');
+        }
+      };
       const syncCtFades = () => {
         if (!isMobile()) return;
-        ctListEl.querySelectorAll('.ct-name').forEach((el) => {
+        syncCtHint();
+        ctListEl.querySelectorAll('.ct-name, .ct-meta').forEach((el) => {
           el.classList.toggle('is-overflowing', el.scrollWidth > el.clientWidth + 1);
         });
       };
+      syncCtHint();
       new MutationObserver(() => requestAnimationFrame(syncCtFades)).observe(ctListEl, { childList: true, subtree: true, characterData: true });
       window.addEventListener('resize', syncCtFades, { passive: true });
       requestAnimationFrame(syncCtFades);
