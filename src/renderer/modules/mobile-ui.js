@@ -490,13 +490,148 @@
       resultsPopup = document.createElement('div');
       resultsPopup.id = 'mobile-search-results-popup';
       resultsPopup.className = 'mobile-search-results-popup';
-      resultsPopup.innerHTML = '<div class="msp-scroll-wrap"><div class="msp-scroll" id="msp-scroll"><div class="msp-inner" id="msp-inner"></div></div><div class="msp-scroll-chevron" id="msp-scroll-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></div></div><div class="msp-platform-bar" id="msp-platform-bar"></div>';
+      resultsPopup.innerHTML = '<div class="msp-filter-bar" id="msp-filter-bar"></div><div class="msp-scroll-wrap"><div class="msp-scroll" id="msp-scroll"><div class="msp-inner" id="msp-inner"></div></div><div class="msp-scroll-chevron" id="msp-scroll-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></div></div><div class="msp-platform-bar" id="msp-platform-bar"></div>';
       searchWrapper.appendChild(resultsPopup);
     }
 
+    const filterBar = resultsPopup.querySelector('#msp-filter-bar');
     const scrollHost = resultsPopup.querySelector('#msp-scroll');
     const chevronEl = resultsPopup.querySelector('#msp-scroll-chevron');
     const platformBar = resultsPopup.querySelector('#msp-platform-bar');
+
+    const popupState = {
+      query: '',
+      filter: 'all',
+      loading: false,
+      error: '',
+      tracks: [],
+      artists: [],
+      albums: [],
+      playlists: [],
+      primaryArtist: null
+    };
+
+    const MSP_FILTER_DEFS = [
+      { key: 'all', label: 'All' },
+      { key: 'songs', label: 'Songs' },
+      { key: 'artists', label: 'Artists' },
+      { key: 'albums', label: 'Albums' },
+      { key: 'playlists', label: 'Playlists' }
+    ];
+
+    const syncMspFilterButtons = () => {
+      if (!filterBar) return;
+      filterBar.querySelectorAll('.msp-filter-chip').forEach((btn) => {
+        btn.classList.toggle('active', btn.getAttribute('data-filter') === popupState.filter);
+      });
+    };
+
+    const extractMobileSearchArtists = (query, tracks, albums, apiArtists, primaryArtist) => {
+      const qLower = String(query || '').trim().toLowerCase();
+      const map = new Map();
+      const pushArtist = (name, thumb, verified, meta, priority) => {
+        const clean = String(name || '').replace(/^(?:artist|артист)\s*[·•]\s*/i, '').trim();
+        if (!clean) return;
+        const key = clean.toLowerCase();
+        if (!map.has(key)) {
+          map.set(key, {
+            name: clean,
+            thumb: thumb || '',
+            verified: Boolean(verified),
+            meta: meta || '',
+            priority: priority || 0
+          });
+        } else {
+          const cur = map.get(key);
+          if (thumb && (!cur.thumb || (priority || 0) > (cur.priority || 0))) cur.thumb = thumb;
+          if (verified) cur.verified = true;
+          if (meta && !cur.meta) cur.meta = meta;
+          if ((priority || 0) > (cur.priority || 0)) cur.priority = priority;
+        }
+      };
+      if (primaryArtist && typeof primaryArtist === 'object' && (primaryArtist.name || primaryArtist.title)) {
+        const pThumb = primaryArtist.avatar || primaryArtist.image || primaryArtist.thumbnail || primaryArtist.cover || primaryArtist.photo || '';
+        const pMeta = primaryArtist.monthlyListenersText || primaryArtist.subscribersText || '';
+        pushArtist(primaryArtist.name || primaryArtist.title, pThumb, primaryArtist.verified, pMeta, 3);
+      }
+      if (Array.isArray(apiArtists)) {
+        apiArtists.forEach((a) => {
+          if (!a) return;
+          const aThumb = a.avatar || a.image || a.thumbnail || a.cover || '';
+          const aMeta = a.monthlyListenersText || a.subscribersText || '';
+          pushArtist(a.name || a.title, aThumb, a.verified, aMeta, 2);
+        });
+      }
+      if (Array.isArray(tracks)) {
+        tracks.forEach((tr) => {
+          if (!tr || !tr.artist) return;
+          const cleaned = String(tr.artist).replace(/^(?:song|video|песня|видео|трек)\s*[·•]\s*/i, '').trim();
+          const thumb = tr.artistImage || tr.artistAvatar || (typeof window.getTrackThumbUrl === 'function' ? window.getTrackThumbUrl(tr) : (tr.thumbnail || tr.cover || ''));
+          const parts = cleaned.split(/\s*(?:,|&|feat\.|ft\.|×)\s*/i);
+          parts.forEach((p, idx) => {
+            if (idx < 2) pushArtist(p, thumb, false, '', 1);
+          });
+        });
+      }
+      if (Array.isArray(albums)) {
+        albums.forEach((alb) => {
+          if (!alb || !alb.artist) return;
+          pushArtist(alb.artist, alb.cover || '', false, '', 1);
+        });
+      }
+      const list = Array.from(map.values());
+      list.sort((a, b) => {
+        const aExact = a.name.toLowerCase() === qLower ? 2 : (a.name.toLowerCase().includes(qLower) ? 1 : 0);
+        const bExact = b.name.toLowerCase() === qLower ? 2 : (b.name.toLowerCase().includes(qLower) ? 1 : 0);
+        if (bExact !== aExact) return bExact - aExact;
+        return (b.priority || 0) - (a.priority || 0);
+      });
+      return list.slice(0, 10);
+    };
+
+    const normalizeMobileSearchEntities = (payload) => {
+      const safeArr = (val) => (Array.isArray(val) ? val : []);
+      const tracks = safeArr(payload && payload.tracks).length
+        ? safeArr(payload.tracks)
+        : safeArr(payload && payload.results);
+      const albums = safeArr(payload && payload.albums).filter((a) => a && (a.title || a.name));
+      const playlists = safeArr(payload && payload.playlists).filter((p) => p && (p.title || p.name));
+      const apiArtists = safeArr(payload && payload.artists).filter((a) => a && (a.name || a.title));
+      const primaryArtist = payload && payload.primaryArtist && typeof payload.primaryArtist === 'object' ? payload.primaryArtist : null;
+      const artists = extractMobileSearchArtists((payload && payload.query) || '', tracks, albums, apiArtists, primaryArtist);
+      return { tracks, artists, albums, playlists };
+    };
+    window.__riffMobileSearchUtils = { extractMobileSearchArtists, normalizeMobileSearchEntities };
+
+    const syncMspOverflowFade = (root) => {
+      const host = root || resultsPopup;
+      if (!host) return;
+      host.querySelectorAll('.msp-fade-text').forEach((node) => {
+        const overflows = node.scrollWidth > node.clientWidth + 1;
+        node.classList.toggle('is-overflowing', overflows);
+      });
+    };
+
+    if (filterBar && !filterBar._mspFiltersBuilt) {
+      filterBar._mspFiltersBuilt = true;
+      MSP_FILTER_DEFS.forEach((f) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'msp-filter-chip' + (popupState.filter === f.key ? ' active' : '');
+        btn.setAttribute('data-filter', f.key);
+        btn.textContent = typeof window.t === 'function' ? window.t(f.label) : f.label;
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          popupState.filter = f.key;
+          syncMspFilterButtons();
+          if (popupState.query) {
+            renderPopupResults();
+          }
+        });
+        filterBar.appendChild(btn);
+      });
+    }
 
     const syncMobileSearchPlatformButtons = (activeKey) => {
       const cur = activeKey || getMobileActiveSearchPlatform();
@@ -594,7 +729,7 @@
       return Math.max(160, Math.min(defaultCap, vpCap));
     };
 
-    const getPopupBarH = () => (platformBar ? Math.ceil(platformBar.offsetHeight || 46) : 0);
+    const getPopupBarH = () => (platformBar ? Math.ceil(platformBar.offsetHeight || 46) : 0) + (filterBar ? Math.ceil(filterBar.offsetHeight || 42) : 0);
 
     const syncMobileSearchBounds = () => {
       if (!isMobile() || !document.body.classList.contains('mobile-search-active')) return;
@@ -608,6 +743,7 @@
         if (inner) {
           const nextTargetH = Math.min(Math.ceil(inner.scrollHeight) + getPopupBarH(), popupMaxPx);
           resultsPopup.style.height = `${Math.max(112, nextTargetH)}px`;
+          syncMspOverflowFade(inner);
         }
         updateMspScrollHint();
       }
@@ -683,6 +819,14 @@
         try { popupAbort.abort(); } catch (_) {}
         popupAbort = null;
       }
+      popupState.query = '';
+      popupState.loading = false;
+      popupState.error = '';
+      popupState.tracks = [];
+      popupState.artists = [];
+      popupState.albums = [];
+      popupState.playlists = [];
+      popupState.primaryArtist = null;
       const inner = resultsPopup.querySelector('#msp-inner');
       if (inner) inner.innerHTML = '';
       if (scrollHost) scrollHost.scrollTop = 0;
@@ -701,17 +845,31 @@
       updateMspScrollHint();
     };
 
-    const renderPopupTracks = (tracks, query) => {
+    const renderPopupResults = () => {
       const inner = resultsPopup.querySelector('#msp-inner');
       if (!inner) return;
       inner.innerHTML = '';
+      syncMspFilterButtons();
+
       const esc = typeof window.escapeHtml === 'function'
         ? window.escapeHtml
         : (s) => String(s || '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      const trFn = (s) => (typeof window.t === 'function' ? window.t(s) : s);
       const cleanArtistLabel = (raw) => String(raw || 'Unknown Artist').replace(/^(?:song|video|песня|видео|трек)\s*[·•]\s*/i, '').trim() || 'Unknown Artist';
+      const verifiedSvg = '<svg class="msp-verified-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
 
-      if (!Array.isArray(tracks) || tracks.length === 0) {
-        const emptyText = typeof window.t === 'function' ? window.t('No results found') : 'No results found';
+      const hasAny = popupState.tracks.length > 0 ||
+        popupState.artists.length > 0 ||
+        popupState.albums.length > 0 ||
+        popupState.playlists.length > 0;
+
+      if (popupState.loading && !hasAny) {
+        renderPopupSpinner();
+        return;
+      }
+
+      if (!hasAny) {
+        const emptyText = popupState.error || trFn('No results found');
         inner.innerHTML = `<div class="msp-empty">${esc(emptyText)}</div>`;
         if (scrollHost) scrollHost.scrollTop = 0;
         animatePopupHeight(true);
@@ -719,76 +877,196 @@
         return;
       }
 
+      const filter = popupState.filter || 'all';
       const frag = document.createDocumentFragment();
-      const topTrack = tracks[0];
-      const topThumb = typeof window.getTrackThumbUrl === 'function' ? window.getTrackThumbUrl(topTrack) : (topTrack.thumbnail || topTrack.cover || '');
-      const topArtist = cleanArtistLabel(topTrack.artist);
+      let renderedCount = 0;
 
-      const topCard = document.createElement('div');
-      topCard.className = 'msp-top-card';
-      topCard.setAttribute('role', 'button');
-      topCard.tabIndex = 0;
-      topCard.innerHTML = `
-        <div class="msp-top-cover-wrap">
-          ${topThumb ? `<img class="msp-top-cover" src="${esc(topThumb)}" alt="" loading="eager" decoding="async" onerror="this.style.display='none'">` : ''}
-        </div>
-        <div class="msp-top-info">
-          <div class="msp-top-title msp-fade-text">${esc(topTrack.title || 'Untitled')}</div>
-          <div class="msp-top-sub msp-fade-text">${esc(topArtist)}</div>
-        </div>
-      `;
-      topCard.addEventListener('click', (ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        if (typeof window.recordSearchTrack === 'function') {
-          try { window.recordSearchTrack(topTrack); } catch (_) {}
-        }
-        if (typeof window.setExact === 'function') window.setExact(topTrack);
-        if (typeof window.playTrack === 'function') {
-          window.playTrack(topTrack, tracks, 0, 'search');
-        }
-        closeMobileSearch();
-      });
-      frag.appendChild(topCard);
+      const addSectionLabel = (text) => {
+        if (filter !== 'all') return;
+        const lbl = document.createElement('div');
+        lbl.className = 'msp-section-label';
+        lbl.textContent = text;
+        frag.appendChild(lbl);
+      };
 
-      const listEl = document.createElement('div');
-      listEl.className = 'msp-tracks-list';
-      tracks.slice(1, 16).forEach((tr, idx) => {
-        const realIdx = idx + 1;
-        const thumb = typeof window.getTrackThumbUrl === 'function' ? window.getTrackThumbUrl(tr) : (tr.thumbnail || tr.cover || '');
-        const artist = cleanArtistLabel(tr.artist);
-        const row = document.createElement('div');
-        row.className = 'msp-row';
-        row.setAttribute('role', 'button');
-        row.tabIndex = 0;
-        row.innerHTML = `
-          <div class="msp-thumb">
-            ${thumb ? `<img src="${esc(thumb)}" alt="" loading="eager" decoding="async" onerror="this.style.display='none'">` : ''}
-          </div>
-          <div class="msp-info">
-            <div class="msp-title msp-fade-text">${esc(tr.title || 'Untitled')}</div>
-            <div class="msp-sub msp-fade-text">${esc(artist)}</div>
-          </div>
-        `;
-        row.addEventListener('click', (ev) => {
-          ev.preventDefault();
-          ev.stopPropagation();
-          if (typeof window.recordSearchTrack === 'function') {
-            try { window.recordSearchTrack(tr); } catch (_) {}
-          }
-          if (typeof window.setExact === 'function') window.setExact(tr);
-          if (typeof window.playTrack === 'function') {
-            window.playTrack(tr, tracks, realIdx, 'search');
-          }
-          closeMobileSearch();
+      const showArtists = (filter === 'all' || filter === 'artists') && popupState.artists.length > 0;
+      if (showArtists) {
+        addSectionLabel(trFn('Artists'));
+        const items = filter === 'all' ? popupState.artists.slice(0, 3) : popupState.artists;
+        const artistList = document.createElement('div');
+        artistList.className = 'msp-entity-list msp-artists-list';
+        items.forEach((artist) => {
+          renderedCount++;
+          const row = document.createElement('div');
+          row.className = 'msp-row msp-row-artist';
+          row.setAttribute('role', 'button');
+          row.tabIndex = 0;
+          const subText = artist.meta ? artist.meta : trFn('Artist');
+          row.innerHTML = `<div class="msp-thumb msp-thumb-round">${artist.thumb ? `<img src="${esc(artist.thumb)}" alt="" loading="eager" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 2.25a5.25 5.25 0 100 10.5 5.25 5.25 0 000-10.5zm-7.5 16.5a7.5 7.5 0 0115 0v.75a.75.75 0 01-.75.75h-13.5a.75.75 0 01-.75-.75v-.75z" clip-rule="evenodd"/></svg>'}</div><div class="msp-info"><div class="msp-title msp-entity-title"><span class="msp-fade-text">${esc(artist.name)}</span>${artist.verified ? verifiedSvg : ''}</div><div class="msp-sub msp-entity-sub msp-fade-text">${esc(subText)}</div></div>`;
+          row.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            if (typeof window.recordSearchArtist === 'function') {
+              try { window.recordSearchArtist(artist.name, artist.thumb, artist.verified); } catch (_) {}
+            }
+            if (typeof window.recordSearchQuery === 'function') {
+              try { window.recordSearchQuery(popupState.query, artist.thumb || ''); } catch (_) {}
+            }
+            closeMobileSearch();
+            if (typeof window.openArtistProfile === 'function') {
+              window.openArtistProfile(artist.name);
+            }
+          });
+          artistList.appendChild(row);
         });
-        listEl.appendChild(row);
-      });
-      frag.appendChild(listEl);
-      inner.appendChild(frag);
+        frag.appendChild(artistList);
+      }
+
+      const showTracks = (filter === 'all' || filter === 'songs') && popupState.tracks.length > 0;
+      if (showTracks) {
+        addSectionLabel(trFn('Songs'));
+        const tracks = popupState.tracks;
+        const limitTracks = filter === 'all' ? tracks.slice(0, 6) : tracks.slice(0, 16);
+        const topTrack = limitTracks[0];
+        if (topTrack && filter === 'all') {
+          renderedCount++;
+          const topThumb = typeof window.getTrackThumbUrl === 'function' ? window.getTrackThumbUrl(topTrack) : (topTrack.thumbnail || topTrack.cover || '');
+          const topArtist = cleanArtistLabel(topTrack.artist);
+          const topCard = document.createElement('div');
+          topCard.className = 'msp-top-card';
+          topCard.setAttribute('role', 'button');
+          topCard.tabIndex = 0;
+          topCard.innerHTML = `<div class="msp-top-cover-wrap">${topThumb ? `<img class="msp-top-cover" src="${esc(topThumb)}" alt="" loading="eager" decoding="async" onerror="this.style.display='none'">` : ''}</div><div class="msp-top-info"><div class="msp-top-title msp-fade-text">${esc(topTrack.title || 'Untitled')}</div><div class="msp-top-sub msp-fade-text">${esc(topArtist)}</div></div>`;
+          topCard.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            if (typeof window.recordSearchTrack === 'function') {
+              try { window.recordSearchTrack(topTrack); } catch (_) {}
+            }
+            if (typeof window.setExact === 'function') window.setExact(topTrack);
+            if (typeof window.playTrack === 'function') {
+              window.playTrack(topTrack, tracks, 0, 'search');
+            }
+            closeMobileSearch();
+          });
+          frag.appendChild(topCard);
+        }
+
+        const startIdx = filter === 'all' ? 1 : 0;
+        const listEl = document.createElement('div');
+        listEl.className = 'msp-tracks-list';
+        limitTracks.slice(startIdx).forEach((tr, idx) => {
+          renderedCount++;
+          const realIdx = idx + startIdx;
+          const thumb = typeof window.getTrackThumbUrl === 'function' ? window.getTrackThumbUrl(tr) : (tr.thumbnail || tr.cover || '');
+          const artist = cleanArtistLabel(tr.artist);
+          const row = document.createElement('div');
+          row.className = 'msp-row';
+          row.setAttribute('role', 'button');
+          row.tabIndex = 0;
+          row.innerHTML = `<div class="msp-thumb">${thumb ? `<img src="${esc(thumb)}" alt="" loading="eager" decoding="async" onerror="this.style.display='none'">` : ''}</div><div class="msp-info"><div class="msp-title msp-fade-text">${esc(tr.title || 'Untitled')}</div><div class="msp-sub msp-fade-text">${esc(artist)}</div></div>`;
+          row.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            if (typeof window.recordSearchTrack === 'function') {
+              try { window.recordSearchTrack(tr); } catch (_) {}
+            }
+            if (typeof window.setExact === 'function') window.setExact(tr);
+            if (typeof window.playTrack === 'function') {
+              window.playTrack(tr, tracks, realIdx, 'search');
+            }
+            closeMobileSearch();
+          });
+          listEl.appendChild(row);
+        });
+        frag.appendChild(listEl);
+      }
+
+      const showAlbums = (filter === 'all' || filter === 'albums') && popupState.albums.length > 0;
+      if (showAlbums) {
+        addSectionLabel(trFn('Albums'));
+        const items = filter === 'all' ? popupState.albums.slice(0, 4) : popupState.albums;
+        const albumList = document.createElement('div');
+        albumList.className = 'msp-entity-list msp-albums-list';
+        items.forEach((alb) => {
+          renderedCount++;
+          const subParts = [];
+          if (alb.artist) subParts.push(alb.artist);
+          if (alb.year) subParts.push(alb.year);
+          const sub = subParts.length ? subParts.join(' · ') : trFn('Album');
+          const row = document.createElement('div');
+          row.className = 'msp-row msp-row-album';
+          row.setAttribute('role', 'button');
+          row.tabIndex = 0;
+          row.innerHTML = `<div class="msp-thumb msp-thumb-square">${alb.cover ? `<img src="${esc(alb.cover)}" alt="" loading="eager" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 13a3 3 0 110-6 3 3 0 010 6z"/></svg>'}</div><div class="msp-info"><div class="msp-title msp-entity-title msp-fade-text">${esc(alb.title || 'Album')}</div><div class="msp-sub msp-entity-sub msp-fade-text">${esc(sub)}</div></div>`;
+          row.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            if (typeof window.recordSearchQuery === 'function') {
+              try { window.recordSearchQuery(popupState.query, alb.cover || ''); } catch (_) {}
+            }
+            closeMobileSearch();
+            if (typeof window.openAlbum === 'function') {
+              window.openAlbum(alb);
+            }
+          });
+          albumList.appendChild(row);
+        });
+        frag.appendChild(albumList);
+      }
+
+      const showPlaylists = (filter === 'all' || filter === 'playlists') && popupState.playlists.length > 0;
+      if (showPlaylists) {
+        addSectionLabel(trFn('Playlists'));
+        const items = filter === 'all' ? popupState.playlists.slice(0, 4) : popupState.playlists;
+        const plList = document.createElement('div');
+        plList.className = 'msp-entity-list msp-playlists-list';
+        items.forEach((pl) => {
+          renderedCount++;
+          const metaParts = [];
+          if (pl.author) metaParts.push(pl.author);
+          if (pl.trackCount) metaParts.push(`${pl.trackCount} ${trFn('songs')}`);
+          const sub = metaParts.length ? metaParts.join(' · ') : trFn('Playlist');
+          const row = document.createElement('div');
+          row.className = 'msp-row msp-row-playlist';
+          row.setAttribute('role', 'button');
+          row.tabIndex = 0;
+          row.innerHTML = `<div class="msp-thumb msp-thumb-square">${pl.cover ? `<img src="${esc(pl.cover)}" alt="" loading="eager" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.5 3.75v11.25a3.75 3.75 0 11-2.25-3.435V6.75h-9v10.5A3.75 3.75 0 116 13.815V3a.75.75 0 01.75-.75h12a.75.75 0 01.75.75z"/></svg>'}</div><div class="msp-info"><div class="msp-title msp-entity-title msp-fade-text">${esc(pl.title || 'Playlist')}</div><div class="msp-sub msp-entity-sub msp-fade-text">${esc(sub)}</div></div>`;
+          row.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            if (typeof window.recordSearchQuery === 'function') {
+              try { window.recordSearchQuery(popupState.query, pl.cover || ''); } catch (_) {}
+            }
+            closeMobileSearch();
+            if (typeof window.openAlbum === 'function') {
+              window.openAlbum({
+                id: pl.id || ('remote_pl_' + encodeURIComponent(pl.url || pl.title || '')),
+                title: pl.title || 'Playlist',
+                artist: pl.author || 'Public Playlist',
+                cover: pl.cover || '',
+                trackCount: pl.trackCount || 0,
+                type: 'Playlist',
+                remotePlaylistUrl: pl.url || ''
+              });
+            }
+          });
+          plList.appendChild(row);
+        });
+        frag.appendChild(plList);
+      }
+
+      if (renderedCount === 0) {
+        const emptyText = popupState.loading ? trFn('Searching...') : trFn('No results found');
+        inner.innerHTML = `<div class="msp-empty">${esc(emptyText)}</div>`;
+      } else {
+        inner.appendChild(frag);
+      }
+
       if (scrollHost) scrollHost.scrollTop = 0;
       animatePopupHeight(true);
       updateMspScrollHint();
+      requestAnimationFrame(() => syncMspOverflowFade(inner));
     };
 
     const runMobilePopupSearch = async (rawQuery) => {
@@ -803,23 +1081,101 @@
       }
       const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
       popupAbort = ctrl;
+      const fetchOpts = ctrl ? { signal: ctrl.signal } : undefined;
+
+      popupState.query = q;
+      popupState.loading = true;
+      popupState.error = '';
+      popupState.tracks = [];
+      popupState.artists = [];
+      popupState.albums = [];
+      popupState.playlists = [];
+      popupState.primaryArtist = null;
       renderPopupSpinner();
 
-      try {
-        const port = (window.state && window.state.serverPort) || 38472;
-        const searchPlat = getMobileSearchApiPlatform();
-        const url = `http://127.0.0.1:${port}/api/search?q=${encodeURIComponent(q)}&platform=${encodeURIComponent(searchPlat)}&limit=18`;
-        const res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
-        const data = await res.json();
-        if (token !== popupToken) return;
-        const rawTracks = Array.isArray(data && data.tracks) ? data.tracks : (Array.isArray(data && data.results) ? data.results : []);
-        const filteredTracks = searchPlat === 'rifflibrary' ? rawTracks : rawTracks.filter((tr) => tr && tr.platform === searchPlat);
-        const tracks = filteredTracks.length ? filteredTracks : rawTracks;
-        if (typeof window.markSearch === 'function') window.markSearch(tracks);
-        renderPopupTracks(tracks, q);
-      } catch (err) {
-        if (token !== popupToken || (err && err.name === 'AbortError')) return;
-        renderPopupTracks([], q);
+      const port = (window.state && window.state.serverPort) || 38472;
+      const searchPlat = getMobileSearchApiPlatform();
+      let apiArtistsCache = null;
+
+      const recomputeArtists = () => {
+        popupState.artists = extractMobileSearchArtists(
+          q,
+          popupState.tracks,
+          popupState.albums,
+          apiArtistsCache,
+          popupState.primaryArtist
+        );
+      };
+
+      const tracksPromise = fetch(`http://127.0.0.1:${port}/api/search?q=${encodeURIComponent(q)}&platform=${encodeURIComponent(searchPlat)}&limit=18`, fetchOpts)
+        .then((res) => res.json())
+        .then((data) => {
+          if (token !== popupToken) return;
+          const rawTracks = Array.isArray(data && data.tracks) ? data.tracks : (Array.isArray(data && data.results) ? data.results : []);
+          const filteredTracks = searchPlat === 'rifflibrary' ? rawTracks : rawTracks.filter((tr) => tr && tr.platform === searchPlat);
+          const tracks = filteredTracks.length ? filteredTracks : rawTracks;
+          if (typeof window.markSearch === 'function') window.markSearch(tracks);
+          popupState.tracks = tracks;
+          apiArtistsCache = Array.isArray(data && data.artists) ? data.artists : apiArtistsCache;
+          recomputeArtists();
+          popupState.loading = false;
+          renderPopupResults();
+        })
+        .catch((err) => {
+          if (token !== popupToken || (err && err.name === 'AbortError')) return;
+          popupState.loading = false;
+          if (!popupState.albums.length && !popupState.playlists.length && !popupState.artists.length) {
+            popupState.error = typeof window.t === 'function' ? window.t('Failed to load search results') : 'Failed to load search results';
+          }
+          renderPopupResults();
+        });
+
+      const albumsPromise = q.length >= 2
+        ? fetch(`http://127.0.0.1:${port}/api/albums/search?q=${encodeURIComponent(q)}`, fetchOpts)
+            .then((res) => res.json())
+            .then((data) => {
+              if (token !== popupToken) return;
+              if (data && data.success && Array.isArray(data.albums)) {
+                popupState.albums = data.albums;
+                recomputeArtists();
+                renderPopupResults();
+              }
+            })
+            .catch(() => {})
+        : Promise.resolve();
+
+      const playlistsPromise = q.length >= 2
+        ? fetch(`http://127.0.0.1:${port}/api/playlists/search?q=${encodeURIComponent(q)}`, fetchOpts)
+            .then((res) => res.json())
+            .then((data) => {
+              if (token !== popupToken) return;
+              if (data && data.success && Array.isArray(data.playlists)) {
+                popupState.playlists = data.playlists;
+                renderPopupResults();
+              }
+            })
+            .catch(() => {})
+        : Promise.resolve();
+
+      const artistPromise = q.length >= 2
+        ? fetch(`http://127.0.0.1:${port}/api/artist?name=${encodeURIComponent(q)}`, fetchOpts)
+            .then((res) => res.json())
+            .then((data) => {
+              if (token !== popupToken) return;
+              const info = data && data.artist ? data.artist : null;
+              if (info && info.name && info.name.toLowerCase().includes(q.toLowerCase())) {
+                popupState.primaryArtist = info;
+                recomputeArtists();
+                renderPopupResults();
+              }
+            })
+            .catch(() => {})
+        : Promise.resolve();
+
+      await Promise.allSettled([tracksPromise, albumsPromise, playlistsPromise, artistPromise]);
+      if (token === popupToken && popupState.loading) {
+        popupState.loading = false;
+        renderPopupResults();
       }
     };
 
@@ -834,6 +1190,8 @@
       if (q) {
         runMobilePopupSearch(q);
       } else {
+        popupState.filter = 'all';
+        syncMspFilterButtons();
         clearMobilePopupResults(true);
       }
       if (searchInput) {
@@ -2338,33 +2696,19 @@
       }
     });
 
-    const btnPlaybarMore = document.getElementById('btn-playbar-more');
-    if (btnPlaybarMore && !btnPlaybarMore._mobileBound) {
-      btnPlaybarMore._mobileBound = true;
-      btnPlaybarMore.addEventListener('click', (e) => {
+    const btnPlaybarNext = document.getElementById('btn-playbar-next');
+    if (btnPlaybarNext && !btnPlaybarNext._mobileBound) {
+      btnPlaybarNext._mobileBound = true;
+      btnPlaybarNext.addEventListener('click', (e) => {
         if (!isMobile()) return;
+        e.preventDefault();
         e.stopPropagation();
         e.stopImmediatePropagation();
-        if (typeof window.isMobileTrackSheetOpen === 'function' && window.isMobileTrackSheetOpen()) {
-          window._lastPlaybarMenuDismissedAt = Date.now();
-          window.closeMobileTrackSheet();
-          return;
-        }
-        const menu = document.getElementById('riff-context-menu') || document.querySelector('.riff-ctx-menu');
-        if (menu && menu.classList.contains('open')) {
-          window._lastPlaybarMenuDismissedAt = Date.now();
-          if (typeof window.closeTrackContextMenu === 'function') {
-            window.closeTrackContextMenu();
-          } else {
-            menu.classList.remove('open');
-          }
-          return;
-        }
-        if (Date.now() - (window._lastPlaybarMenuDismissedAt || 0) < 280) {
-          return;
-        }
-        if (window.state && window.state.currentTrack && typeof window.openTrackContextMenu === 'function') {
-          window.openTrackContextMenu(e, window.state.currentTrack, { row: btnPlaybarMore, index: window.state.queueIndex, isPlaybarMore: true });
+        if (typeof window.playNext === 'function') {
+          window.playNext();
+        } else {
+          const nextBtn = document.getElementById('btn-next');
+          if (nextBtn) nextBtn.click();
         }
       }, { capture: true });
     }
@@ -2413,6 +2757,7 @@
     const closeBtn = document.getElementById('btn-close-tv-karaoke');
 
     const moreBtn = document.getElementById('btn-tvk-more');
+    const trackMoreBtn = document.getElementById('btn-tvk-track-more');
     const dragHandle = document.getElementById('tvk-mobile-drag-handle');
     const moreMenu = document.getElementById('tvk-more-menu');
     const menuEdit = document.getElementById('btn-tvk-menu-edit');
@@ -2432,6 +2777,9 @@
     }
     if (moreBtn && moreBtn.parentElement !== headerActions) {
       headerActions.appendChild(moreBtn);
+    }
+    if (trackMoreBtn && trackMoreBtn.parentElement !== headerActions) {
+      headerActions.appendChild(trackMoreBtn);
     }
     if (headerActions && headerActions.parentElement !== header) {
       header.appendChild(headerActions);
@@ -2484,7 +2832,7 @@
         header.style.setProperty('min-height', '38px', 'important');
         header.style.setProperty('max-height', '38px', 'important');
       }
-      [closeBtn, moreBtn].forEach((btn) => {
+      [closeBtn, moreBtn, trackMoreBtn].forEach((btn) => {
         if (!btn) return;
         btn.style.setProperty('position', 'relative', 'important');
         btn.style.setProperty('top', 'auto', 'important');
@@ -2847,10 +3195,31 @@
       moreBtn.onclick = (e) => {
         e.preventDefault();
         e.stopPropagation();
+        if (typeof window.isMobileTrackSheetOpen === 'function' && window.isMobileTrackSheetOpen()) {
+          window.closeMobileTrackSheet();
+        }
         if (isTvkMoreSheetOpen()) {
           closeTvkMoreSheet();
         } else {
           openTvkMoreSheet();
+        }
+      };
+    }
+
+    if (trackMoreBtn) {
+      trackMoreBtn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        if (isTvkMoreSheetOpen()) {
+          closeTvkMoreSheet();
+        }
+        if (typeof window.isMobileTrackSheetOpen === 'function' && window.isMobileTrackSheetOpen()) {
+          window.closeMobileTrackSheet();
+          return;
+        }
+        if (window.state && window.state.currentTrack && typeof window.openTrackContextMenu === 'function') {
+          window.openTrackContextMenu(e, window.state.currentTrack, { row: trackMoreBtn, index: window.state.queueIndex, isTvkTrackMore: true });
         }
       };
     }
@@ -7568,60 +7937,23 @@
           if (isMobileTrackSheetOpen()) return;
           const menu = document.getElementById('riff-context-menu') || document.querySelector('.riff-ctx-menu') || document.querySelector('.context-menu');
           if (menu && menu.classList.contains('open')) {
-            const isFromPlaybar = Boolean(
-              (options && (options.isPlaybarMore || options.row?.id === 'btn-playbar-more' || options.row?.closest?.('#playbar'))) ||
-              (e && e.target && (e.target.closest('#btn-playbar-more') || e.target.closest('#playbar')))
-            );
-
             const positionMenu = () => {
-              if (isFromPlaybar) {
-                const btnMore = document.getElementById('btn-playbar-more');
-                const playbarEl = document.getElementById('playbar');
-                const btnRect = btnMore ? btnMore.getBoundingClientRect() : null;
-                const playbarRect = playbarEl ? playbarEl.getBoundingClientRect() : null;
+              menu.style.bottom = 'auto';
+              menu.style.maxHeight = '';
+              menu.classList.remove('playbar-ctx-menu');
+              menu.style.transformOrigin = 'center center';
 
-                const avoidTop = Math.min(
-                  btnRect && btnRect.top > 0 ? btnRect.top : window.innerHeight,
-                  playbarRect && playbarRect.top > 0 ? playbarRect.top : window.innerHeight
-                );
-
-                const gap = 10;
-                const topSafe = 52 + 10;
-                const bottomDist = Math.max(0, window.innerHeight - (avoidTop - gap));
-                const availableHeight = Math.max(160, (avoidTop - gap) - topSafe);
-
-                menu.style.top = 'auto';
-                menu.style.bottom = `${Math.round(bottomDist)}px`;
-                menu.style.maxHeight = `${Math.round(availableHeight)}px`;
-                menu.style.overflowY = 'auto';
-                menu.style.webkitOverflowScrolling = 'touch';
-
-                const menuWidth = menu.offsetWidth || 230;
-                let left = (btnRect && btnRect.right > 0 ? btnRect.right : window.innerWidth) - menuWidth;
-                left = Math.max(10, Math.min(window.innerWidth - menuWidth - 10, left));
-
-                menu.style.left = `${Math.round(left)}px`;
-                menu.style.right = 'auto';
-                menu.style.transformOrigin = 'bottom right';
-                menu.classList.add('playbar-ctx-menu');
-              } else {
-                menu.style.bottom = 'auto';
-                menu.style.maxHeight = '';
-                menu.classList.remove('playbar-ctx-menu');
-                menu.style.transformOrigin = 'center center';
-
-                const rect = menu.getBoundingClientRect();
-                let left = parseFloat(menu.style.left) || 8;
-                let top = parseFloat(menu.style.top) || 8;
-                if (left + rect.width > window.innerWidth - 8) {
-                  left = Math.max(8, window.innerWidth - rect.width - 8);
-                }
-                if (top + rect.height > window.innerHeight - 8) {
-                  top = Math.max(8, window.innerHeight - rect.height - 8);
-                }
-                menu.style.left = `${left}px`;
-                menu.style.top = `${top}px`;
+              const rect = menu.getBoundingClientRect();
+              let left = parseFloat(menu.style.left) || 8;
+              let top = parseFloat(menu.style.top) || 8;
+              if (left + rect.width > window.innerWidth - 8) {
+                left = Math.max(8, window.innerWidth - rect.width - 8);
               }
+              if (top + rect.height > window.innerHeight - 8) {
+                top = Math.max(8, window.innerHeight - rect.height - 8);
+              }
+              menu.style.left = `${left}px`;
+              menu.style.top = `${top}px`;
             };
 
             positionMenu();

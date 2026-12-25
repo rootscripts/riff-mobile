@@ -7860,7 +7860,6 @@ function bindCoverHoldZoom(wrapEl) {
     '#btn-toggle-queue-panel svg': 'queue_music',
     '#btn-sb-lib-search svg': 'search',
     '#btn-sb-lib-sort svg': 'sort',
-    '#btn-playbar-more svg': 'more_vert',
     '#btn-playbar-share svg': 'share',
     '#btn-edit-current-track svg': 'edit',
     '#btn-close-right-panel svg': 'close'

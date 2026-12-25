@@ -352,7 +352,7 @@
     width: auto !important;
     padding: 4px !important;
     font-size: calc(13px * var(--font-scale, 1)) !important;
-    z-index: 99999 !important;
+    z-index: 100270 !important;
     box-sizing: border-box !important;
   }
 
@@ -1277,29 +1277,29 @@
     height: 18px !important;
   }
 
-  .playbar #btn-playbar-more {
+  .playbar #btn-playbar-next {
     order: 5 !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
-    width: 28px !important;
-    height: 28px !important;
-    min-width: 28px !important;
-    min-height: 28px !important;
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
     padding: 0 !important;
     margin: 0 !important;
     background: transparent !important;
     border: none !important;
     border-radius: 50% !important;
-    color: var(--md-sys-color-on-surface-variant) !important;
+    color: var(--md-sys-color-on-surface) !important;
     flex-shrink: 0 !important;
     cursor: pointer !important;
     box-shadow: none !important;
   }
 
-  .playbar #btn-playbar-more svg {
-    width: 17px !important;
-    height: 17px !important;
+  .playbar #btn-playbar-next svg {
+    width: 22px !important;
+    height: 22px !important;
   }
 
   .playbar #btn-edit-current-track,
@@ -4140,7 +4140,8 @@
   }
 
   html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #tv-karaoke:not(#_):not(#_) #btn-close-tv-karaoke,
-  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #tv-karaoke:not(#_):not(#_) #btn-tvk-more {
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #tv-karaoke:not(#_):not(#_) #btn-tvk-more,
+  html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #tv-karaoke:not(#_):not(#_) #btn-tvk-track-more {
     background: rgba(18, 18, 22, 0.34) !important;
     background-color: rgba(18, 18, 22, 0.34) !important;
     color: #ffffff !important;
@@ -8859,7 +8860,7 @@
   }
 
   html body footer#playbar.playbar #btn-toggle-fav,
-  html body footer#playbar.playbar #btn-playbar-more {
+  html body footer#playbar.playbar #btn-playbar-next {
     position: relative !important;
     z-index: 2 !important;
     width: 36px !important;
@@ -8882,7 +8883,7 @@
   }
 
   html body footer#playbar.playbar #btn-toggle-fav svg,
-  html body footer#playbar.playbar #btn-playbar-more svg {
+  html body footer#playbar.playbar #btn-playbar-next svg {
     width: 22px !important;
     height: 22px !important;
     min-width: 22px !important;
@@ -8890,7 +8891,7 @@
   }
 
   html body footer#playbar.playbar #btn-toggle-fav .ms-injected-icon,
-  html body footer#playbar.playbar #btn-playbar-more .ms-injected-icon {
+  html body footer#playbar.playbar #btn-playbar-next .ms-injected-icon {
     font-size: 22px !important;
     width: 22px !important;
     height: 22px !important;
@@ -8944,11 +8945,12 @@
     height: 26px !important;
   }
 
-  html body footer#playbar.playbar #btn-playbar-more {
+  html body footer#playbar.playbar #btn-playbar-next {
     order: 5 !important;
-    width: 28px !important;
-    min-width: 28px !important;
-    max-width: 28px !important;
+    width: 36px !important;
+    min-width: 36px !important;
+    max-width: 36px !important;
+    color: var(--md-sys-color-on-surface) !important;
   }
 
   html body .track-row .track-row-actions > :is(.btn-row-more, .track-more-btn, .btn-track-menu) {
@@ -19976,7 +19978,8 @@ html body #tv-karaoke:not(#_):not(#_) #tvk-mobile-drag-handle {
 }
 
 html body #tv-karaoke:not(#_):not(#_) #btn-close-tv-karaoke,
-html body #tv-karaoke:not(#_):not(#_) #btn-tvk-more {
+html body #tv-karaoke:not(#_):not(#_) #btn-tvk-more,
+html body #tv-karaoke:not(#_):not(#_) #btn-tvk-track-more {
   width: 38px !important;
   height: 38px !important;
   min-width: 38px !important;
@@ -20003,7 +20006,8 @@ html body #tv-karaoke:not(#_):not(#_) #btn-tvk-more {
 }
 
 html body #tv-karaoke:not(#_):not(#_) #btn-close-tv-karaoke svg,
-html body #tv-karaoke:not(#_):not(#_) #btn-tvk-more svg {
+html body #tv-karaoke:not(#_):not(#_) #btn-tvk-more svg,
+html body #tv-karaoke:not(#_):not(#_) #btn-tvk-track-more svg {
   width: 20px !important;
   height: 20px !important;
   min-width: 20px !important;
@@ -21854,6 +21858,7 @@ html body #tv-karaoke .tvk-controls .btn-play-pause,
 html body #tv-karaoke .tv-karaoke-close,
 html body #tv-karaoke #btn-close-tv-karaoke,
 html body #tv-karaoke #btn-tvk-more,
+html body #tv-karaoke #btn-tvk-track-more,
 html body #tv-karaoke #btn-tvk-lyrics-toggle,
 html body #tv-karaoke #btn-tvk-presets,
 html body #tv-karaoke #btn-tvk-save-track,
@@ -22289,4 +22294,182 @@ html body .sp-sec-head h2 > span,
 html body .hd-sec-title,
 html body .hd-sec-title > span {
   font-size: 25.5px !important;
+}
+
+html body #mobile-search-results-popup .msp-filter-bar {
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 8px 8px 4px 8px !important;
+  box-sizing: border-box !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  white-space: nowrap !important;
+  -webkit-overflow-scrolling: touch !important;
+  scrollbar-width: none !important;
+  background: transparent !important;
+}
+
+html body #mobile-search-results-popup .msp-filter-bar::-webkit-scrollbar {
+  display: none !important;
+}
+
+html body #mobile-search-results-popup .msp-filter-chip {
+  flex: 0 0 auto !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 12px !important;
+  border-radius: 999px !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent) !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+  font-family: 'Inter', var(--font-family), sans-serif !important;
+  font-size: calc(12.5px * var(--font-scale, 1)) !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  -webkit-tap-highlight-color: transparent !important;
+  transition: background-color 150ms ease, color 150ms ease !important;
+}
+
+html body #mobile-search-results-popup .msp-filter-chip.active {
+  background: var(--md-sys-color-on-surface) !important;
+  color: var(--md-sys-color-surface) !important;
+}
+
+html body #mobile-search-results-popup .msp-section-label {
+  font-family: 'Inter', var(--font-family), sans-serif !important;
+  font-size: calc(11.5px * var(--font-scale, 1)) !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+  padding: 8px 8px 2px 8px !important;
+  margin: 0 !important;
+  background: transparent !important;
+}
+
+html body #mobile-search-results-popup .msp-entity-list {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  background: transparent !important;
+}
+
+html body #mobile-search-results-popup .msp-row-artist,
+html body #mobile-search-results-popup .msp-row-album,
+html body #mobile-search-results-popup .msp-row-playlist {
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  border-radius: 10px !important;
+  padding: 6px 8px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  cursor: pointer !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+
+html body #mobile-search-results-popup .msp-thumb-round {
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  border-radius: 50% !important;
+  overflow: hidden !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent) !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+}
+
+html body #mobile-search-results-popup .msp-thumb-square {
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  border-radius: 8px !important;
+  overflow: hidden !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent) !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+}
+
+html body #mobile-search-results-popup .msp-thumb-round img,
+html body #mobile-search-results-popup .msp-thumb-square img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  display: block !important;
+}
+
+html body #mobile-search-results-popup .msp-entity-title {
+  font-family: 'Inter', var(--font-family), sans-serif !important;
+  font-size: calc(14px * var(--font-scale, 1)) !important;
+  font-weight: 500 !important;
+  color: var(--md-sys-color-on-surface) !important;
+  line-height: 1.25 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  min-width: 0 !important;
+}
+
+html body #mobile-search-results-popup .msp-entity-sub {
+  font-family: 'Inter', var(--font-family), sans-serif !important;
+  font-size: calc(12.5px * var(--font-scale, 1)) !important;
+  font-weight: 400 !important;
+  color: var(--md-sys-color-on-surface-variant) !important;
+  line-height: 1.25 !important;
+}
+
+html body #mobile-search-results-popup .msp-verified-icon {
+  color: var(--md-sys-color-primary) !important;
+  flex-shrink: 0 !important;
+}
+
+html body #mobile-search-results-popup .msp-fade-text {
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: clip !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
+html body #mobile-search-results-popup .msp-fade-text.is-overflowing {
+  -webkit-mask-image: linear-gradient(to right, var(--md-sys-color-on-surface-solid) 0%, var(--md-sys-color-on-surface-solid) calc(100% - 22px), transparent 100%) !important;
+  mask-image: linear-gradient(to right, var(--md-sys-color-on-surface-solid) 0%, var(--md-sys-color-on-surface-solid) calc(100% - 22px), transparent 100%) !important;
+}
+
+@media (hover: hover) {
+  html body #mobile-search-results-popup .msp-filter-chip:not(.active):hover {
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 14%, transparent) !important;
+  }
+
+  html body #mobile-search-results-popup .msp-row:hover {
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent) !important;
+  }
+}
+
+html body #tv-karaoke:not(#_):not(#_) .tvk-mobile-header-actions {
+  gap: 8px !important;
+}
+
+html body #tv-karaoke:not(#_):not(#_) #btn-tvk-track-more::before,
+html body #tv-karaoke:not(#_):not(#_) #btn-tvk-track-more::after {
+  content: none !important;
+  display: none !important;
 }

@@ -1028,7 +1028,7 @@
       }
     };
 
-    const albumCacheKey = 'album_tracks_' + album.id;
+    const albumCacheKey = album.remotePlaylistUrl ? ('remote_pl_tracks_' + album.id) : ('album_tracks_' + album.id);
     const cachedAlbum = window.HomeCache && window.HomeCache.get(albumCacheKey, 24 * 3600 * 1000);
 
     let initialTracks = (album.tracks && Array.isArray(album.tracks) && album.tracks.length > 0)
@@ -1054,7 +1054,10 @@
 
     if (!album.tracks || !album.tracks.length || hasRenderedFromCache) {
       try {
-        const res = await fetch(`http://127.0.0.1:${state.serverPort}/api/albums/tracks?id=${encodeURIComponent(album.id)}&title=${encodeURIComponent(album.title || '')}&artist=${encodeURIComponent(album.artist || '')}`);
+        const fetchUrl = album.remotePlaylistUrl
+          ? `http://127.0.0.1:${state.serverPort}/api/playlist-import?url=${encodeURIComponent(album.remotePlaylistUrl)}`
+          : `http://127.0.0.1:${state.serverPort}/api/albums/tracks?id=${encodeURIComponent(album.id)}&title=${encodeURIComponent(album.title || '')}&artist=${encodeURIComponent(album.artist || '')}`;
+        const res = await fetch(fetchUrl);
         const data = await res.json();
         if (currentAlbumRunId !== runId) return;
 
@@ -1063,6 +1066,11 @@
             throw new Error(data && data.error ? data.error : 'Failed to load album tracks');
           }
           return;
+        }
+
+        if (data.cover && !resolvedAlbumCover && coverEl && !(album.gridCovers && album.gridCovers.length >= 4)) {
+          album.cover = data.cover;
+          coverEl.innerHTML = `<img decoding="async" src="${escapeHtml(data.cover)}" alt="${escapeHtml(album.title || '')}" style="width:100%;height:100%;aspect-ratio:1;border-radius:10px;object-fit:cover;box-shadow:none;" />`;
         }
 
         if (window.HomeCache) {
