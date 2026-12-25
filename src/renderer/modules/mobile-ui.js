@@ -281,13 +281,39 @@
     window.addEventListener('pointercancel', endDrag, { capture: true });
   }
 
+  let settingsExitTimer = 0;
+  let settingsSubpageCloseTimer = 0;
+  let settingsSubpageBackTimer = 0;
+  let settingsSubpageForwardTimer = 0;
+
+  function clearMobileSettingsTimers() {
+    if (settingsExitTimer) {
+      clearTimeout(settingsExitTimer);
+      settingsExitTimer = 0;
+    }
+    if (settingsSubpageCloseTimer) {
+      clearTimeout(settingsSubpageCloseTimer);
+      settingsSubpageCloseTimer = 0;
+    }
+    if (settingsSubpageBackTimer) {
+      clearTimeout(settingsSubpageBackTimer);
+      settingsSubpageBackTimer = 0;
+    }
+    if (settingsSubpageForwardTimer) {
+      clearTimeout(settingsSubpageForwardTimer);
+      settingsSubpageForwardTimer = 0;
+    }
+  }
+
   function leaveSettingsToPreviousView() {
     if (typeof window.resetSettingsSearch === 'function') window.resetSettingsSearch();
+    clearMobileSettingsTimers();
     const viewSettings = document.getElementById('view-settings');
     if (viewSettings && isMobile() && viewSettings.classList.contains('active')) {
-      viewSettings.classList.remove('m-settings-enter', 'm-slide-forward', 'm-slide-back', 'mobile-settings-searching', 'searching');
+      viewSettings.classList.remove('m-settings-enter', 'm-slide-forward', 'm-slide-back', 'm-subpage-closing', 'mobile-settings-searching', 'searching');
       viewSettings.classList.add('m-settings-exit');
-      setTimeout(() => {
+      settingsExitTimer = setTimeout(() => {
+        settingsExitTimer = 0;
         viewSettings.classList.remove('active', 'mobile-settings-subpage', 'mobile-settings-searching', 'searching', 'm-settings-exit');
         if (typeof window.closeSettingsModal === 'function') {
           try { window.closeSettingsModal(); } catch (_) {}
@@ -299,12 +325,15 @@
         else if (typeof window.goHome === 'function') window.goHome();
         else {
           const v = document.getElementById('view-' + prev) || document.getElementById('view-discover');
-          if (v) v.classList.add('active');
+          if (v) {
+            v.classList.add('active');
+            setInactiveViewInert(v, false);
+          }
         }
       }, 200);
       return;
     }
-    if (viewSettings) viewSettings.classList.remove('active', 'mobile-settings-subpage');
+    if (viewSettings) viewSettings.classList.remove('active', 'mobile-settings-subpage', 'm-subpage-closing', 'm-settings-exit');
     if (typeof window.closeSettingsModal === 'function') {
       try { window.closeSettingsModal(); } catch (_) {}
     }
@@ -315,7 +344,10 @@
     else if (typeof window.goHome === 'function') window.goHome();
     else {
       const v = document.getElementById('view-' + prev) || document.getElementById('view-discover');
-      if (v) v.classList.add('active');
+      if (v) {
+        v.classList.add('active');
+        setInactiveViewInert(v, false);
+      }
     }
   }
 
@@ -3886,6 +3918,10 @@
     const settingsNav = document.getElementById('settings-nav');
     if (!viewSettings) return;
 
+    clearMobileSettingsTimers();
+    cancelActiveMobileNavTransition();
+    setInactiveViewInert(viewSettings, false);
+
     hydrateMobileAccountUI();
 
     if (isMobile()) {
@@ -3896,7 +3932,8 @@
       document.querySelectorAll('.content-view').forEach(v => {
         if (v !== viewSettings) v.classList.remove('active');
       });
-      viewSettings.classList.remove('hidden', 'm-settings-exit', 'mobile-settings-searching', 'searching');
+      setInactiveViewInert(viewSettings, false);
+      viewSettings.classList.remove('hidden', 'm-settings-exit', 'm-subpage-closing', 'mobile-settings-searching', 'searching');
       viewSettings.classList.add('active', 'm-settings-enter');
       setTimeout(() => viewSettings.classList.remove('m-settings-enter'), 260);
       viewSettings.classList.remove('modal-open');
@@ -4214,13 +4251,18 @@
       const backBtn = subHeader.querySelector('#btn-mobile-settings-back');
       if (backBtn) {
         backBtn.addEventListener('click', () => {
+          clearMobileSettingsTimers();
           if (typeof window.resetSettingsSearch === 'function') window.resetSettingsSearch();
           viewSettings.classList.remove('m-slide-forward');
           viewSettings.classList.add('m-subpage-closing');
-          setTimeout(() => {
+          settingsSubpageCloseTimer = setTimeout(() => {
+            settingsSubpageCloseTimer = 0;
             viewSettings.classList.remove('mobile-settings-subpage', 'm-subpage-closing');
             viewSettings.classList.add('m-slide-back');
-            setTimeout(() => viewSettings.classList.remove('m-slide-back'), 240);
+            settingsSubpageBackTimer = setTimeout(() => {
+              settingsSubpageBackTimer = 0;
+              viewSettings.classList.remove('m-slide-back');
+            }, 240);
             const pane = document.querySelector('#view-settings .settings-pane');
             if (pane) pane.scrollTop = 0;
             const mainContent = document.getElementById('main-content');
@@ -4278,11 +4320,15 @@
       if (e.target.closest('.settings-search-box') || e.target.id === 'settings-search-input') return;
       const btn = e.target.closest('.settings-nav-btn');
       if (btn && btn.dataset.cat) {
+        clearMobileSettingsTimers();
+        setInactiveViewInert(viewSettings, false);
         const cat = btn.dataset.cat;
-        viewSettings.classList.remove('mobile-settings-searching');
-        viewSettings.classList.remove('m-slide-back');
+        viewSettings.classList.remove('mobile-settings-searching', 'm-subpage-closing', 'm-slide-back');
         viewSettings.classList.add('mobile-settings-subpage', 'm-slide-forward');
-        setTimeout(() => viewSettings.classList.remove('m-slide-forward'), 260);
+        settingsSubpageForwardTimer = setTimeout(() => {
+          settingsSubpageForwardTimer = 0;
+          viewSettings.classList.remove('m-slide-forward');
+        }, 260);
         const titleEl = document.getElementById('mobile-settings-subpage-title');
         if (titleEl) {
           if (btn.id === 'settings-nav-account' || cat === 'account') {
@@ -7349,8 +7395,9 @@
 
       if (!isMobile()) {
         syncSettingsViewDOM();
+        document.querySelectorAll('.content-view').forEach((v) => setInactiveViewInert(v, false));
         if (viewLib) viewLib.classList.remove('active');
-        if (viewSettings) viewSettings.classList.remove('mobile-settings-subpage');
+        if (viewSettings) viewSettings.classList.remove('mobile-settings-subpage', 'm-subpage-closing');
         return originalSwitchView.call(this, viewName);
       }
 
