@@ -6723,7 +6723,6 @@
     }
   }
 
-  const MOBILE_TAB_ORDER = ['discover', 'library', 'search'];
   let mobileTabSwitchAnim = null;
   let mobileTabSwitchEl = null;
 
@@ -6734,6 +6733,7 @@
     }
     if (mobileTabSwitchEl) {
       mobileTabSwitchEl.classList.remove('m-tab-entering');
+      mobileTabSwitchEl.style.removeProperty('transform-origin');
       mobileTabSwitchEl = null;
     }
   }
@@ -6747,18 +6747,15 @@
 
     cancelMobileTabSwitchAnim();
 
-    const fromIdx = MOBILE_TAB_ORDER.indexOf(fromViewName);
-    const toIdx = MOBILE_TAB_ORDER.indexOf(toViewName);
-    const dx = (fromIdx >= 0 && toIdx >= 0) ? (toIdx > fromIdx ? 34 : -34) : -24;
-
     viewEl.classList.add('m-tab-entering');
+    viewEl.style.transformOrigin = '50% 42dvh';
     mobileTabSwitchEl = viewEl;
     const anim = viewEl.animate(
       [
-        { opacity: 0, transform: `translate3d(${dx}px, 0, 0) scale(0.982)` },
-        { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' }
+        { opacity: 0, transform: 'scale(0.945)' },
+        { opacity: 1, transform: 'scale(1)' }
       ],
-      { duration: 280, easing: 'cubic-bezier(0.28, 0.85, 0.32, 1)', fill: 'none' }
+      { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'none' }
     );
     mobileTabSwitchAnim = anim;
     const cleanup = () => {
@@ -6767,6 +6764,7 @@
       }
       if (mobileTabSwitchEl === viewEl) {
         viewEl.classList.remove('m-tab-entering');
+        viewEl.style.removeProperty('transform-origin');
         mobileTabSwitchEl = null;
       }
     };
