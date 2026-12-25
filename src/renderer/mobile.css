@@ -21787,11 +21787,17 @@ html body .preset-chip {
   font-size: calc(13px * var(--font-scale, 1)) !important;
 }
 
-html body .preset-chip.has-preset-actions {
-  padding-right: 8px !important;
+html body .preset-chip.has-preset-actions,
+html body .preset-chip[data-is-custom="true"],
+html body #rail-drawer .preset-chip[data-is-custom="true"],
+html body #rail-drawer .preset-chip.has-preset-actions {
+  padding-left: 12px !important;
+  padding-right: 7px !important;
+  gap: 5px !important;
 }
 
 html body .preset-name-label {
+  flex: 0 1 auto !important;
   overflow: hidden !important;
   text-overflow: clip !important;
   white-space: nowrap !important;
@@ -21805,18 +21811,24 @@ html body .preset-name-label.is-overflowing {
 html body .preset-actions {
   display: inline-flex !important;
   align-items: center !important;
-  gap: 4px !important;
+  gap: 2px !important;
+  margin: 0 !important;
+  padding: 0 !important;
   flex-shrink: 0 !important;
 }
 
 html body .preset-btn-action,
 html body .btn-rename-p,
 html body .btn-delete-p {
-  width: 26px !important;
-  height: 26px !important;
-  min-width: 26px !important;
-  min-height: 26px !important;
+  width: 20px !important;
+  height: 20px !important;
+  min-width: 20px !important;
+  min-height: 20px !important;
+  margin: 0 !important;
   padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   background: transparent !important;
   color: currentColor !important;
   opacity: 0.78 !important;
@@ -21824,6 +21836,14 @@ html body .btn-delete-p {
   outline: none !important;
   box-shadow: none !important;
   border-radius: 50% !important;
+}
+
+html body .preset-btn-action svg,
+html body .btn-rename-p svg,
+html body .btn-delete-p svg {
+  width: 13px !important;
+  height: 13px !important;
+  display: block !important;
 }
 
 html body .preset-btn-action:hover,
