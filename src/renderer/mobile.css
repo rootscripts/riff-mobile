@@ -1985,7 +1985,8 @@
 
   html body #np-queue-panel .np-queue-row.playing,
   .np-queue-row.playing {
-    background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent) !important;
+    background: transparent !important;
+    background-color: transparent !important;
     border-radius: 10px !important;
   }
 
@@ -20689,15 +20690,15 @@ html body.perf .riff-explicit-skel::after {
   html body .np-queue-row.playing {
     padding: 6px 10px !important;
     border-radius: 10px !important;
-    background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, var(--md-sys-color-on-surface)) 22%, transparent) !important;
-    background-color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, var(--md-sys-color-on-surface)) 22%, transparent) !important;
+    background: transparent !important;
+    background-color: transparent !important;
     transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1) !important;
   }
 
   html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) #np-queue-panel .np-queue-row.playing,
   html body:is(.theme-light, .light, .light-theme, [data-theme="light"]) .np-queue-row.playing {
-    background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, var(--md-sys-color-on-surface)) 11%, transparent) !important;
-    background-color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, var(--md-sys-color-on-surface)) 11%, transparent) !important;
+    background: transparent !important;
+    background-color: transparent !important;
   }
 
   html body #sp-home .home-compact-row.is-playing {
