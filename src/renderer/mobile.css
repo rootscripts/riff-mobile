@@ -1952,9 +1952,10 @@
     gap: 0 !important;
     width: 100% !important;
     box-sizing: border-box !important;
-    background: color-mix(in srgb, var(--md-sys-color-on-surface) 5%, transparent) !important;
-    border-radius: 10px !important;
-    overflow: hidden !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
@@ -20686,6 +20687,7 @@ html body.perf .riff-explicit-skel::after {
 
   html body #np-queue-panel .np-queue-row.playing,
   html body .np-queue-row.playing {
+    padding: 6px 10px !important;
     border-radius: 10px !important;
     background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, var(--md-sys-color-on-surface)) 22%, transparent) !important;
     background-color: color-mix(in srgb, var(--md-sys-color-on-surface-solid, var(--md-sys-color-on-surface)) 22%, transparent) !important;

@@ -24482,7 +24482,7 @@ html body .riff-slot-viewport:not(#_):not(#_) > .riff-slot-item > :is(.tvk-title
   }
   html body #np-queue-panel .np-queue-card { background: transparent !important; border-radius: 0 !important; gap: 4px !important; }
   html body #np-queue-panel .np-queue-row,
-  html body #np-queue-panel .np-queue-row.playing { background: transparent !important; padding: 6px 0 !important; min-height: 56px !important; gap: 12px !important; border-radius: 8px !important; }
+  html body #np-queue-panel .np-queue-row.playing { background: transparent !important; padding: 6px 10px !important; min-height: 56px !important; gap: 12px !important; border-radius: 10px !important; }
   html body #np-queue-panel .np-queue-row.playing .np-queue-title { color: var(--md-sys-color-primary) !important; font-weight: 600 !important; }
   html body #np-queue-panel:not(.in-tvk) .np-queue-body,
   html body #np-queue-panel.in-tvk .np-queue-body { order: 2 !important; padding: 4px 16px calc(env(safe-area-inset-bottom, 0px) + 16px) 16px !important; }
