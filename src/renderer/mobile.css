@@ -828,7 +828,6 @@
     outline: none !important;
     box-shadow: none !important;
     transform: translate3d(0, 0, 0) !important;
-    will-change: transform !important;
     transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1) !important;
   }
 
@@ -1382,7 +1381,6 @@
     opacity: 1 !important;
     pointer-events: none !important;
     visibility: hidden !important;
-    will-change: transform !important;
     contain: layout paint !important;
     backface-visibility: hidden !important;
     -webkit-backface-visibility: hidden !important;
@@ -4122,13 +4120,10 @@
     align-items: center !important;
     justify-content: center !important;
     flex-shrink: 0 !important;
-    background: rgba(18, 18, 22, 0.34) !important;
-    background-color: rgba(18, 18, 22, 0.34) !important;
-    border: none !important;
-    outline: none !important;
-    box-shadow: none !important;
-    backdrop-filter: blur(10px) !important;
-    -webkit-backdrop-filter: blur(10px) !important;
+    background: color-mix(in srgb, var(--md-sys-color-surface-container-highest-solid) 66%, transparent) !important;
+    background-color: color-mix(in srgb, var(--md-sys-color-surface-container-highest-solid) 66%, transparent) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
     border-radius: 50% !important;
     clip-path: none !important;
     -webkit-mask-image: none !important;
@@ -6328,9 +6323,9 @@
     padding: 0 !important;
     margin: 0 !important;
     border-radius: 50% !important;
-    background: rgba(18, 18, 22, 0.56) !important;
-    backdrop-filter: blur(10px) !important;
-    -webkit-backdrop-filter: blur(10px) !important;
+    background: color-mix(in srgb, var(--md-sys-color-surface-container-highest-solid) 86%, transparent) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
@@ -6898,10 +6893,10 @@
     min-height: 44px !important;
     max-height: 44px !important;
     border-radius: 12px !important;
-    background: rgba(255, 255, 255, 0.14) !important;
-    backdrop-filter: blur(10px) !important;
-    -webkit-backdrop-filter: blur(10px) !important;
-    color: #ffffff !important;
+    background: color-mix(in srgb, var(--md-sys-color-surface-container-highest-solid) 82%, transparent) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    color: var(--md-sys-color-on-surface) !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
@@ -8739,7 +8734,6 @@
     transform: scaleX(0);
     transform-origin: left center !important;
     transition: transform 180ms linear;
-    will-change: transform !important;
     contain: strict !important;
     pointer-events: none !important;
     user-select: none !important;
@@ -8762,7 +8756,6 @@
     background: color-mix(in srgb, color-mix(in srgb, var(--playbar-cover-tint, var(--md-sys-color-primary)) 58%, #000000 42%) 40%, transparent) !important;
     transform: scaleX(0);
     transform-origin: left center !important;
-    will-change: transform !important;
     contain: strict !important;
     pointer-events: none !important;
     user-select: none !important;
@@ -10118,7 +10111,6 @@
   html body #tv-karaoke:not(.hidden):not(.closing),
   html body .tv-karaoke:not(.hidden):not(.closing) {
     animation: mobileTvkSlideIn 260ms cubic-bezier(0.32, 0.72, 0, 1) both !important;
-    will-change: transform !important;
     backface-visibility: hidden !important;
   }
 
@@ -10346,13 +10338,10 @@
     align-items: center !important;
     justify-content: center !important;
     flex-shrink: 0 !important;
-    background: rgba(18, 18, 22, 0.34) !important;
-    background-color: rgba(18, 18, 22, 0.34) !important;
-    border: none !important;
-    outline: none !important;
-    box-shadow: none !important;
-    backdrop-filter: blur(10px) !important;
-    -webkit-backdrop-filter: blur(10px) !important;
+    background: color-mix(in srgb, var(--md-sys-color-surface-container-highest-solid) 66%, transparent) !important;
+    background-color: color-mix(in srgb, var(--md-sys-color-surface-container-highest-solid) 66%, transparent) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
     overflow: hidden !important;
     color: #ffffff !important;
     opacity: 1 !important;
@@ -10829,7 +10818,6 @@
     transform: scaleX(0);
     transform-origin: left center !important;
     transition: transform 180ms linear;
-    will-change: transform !important;
     pointer-events: none !important;
     border: none !important;
     box-shadow: none !important;
@@ -10848,12 +10836,11 @@
     left: 0 !important;
     top: 0 !important;
     bottom: 0 !important;
-    width: 0%;
-    border-radius: 0 !important;
-    background: var(--tvk-fg, #ffffff) !important;
+    width: 100% !important;
+    transform: scaleX(0);
+    transform-origin: left center !important;
+    background: var(--tvk-fg, var(--md-sys-color-on-surface)) !important;
     pointer-events: none !important;
-    border: none !important;
-    box-shadow: none !important;
     z-index: 2 !important;
   }
 
@@ -12146,12 +12133,12 @@
 
 
   .track-row {
-    content-visibility: visible;
-    contain: layout style;
+    contain: layout style paint;
   }
   .sp-card {
+    contain: layout style paint;
     content-visibility: auto;
-    contain-intrinsic-size: auto 120px;
+    contain-intrinsic-size: 136px 186px;
   }
 
   .main-content,
@@ -14340,7 +14327,6 @@
     margin: auto !important;
     pointer-events: none !important;
     transform-origin: center !important;
-    will-change: transform, opacity !important;
     transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms cubic-bezier(0.2, 0, 0, 1) !important;
   }
 
@@ -15933,7 +15919,6 @@ html body #audio-settings-modal .dial-ticks-track {
   flex-direction: row !important;
   align-items: center !important;
   gap: 8px !important;
-  will-change: transform !important;
 }
 
 html body #audio-settings-modal .dial-ticks-track i {
@@ -17953,11 +17938,11 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
     border-radius: 50% !important;
     clip-path: none !important;
     -webkit-clip-path: none !important;
-    background: rgba(18, 18, 22, 0.34) !important;
-    background-color: rgba(18, 18, 22, 0.34) !important;
-    backdrop-filter: blur(10px) !important;
-    -webkit-backdrop-filter: blur(10px) !important;
-    color: #ffffff !important;
+    background: color-mix(in srgb, var(--md-sys-color-surface-container-highest-solid) 66%, transparent) !important;
+    background-color: color-mix(in srgb, var(--md-sys-color-surface-container-highest-solid) 66%, transparent) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    color: var(--tvk-fg, var(--md-sys-color-on-surface)) !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -18501,34 +18486,34 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
     box-shadow: none !important;
   }
 
-  html body.ui-bg-blur:not(.perf) #mobile-bottom-nav,
-  html body.ui-bg-blur:not(.perf).mobile-bars-collapsed.has-track:not(.no-track) #mobile-bottom-nav,
-  html body.ui-bg-blur:not(.perf) footer#playbar.playbar,
-  html body.ui-bg-blur:not(.perf) #playbar,
-  html body.ui-bg-blur:not(.perf) #mobile-search-results-popup,
-  html body.ui-bg-blur:not(.perf) #search-history-panel,
-  html body.ui-bg-blur:not(.perf) .search-box-wrapper.mobile-search-open .search-box,
-  html body.ui-bg-blur:not(.perf) #mobile-more-menu,
-  html body.ui-bg-blur:not(.perf) #rail-drawer,
-  html body.ui-bg-blur:not(.perf) #tvk-more-menu,
-  html body.ui-bg-blur:not(.perf) #tvk-panel,
-  html body.ui-bg-blur:not(.perf) #mobile-track-sheet,
-  html body.ui-bg-blur:not(.perf) #mobile-notice-sheet,
-  html body.ui-bg-blur:not(.perf) #mobile-swipe-add-sheet,
-  html body.ui-bg-blur:not(.perf) #bulk-select-bar,
-  html body.ui-bg-blur:not(.perf) .modal-backdrop .dialog-card,
-  html body.ui-bg-blur:not(.perf) .modal-backdrop .settings-card,
-  html body.ui-bg-blur:not(.perf) .modal-backdrop .audio-menu-card,
-  html body.ui-bg-blur:not(.perf) .modal-backdrop .modal-card,
-  html body.ui-bg-blur:not(.perf) .pl-folder-edit-modal,
-  html body.ui-bg-blur:not(.perf) .restart-drawer,
-  html body.ui-bg-blur:not(.perf) .mkt-undo-bar,
-  html body.ui-bg-blur:not(.perf) .riff-ctx-menu,
-  html body.ui-bg-blur:not(.perf) #riff-context-menu,
-  html body.ui-bg-blur:not(.perf) .m3-dropdown-menu,
-  html body.ui-bg-blur:not(.perf) .mobile-lib-create-menu {
-    backdrop-filter: blur(12px) !important;
-    -webkit-backdrop-filter: blur(12px) !important;
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) #mobile-bottom-nav,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur).mobile-bars-collapsed.has-track:not(.no-track) #mobile-bottom-nav,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) footer#playbar.playbar,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) #playbar,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) #mobile-search-results-popup,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) #search-history-panel,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) .search-box-wrapper.mobile-search-open .search-box,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) #mobile-more-menu,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) #rail-drawer,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) #tvk-more-menu,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) #tvk-panel,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) #mobile-track-sheet,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) #mobile-notice-sheet,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) #mobile-swipe-add-sheet,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) #bulk-select-bar,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) .modal-backdrop .dialog-card,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) .modal-backdrop .settings-card,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) .modal-backdrop .audio-menu-card,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) .modal-backdrop .modal-card,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) .pl-folder-edit-modal,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) .restart-drawer,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) .mkt-undo-bar,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) .riff-ctx-menu,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) #riff-context-menu,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) .m3-dropdown-menu,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) .mobile-lib-create-menu {
+    backdrop-filter: blur(clamp(0px, var(--panel-blur, 10px), 12px)) !important;
+    -webkit-backdrop-filter: blur(clamp(0px, var(--panel-blur, 10px), 12px)) !important;
   }
 
   html body.ui-bg-blur:not(.perf) :is(#view-settings .setting-item, #view-settings #tg-account-hero, #view-settings .account-recaps-section, #sp-home > .sp-section > :is(.sp-row, .hd-row, .comm-row, .fav-artists-row, .sp-quick, .home-compact-grid), #favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #artist-tracks-list) {
@@ -18543,54 +18528,54 @@ html body:is(.theme-light, .light, [data-theme="light"]) :is(#cpm-target-menu, #
     backface-visibility: hidden !important;
   }
 
-  html body.cover-bg-on :is(.playbar, .top-nav) {
-    backdrop-filter: blur(12px) saturate(130%) !important;
-    -webkit-backdrop-filter: blur(12px) saturate(130%) !important;
+  html body.cover-bg-on.ui-bg-blur:not(.perf):not(.no-panel-blur) :is(.playbar, .top-nav) {
+    backdrop-filter: blur(clamp(0px, var(--panel-blur, 10px), 12px)) saturate(120%) !important;
+    -webkit-backdrop-filter: blur(clamp(0px, var(--panel-blur, 10px), 12px)) saturate(120%) !important;
   }
 
-  html body.ui-bg-blur:not(.perf) :is(.np-queue-panel, #np-queue-panel, .audio-menu-card, #audio-menu) {
-    backdrop-filter: blur(12px) !important;
-    -webkit-backdrop-filter: blur(12px) !important;
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) :is(.np-queue-panel, #np-queue-panel, .audio-menu-card, #audio-menu) {
+    backdrop-filter: blur(clamp(0px, var(--panel-blur, 10px), 12px)) !important;
+    -webkit-backdrop-filter: blur(clamp(0px, var(--panel-blur, 10px), 12px)) !important;
   }
 
-  html body.ui-bg-blur:not(.perf) #mobile-bottom-nav,
-  html body.ui-bg-blur:not(.perf).mobile-bars-collapsed.has-track:not(.no-track) #mobile-bottom-nav,
-  html body.ui-bg-blur:not(.perf) #mobile-search-results-popup,
-  html body.ui-bg-blur:not(.perf) #search-history-panel,
-  html body.ui-bg-blur:not(.perf) #mobile-more-menu,
-  html body.ui-bg-blur:not(.perf) #rail-drawer,
-  html body.ui-bg-blur:not(.perf) #tvk-more-menu,
-  html body.ui-bg-blur:not(.perf) #mobile-track-sheet,
-  html body.ui-bg-blur:not(.perf) #mobile-notice-sheet,
-  html body.ui-bg-blur:not(.perf) #mobile-swipe-add-sheet,
-  html body.ui-bg-blur:not(.perf) #bulk-select-bar,
-  html body.ui-bg-blur:not(.perf) .modal-backdrop .dialog-card,
-  html body.ui-bg-blur:not(.perf) .modal-backdrop .settings-card,
-  html body.ui-bg-blur:not(.perf) .modal-backdrop .audio-menu-card,
-  html body.ui-bg-blur:not(.perf) .modal-backdrop .modal-card,
-  html body.ui-bg-blur:not(.perf) .pl-folder-edit-modal,
-  html body.ui-bg-blur:not(.perf) .m3-dropdown-menu,
-  html body.ui-bg-blur:not(.perf) .mobile-lib-create-menu {
-    background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #1e1e1e) min(var(--ui-alpha, 100%), 78%), transparent) !important;
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) #mobile-bottom-nav,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur).mobile-bars-collapsed.has-track:not(.no-track) #mobile-bottom-nav,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) #mobile-search-results-popup,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) #search-history-panel,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) #mobile-more-menu,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) #rail-drawer,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) #tvk-more-menu,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) #mobile-track-sheet,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) #mobile-notice-sheet,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) #mobile-swipe-add-sheet,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) #bulk-select-bar,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) .modal-backdrop .dialog-card,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) .modal-backdrop .settings-card,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) .modal-backdrop .audio-menu-card,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) .modal-backdrop .modal-card,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) .pl-folder-edit-modal,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) .m3-dropdown-menu,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) .mobile-lib-create-menu {
+    background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid) min(var(--ui-alpha, 100%), 80%), transparent) !important;
   }
 
-  html body.ui-bg-blur:not(.perf) footer#playbar.playbar,
-  html body.ui-bg-blur:not(.perf) #playbar {
-    background: color-mix(in srgb, color-mix(in srgb, var(--playbar-cover-tint, var(--md-sys-color-surface-container-solid, #181818)) 18%, var(--md-sys-color-surface-container-solid, #181818)) min(var(--ui-alpha, 100%), 78%), transparent) !important;
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) footer#playbar.playbar,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur) #playbar {
+    background: color-mix(in srgb, color-mix(in srgb, var(--playbar-cover-tint, var(--md-sys-color-surface-container-solid)) 18%, var(--md-sys-color-surface-container-solid)) min(var(--ui-alpha, 100%), 80%), transparent) !important;
   }
 
-  html body.ui-bg-blur:not(.perf):is(.light, .theme-light, [data-theme="light"]) #mobile-bottom-nav,
-  html body.ui-bg-blur:not(.perf):is(.light, .theme-light, [data-theme="light"]).mobile-bars-collapsed.has-track:not(.no-track) #mobile-bottom-nav,
-  html body.ui-bg-blur:not(.perf):is(.light, .theme-light, [data-theme="light"]) #mobile-search-results-popup,
-  html body.ui-bg-blur:not(.perf):is(.light, .theme-light, [data-theme="light"]) #search-history-panel,
-  html body.ui-bg-blur:not(.perf):is(.light, .theme-light, [data-theme="light"]) #mobile-more-menu,
-  html body.ui-bg-blur:not(.perf):is(.light, .theme-light, [data-theme="light"]) #rail-drawer,
-  html body.ui-bg-blur:not(.perf):is(.light, .theme-light, [data-theme="light"]) .modal-backdrop .dialog-card,
-  html body.ui-bg-blur:not(.perf):is(.light, .theme-light, [data-theme="light"]) .modal-backdrop .settings-card,
-  html body.ui-bg-blur:not(.perf):is(.light, .theme-light, [data-theme="light"]) .modal-backdrop .audio-menu-card,
-  html body.ui-bg-blur:not(.perf):is(.light, .theme-light, [data-theme="light"]) .m3-dropdown-menu,
-  html body.ui-bg-blur:not(.perf):is(.light, .theme-light, [data-theme="light"]) .mobile-lib-create-menu {
-    background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid, #f2f2f5) min(var(--ui-alpha, 100%), 78%), transparent) !important;
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur):is(.light, .theme-light, [data-theme="light"]) #mobile-bottom-nav,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur):is(.light, .theme-light, [data-theme="light"]).mobile-bars-collapsed.has-track:not(.no-track) #mobile-bottom-nav,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur):is(.light, .theme-light, [data-theme="light"]) #mobile-search-results-popup,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur):is(.light, .theme-light, [data-theme="light"]) #search-history-panel,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur):is(.light, .theme-light, [data-theme="light"]) #mobile-more-menu,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur):is(.light, .theme-light, [data-theme="light"]) #rail-drawer,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur):is(.light, .theme-light, [data-theme="light"]) .modal-backdrop .dialog-card,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur):is(.light, .theme-light, [data-theme="light"]) .modal-backdrop .settings-card,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur):is(.light, .theme-light, [data-theme="light"]) .modal-backdrop .audio-menu-card,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur):is(.light, .theme-light, [data-theme="light"]) .m3-dropdown-menu,
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur):is(.light, .theme-light, [data-theme="light"]) .mobile-lib-create-menu {
+    background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid) min(var(--ui-alpha, 100%), 82%), transparent) !important;
   }
 
   html body #view-settings .mnav-preview-stage {
@@ -19284,7 +19269,7 @@ html body footer#playbar.playbar > .mobile-playbar-progress-fill.is-resetting-pr
 }
 
 html body #tvk-mobile-prog-fill.is-resetting-progress {
-  transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 html body footer#playbar.playbar > .mobile-playbar-progress-fill.is-scrubbing,
@@ -19382,7 +19367,6 @@ html body #tv-karaoke:not(#_):not(#_) #tv-karaoke-artist .riff-explicit-slot {
   inset: 0;
   background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--md-sys-color-on-surface-solid) 24%, transparent) 50%, transparent 100%);
   transform: translate3d(-100%, 0, 0);
-  will-change: transform;
   animation: riffTonalShimmer 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   pointer-events: none;
 }
@@ -19483,7 +19467,6 @@ body.hide-explicit-badges .riff-explicit-slot {
   inset: 0;
   background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--md-sys-color-on-surface-solid) 24%, transparent) 50%, transparent 100%);
   transform: translate3d(-100%, 0, 0);
-  will-change: transform;
   animation: riffTonalShimmer 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   pointer-events: none;
 }
@@ -19733,7 +19716,6 @@ html body #tv-karaoke:not(#_):not(#_) #tvk-hero-art .tvk-hero-layer {
   height: 100% !important;
   opacity: 0;
   transition: opacity 420ms ease;
-  will-change: opacity;
   overflow: hidden !important;
 }
 
@@ -20003,10 +19985,10 @@ html body #tv-karaoke:not(#_):not(#_) #btn-tvk-track-more {
   align-items: center !important;
   justify-content: center !important;
   flex-shrink: 0 !important;
-  background: rgba(14, 14, 18, 0.48) !important;
-  background-color: rgba(14, 14, 18, 0.48) !important;
-  backdrop-filter: blur(10px) !important;
-  -webkit-backdrop-filter: blur(10px) !important;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-highest-solid) 72%, transparent) !important;
+  background-color: color-mix(in srgb, var(--md-sys-color-surface-container-highest-solid) 72%, transparent) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   color: #ffffff !important;
   border: none !important;
   outline: none !important;
@@ -20232,7 +20214,6 @@ html body.perf .riff-explicit-skel::after {
     pointer-events: none !important;
     z-index: 0 !important;
     opacity: 0;
-    will-change: transform, width !important;
     background: color-mix(in srgb, var(--md-sys-color-on-surface-solid) 14%, transparent) !important;
     border: none !important;
     outline: none !important;
@@ -20487,10 +20468,10 @@ html body.perf .riff-explicit-skel::after {
     min-height: 38px !important;
     padding: 0 16px !important;
     border-radius: 12px !important;
-    background: rgba(255, 255, 255, 0.14) !important;
-    backdrop-filter: blur(10px) !important;
-    -webkit-backdrop-filter: blur(10px) !important;
-    color: #ffffff !important;
+    background: color-mix(in srgb, var(--md-sys-color-surface-container-highest-solid) 82%, transparent) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    color: var(--md-sys-color-on-surface) !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
@@ -20742,9 +20723,9 @@ html body.perf .riff-explicit-skel::after {
     align-items: center !important;
     justify-content: center !important;
     flex-shrink: 0 !important;
-    background: color-mix(in srgb, var(--md-sys-color-on-surface-solid, var(--md-sys-color-on-surface)) 16%, transparent) !important;
-    backdrop-filter: blur(12px) !important;
-    -webkit-backdrop-filter: blur(12px) !important;
+    background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid) 88%, transparent) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
     color: var(--md-sys-color-on-surface) !important;
     border: none !important;
     outline: none !important;
@@ -22905,3 +22886,187 @@ html body #tv-karaoke:not(#_):not(#_) .tvk-mobile-header-actions {
     content: none !important;
     display: none !important;
   }
+
+@media (max-width: 768px) {
+  html body .comm-halftone-overlay {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  html body:is(:not(.ui-bg-blur), .no-panel-blur, .perf) :is(
+    #mobile-bottom-nav,
+    footer#playbar.playbar,
+    #playbar,
+    #mobile-search-results-popup,
+    #search-history-panel,
+    .search-box-wrapper.mobile-search-open .search-box,
+    #mobile-more-menu,
+    #rail-drawer,
+    #tvk-more-menu,
+    #tvk-panel,
+    #mobile-track-sheet,
+    #mobile-notice-sheet,
+    #mobile-swipe-add-sheet,
+    #bulk-select-bar,
+    .np-queue-panel,
+    #np-queue-panel,
+    #queue-panel,
+    .audio-menu-card,
+    #audio-menu,
+    .modal-backdrop .dialog-card,
+    .modal-backdrop .settings-card,
+    .modal-backdrop .modal-card,
+    .pl-folder-edit-modal,
+    .restart-drawer,
+    .mkt-undo-bar,
+    .riff-ctx-menu,
+    #riff-context-menu,
+    .m3-dropdown-menu,
+    .mobile-lib-create-menu,
+    .top-nav
+  ) {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  html body:is(:not(.ui-bg-blur), .no-panel-blur, .perf) :is(
+    #mobile-bottom-nav,
+    #mobile-search-results-popup,
+    #search-history-panel,
+    #mobile-more-menu,
+    #rail-drawer,
+    #tvk-more-menu,
+    #mobile-track-sheet,
+    #mobile-notice-sheet,
+    #mobile-swipe-add-sheet,
+    #bulk-select-bar,
+    .np-queue-panel,
+    #np-queue-panel,
+    #queue-panel,
+    .modal-backdrop .dialog-card,
+    .modal-backdrop .settings-card,
+    .modal-backdrop .audio-menu-card,
+    .modal-backdrop .modal-card,
+    .pl-folder-edit-modal,
+    .m3-dropdown-menu,
+    .mobile-lib-create-menu
+  ) {
+    background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid) 96%, transparent) !important;
+  }
+
+  html body:is(:not(.ui-bg-blur), .no-panel-blur, .perf) :is(footer#playbar.playbar, #playbar) {
+    background: color-mix(in srgb, var(--playbar-cover-tint, var(--md-sys-color-surface-container-solid)) 16%, var(--md-sys-color-surface-container-solid)) !important;
+  }
+
+  html body.ui-bg-blur:not(.perf):not(.no-panel-blur):is(.is-animating-nav, .is-dragging-sheet) :is(
+    #mobile-bottom-nav,
+    footer#playbar.playbar,
+    #playbar,
+    #mobile-search-results-popup,
+    #search-history-panel,
+    .np-queue-panel,
+    #np-queue-panel,
+    #mobile-track-sheet,
+    #mobile-notice-sheet,
+    #mobile-swipe-add-sheet
+  ) {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: color-mix(in srgb, var(--md-sys-color-surface-container-high-solid) 94%, transparent) !important;
+  }
+
+  html body.mobile-bars-animating #mobile-bottom-scrim {
+    will-change: transform !important;
+  }
+
+  html body #np-queue-panel:is(.is-sheet-dragging, .is-queue-closing) {
+    will-change: transform !important;
+  }
+
+  html body footer#playbar.playbar > .mobile-playbar-progress-fill:is(.is-scrubbing, .is-resetting-progress),
+  html body #tvk-progress-row.is-scrubbing #tvk-mobile-prog-fill,
+  html body #tvk-mobile-prog-fill.is-resetting-progress {
+    will-change: transform !important;
+  }
+
+  html body :is(
+    #favorites-tracks-list,
+    #playlist-tracks-list,
+    #album-tracks-list,
+    #local-tracks-list,
+    #artist-tracks-list,
+    #artist-popular-tracks-list,
+    #artist-all-tracks-list,
+    #artist-cat-tracks-list,
+    #search-tracks-list,
+    #queue-tracks-list,
+    #history-tracks-list
+  ) .track-row {
+    contain: layout style paint !important;
+    content-visibility: auto !important;
+    contain-intrinsic-size: auto 56px !important;
+  }
+
+  html body :is(.track-row, .track-item):is(.is-swiping, .is-dragging) {
+    contain: none !important;
+    content-visibility: visible !important;
+  }
+
+  html body #np-queue-panel .np-queue-row {
+    contain: layout style paint !important;
+    content-visibility: auto !important;
+    contain-intrinsic-size: auto 54px !important;
+    touch-action: manipulation !important;
+  }
+
+  html body #np-queue-panel .np-queue-row:is(.is-queue-dragging, .is-queue-shifting, .is-queue-settling) {
+    contain: layout style !important;
+    content-visibility: visible !important;
+  }
+
+  html body #mobile-search-results-popup :is(.msp-row, .msp-top-card) {
+    contain: layout style paint !important;
+    content-visibility: auto !important;
+    contain-intrinsic-size: auto 56px !important;
+    touch-action: manipulation !important;
+  }
+
+  html body :is(.sp-card, .hd-artist-card, .search-album-card, .mobile-lib-card) {
+    contain: layout style paint !important;
+    touch-action: manipulation !important;
+  }
+
+  html body .mobile-lib-card.is-dragging {
+    contain: none !important;
+    content-visibility: visible !important;
+  }
+
+  html body #sp-home .home-compact-row {
+    contain: layout style paint !important;
+    content-visibility: auto !important;
+    contain-intrinsic-size: auto 56px !important;
+    touch-action: manipulation !important;
+  }
+
+  html body #sp-home > .sp-section:nth-child(n+3) {
+    content-visibility: auto !important;
+    contain-intrinsic-size: auto 240px !important;
+  }
+
+  html body #sp-home :is(#sp-chart, #sp-trend) {
+    min-height: 186px !important;
+  }
+
+  html body :is(.sp-card-cover, .sp-card-cover img, .track-row-thumb-wrap, .track-row-thumb, .np-queue-art, .np-queue-art img, .msp-thumb, .msp-thumb img, .home-compact-cover-wrap, .home-compact-cover, .hd-artist-avatar-wrap, .hd-artist-avatar, .fav-artist-img, .search-album-cover) {
+    aspect-ratio: 1 / 1 !important;
+  }
+
+  html body :is(.btn-icon-pill, .effect-switch-btn, .m3-dropdown-trigger, .sp-sec-more, .home-compact-toggle-btn) {
+    touch-action: manipulation !important;
+  }
+
+  html body :is(.main-content, .np-queue-body, #mobile-search-results-popup .msp-scroll, .settings-pane, .lyrics-container) {
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior: contain !important;
+  }
+}

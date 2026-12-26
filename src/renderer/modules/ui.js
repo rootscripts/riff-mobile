@@ -2423,7 +2423,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
               const sub = album.year ? `${escapeHtml(album.artist)} · ${escapeHtml(album.year)}` : escapeHtml(album.artist || '');
               return `
                 <div class="search-album-card" role="button" tabindex="0">
-                  ${album.cover ? `<img class="search-album-cover" src="${escapeHtml(album.cover)}" alt="${escapeHtml(album.title)}" loading="lazy" onerror="this.style.display='none'" />` : '<div class="search-album-cover" style="display:flex;align-items:center;justify-content:center;background:var(--md-sys-color-surface-container-high);"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--md-sys-color-outline);"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg></div>'}
+                  ${album.cover ? `<img class="search-album-cover" src="${escapeHtml(album.cover)}" alt="${escapeHtml(album.title)}" loading="lazy" decoding="async" onerror="this.style.display='none'" />` : '<div class="search-album-cover" style="display:flex;align-items:center;justify-content:center;background:var(--md-sys-color-surface-container-high);"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--md-sys-color-outline);"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg></div>'}
                   <div class="search-album-info">
                     <span class="search-album-title" title="${escapeHtml(album.title)}">${escapeHtml(album.title)}</span>
                     <span class="search-album-sub" title="${sub}">${sub}</span>
@@ -2496,7 +2496,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
               return `
                 <div class="search-album-card search-playlist-card" role="button" tabindex="0">
                   <div class="search-playlist-cover-wrap">
-                    ${pl.cover ? `<img class="search-album-cover" src="${escapeHtml(pl.cover)}" alt="${escapeHtml(pl.title)}" loading="lazy" onerror="this.style.display='none'" />` : '<div class="search-album-cover" style="display:flex;align-items:center;justify-content:center;background:var(--md-sys-color-surface-container-high);"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--md-sys-color-outline);"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg></div>'}
+                    ${pl.cover ? `<img class="search-album-cover" src="${escapeHtml(pl.cover)}" alt="${escapeHtml(pl.title)}" loading="lazy" decoding="async" onerror="this.style.display='none'" />` : '<div class="search-album-cover" style="display:flex;align-items:center;justify-content:center;background:var(--md-sys-color-surface-container-high);"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--md-sys-color-outline);"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg></div>'}
                     <button class="search-playlist-add-btn${isSaved ? ' saved' : ''}" type="button" title="${escapeHtml(addTitle)}" aria-label="${escapeHtml(addTitle)}">
                       ${isSaved ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>'}
                     </button>
@@ -2770,7 +2770,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
           <h3 data-i18n>${typeof t === 'function' ? t('Top result') : 'Top result'}</h3>
         </div>
         <div class="search-top-result-card" id="search-top-result-card" role="button" tabindex="0">
-          <img class="search-top-result-cover" src="${escapeHtml(topThumb)}" alt="${escapeHtml(topTrack.title || '')}" onerror="this.style.display='none'" />
+          <img class="search-top-result-cover" src="${escapeHtml(topThumb)}" alt="${escapeHtml(topTrack.title || '')}" decoding="async" onerror="this.style.display='none'" />
           <span class="search-top-result-title" title="${escapeHtml(topTrack.title || '')}">${escapeHtml(topTrack.title || 'untitled')}</span>
           <div class="search-top-result-meta">
             <span class="search-top-result-artist">${escapeHtml(String(topTrack.artist || 'Unknown Artist').replace(/^(?:song|video|песня|видео|трек)\s*[·•]\s*/i, '').trim())}</span>
@@ -2823,6 +2823,11 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     if (!query || !query.trim()) return;
 
     clearQueuedStreamPrefetch();
+    if (state._searchAbort) {
+      try { state._searchAbort.abort(); } catch (_) {}
+    }
+    const searchCtrl = typeof AbortController === 'function' ? new AbortController() : null;
+    state._searchAbort = searchCtrl;
     const searchToken = (state.searchToken || 0) + 1;
     state.searchToken = searchToken;
 
@@ -2876,7 +2881,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       }
       const searchPlat = getSearchApiPlatform();
       const searchUrl = `http://127.0.0.1:${state.serverPort}/api/search?q=${encodeURIComponent(query)}&platform=${searchPlat}&limit=12&offset=0`;
-      const res = await fetch(searchUrl);
+      const res = await fetch(searchUrl, searchCtrl ? { signal: searchCtrl.signal } : undefined);
       const data = await res.json();
       if (state.searchToken !== searchToken) return;
 
@@ -2906,7 +2911,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         fetchArtistCardForSearch(trimmedQuery, searchToken, data.tracks);
       }
     } catch (err) {
-      if (state.searchToken !== searchToken) return;
+      if (state.searchToken !== searchToken || (err && err.name === 'AbortError')) return;
       console.error('Search error:', err);
       const isOff = !navigator.onLine;
       if (el.searchTracksList) {
@@ -3631,7 +3636,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       const lbl = typeof t === 'function' ? t(it.label) : it.label;
       if (it.id === 'reset-audio-source' && it.isNonSearchTrack) {
         btn.innerHTML = `
-          ${it.origThumb ? `<img class="riff-ctx-thumb" src="${escapeHtml(it.origThumb)}" alt="" style="width: 32px !important; height: 32px !important; min-width: 32px !important; min-height: 32px !important; border-radius: 4px !important; object-fit: cover !important; flex-shrink: 0 !important; display: block !important; margin-right: 6px;" onerror="this.style.display='none'">` : it.icon}
+          ${it.origThumb ? `<img class="riff-ctx-thumb" src="${escapeHtml(it.origThumb)}" alt="" loading="lazy" decoding="async" style="width: 32px !important; height: 32px !important; min-width: 32px !important; min-height: 32px !important; border-radius: 4px !important; object-fit: cover !important; flex-shrink: 0 !important; display: block !important; margin-right: 6px;" onerror="this.style.display='none'">` : it.icon}
           <div style="display:flex;flex-direction:column;align-items:flex-start;overflow:hidden;text-align:left;line-height:1.2;flex:1;min-width:0;">
             <span>${lbl}</span>
             <small style="display:inline-flex;align-items:center;gap:4px;font-size:10px;opacity:0.75;white-space:nowrap;overflow:hidden;text-overflow:clip;max-width:190px;">
@@ -4231,7 +4236,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       ${!isAlbum ? `
       <div class="track-row-thumb-wrap">
         <svg class="track-row-fallback-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
-        ${rowThumb ? `<img class="track-row-thumb" width="51" height="51" ${(loadedCoverUrls.has(rowThumb) || ((typeof window.isMobile === 'function' && window.isMobile()) && idx < 16)) ? `src="${escapeHtml(rowThumb)}" data-loaded="1" loading="${idx < 12 ? 'eager' : 'lazy'}"` : `data-src="${escapeHtml(rowThumb)}" loading="lazy"`} alt="" decoding="async" referrerpolicy="no-referrer" onerror="if(this.dataset.triedHq!=='1'&&/^[A-Za-z0-9_-]{11}$/.test('${escapeHtml(track.id||'')}')){this.dataset.triedHq='1';this.src='https://i.ytimg.com/vi/${escapeHtml(track.id||'')}/hqdefault.jpg';}else{this.style.display='none';}">` : ''}
+        ${rowThumb ? `<img class="track-row-thumb" width="51" height="51" ${(loadedCoverUrls.has(rowThumb) || ((typeof window.isMobile === 'function' && window.isMobile()) && idx < 6)) ? `src="${escapeHtml(rowThumb)}" data-loaded="1" loading="${idx < 6 ? 'eager' : 'lazy'}"` : `data-src="${escapeHtml(rowThumb)}" loading="lazy"`} alt="" decoding="async" referrerpolicy="no-referrer" onerror="if(this.dataset.triedHq!=='1'&&/^[A-Za-z0-9_-]{11}$/.test('${escapeHtml(track.id||'')}')){this.dataset.triedHq='1';this.src='https://i.ytimg.com/vi/${escapeHtml(track.id||'')}/hqdefault.jpg';}else{this.style.display='none';}">` : ''}
       </div>` : ''}
       <div class="track-row-info">
       <div class="track-row-title-row">
@@ -9036,7 +9041,7 @@ function bindCoverHoldZoom(wrapEl) {
         const isMatch = (cleanSaved === cleanItemId);
         btn.className = 'app-icon-option' + (isMatch ? ' active' : '');
         btn.dataset.icon = item.id;
-        btn.innerHTML = '<div class="app-icon-option-box"><img src="' + resolveAppIconSrc(item.id) + '" alt="' + item.label + '" draggable="false" /></div><span class="app-icon-option-label">' + item.label + '</span>';
+        btn.innerHTML = '<div class="app-icon-option-box"><img src="' + resolveAppIconSrc(item.id) + '" alt="' + item.label + '" loading="lazy" decoding="async" draggable="false" /></div><span class="app-icon-option-label">' + item.label + '</span>';
         btn.addEventListener('click', () => applyHomeAppIcon(item.id, true));
         grid.appendChild(btn);
       });
@@ -10040,7 +10045,7 @@ function bindCoverHoldZoom(wrapEl) {
       const applied = mktIsApplied(item);
       card.innerHTML = `
         <div class="mkt-cover-wrap">
-          ${item.cover ? `<img class="mkt-cover" src="${escapeHtml(item.cover)}" alt="" loading="lazy">` : '<span class="mkt-riff-ico mkt-cover-fb" aria-hidden="true"></span>'}
+          ${item.cover ? `<img class="mkt-cover" src="${escapeHtml(item.cover)}" alt="" loading="lazy" decoding="async">` : '<span class="mkt-riff-ico mkt-cover-fb" aria-hidden="true"></span>'}
         </div>
         <div class="mkt-body">
           <div class="mkt-meta-top">
@@ -10401,7 +10406,7 @@ function bindCoverHoldZoom(wrapEl) {
       const rawTitle = String(item.cardTitle || (item.data && item.data.cardTitle) || item.id).toUpperCase();
       card.innerHTML = `
         <div class="account-recap-card-bg">
-          ${cover ? `<img class="account-recap-card-img" src="${escapeHtml(cover)}" alt="" loading="lazy" draggable="false">` : ''}
+          ${cover ? `<img class="account-recap-card-img" src="${escapeHtml(cover)}" alt="" loading="lazy" decoding="async" draggable="false">` : ''}
         </div>
         <div class="account-recap-card-shade"></div>
         <div class="account-recap-card-hover">
@@ -10469,7 +10474,7 @@ function bindCoverHoldZoom(wrapEl) {
           <div class="riff-recap-drag-handle"></div>
         </div>
         <div class="riff-recap-mobile-body">
-          <img class="riff-recap-bare-logo" src="../../assets/riff.svg" onerror="this.onerror=null;this.src='assets/riff.svg'" alt="Riff" draggable="false">
+          <img class="riff-recap-bare-logo" src="../../assets/riff.svg" onerror="this.onerror=null;this.src='assets/riff.svg'" alt="Riff" decoding="async" draggable="false">
           <span class="riff-recap-badge" id="riff-recap-mob-period">2026 YEARLY RECAP</span>
           <h3 class="riff-recap-title" data-i18n>Your Riff Recap is here</h3>
           <p class="riff-recap-sub" id="riff-recap-mob-sub" data-i18n>See your top tracks, artists, and presets.</p>
@@ -12067,7 +12072,7 @@ function bindCoverHoldZoom(wrapEl) {
 
     card.innerHTML = `
       <div class="my-wave-track-cover-wrap">
-        <img class="my-wave-track-cover" alt="">
+        <img class="my-wave-track-cover" alt="" decoding="async">
         <div class="my-wave-track-play-overlay">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
         </div>
@@ -12761,7 +12766,7 @@ function bindCoverHoldZoom(wrapEl) {
     return out;
   }
 
-  function appendCoverImage(wrap, cover) {
+  function appendCoverImage(wrap, cover, cardIdx = 0) {
     const list = (Array.isArray(cover) ? cover : [cover]).filter(Boolean);
     if (list.length === 0) {
       const card = wrap?.closest?.('.my-wave-track-card');
@@ -12774,6 +12779,8 @@ function bindCoverHoldZoom(wrapEl) {
     }
     const img = document.createElement('img');
     img.alt = '';
+    img.decoding = 'async';
+    img.loading = cardIdx < 6 ? 'eager' : 'lazy';
     let attempt = 0;
     img.addEventListener('error', () => {
       attempt++;
@@ -13186,7 +13193,7 @@ function bindCoverHoldZoom(wrapEl) {
     }
   }
 
-  function spCard({ cover, gridCovers, title, sub, onClick, isExplicit = false, mixIndex }) {
+  function spCard({ cover, gridCovers, title, sub, onClick, isExplicit = false, mixIndex, cardIdx = 0 }) {
     const card = document.createElement('div');
     card.className = 'sp-card';
     applyCoverTintToCard(card, (gridCovers && gridCovers[0]) || cover);
@@ -13204,7 +13211,7 @@ function bindCoverHoldZoom(wrapEl) {
         const gImg = document.createElement('img');
         gImg.alt = '';
         gImg.decoding = 'async';
-        gImg.loading = 'eager';
+        gImg.loading = cardIdx < 6 ? 'eager' : 'lazy';
         gImg.referrerPolicy = 'no-referrer';
         gImg.className = 'is-loading';
         const markLoaded = () => {
@@ -13234,7 +13241,7 @@ function bindCoverHoldZoom(wrapEl) {
         attachDailyMixOverlay(coverWrap, gridCovers, mixNum);
       }
     } else {
-      appendCoverImage(coverWrap, cover);
+      appendCoverImage(coverWrap, cover, cardIdx);
     }
 
     const titleEl = document.createElement('div');
@@ -13328,16 +13335,23 @@ function bindCoverHoldZoom(wrapEl) {
     const memItem = window.HomeCache && window.HomeCache.store ? window.HomeCache.store['home_trending_v3'] : null;
     const memMatches = Boolean(memItem && memItem.data && memItem.data.sig === trendSig && Array.isArray(memItem.data.tracks));
     const cachedRaw = memMatches ? memItem.data.tracks : (localMatches ? rawLocal.tracks : null);
+    const fallbackStaleRaw = !cachedRaw ? ((memItem && memItem.data && Array.isArray(memItem.data.tracks) && memItem.data.tracks.length > 0 ? memItem.data.tracks : null) || (rawLocal && Array.isArray(rawLocal.tracks) && rawLocal.tracks.length > 0 ? rawLocal.tracks : null)) : null;
     const cachedPool = Array.isArray(cachedRaw) ? cachedRaw.filter((t) => !isIrrelevantRecommendationClientTrack(t, topArtists)) : null;
+    const fallbackPool = Array.isArray(fallbackStaleRaw) ? fallbackStaleRaw.filter((t) => !isIrrelevantRecommendationClientTrack(t, topArtists)) : null;
     const cacheTs = memMatches ? (memItem.ts || 0) : (localMatches ? (rawLocal.ts || 0) : 0);
     const isFresh = Boolean(cachedPool && cachedPool.length > 0 && cacheTs > 0 && (Date.now() - cacheTs < 2 * 3600 * 1000));
+    const hasPopulatedCards = Boolean(row.querySelector('.sp-card, .home-compact-row'));
 
     if (cachedPool && cachedPool.length > 0) {
       row._lastHomeSig = '';
       renderTrendingCards(row, cachedPool);
       sec.hidden = false;
       if (isFresh) return;
-    } else {
+    } else if (fallbackPool && fallbackPool.length > 0) {
+      row._lastHomeSig = '';
+      renderTrendingCards(row, fallbackPool);
+      sec.hidden = false;
+    } else if (!hasPopulatedCards) {
       sec.hidden = false;
       row.classList.add('sp-trend-row');
       renderHomeCarouselSkeleton(row, 6);
@@ -13552,7 +13566,7 @@ function bindCoverHoldZoom(wrapEl) {
     const durStr = durSec > 0 ? formatDuration(durSec) : '';
     rowEl.innerHTML = `
       <div class="home-compact-cover-wrap">
-        <img class="home-compact-cover" src="${escapeHtml(coverUrl)}" alt="" loading="lazy" draggable="false">
+        <img class="home-compact-cover" src="${escapeHtml(coverUrl)}" alt="" loading="${idx < 6 ? 'eager' : 'lazy'}" decoding="async" draggable="false">
       </div>
       <div class="home-compact-info">
         <div class="home-compact-title">${escapeHtml(titleStr)}</div>
@@ -13675,6 +13689,7 @@ function bindCoverHoldZoom(wrapEl) {
         title: track.title || 'Untitled',
         sub: cleanHomeTrackArtist(track.artist || track.uploader || ''),
         isExplicit: isTrackExplicit(track),
+        cardIdx: idx,
         onClick: () => {
           state.isRadioQueue = false;
           setExact(null);
@@ -16537,7 +16552,7 @@ function bindCoverHoldZoom(wrapEl) {
       card.innerHTML = `
         <div class="ytm-liked-sheet-body">
           <div class="ytm-liked-sheet-head">
-            <img class="ytm-liked-sheet-cover" src="/assets/likedytm.png" alt="Liked Songs">
+            <img class="ytm-liked-sheet-cover" src="/assets/likedytm.png" alt="Liked Songs" decoding="async">
             <div class="ytm-liked-sheet-meta">
               <h3 class="ytm-liked-sheet-title">${escapeHtml(askTitle)}</h3>
               <p class="ytm-liked-sheet-sub">${escapeHtml(subText)}</p>
@@ -16575,7 +16590,7 @@ function bindCoverHoldZoom(wrapEl) {
       card.innerHTML = `
         <div class="ytm-liked-sheet-body">
           <div class="ytm-liked-sheet-head">
-            <img class="ytm-liked-sheet-cover" src="/assets/likedytm.png" alt="Liked Songs">
+            <img class="ytm-liked-sheet-cover" src="/assets/likedytm.png" alt="Liked Songs" decoding="async">
             <div class="ytm-liked-sheet-meta">
               <h3 class="ytm-liked-sheet-title">${escapeHtml(titleText)}</h3>
               <p class="ytm-liked-sheet-sub">${escapeHtml(statusText)}</p>
@@ -16607,7 +16622,7 @@ function bindCoverHoldZoom(wrapEl) {
       card.innerHTML = `
         <div class="ytm-liked-sheet-body">
           <div class="ytm-liked-sheet-head">
-            <img class="ytm-liked-sheet-cover" src="/assets/likedytm.png" alt="Liked Songs">
+            <img class="ytm-liked-sheet-cover" src="/assets/likedytm.png" alt="Liked Songs" decoding="async">
             <div class="ytm-liked-sheet-meta">
               <h3 class="ytm-liked-sheet-title">Liked Songs</h3>
               <p class="ytm-liked-sheet-sub">${escapeHtml(askTitle)}</p>
@@ -16747,7 +16762,7 @@ function bindCoverHoldZoom(wrapEl) {
           const u = res.user || {};
           const badgeHtml = (u.name || u.avatar) ? `
             <span class="yt-auth-user-badge">
-              ${u.avatar ? `<img class="yt-auth-avatar" src="${escapeHtml(u.avatar)}" alt="" onerror="this.style.display='none'">` : ''}
+              ${u.avatar ? `<img class="yt-auth-avatar" src="${escapeHtml(u.avatar)}" alt="" decoding="async" onerror="this.style.display='none'">` : ''}
               <span class="yt-auth-user-text">
                 <span class="yt-auth-user-name">${escapeHtml(u.name || 'YouTube')}</span>
                 ${u.handle ? `<span class="yt-auth-user-handle">${escapeHtml(u.handle)}</span>` : ''}
@@ -16974,17 +16989,22 @@ function bindCoverHoldZoom(wrapEl) {
       if (!row) return;
       const port = state.serverPort || 38472;
       const cacheKey = 'home_chart_riff_v1';
-      const cached = !force && window.HomeCache && window.HomeCache.get(cacheKey, 6 * 3600 * 1000);
-      if (cached && Array.isArray(cached) && cached.length > 0) {
+      const rawLocalChart = safeJson('riff_top_chart_cache_v1', null);
+      const localTracks = rawLocalChart && Array.isArray(rawLocalChart.tracks) && rawLocalChart.tracks.length > 0 ? rawLocalChart.tracks : null;
+      const localFresh = Boolean(localTracks && rawLocalChart.ts && (Date.now() - rawLocalChart.ts < 6 * 3600 * 1000));
+      const memCached = !force && window.HomeCache && window.HomeCache.get(cacheKey, 6 * 3600 * 1000);
+      const cached = (memCached && Array.isArray(memCached) && memCached.length > 0) ? memCached : (!force && localTracks ? localTracks : null);
+      if (cached && cached.length > 0) {
         currentTopChartTracks = cached;
         row._lastHomeSig = '';
         renderTrendingCards(row, cached);
-        return;
+        if ((memCached && memCached.length > 0) || localFresh) return;
       }
       if (chartLoadInFlight && !force) return;
       chartLoadInFlight = true;
       const myToken = ++chartLoadToken;
-      if (row.children.length === 0 || force) {
+      const hasPopulatedChart = Boolean(row.querySelector('.sp-card, .home-compact-row'));
+      if (!hasPopulatedChart && (row.children.length === 0 || force)) {
         row._lastHomeSig = '';
         row.classList.remove('home-compact-grid');
         row.classList.add('sp-row', 'hd-row', 'sp-chart-row');
@@ -17003,6 +17023,9 @@ function bindCoverHoldZoom(wrapEl) {
           chartRetryCount = 0;
           currentTopChartTracks = res.tracks;
           if (window.HomeCache) window.HomeCache.set(cacheKey, res.tracks);
+          try {
+            localStorage.setItem('riff_top_chart_cache_v1', JSON.stringify({ ts: Date.now(), tracks: res.tracks }));
+          } catch (_) {}
           row._lastHomeSig = '';
           renderTrendingCards(row, res.tracks);
           return;
@@ -17010,6 +17033,7 @@ function bindCoverHoldZoom(wrapEl) {
         throw new Error('Empty chart');
       } catch (_) {
         if (myToken !== chartLoadToken) return;
+        if (row.querySelector('.sp-card, .home-compact-row')) return;
         if (chartRetryCount < 3) {
           chartRetryCount++;
           setTimeout(() => loadCountryChart(false), 1500);
@@ -17652,7 +17676,8 @@ function bindCoverHoldZoom(wrapEl) {
         const img = document.createElement('img');
         img.className = 'hd-artist-avatar';
         img.alt = artistObj.name;
-        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.loading = idx < 6 ? 'eager' : 'lazy';
         img.src = avatarSrc;
         img.addEventListener('error', () => {
           img.remove();

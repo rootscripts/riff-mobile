@@ -706,8 +706,8 @@ window.scrubProgress = scrubProgress;
     let freqData = bufferLength > 0 ? new Uint8Array(bufferLength) : null;
 
     function renderLoop(timestamp) {
+      animationFrameId = null;
       if (document.hidden || state.isWindowVisible === false) {
-        animationFrameId = null;
         if (audioEngine && audioEngine.setAnalyserEnabled) audioEngine.setAnalyserEnabled(false);
         return;
       }
@@ -753,7 +753,7 @@ window.scrubProgress = scrubProgress;
         animationFrameId = null;
       } else {
         hasDrawnPausedFrame = false;
-        animationFrameId = requestAnimationFrame(renderLoop);
+        if (!animationFrameId) animationFrameId = requestAnimationFrame(renderLoop);
       }
 
       const isPerfOrUnfocused = isPerf || (!isMob && !document.hasFocus()) || (isMob && !isDraggingScrubber && !isScrubResetting);
@@ -1576,7 +1576,6 @@ window.scrubProgress = scrubProgress;
         }
       }
     }
-    animationFrameId = requestAnimationFrame(renderLoop);
   }
 
   function drawTvkScrubberNow() {
@@ -1923,6 +1922,17 @@ window.scrubProgress = scrubProgress;
 
   var tvkProgRowEl = document.getElementById('tvk-progress-row');
 
+  const bindTvkScrubMoveListeners = () => {
+    window.addEventListener('pointermove', handleTvkScrubberMove, { passive: false });
+    window.addEventListener('touchmove', handleTvkScrubberMove, { passive: false });
+    window.addEventListener('mousemove', handleTvkScrubberMove, { passive: true });
+  };
+  const unbindTvkScrubMoveListeners = () => {
+    window.removeEventListener('pointermove', handleTvkScrubberMove, { passive: false });
+    window.removeEventListener('touchmove', handleTvkScrubberMove, { passive: false });
+    window.removeEventListener('mousemove', handleTvkScrubberMove, { passive: true });
+  };
+
   const handleTvkScrubberStart = (e) => {
     if (e.button === 2) return;
     if (e.target && e.target.closest('#tvk-top-moment-pin')) {
@@ -1944,6 +1954,7 @@ window.scrubProgress = scrubProgress;
     isDraggingScrubber = true;
     window.isDraggingScrubber = true;
     hasDrawnPausedFrame = false;
+    bindTvkScrubMoveListeners();
     if (!animationFrameId) startVisualizers();
     updateTvkScrubberPositionFromEvent(e);
     try {
@@ -1961,6 +1972,7 @@ window.scrubProgress = scrubProgress;
 
   const handleTvkScrubberEnd = (e) => {
     if (!isDraggingTvkScrubber) return;
+    unbindTvkScrubMoveListeners();
     const row = tvkProgRowEl || document.getElementById('tvk-progress-row');
     if (row) row.classList.remove('dragging', 'is-scrubbing');
     isDraggingTvkScrubber = false;
@@ -2011,15 +2023,11 @@ window.scrubProgress = scrubProgress;
     });
   }
 
-  window.addEventListener('pointermove', handleTvkScrubberMove, { passive: false });
-  window.addEventListener('touchmove', handleTvkScrubberMove, { passive: false });
-  window.addEventListener('mousemove', handleTvkScrubberMove);
-
-  window.addEventListener('pointerup', handleTvkScrubberEnd);
-  window.addEventListener('touchend', handleTvkScrubberEnd);
-  window.addEventListener('pointercancel', handleTvkScrubberEnd);
-  window.addEventListener('touchcancel', handleTvkScrubberEnd);
-  window.addEventListener('mouseup', handleTvkScrubberEnd);
+  window.addEventListener('pointerup', handleTvkScrubberEnd, { passive: true });
+  window.addEventListener('touchend', handleTvkScrubberEnd, { passive: true });
+  window.addEventListener('pointercancel', handleTvkScrubberEnd, { passive: true });
+  window.addEventListener('touchcancel', handleTvkScrubberEnd, { passive: true });
+  window.addEventListener('mouseup', handleTvkScrubberEnd, { passive: true });
 
   var playbarTimelineTimer = null;
   if (el.playbar) {
@@ -2117,9 +2125,13 @@ window.scrubProgress = scrubProgress;
   }
 
   function m3cEnabled() {
+    if (document.body.classList.contains('perf')) return false;
+    if (cachedIsMobileScreen) {
+      return localStorage.getItem('riff_m3_cover') === '1' && document.body.classList.contains('m3-cover-on');
+    }
     const barOn = localStorage.getItem('riff_m3_cover') !== '0';
     const heroOn = localStorage.getItem('riff_m3_hero_covers') === '1';
-    return (barOn || heroOn) && !document.body.classList.contains('perf');
+    return barOn || heroOn;
   }
   function m3cInit() {
     m3c.canvas = document.getElementById('m3c-canvas');
@@ -2304,7 +2316,7 @@ window.scrubProgress = scrubProgress;
       m3c.raf = 0;
     }
   }
-  function m3cStart() { if (m3c && !m3c.raf && !state.isTvKaraokeOpen) m3c.raf = requestAnimationFrame(m3cLoop); }
+  function m3cStart() { if (m3c && !m3c.raf && !state.isTvKaraokeOpen && m3cEnabled() && (state.isPlaying || m3c.isHovered)) m3c.raf = requestAnimationFrame(m3cLoop); }
   window.m3cStart = m3cStart;
   function applyM3Cover() {
     const on = m3cEnabled();

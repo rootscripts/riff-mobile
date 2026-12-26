@@ -4302,7 +4302,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     let img = btn.querySelector('.search-icon-cover');
     if (!thumb) { if (img) img.remove(); const svg = btn.querySelector('.search-icon'); if (svg) svg.classList.remove('hidden'); return; }
     const svg = btn.querySelector('.search-icon');
-    if (!img) { img = document.createElement('img'); img.className = 'search-icon-cover'; img.alt = ''; btn.appendChild(img); }
+    if (!img) { img = document.createElement('img'); img.className = 'search-icon-cover'; img.alt = ''; img.decoding = 'async'; btn.appendChild(img); }
     img.src = thumb;
     if (svg) svg.classList.add('hidden');
   }
@@ -5729,7 +5729,8 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       if (thumb) {
         const img = document.createElement('img');
         img.alt = '';
-        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.loading = idx < 6 ? 'eager' : 'lazy';
         img.addEventListener('error', () => { img.remove(); });
         img.src = thumb;
         art.appendChild(img);
@@ -5947,6 +5948,17 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
     let closeHideTimer = 0;
     let closeEndHandler = null;
+    let queueRefreshTimer = 0;
+    const stopQueueRefreshPoll = () => {
+      if (queueRefreshTimer) {
+        clearInterval(queueRefreshTimer);
+        queueRefreshTimer = 0;
+      }
+    };
+    const startQueueRefreshPoll = () => {
+      stopQueueRefreshPoll();
+      queueRefreshTimer = setInterval(() => refresh(false), 700);
+    };
     const clearPendingClose = () => {
       if (closeHideTimer) {
         clearTimeout(closeHideTimer);
@@ -5986,6 +5998,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         void panel.offsetHeight;
         panel.classList.add('open');
         btn.classList.add('active');
+        startQueueRefreshPoll();
         localStorage.setItem('riff_queue_panel_open', '1');
         requestAnimationFrame(() => {
           updateTabLine();
@@ -6015,6 +6028,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         } else {
           panel.classList.remove('is-queue-closing');
         }
+        stopQueueRefreshPoll();
         panel.classList.remove('open');
         btn.classList.remove('active');
         localStorage.setItem('riff_queue_panel_open', '0');
@@ -6037,8 +6051,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
         refresh(true);
       });
     });
-    window.addEventListener('resize', updateTabLine);
-    setInterval(() => refresh(false), 700);
+    window.addEventListener('resize', updateTabLine, { passive: true });
     localStorage.removeItem('riff_queue_panel_open');
   }
 

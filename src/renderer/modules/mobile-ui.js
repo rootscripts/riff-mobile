@@ -30,6 +30,9 @@
           if (!this.getAttribute('referrerpolicy')) {
             this.setAttribute('referrerpolicy', 'no-referrer');
           }
+          if (!this.getAttribute('decoding')) {
+            this.decoding = 'async';
+          }
           return origSrcDesc.set.call(this, val);
         },
         get() {
@@ -798,6 +801,7 @@
     let popupDebounce = null;
     let popupAbort = null;
     let popupHeightTimer = null;
+    let popupRenderRaf = 0;
 
     const getMaxPopupH = () => {
       const fullH = window.innerHeight || 800;
@@ -896,6 +900,10 @@
 
     const clearMobilePopupResults = (keepHistory) => {
       popupToken++;
+      if (popupRenderRaf) {
+        cancelAnimationFrame(popupRenderRaf);
+        popupRenderRaf = 0;
+      }
       if (popupAbort) {
         try { popupAbort.abort(); } catch (_) {}
         popupAbort = null;
@@ -983,7 +991,7 @@
           row.setAttribute('role', 'button');
           row.tabIndex = 0;
           const subText = artist.meta ? artist.meta : trFn('Artist');
-          row.innerHTML = `<div class="msp-thumb msp-thumb-round">${artist.thumb ? `<img src="${esc(artist.thumb)}" alt="" loading="eager" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 2.25a5.25 5.25 0 100 10.5 5.25 5.25 0 000-10.5zm-7.5 16.5a7.5 7.5 0 0115 0v.75a.75.75 0 01-.75.75h-13.5a.75.75 0 01-.75-.75v-.75z" clip-rule="evenodd"/></svg>'}</div><div class="msp-info"><div class="msp-title msp-entity-title"><span class="msp-fade-text">${esc(artist.name)}</span>${artist.verified ? verifiedSvg : ''}</div><div class="msp-sub msp-entity-sub msp-fade-text">${esc(subText)}</div></div>`;
+          row.innerHTML = `<div class="msp-thumb msp-thumb-round">${artist.thumb ? `<img src="${esc(artist.thumb)}" alt="" loading="${renderedCount <= 6 ? 'eager' : 'lazy'}" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 2.25a5.25 5.25 0 100 10.5 5.25 5.25 0 000-10.5zm-7.5 16.5a7.5 7.5 0 0115 0v.75a.75.75 0 01-.75.75h-13.5a.75.75 0 01-.75-.75v-.75z" clip-rule="evenodd"/></svg>'}</div><div class="msp-info"><div class="msp-title msp-entity-title"><span class="msp-fade-text">${esc(artist.name)}</span>${artist.verified ? verifiedSvg : ''}</div><div class="msp-sub msp-entity-sub msp-fade-text">${esc(subText)}</div></div>`;
           row.addEventListener('click', (ev) => {
             ev.preventDefault();
             ev.stopPropagation();
@@ -1045,7 +1053,7 @@
           row.className = 'msp-row';
           row.setAttribute('role', 'button');
           row.tabIndex = 0;
-          row.innerHTML = `<div class="msp-thumb">${thumb ? `<img src="${esc(thumb)}" alt="" loading="eager" decoding="async" onerror="this.style.display='none'">` : ''}</div><div class="msp-info"><div class="msp-title msp-fade-text">${esc(tr.title || 'Untitled')}</div><div class="msp-sub msp-fade-text">${esc(artist)}</div></div>`;
+          row.innerHTML = `<div class="msp-thumb">${thumb ? `<img src="${esc(thumb)}" alt="" loading="${renderedCount <= 6 ? 'eager' : 'lazy'}" decoding="async" onerror="this.style.display='none'">` : ''}</div><div class="msp-info"><div class="msp-title msp-fade-text">${esc(tr.title || 'Untitled')}</div><div class="msp-sub msp-fade-text">${esc(artist)}</div></div>`;
           row.addEventListener('click', (ev) => {
             ev.preventDefault();
             ev.stopPropagation();
@@ -1079,7 +1087,7 @@
           row.className = 'msp-row msp-row-album';
           row.setAttribute('role', 'button');
           row.tabIndex = 0;
-          row.innerHTML = `<div class="msp-thumb msp-thumb-square">${alb.cover ? `<img src="${esc(alb.cover)}" alt="" loading="eager" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 13a3 3 0 110-6 3 3 0 010 6z"/></svg>'}</div><div class="msp-info"><div class="msp-title msp-entity-title msp-fade-text">${esc(alb.title || 'Album')}</div><div class="msp-sub msp-entity-sub msp-fade-text">${esc(sub)}</div></div>`;
+          row.innerHTML = `<div class="msp-thumb msp-thumb-square">${alb.cover ? `<img src="${esc(alb.cover)}" alt="" loading="${renderedCount <= 6 ? 'eager' : 'lazy'}" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 13a3 3 0 110-6 3 3 0 010 6z"/></svg>'}</div><div class="msp-info"><div class="msp-title msp-entity-title msp-fade-text">${esc(alb.title || 'Album')}</div><div class="msp-sub msp-entity-sub msp-fade-text">${esc(sub)}</div></div>`;
           row.addEventListener('click', (ev) => {
             ev.preventDefault();
             ev.stopPropagation();
@@ -1112,7 +1120,7 @@
           row.className = 'msp-row msp-row-playlist';
           row.setAttribute('role', 'button');
           row.tabIndex = 0;
-          row.innerHTML = `<div class="msp-thumb msp-thumb-square">${pl.cover ? `<img src="${esc(pl.cover)}" alt="" loading="eager" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.5 3.75v11.25a3.75 3.75 0 11-2.25-3.435V6.75h-9v10.5A3.75 3.75 0 116 13.815V3a.75.75 0 01.75-.75h12a.75.75 0 01.75.75z"/></svg>'}</div><div class="msp-info"><div class="msp-title msp-entity-title msp-fade-text">${esc(pl.title || 'Playlist')}</div><div class="msp-sub msp-entity-sub msp-fade-text">${esc(sub)}</div></div>`;
+          row.innerHTML = `<div class="msp-thumb msp-thumb-square">${pl.cover ? `<img src="${esc(pl.cover)}" alt="" loading="${renderedCount <= 6 ? 'eager' : 'lazy'}" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.5 3.75v11.25a3.75 3.75 0 11-2.25-3.435V6.75h-9v10.5A3.75 3.75 0 116 13.815V3a.75.75 0 01.75-.75h12a.75.75 0 01.75.75z"/></svg>'}</div><div class="msp-info"><div class="msp-title msp-entity-title msp-fade-text">${esc(pl.title || 'Playlist')}</div><div class="msp-sub msp-entity-sub msp-fade-text">${esc(sub)}</div></div>`;
           row.addEventListener('click', (ev) => {
             ev.preventDefault();
             ev.stopPropagation();
@@ -1148,6 +1156,15 @@
       animatePopupHeight(true);
       updateMspScrollHint();
       requestAnimationFrame(() => syncMspOverflowFade(inner));
+    };
+
+    const schedulePopupRender = (expectedToken) => {
+      if (popupRenderRaf) return;
+      popupRenderRaf = requestAnimationFrame(() => {
+        popupRenderRaf = 0;
+        if (expectedToken !== popupToken) return;
+        renderPopupResults();
+      });
     };
 
     const runMobilePopupSearch = async (rawQuery) => {
@@ -1200,7 +1217,7 @@
           apiArtistsCache = Array.isArray(data && data.artists) ? data.artists : apiArtistsCache;
           recomputeArtists();
           popupState.loading = false;
-          renderPopupResults();
+          schedulePopupRender(token);
         })
         .catch((err) => {
           if (token !== popupToken || (err && err.name === 'AbortError')) return;
@@ -1208,7 +1225,7 @@
           if (!popupState.albums.length && !popupState.playlists.length && !popupState.artists.length) {
             popupState.error = typeof window.t === 'function' ? window.t('Failed to load search results') : 'Failed to load search results';
           }
-          renderPopupResults();
+          schedulePopupRender(token);
         });
 
       const albumsPromise = q.length >= 2
@@ -1219,7 +1236,7 @@
               if (data && data.success && Array.isArray(data.albums)) {
                 popupState.albums = data.albums;
                 recomputeArtists();
-                renderPopupResults();
+                schedulePopupRender(token);
               }
             })
             .catch(() => {})
@@ -1232,7 +1249,7 @@
               if (token !== popupToken) return;
               if (data && data.success && Array.isArray(data.playlists)) {
                 popupState.playlists = data.playlists;
-                renderPopupResults();
+                schedulePopupRender(token);
               }
             })
             .catch(() => {})
@@ -1247,7 +1264,7 @@
               if (info && info.name && info.name.toLowerCase().includes(q.toLowerCase())) {
                 popupState.primaryArtist = info;
                 recomputeArtists();
-                renderPopupResults();
+                schedulePopupRender(token);
               }
             })
             .catch(() => {})
@@ -1256,7 +1273,7 @@
       await Promise.allSettled([tracksPromise, albumsPromise, playlistsPromise, artistPromise]);
       if (token === popupToken && popupState.loading) {
         popupState.loading = false;
-        renderPopupResults();
+        schedulePopupRender(token);
       }
     };
 
@@ -1805,11 +1822,26 @@
     }
   }
 
+  let libActiveTouchMoveBound = false;
+  const onActiveLibDragTouchMove = (e) => {
+    if (!isLibDragging || libDragInputType !== 'touch') return;
+    if (!e.touches || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    if (e.cancelable) e.preventDefault();
+    libDragLastX = t.clientX;
+    libDragLastY = t.clientY;
+    scheduleLibDragFrame();
+  };
+
   function activateLibDrag(card) {
     if (!card || !card.isConnected) return;
     const mc = document.getElementById('main-content');
     isLibDragging = true;
     window._mobileLibDragging = true;
+    if (libDragInputType === 'touch' && !libActiveTouchMoveBound) {
+      libActiveTouchMoveBound = true;
+      window.addEventListener('touchmove', onActiveLibDragTouchMove, { passive: false });
+    }
     libDragCard = card;
     libDragStartScrollTop = mc ? mc.scrollTop : 0;
     libDragInitSlotLeft = card.offsetLeft;
@@ -1851,6 +1883,10 @@
     const cardRef = libDragCard;
     isLibDragging = false;
     window._mobileLibDragging = false;
+    if (libActiveTouchMoveBound) {
+      libActiveTouchMoveBound = false;
+      window.removeEventListener('touchmove', onActiveLibDragTouchMove, { passive: false });
+    }
     libDragCard = null;
     libDragInputType = '';
 
@@ -1884,24 +1920,16 @@
     }, true);
 
     window.addEventListener('touchmove', (e) => {
-      if (!libLongPressTimer && !isLibDragging) return;
+      if (!libLongPressTimer || isLibDragging) return;
       if (!e.touches || e.touches.length !== 1) return;
       const t = e.touches[0];
-      if (!isLibDragging) {
-        if (Math.hypot(t.clientX - libDragStartX, t.clientY - libDragStartY) > 8) {
-          clearTimeout(libLongPressTimer);
-          libLongPressTimer = null;
-          libDragCandidate = null;
-          libDragInputType = '';
-        }
-        return;
+      if (Math.hypot(t.clientX - libDragStartX, t.clientY - libDragStartY) > 8) {
+        clearTimeout(libLongPressTimer);
+        libLongPressTimer = null;
+        libDragCandidate = null;
+        libDragInputType = '';
       }
-      if (libDragInputType !== 'touch') return;
-      if (e.cancelable) e.preventDefault();
-      libDragLastX = t.clientX;
-      libDragLastY = t.clientY;
-      scheduleLibDragFrame();
-    }, { passive: false });
+    }, { passive: true });
 
     const onGlobalTouchEnd = () => {
       if (libDragInputType === 'touch' || isLibDragging || libLongPressTimer) {
@@ -2209,7 +2237,7 @@
       const iconBox = document.createElement('div');
       iconBox.className = 'pl-folder-icon-box' + (folder.cover ? ' has-cover' : '');
       if (folder.cover) {
-        iconBox.innerHTML = `${solarFolderSvg}<img class="pl-folder-cover-img" src="${escapeHtml(folder.cover)}" alt="" loading="lazy" onerror="this.parentNode&&this.parentNode.classList.remove('has-cover');this.remove();">`;
+        iconBox.innerHTML = `${solarFolderSvg}<img class="pl-folder-cover-img" src="${escapeHtml(folder.cover)}" alt="" loading="lazy" decoding="async" onerror="this.parentNode&&this.parentNode.classList.remove('has-cover');this.remove();">`;
       } else {
         iconBox.innerHTML = solarFolderSvg;
       }
@@ -3727,15 +3755,16 @@
           }, 280);
         }
         lastTvkProgRatio = clamped;
-        const pct = `${(clamped * 100).toFixed(3)}%`;
-        if (progFill._lastW !== pct) {
-          progFill._lastW = pct;
-          progFill.style.width = pct;
+        const scaleVal = clamped.toFixed(4);
+        if (progFill._lastScale !== scaleVal) {
+          progFill._lastScale = scaleVal;
+          progFill.style.transform = `scaleX(${scaleVal})`;
         }
       }
       window.syncTvkMobileProgress = applyProgRatio;
-      function syncProgUI() {
+      function syncProgUI(forceSync = false) {
         if (typeof state !== 'undefined' && state.scrubberDragTargetTime !== undefined) return;
+        if (!forceSync && typeof state !== 'undefined' && !state.isTvKaraokeOpen) return;
         const dur = (typeof getReliableTrackDuration === 'function') ? getReliableTrackDuration() : (Number.isFinite(audio.duration) ? audio.duration : 0);
         const cur = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
         const ratio = dur > 0 ? Math.max(0, Math.min(1, cur / dur)) : 0;
@@ -3743,6 +3772,7 @@
       }
       function syncBufferedUI(forceImmediate = false) {
         if (!progBuffered) return;
+        if (!forceImmediate && typeof state !== 'undefined' && !state.isTvKaraokeOpen) return;
         const ratio = typeof window.computeAudioBufferedRatio === 'function'
           ? window.computeAudioBufferedRatio(audio)
           : (Number.isFinite(window.__riffBufferedRatio) ? window.__riffBufferedRatio : 0);
@@ -3761,18 +3791,18 @@
         }
       }
       window.syncTvkMobileBuffered = syncBufferedUI;
-      audio.addEventListener('timeupdate', () => { syncProgUI(); syncBufferedUI(); });
-      audio.addEventListener('progress', () => syncBufferedUI());
-      audio.addEventListener('canplay', () => syncBufferedUI());
-      audio.addEventListener('playing', () => { syncProgUI(); syncBufferedUI(); });
-      audio.addEventListener('loadedmetadata', () => { syncProgUI(); syncBufferedUI(); });
-      audio.addEventListener('durationchange', () => { syncProgUI(); syncBufferedUI(); });
-      audio.addEventListener('seeked', () => { syncProgUI(); syncBufferedUI(); });
-      audio.addEventListener('play', () => { syncProgUI(); syncBufferedUI(); });
-      audio.addEventListener('pause', () => { syncProgUI(); syncBufferedUI(); });
-      audio.addEventListener('loadstart', () => { syncProgUI(); syncBufferedUI(true); });
-      audio.addEventListener('emptied', () => { syncProgUI(); syncBufferedUI(true); });
-      syncProgUI();
+      audio.addEventListener('timeupdate', () => { syncProgUI(); syncBufferedUI(); }, { passive: true });
+      audio.addEventListener('progress', () => syncBufferedUI(), { passive: true });
+      audio.addEventListener('canplay', () => syncBufferedUI(), { passive: true });
+      audio.addEventListener('playing', () => { syncProgUI(); syncBufferedUI(); }, { passive: true });
+      audio.addEventListener('loadedmetadata', () => { syncProgUI(true); syncBufferedUI(true); }, { passive: true });
+      audio.addEventListener('durationchange', () => { syncProgUI(true); syncBufferedUI(true); }, { passive: true });
+      audio.addEventListener('seeked', () => { syncProgUI(true); syncBufferedUI(); }, { passive: true });
+      audio.addEventListener('play', () => { syncProgUI(); syncBufferedUI(); }, { passive: true });
+      audio.addEventListener('pause', () => { syncProgUI(); syncBufferedUI(); }, { passive: true });
+      audio.addEventListener('loadstart', () => { syncProgUI(true); syncBufferedUI(true); }, { passive: true });
+      audio.addEventListener('emptied', () => { syncProgUI(true); syncBufferedUI(true); }, { passive: true });
+      syncProgUI(true);
       syncBufferedUI(true);
     })();
     if (bottomControls) {
@@ -5783,24 +5813,45 @@
             let qStartY = 0;
             let qDragging = false;
             let qLastDy = 0;
+            let qDragRaf = 0;
+            let qTransitionDisabled = false;
             head.addEventListener('touchstart', (ev) => {
               if (!isMobile() || !panel.classList.contains('open') || !ev.touches || ev.touches.length !== 1) return;
               qStartY = ev.touches[0].clientY;
               qLastDy = 0;
               qDragging = true;
+              qTransitionDisabled = false;
             }, { passive: true });
             head.addEventListener('touchmove', (ev) => {
               if (!qDragging || !ev.touches || ev.touches.length !== 1) return;
               const dy = ev.touches[0].clientY - qStartY;
               if (dy > 4) {
                 qLastDy = dy;
-                panel.style.setProperty('transition', 'none', 'important');
-                panel.style.setProperty('transform', `translate3d(0, ${Math.round(dy)}px, 0)`, 'important');
+                if (!qDragRaf) {
+                  qDragRaf = requestAnimationFrame(() => {
+                    qDragRaf = 0;
+                    if (!qDragging) return;
+                    if (!qTransitionDisabled) {
+                      qTransitionDisabled = true;
+                      document.body.classList.add('is-dragging-sheet');
+                      panel.classList.add('is-sheet-dragging');
+                      panel.style.setProperty('transition', 'none', 'important');
+                    }
+                    panel.style.setProperty('transform', `translate3d(0, ${Math.round(qLastDy)}px, 0)`, 'important');
+                  });
+                }
               }
             }, { passive: true });
             const endHeadSwipe = () => {
+              if (qDragRaf) {
+                cancelAnimationFrame(qDragRaf);
+                qDragRaf = 0;
+              }
               if (!qDragging) return;
               qDragging = false;
+              qTransitionDisabled = false;
+              document.body.classList.remove('is-dragging-sheet');
+              panel.classList.remove('is-sheet-dragging');
               panel.style.removeProperty('transition');
               panel.style.removeProperty('transform');
               if (qLastDy > 64) {
@@ -5966,10 +6017,45 @@
               }
             };
 
+            let dragBodyRect = null;
+            let queueDragListenersBound = false;
+            const onQueueActiveTouchMove = (ev) => {
+              if (dragRow && ev.cancelable) {
+                ev.preventDefault();
+              }
+            };
+            const onQueueActivePointerMove = (ev) => {
+              if (!dragRow || (activePointerId !== null && ev.pointerId !== activePointerId)) return;
+              if (ev.cancelable) ev.preventDefault();
+              dragLastY = ev.clientY;
+              if (!dragMoveRaf) {
+                dragMoveRaf = requestAnimationFrame(() => {
+                  dragMoveRaf = 0;
+                  applyQueueDragPosition();
+                });
+              }
+              const qRect = dragBodyRect;
+              if (qRect && (dragLastY < qRect.top + 48 || dragLastY > qRect.bottom - 48) && !dragAutoScrollRaf) {
+                dragAutoScrollRaf = requestAnimationFrame(stepAutoScroll);
+              }
+            };
+            const bindQueueDragMoveListeners = () => {
+              if (queueDragListenersBound) return;
+              queueDragListenersBound = true;
+              qBody.addEventListener('touchmove', onQueueActiveTouchMove, { passive: false });
+              window.addEventListener('pointermove', onQueueActivePointerMove, { passive: false });
+            };
+            const unbindQueueDragMoveListeners = () => {
+              if (!queueDragListenersBound) return;
+              queueDragListenersBound = false;
+              qBody.removeEventListener('touchmove', onQueueActiveTouchMove, { passive: false });
+              window.removeEventListener('pointermove', onQueueActivePointerMove, { passive: false });
+            };
+
             const stepAutoScroll = () => {
               dragAutoScrollRaf = 0;
               if (!dragRow) return;
-              const qRect = qBody.getBoundingClientRect();
+              const qRect = dragBodyRect || qBody.getBoundingClientRect();
               const edge = 48;
               let speed = 0;
               if (dragLastY < qRect.top + edge) {
@@ -6016,11 +6102,14 @@
               dragRowStride = (measuredStride > 24 && measuredStride < 160) ? measuredStride : (row.offsetHeight || 54);
 
               const qBodyRect = qBody.getBoundingClientRect();
+              dragBodyRect = qBodyRect;
               dragMids = siblings.map((r) => {
                 const rect = r.getBoundingClientRect();
                 return (rect.top - qBodyRect.top) + dragStartScrollTop + rect.height / 2;
               });
               dragInitCenter = dragMids[dragStartIdx];
+              document.body.classList.add('is-dragging-sheet');
+              bindQueueDragMoveListeners();
 
               if (captureEl && pointerId !== null && pointerId !== undefined) {
                 try {
@@ -6072,6 +6161,9 @@
               dragContainer = null;
               dragCaptureEl = null;
               activePointerId = null;
+              dragBodyRect = null;
+              unbindQueueDragMoveListeners();
+              document.body.classList.remove('is-dragging-sheet');
               dragSiblings = [];
               dragMids = [];
               dragStartIdx = -1;
@@ -6181,12 +6273,6 @@
               }
             }, true);
 
-            qBody.addEventListener('touchmove', (ev) => {
-              if (dragRow && ev.cancelable) {
-                ev.preventDefault();
-              }
-            }, { passive: false });
-
             qBody.addEventListener('pointerdown', (ev) => {
               if (ev.pointerType === 'mouse' && ev.button !== 0) return;
               const handleBtn = ev.target.closest('.np-queue-drag-handle-btn');
@@ -6228,22 +6314,8 @@
                 if (Math.hypot(ev.clientX - dragPendingStartX, ev.clientY - dragPendingStartY) > 8) {
                   cancelPendingHold();
                 }
-                return;
               }
-              if (!dragRow || (activePointerId !== null && ev.pointerId !== activePointerId)) return;
-              if (ev.cancelable) ev.preventDefault();
-              dragLastY = ev.clientY;
-              if (!dragMoveRaf) {
-                dragMoveRaf = requestAnimationFrame(() => {
-                  dragMoveRaf = 0;
-                  applyQueueDragPosition();
-                });
-              }
-              const qRect = qBody.getBoundingClientRect();
-              if ((dragLastY < qRect.top + 48 || dragLastY > qRect.bottom - 48) && !dragAutoScrollRaf) {
-                dragAutoScrollRaf = requestAnimationFrame(stepAutoScroll);
-              }
-            }, { passive: false });
+            }, { passive: true });
 
             window.addEventListener('pointerup', (ev) => finishQueueDrag(ev, false), { passive: true });
             window.addEventListener('pointercancel', (ev) => finishQueueDrag(ev, true), { passive: true });
@@ -6859,7 +6931,7 @@
       clearViewSlideStyles(v);
     });
     resetMobileNavScrim();
-    document.body.classList.remove('mobile-view-transitioning');
+    document.body.classList.remove('mobile-view-transitioning', 'is-animating-nav');
     window.__mobileNavTransitionActive = false;
   }
 
@@ -6895,7 +6967,7 @@
     const prevTopOffset = getMobileViewTopOffset(mc, prevViewEl, prevScrollTop);
 
     window.__mobileNavTransitionActive = true;
-    document.body.classList.add('mobile-view-transitioning');
+    document.body.classList.add('mobile-view-transitioning', 'is-animating-nav');
 
     setInactiveViewInert(nextViewEl, false);
     if (prevViewEl && prevViewEl !== nextViewEl) {
@@ -6935,7 +7007,7 @@
       }
       clearViewSlideStyles(nextViewEl);
       resetMobileNavScrim();
-      document.body.classList.remove('mobile-view-transitioning');
+      document.body.classList.remove('mobile-view-transitioning', 'is-animating-nav');
       window.__mobileNavTransitionActive = false;
       flushMobileDeferredNavCallbacks();
     };
@@ -7017,12 +7089,12 @@
     const targetScrollTop = Math.max(0, Math.round(mobileViewScrollMap.get(targetKey) || 0));
 
     window.__mobileNavTransitionActive = true;
-    document.body.classList.add('mobile-view-transitioning');
+    document.body.classList.add('mobile-view-transitioning', 'is-animating-nav');
 
     const ok = navigateToMobileHistoryEntry(targetEntry);
     const enteringEl = mc ? mc.querySelector(':scope > .content-view.active') : document.querySelector('#main-content > .content-view.active');
     if (!enteringEl || enteringEl === leavingEl) {
-      document.body.classList.remove('mobile-view-transitioning');
+      document.body.classList.remove('mobile-view-transitioning', 'is-animating-nav');
       window.__mobileNavTransitionActive = false;
       syncPageNavHistoryFromMobile();
       flushMobileDeferredNavCallbacks();
@@ -7070,7 +7142,7 @@
       clearViewSlideStyles(enteringEl);
       setInactiveViewInert(leavingEl, true);
       resetMobileNavScrim();
-      document.body.classList.remove('mobile-view-transitioning');
+      document.body.classList.remove('mobile-view-transitioning', 'is-animating-nav');
       window.__mobileNavTransitionActive = false;
       if (mc) mc.scrollTop = targetScrollTop;
       if (mobileLibNeedsDeferredRefresh && targetEntry && targetEntry.view === 'library') {
@@ -7643,7 +7715,7 @@
         const preNextEl = document.getElementById('view-' + viewName);
         if (preNextEl && !isMobileReducedMotion()) {
           window.__mobileNavTransitionActive = true;
-          document.body.classList.add('mobile-view-transitioning');
+          document.body.classList.add('mobile-view-transitioning', 'is-animating-nav');
           if (prevActiveViewEl && prevActiveViewEl !== preNextEl) {
             prevActiveViewEl.classList.add('ios-page-under');
             applyMobileStageViewStyles(prevActiveViewEl, 'under', prevSnapshot, 0, 0, 0);
@@ -8239,6 +8311,7 @@
     let dragLockedOut = false;
     let lastDy = 0;
     let dragRaf = 0;
+    let cachedSheetH = 380;
 
     mtsSheet.addEventListener('touchstart', (e) => {
       if (!e.touches || e.touches.length !== 1) return;
@@ -8270,6 +8343,8 @@
         }
         if (dy > 10) {
           dragEngaged = true;
+          cachedSheetH = Math.max(240, mtsSheet.offsetHeight || 380);
+          document.body.classList.add('is-dragging-sheet');
           mtsSheet.style.transition = 'none';
           mtsBackdrop.style.transition = 'none';
         } else {
@@ -8283,9 +8358,8 @@
         dragRaf = requestAnimationFrame(() => {
           dragRaf = 0;
           if (!dragEngaged || !mtsSheet || !mtsBackdrop) return;
-          const h = Math.max(240, mtsSheet.offsetHeight || 380);
           mtsSheet.style.transform = `translate3d(0, ${lastDy}px, 0)`;
-          mtsBackdrop.style.opacity = String(Math.max(0, 1 - (lastDy / h)));
+          mtsBackdrop.style.opacity = String(Math.max(0, 1 - (lastDy / cachedSheetH)));
         });
       }
     }, { passive: false });
@@ -8303,6 +8377,7 @@
       dragEngaged = false;
       canDrag = false;
       dragLockedOut = false;
+      document.body.classList.remove('is-dragging-sheet');
       const elapsed = Math.max(1, Date.now() - startTime);
       const velocity = lastDy / elapsed;
       if (lastDy > 72 || (lastDy > 34 && velocity > 0.45)) {
@@ -8330,7 +8405,7 @@
     const tr = (s) => (typeof window.t === 'function' ? window.t(s) : s);
 
     const thumb = (typeof window.getTrackThumbUrl === 'function' ? window.getTrackThumbUrl(track) : '') || (track && (track.thumbnail || track.cover)) || '';
-    headerEl.innerHTML = `<div class="mts-track-art">${thumb ? `<img src="${escapeHtml(thumb)}" alt="" referrerpolicy="no-referrer">` : MTS_SOLAR_ICONS.musicNote}</div><div class="mts-track-meta"><div class="mts-track-title">${escapeHtml((track && track.title) || 'Untitled')}</div><div class="mts-track-artist">${escapeHtml((track && track.artist) || 'Unknown artist')}</div></div>`;
+    headerEl.innerHTML = `<div class="mts-track-art">${thumb ? `<img src="${escapeHtml(thumb)}" alt="" decoding="async" referrerpolicy="no-referrer">` : MTS_SOLAR_ICONS.musicNote}</div><div class="mts-track-meta"><div class="mts-track-title">${escapeHtml((track && track.title) || 'Untitled')}</div><div class="mts-track-artist">${escapeHtml((track && track.artist) || 'Unknown artist')}</div></div>`;
     const headerImg = headerEl.querySelector('.mts-track-art img');
     if (headerImg) {
       headerImg.onerror = () => {
@@ -8381,7 +8456,7 @@
       row.className = 'mts-action-row' + (it.active ? ' is-active' : '') + (it.danger ? ' danger' : '');
       const lbl = tr(it.label || '');
       if (it.id === 'reset-audio-source' && it.isNonSearchTrack) {
-        row.innerHTML = `${it.origThumb ? `<img class="mts-action-thumb" src="${escapeHtml(it.origThumb)}" alt="" referrerpolicy="no-referrer">` : `<span class="mts-action-icon">${getMtsSolarIcon(it)}</span>`}<span class="mts-action-text-col"><span class="mts-action-label">${escapeHtml(lbl)}</span><span class="mts-action-sub"><span class="mts-action-source-ico">${it.sourcePlatformSvg || ''}</span><span class="mts-action-sub-title">${escapeHtml(it.origTitle || '')}</span></span></span>`;
+        row.innerHTML = `${it.origThumb ? `<img class="mts-action-thumb" src="${escapeHtml(it.origThumb)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : `<span class="mts-action-icon">${getMtsSolarIcon(it)}</span>`}<span class="mts-action-text-col"><span class="mts-action-label">${escapeHtml(lbl)}</span><span class="mts-action-sub"><span class="mts-action-source-ico">${it.sourcePlatformSvg || ''}</span><span class="mts-action-sub-title">${escapeHtml(it.origTitle || '')}</span></span></span>`;
         const thumbImg = row.querySelector('.mts-action-thumb');
         if (thumbImg) {
           thumbImg.onerror = () => {
@@ -8503,6 +8578,7 @@
     let lockedOut = false;
     let lastDy = 0;
     let dragH = 220;
+    let mnsDragRaf = 0;
 
     mnsSheet.addEventListener('touchstart', (e) => {
       if (!e.touches || e.touches.length !== 1) return;
@@ -8525,6 +8601,7 @@
         if (dy > 8) {
           dragging = true;
           dragH = Math.max(160, mnsSheet.offsetHeight || 220);
+          document.body.classList.add('is-dragging-sheet');
           mnsSheet.style.transition = 'none';
           mnsBackdrop.style.transition = 'none';
         } else {
@@ -8533,17 +8610,28 @@
       }
       if (e.cancelable) e.preventDefault();
       lastDy = Math.max(0, dy);
-      mnsSheet.style.transform = `translate3d(0, ${lastDy}px, 0)`;
-      mnsBackdrop.style.opacity = String(Math.max(0, 1 - (lastDy / dragH)));
+      if (!mnsDragRaf) {
+        mnsDragRaf = requestAnimationFrame(() => {
+          mnsDragRaf = 0;
+          if (!dragging || !mnsSheet || !mnsBackdrop) return;
+          mnsSheet.style.transform = `translate3d(0, ${lastDy}px, 0)`;
+          mnsBackdrop.style.opacity = String(Math.max(0, 1 - (lastDy / dragH)));
+        });
+      }
     }, { passive: false });
 
     const endDrag = () => {
+      if (mnsDragRaf) {
+        cancelAnimationFrame(mnsDragRaf);
+        mnsDragRaf = 0;
+      }
       if (!dragging) {
         lockedOut = false;
         return;
       }
       dragging = false;
       lockedOut = false;
+      document.body.classList.remove('is-dragging-sheet');
       if (lastDy > 54) {
         closeMobileNoticeBottomSheet();
       } else {
@@ -8820,6 +8908,7 @@
             if (!modalIsDragging || !modalTouchTarget) return;
             if (!modalDragStarted) {
               modalDragStarted = true;
+              document.body.classList.add('is-dragging-sheet');
               modalTouchTarget.style.transition = 'none';
             }
             modalTouchTarget.style.transform = `translate3d(0, ${modalPendingDy}px, 0)`;
@@ -8838,6 +8927,7 @@
       const dy = (e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientY : 0) - modalTouchStartY;
       modalIsDragging = false;
       modalDragStarted = false;
+      document.body.classList.remove('is-dragging-sheet');
 
       if (dy > 70 && backdrop) {
         modalTouchTarget.style.transform = 'translateY(100%)';
@@ -9097,6 +9187,49 @@
       }
     }, true);
 
+    let dragSelectActiveMoveBound = false;
+    function onDragSelectActiveMove(e) {
+      if (!isDragSelecting || !isMobile() || !e.touches || e.touches.length !== 1) return;
+      const touch = e.touches[0];
+      lastTouchX = touch.clientX;
+      lastTouchY = touch.clientY;
+      if (e.cancelable) e.preventDefault();
+      window._mobileSuppressNextTrackClickUntil = Date.now() + 800;
+      updateDragHitAtPoint(lastTouchX, lastTouchY);
+
+      const scroller = getScrollableParent(activeListContainer);
+      const rect = scroller ? scroller.getBoundingClientRect() : { top: 56, bottom: window.innerHeight - 120 };
+      const topBound = Math.max(56, rect.top);
+      const bottomBound = Math.min(window.innerHeight - 120, rect.bottom);
+      const edgeZone = 64;
+
+      if (lastTouchY < topBound + edgeZone) {
+        const ratio = Math.min(1, Math.max(0.15, (topBound + edgeZone - lastTouchY) / edgeZone));
+        autoScrollSpeed = -Math.round(ratio * 15);
+      } else if (lastTouchY > bottomBound - edgeZone) {
+        const ratio = Math.min(1, Math.max(0.15, (lastTouchY - (bottomBound - edgeZone)) / edgeZone));
+        autoScrollSpeed = Math.round(ratio * 15);
+      } else {
+        autoScrollSpeed = 0;
+      }
+
+      if (autoScrollSpeed !== 0 && !autoScrollRaf) {
+        autoScrollRaf = requestAnimationFrame(runAutoScrollLoop);
+      } else if (autoScrollSpeed === 0 && autoScrollRaf) {
+        stopAutoScroll();
+      }
+    }
+    function bindDragSelectActiveMove() {
+      if (dragSelectActiveMoveBound) return;
+      dragSelectActiveMoveBound = true;
+      document.addEventListener('touchmove', onDragSelectActiveMove, { passive: false });
+    }
+    function unbindDragSelectActiveMove() {
+      if (!dragSelectActiveMoveBound) return;
+      dragSelectActiveMoveBound = false;
+      document.removeEventListener('touchmove', onDragSelectActiveMove, { passive: false });
+    }
+
     document.addEventListener('touchstart', (e) => {
       if (!isMobile() || !e.touches || e.touches.length !== 1) {
         clearHoldTimer();
@@ -9131,6 +9264,7 @@
         if (anchorIdx === -1) return;
 
         isDragSelecting = true;
+        bindDragSelectActiveMove();
         lastRangeIdx = -1;
         window._mobileSuppressNextTrackClickUntil = Date.now() + 800;
         baseSelection = new Map(window.state.selectedTracks);
@@ -9144,48 +9278,17 @@
     }, { passive: true });
 
     document.addEventListener('touchmove', (e) => {
-      if (!isMobile() || !e.touches || e.touches.length !== 1) return;
+      if (!holdTimer || isDragSelecting || !isMobile() || !e.touches || e.touches.length !== 1) return;
       const touch = e.touches[0];
-      lastTouchX = touch.clientX;
-      lastTouchY = touch.clientY;
-
-      if (!isDragSelecting) {
-        if (holdTimer && Math.hypot(lastTouchX - startX, lastTouchY - startY) > 10) {
-          clearHoldTimer();
-        }
-        return;
+      if (Math.hypot(touch.clientX - startX, touch.clientY - startY) > 10) {
+        clearHoldTimer();
       }
-
-      if (e.cancelable) e.preventDefault();
-      window._mobileSuppressNextTrackClickUntil = Date.now() + 800;
-      updateDragHitAtPoint(lastTouchX, lastTouchY);
-
-      const scroller = getScrollableParent(activeListContainer);
-      const rect = scroller ? scroller.getBoundingClientRect() : { top: 56, bottom: window.innerHeight - 120 };
-      const topBound = Math.max(56, rect.top);
-      const bottomBound = Math.min(window.innerHeight - 120, rect.bottom);
-      const edgeZone = 64;
-
-      if (lastTouchY < topBound + edgeZone) {
-        const ratio = Math.min(1, Math.max(0.15, (topBound + edgeZone - lastTouchY) / edgeZone));
-        autoScrollSpeed = -Math.round(ratio * 15);
-      } else if (lastTouchY > bottomBound - edgeZone) {
-        const ratio = Math.min(1, Math.max(0.15, (lastTouchY - (bottomBound - edgeZone)) / edgeZone));
-        autoScrollSpeed = Math.round(ratio * 15);
-      } else {
-        autoScrollSpeed = 0;
-      }
-
-      if (autoScrollSpeed !== 0 && !autoScrollRaf) {
-        autoScrollRaf = requestAnimationFrame(runAutoScrollLoop);
-      } else if (autoScrollSpeed === 0 && autoScrollRaf) {
-        stopAutoScroll();
-      }
-    }, { passive: false });
+    }, { passive: true });
 
     const finishDragSelect = () => {
       clearHoldTimer();
       stopAutoScroll();
+      unbindDragSelectActiveMove();
       if (isDragSelecting) {
         isDragSelecting = false;
         window._mobileSuppressNextTrackClickUntil = Date.now() + 450;
@@ -10205,8 +10308,17 @@
       }
     };
 
+    let bodyScrollClearTimer = 0;
     document.addEventListener('scroll', (e) => {
       if (!isMobile() || isLibDragging) return;
+      if (!document.body.classList.contains('is-scrolling')) {
+        document.body.classList.add('is-scrolling');
+      }
+      if (bodyScrollClearTimer) clearTimeout(bodyScrollClearTimer);
+      bodyScrollClearTimer = setTimeout(() => {
+        bodyScrollClearTimer = 0;
+        document.body.classList.remove('is-scrolling');
+      }, 140);
       const target = e.target;
       if (!isEligibleTarget(target)) return;
       pendingTarget = target;
@@ -10484,6 +10596,7 @@
     let sheetLocked = false;
     let sheetLastDy = 0;
     let sheetDragH = 360;
+    let msaDragRaf = 0;
 
     msaSheet.addEventListener('touchstart', (e) => {
       if (!e.touches || e.touches.length !== 1) return;
@@ -10509,6 +10622,7 @@
         if (dy > 10) {
           sheetDragging = true;
           sheetDragH = Math.max(220, msaSheet.offsetHeight || 360);
+          document.body.classList.add('is-dragging-sheet');
           msaSheet.style.transition = 'none';
           msaBackdrop.style.transition = 'none';
         } else {
@@ -10517,11 +10631,21 @@
       }
       if (e.cancelable) e.preventDefault();
       sheetLastDy = Math.max(0, dy);
-      msaSheet.style.transform = `translate3d(0, ${sheetLastDy}px, 0)`;
-      msaBackdrop.style.opacity = String(Math.max(0, 1 - (sheetLastDy / sheetDragH)));
+      if (!msaDragRaf) {
+        msaDragRaf = requestAnimationFrame(() => {
+          msaDragRaf = 0;
+          if (!sheetDragging || !msaSheet || !msaBackdrop) return;
+          msaSheet.style.transform = `translate3d(0, ${sheetLastDy}px, 0)`;
+          msaBackdrop.style.opacity = String(Math.max(0, 1 - (sheetLastDy / sheetDragH)));
+        });
+      }
     }, { passive: false });
 
     const finishSheetDrag = () => {
+      if (msaDragRaf) {
+        cancelAnimationFrame(msaDragRaf);
+        msaDragRaf = 0;
+      }
       if (!sheetDragging) {
         canSheetDrag = false;
         sheetLocked = false;
@@ -10530,6 +10654,7 @@
       sheetDragging = false;
       canSheetDrag = false;
       sheetLocked = false;
+      document.body.classList.remove('is-dragging-sheet');
       if (sheetLastDy > 68) {
         closeMobileSwipeAddSheet();
       } else {
@@ -10565,7 +10690,7 @@
     const checkSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
 
     const thumb = (typeof window.getTrackThumbUrl === 'function' ? window.getTrackThumbUrl(track) : '') || track.thumbnail || track.cover || '';
-    headerEl.innerHTML = `<div class="msa-art">${thumb ? `<img src="${escapeHtml(thumb)}" alt="" referrerpolicy="no-referrer">` : MTS_SOLAR_ICONS.musicNote}</div><div class="msa-meta"><div class="msa-title">${escapeHtml(ru ? 'Сохранить в...' : 'Save to...')}</div><div class="msa-sub">${escapeHtml((track.title || 'Untitled') + (track.artist ? ' • ' + track.artist : ''))}</div></div>`;
+    headerEl.innerHTML = `<div class="msa-art">${thumb ? `<img src="${escapeHtml(thumb)}" alt="" decoding="async" referrerpolicy="no-referrer">` : MTS_SOLAR_ICONS.musicNote}</div><div class="msa-meta"><div class="msa-title">${escapeHtml(ru ? 'Сохранить в...' : 'Save to...')}</div><div class="msa-sub">${escapeHtml((track.title || 'Untitled') + (track.artist ? ' • ' + track.artist : ''))}</div></div>`;
     const headerImg = headerEl.querySelector('.msa-art img');
     if (headerImg) {
       headerImg.onerror = () => {
@@ -10873,6 +10998,18 @@
       }
     }, true);
 
+    let swipeTouchMoveBound = false;
+    function bindSwipeTouchMove() {
+      if (swipeTouchMoveBound) return;
+      swipeTouchMoveBound = true;
+      document.addEventListener('touchmove', onSwipeTouchMove, { passive: false });
+    }
+    function unbindSwipeTouchMove() {
+      if (!swipeTouchMoveBound) return;
+      swipeTouchMoveBound = false;
+      document.removeEventListener('touchmove', onSwipeTouchMove, { passive: false });
+    }
+
     document.addEventListener('touchstart', (e) => {
       if (!isMobile() || !e.touches || e.touches.length !== 1) return;
       if (document.body.classList.contains('track-selection-mode')) return;
@@ -10904,9 +11041,10 @@
       currentDx = 0;
       pendingDx = 0;
       crossedThreshold = false;
+      bindSwipeTouchMove();
     }, { passive: true });
 
-    document.addEventListener('touchmove', (e) => {
+    function onSwipeTouchMove(e) {
       if (!activeRow || !e.touches || e.touches.length !== 1) return;
       const rawDx = e.touches[0].clientX - startX;
       const rawDy = e.touches[0].clientY - startY;
@@ -10968,6 +11106,7 @@
           activeRow = null;
           activeHost = null;
           activeTrack = null;
+          unbindSwipeTouchMove();
           return;
         }
       }
@@ -10995,9 +11134,10 @@
       } else if (!isReady && crossedThreshold) {
         crossedThreshold = false;
       }
-    }, { passive: false });
+    }
 
     const finishSwipe = (isCancel) => {
+      unbindSwipeTouchMove();
       if (moveRaf) {
         cancelAnimationFrame(moveRaf);
         moveRaf = 0;

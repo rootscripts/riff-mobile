@@ -4470,6 +4470,7 @@ window.updateLyricsBadge = updateLyricsBadge;
       nextLayer.appendChild(vid);
     } else if (bannerType === 'img') {
       const img = document.createElement('img');
+      img.decoding = 'async';
       img.onload = () => activateNext();
       img.onerror = () => activateNext();
       img.src = bannerSrc;

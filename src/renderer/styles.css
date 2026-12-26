@@ -10831,9 +10831,9 @@ body.cover-bg-on .app-layout,
 body.cover-bg-on .main-content {
   background: transparent !important;
 }
-body.cover-bg-on :is(.sidebar, .playbar, .top-nav) {
-  backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
-  -webkit-backdrop-filter: blur(var(--panel-blur, 24px)) saturate(140%) !important;
+body.cover-bg-on.ui-bg-blur:not(.perf):not(.no-panel-blur) :is(.sidebar, .playbar, .top-nav) {
+  backdrop-filter: blur(clamp(0px, var(--panel-blur, 12px), 24px)) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(clamp(0px, var(--panel-blur, 12px), 24px)) saturate(140%) !important;
 }
 @media (min-width: 769px) {
   body.perf #cover-bg { display: none; }
@@ -15612,9 +15612,9 @@ body.no-panel-blur :is(.np-queue-panel, #np-queue-panel, #rail-drawer, .rail-dra
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
-body.ui-bg-blur:not(.perf) :is(.np-queue-panel, #np-queue-panel, #rail-drawer, .rail-drawer, .audio-menu-card, #audio-menu, .m3-dropdown-menu, .riff-ctx-menu, .search-history-panel, .playbar, #mobile-bottom-nav) {
-  backdrop-filter: blur(18px) !important;
-  -webkit-backdrop-filter: blur(18px) !important;
+body.ui-bg-blur:not(.perf):not(.no-panel-blur) :is(.np-queue-panel, #np-queue-panel, #rail-drawer, .rail-drawer, .audio-menu-card, #audio-menu, .m3-dropdown-menu, .riff-ctx-menu, .search-history-panel, .playbar, #mobile-bottom-nav) {
+  backdrop-filter: blur(clamp(0px, var(--panel-blur, 12px), 18px)) !important;
+  -webkit-backdrop-filter: blur(clamp(0px, var(--panel-blur, 12px), 18px)) !important;
 }
 
 body.play-btn-nobg .playback-controls .btn-play-pause,
@@ -23872,8 +23872,8 @@ body.perf [data-tg-nav="1"] *,
   border-radius: inherit !important;
   background-image: radial-gradient(circle, transparent 36%, rgba(0, 0, 0, 0.88) 44%) !important;
   background-size: 6px 6px !important;
-  backdrop-filter: brightness(1.38) contrast(1.25) saturate(1.45) !important;
-  -webkit-backdrop-filter: brightness(1.38) contrast(1.25) saturate(1.45) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   -webkit-mask-image:
     radial-gradient(circle 48px at var(--hx1, 24%) var(--hy1, 28%), #000 0%, rgba(0, 0, 0, 0.82) 55%, transparent 100%),
     radial-gradient(circle 54px at var(--hx2, 74%) var(--hy2, 36%), #000 0%, rgba(0, 0, 0, 0.8) 52%, transparent 100%),

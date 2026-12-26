@@ -830,6 +830,8 @@ window.HomeCache = HomeCache;
         if (resolvedThumb) {
           const img = document.createElement('img');
           img.alt = '';
+          img.decoding = 'async';
+          img.loading = 'lazy';
           img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;';
           img.addEventListener('error', () => {
             if (entry.kind === 'artist' && entry.title && !img.dataset.retried) {
@@ -2108,7 +2110,7 @@ window.HomeCache = HomeCache;
                       <circle cx="12" cy="12" r="1.5" fill="currentColor"></circle>
                     </svg>
                   </div>
-                  ${alb.cover ? `<img class="search-album-cover" src="${escapeHtml(alb.cover)}" alt="${escapeHtml(alb.name)}" loading="lazy" onerror="this.remove()" />` : ''}
+                  ${alb.cover ? `<img class="search-album-cover" src="${escapeHtml(alb.cover)}" alt="${escapeHtml(alb.name)}" loading="lazy" decoding="async" onerror="this.remove()" />` : ''}
                 </div>
                 <div class="search-album-info">
                   <span class="search-album-title" title="${escapeHtml(alb.name)}">${escapeHtml(alb.name)}</span>
@@ -2509,6 +2511,7 @@ window.HomeCache = HomeCache;
       img.className = 'cover-single-img';
       img.alt = '';
       img.loading = 'lazy';
+      img.decoding = 'async';
       img.style.objectFit = 'cover';
       if (isYtmLiked || rawCover.includes('likedytm.png')) {
         const ytmCandidates = [
@@ -2579,7 +2582,7 @@ window.HomeCache = HomeCache;
       '.pl-dragging-item{opacity:0.45;}',
       '.pl-root-drop-active{background:color-mix(in srgb,var(--md-sys-color-primary) 8%,transparent);border-radius:10px;}',
       '.pl-drag-ghost{position:fixed;z-index:99999;pointer-events:none;padding:7px 12px;border-radius:8px;background:var(--md-sys-color-surface-container-highest,#282a2e);color:var(--md-sys-color-on-surface,#fff);font-family:"Inter","Google Sans",sans-serif;font-size:13px;font-weight:500;max-width:210px;overflow:hidden;text-overflow:clip;white-space:nowrap;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 22px),transparent 100%);mask-image:linear-gradient(to right,#000 calc(100% - 22px),transparent 100%);}',
-      '.pl-folder-edit-backdrop{position:fixed;inset:0;z-index:100300;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,0.52);backdrop-filter:blur(10px);opacity:0;transition:opacity 180ms ease;font-family:"Inter","Google Sans",sans-serif;}',
+      '.pl-folder-edit-backdrop{position:fixed;inset:0;z-index:100300;display:flex;align-items:center;justify-content:center;padding:20px;background:color-mix(in srgb,var(--md-sys-color-background-solid) 62%,transparent);opacity:0;transition:opacity 180ms ease;font-family:"Inter","Google Sans",sans-serif;}',
       '.pl-folder-edit-backdrop.open{opacity:1;}',
       '.pl-folder-edit-modal{width:100%;max-width:420px;border-radius:12px;background:var(--md-sys-color-surface-container-high,#1e1f24);color:var(--md-sys-color-on-surface,#fff);padding:18px;display:flex;flex-direction:column;gap:16px;transform:translateY(8px) scale(0.98);transition:transform 200ms cubic-bezier(0.2,0,0,1);}',
       '.pl-folder-edit-backdrop.open .pl-folder-edit-modal{transform:translateY(0) scale(1);}',
@@ -2619,7 +2622,7 @@ window.HomeCache = HomeCache;
   function renderFolderThumbHtml(folder) {
     const cover = folder && typeof folder.cover === 'string' && folder.cover.trim() ? folder.cover.trim() : '';
     if (cover) {
-      return `${SOLAR_FOLDER_SVG}<img class="pl-folder-cover-img" src="${escapeHtml(cover)}" alt="" loading="lazy" onerror="this.parentNode&&this.parentNode.classList.remove('has-cover');this.remove();">`;
+      return `${SOLAR_FOLDER_SVG}<img class="pl-folder-cover-img" src="${escapeHtml(cover)}" alt="" loading="lazy" decoding="async" onerror="this.parentNode&&this.parentNode.classList.remove('has-cover');this.remove();">`;
     }
     return SOLAR_FOLDER_SVG;
   }
@@ -2843,7 +2846,7 @@ window.HomeCache = HomeCache;
           <div class="pl-folder-edit-top">
             <div class="pl-folder-edit-preview" title="${escapeHtml(tr('Choose Image'))}">
               ${SOLAR_FOLDER_SVG}
-              <img class="pl-folder-edit-preview-img" alt="">
+              <img class="pl-folder-edit-preview-img" alt="" decoding="async">
               <div class="pl-folder-edit-preview-overlay">${SOLAR_GALLERY_SVG}</div>
             </div>
             <div class="pl-folder-edit-fields">
@@ -5963,6 +5966,7 @@ window.HomeCache = HomeCache;
         if (thumb) {
           const previewImg = document.createElement('img');
           previewImg.className = 'add-playlist-track-preview-thumb';
+          previewImg.decoding = 'async';
           previewImg.src = thumb;
           previewImg.alt = '';
           previewImg.style.width = '40px';
@@ -6182,10 +6186,10 @@ window.HomeCache = HomeCache;
     const badges = typeof getAccountBadges === 'function' ? getAccountBadges() : { isOwner: false, isDonator: false };
     let html = '';
     if (badges.isOwner) {
-      html += `<img class="account-badge-img" src="../../assets/ownerbadge.png" alt="Owner" title="Owner" draggable="false" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/assets/ownerbadge.png';}else{this.style.display='none';}" />`;
+      html += `<img class="account-badge-img" src="../../assets/ownerbadge.png" alt="Owner" title="Owner" decoding="async" draggable="false" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/assets/ownerbadge.png';}else{this.style.display='none';}" />`;
     }
     if (badges.isDonator) {
-      html += `<img class="account-badge-img" src="../../assets/donatorbadge.png" alt="Donator" title="Donator" draggable="false" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/assets/donatorbadge.png';}else{this.style.display='none';}" />`;
+      html += `<img class="account-badge-img" src="../../assets/donatorbadge.png" alt="Donator" title="Donator" decoding="async" draggable="false" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/assets/donatorbadge.png';}else{this.style.display='none';}" />`;
     }
     const heroBadges = document.getElementById('account-hero-badges');
     const navBadges = document.getElementById('settings-nav-account-badges');
@@ -9298,7 +9302,7 @@ window.HomeCache = HomeCache;
       const thumb = typeof getTrackThumbUrl === 'function' ? getTrackThumbUrl(tr) : (tr.thumbnail || tr.cover || '');
       row.innerHTML = `
         <div class="sb-lib-cover">
-          ${thumb ? `<img src="${escapeHtml(thumb)}" alt="" loading="lazy" onerror="this.style.display='none'">` : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>'}
+          ${thumb ? `<img src="${escapeHtml(thumb)}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">` : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>'}
         </div>
         <div class="sb-lib-info">
           <span class="sb-lib-title">${escapeHtml(tr.title || 'Untitled')}</span>
@@ -9556,7 +9560,7 @@ window.HomeCache = HomeCache;
           row.title = `${alb.title || 'Album'}${alb.artist ? ' • ' + alb.artist : ''}`;
           row.innerHTML = `
             <div class="sb-lib-cover">
-              ${alb.cover ? `<img src="${escapeHtml(alb.cover)}" alt="" loading="lazy" onerror="this.style.display='none'">` : '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M4.92893 19.0711C8.83418 22.9763 15.1658 22.9763 19.0711 19.0711C22.9763 15.1658 22.9763 8.83418 19.0711 4.92893C15.1658 1.02369 8.83418 1.02369 4.92893 4.92893C1.02369 8.83418 1.02369 15.1658 4.92893 19.0711ZM17.1265 6.87348C16.8336 6.58058 16.3588 6.58058 16.0659 6.87348C15.773 7.16637 15.773 7.64124 16.0659 7.93414C18.3114 10.1797 18.3114 13.8203 16.0659 16.0659C15.773 16.3588 15.773 16.8336 16.0659 17.1265C16.3588 17.4194 16.8336 17.4194 17.1265 17.1265C19.9578 14.2952 19.9578 9.70478 17.1265 6.87348ZM9.34835 9.34835C10.8128 7.88388 13.1872 7.88388 14.6517 9.34835C16.1161 10.8128 16.1161 13.1872 14.6517 14.6517C13.1872 16.1161 10.8128 16.1161 9.34835 14.6517C7.88388 13.1872 7.88388 10.8128 9.34835 9.34835ZM10.409 10.409C11.2877 9.53033 12.7123 9.53033 13.591 10.409C14.4697 11.2877 14.4697 12.7123 13.591 13.591C12.7123 14.4697 11.2877 14.4697 10.409 13.591C9.53033 12.7123 9.53033 11.2877 10.409 10.409ZM7.93414 7.93414C8.22703 7.64124 8.22703 7.16637 7.93414 6.87348C7.64124 6.58058 7.16637 6.58058 6.87348 6.87348C4.04217 9.70478 4.04217 14.2952 6.87348 17.1265C7.16637 17.4194 7.64124 17.4194 7.93414 17.1265C8.22703 16.8336 8.22703 16.3588 7.93414 16.0659C5.68862 13.8203 5.68862 10.1797 7.93414 7.93414Z" clip-rule="evenodd"/></svg>'}
+              ${alb.cover ? `<img src="${escapeHtml(alb.cover)}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">` : '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor" fill-rule="evenodd" d="M4.92893 19.0711C8.83418 22.9763 15.1658 22.9763 19.0711 19.0711C22.9763 15.1658 22.9763 8.83418 19.0711 4.92893C15.1658 1.02369 8.83418 1.02369 4.92893 4.92893C1.02369 8.83418 1.02369 15.1658 4.92893 19.0711ZM17.1265 6.87348C16.8336 6.58058 16.3588 6.58058 16.0659 6.87348C15.773 7.16637 15.773 7.64124 16.0659 7.93414C18.3114 10.1797 18.3114 13.8203 16.0659 16.0659C15.773 16.3588 15.773 16.8336 16.0659 17.1265C16.3588 17.4194 16.8336 17.4194 17.1265 17.1265C19.9578 14.2952 19.9578 9.70478 17.1265 6.87348ZM9.34835 9.34835C10.8128 7.88388 13.1872 7.88388 14.6517 9.34835C16.1161 10.8128 16.1161 13.1872 14.6517 14.6517C13.1872 16.1161 10.8128 16.1161 9.34835 14.6517C7.88388 13.1872 7.88388 10.8128 9.34835 9.34835ZM10.409 10.409C11.2877 9.53033 12.7123 9.53033 13.591 10.409C14.4697 11.2877 14.4697 12.7123 13.591 13.591C12.7123 14.4697 11.2877 14.4697 10.409 13.591C9.53033 12.7123 9.53033 11.2877 10.409 10.409ZM7.93414 7.93414C8.22703 7.64124 8.22703 7.16637 7.93414 6.87348C7.64124 6.58058 7.16637 6.58058 6.87348 6.87348C4.04217 9.70478 4.04217 14.2952 6.87348 17.1265C7.16637 17.4194 7.64124 17.4194 7.93414 17.1265C8.22703 16.8336 8.22703 16.3588 7.93414 16.0659C5.68862 13.8203 5.68862 10.1797 7.93414 7.93414Z" clip-rule="evenodd"/></svg>'}
             </div>
             <div class="sb-lib-info">
               <span class="sb-lib-title">${escapeHtml(alb.title || 'Album')}</span>
