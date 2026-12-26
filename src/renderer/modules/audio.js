@@ -1933,6 +1933,10 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       }
     }
     state._skipRecordedFor = null;
+    state.currentTrack = track;
+    if (typeof updateNowPlayingUI === 'function') {
+      updateNowPlayingUI(track);
+    }
 
     clearPlaybackStallTimer();
     activeStreamRecovery = null;
@@ -2132,7 +2136,7 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     updateHistoryBadge();
     if (state.currentView === 'history') renderHistoryView();
 
-    updateNowPlayingUI(track);
+    if (typeof highlightPlayingRow === 'function') highlightPlayingRow();
     if (typeof window.updateActiveCoverBg === 'function') {
       window.updateActiveCoverBg();
     }

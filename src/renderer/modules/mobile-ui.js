@@ -2578,7 +2578,8 @@
     const railDrawer = document.getElementById('rail-drawer');
     if (tvk) {
       const syncTvkState = () => {
-        const isTvkOpen = !tvk.classList.contains('hidden') && !tvk.classList.contains('closing');
+        if (tvk.classList.contains('closing')) return;
+        const isTvkOpen = !tvk.classList.contains('hidden');
         if (railDrawer) railDrawer.classList.toggle('in-tvk', isTvkOpen);
         const queuePanel = document.getElementById('np-queue-panel') || document.getElementById('queue-panel');
         if (queuePanel) queuePanel.classList.toggle('in-tvk', isTvkOpen);
@@ -3852,6 +3853,125 @@
         if (prevBtn) prevBtn.click();
       });
     });
+
+    if (!tvKaraoke._tvkSwipeDownBound) {
+      tvKaraoke._tvkSwipeDownBound = true;
+      let dragStartX = 0;
+      let dragStartY = 0;
+      let dragStartTs = 0;
+      let dragActive = false;
+      let dragLocked = false;
+      let dragCurrentY = 0;
+      let dragRaf = 0;
+
+      const applyDragFrame = () => {
+        dragRaf = 0;
+        if (!dragActive) return;
+        tvKaraoke.style.transform = `translate3d(0, ${Math.round(dragCurrentY)}px, 0)`;
+      };
+
+      const canStartTvkDrag = (target) => {
+        if (!target) return false;
+        if (tvKaraoke.classList.contains('hidden') || tvKaraoke.classList.contains('closing')) return false;
+        if (target.closest('button, input, [role="slider"], #tvk-progress-row, #tvk-more-menu, #tvk-panel, #tvk-presets-sheet')) return false;
+        if (tvKaraoke.classList.contains('tvk-lyrics-open')) {
+          const scroller = target.closest('.tvk-braccato-scroller, #lyrics-container, .lyrics-container');
+          if (scroller && scroller.scrollTop > 2) return false;
+        }
+        return true;
+      };
+
+      tvKaraoke.addEventListener('touchstart', (e) => {
+        if (!isMobile() || e.touches.length !== 1) return;
+        if (!canStartTvkDrag(e.target)) return;
+        dragStartX = e.touches[0].clientX;
+        dragStartY = e.touches[0].clientY;
+        dragStartTs = performance.now();
+        dragActive = false;
+        dragLocked = false;
+        dragCurrentY = 0;
+      }, { passive: true });
+
+      tvKaraoke.addEventListener('touchmove', (e) => {
+        if (!dragStartTs || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - dragStartX;
+        const dy = e.touches[0].clientY - dragStartY;
+        if (!dragLocked) {
+          if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+          dragLocked = true;
+          if (dy > 8 && Math.abs(dy) > Math.abs(dx) * 1.25) {
+            dragActive = true;
+            tvKaraoke.style.willChange = 'transform';
+            if (typeof window.pauseTvkLoopsForGesture === 'function') {
+              window.pauseTvkLoopsForGesture();
+            }
+          } else {
+            dragStartTs = 0;
+            return;
+          }
+        }
+        if (!dragActive) return;
+        dragCurrentY = Math.max(0, dy);
+        if (!dragRaf) {
+          dragRaf = requestAnimationFrame(applyDragFrame);
+        }
+      }, { passive: true });
+
+      const finishTvkDrag = () => {
+        if (dragRaf) {
+          cancelAnimationFrame(dragRaf);
+          dragRaf = 0;
+        }
+        if (!dragActive) {
+          dragStartTs = 0;
+          dragLocked = false;
+          return;
+        }
+        const elapsed = Math.max(16, performance.now() - dragStartTs);
+        const velocity = dragCurrentY / elapsed;
+        const vh = Math.max(1, window.innerHeight || 800);
+        const shouldClose = dragCurrentY > Math.min(120, vh * 0.16) || velocity > 0.55;
+        const releaseY = dragCurrentY;
+        dragActive = false;
+        dragLocked = false;
+        dragStartTs = 0;
+        dragCurrentY = 0;
+
+        if (shouldClose) {
+          closeNativeQueuePanel();
+          window._mobileAllowTvClose = true;
+          if (typeof window.closeTvKaraoke === 'function') {
+            window.closeTvKaraoke(true, releaseY);
+          } else {
+            tvKaraoke.classList.add('hidden');
+          }
+          setTimeout(() => { window._mobileAllowTvClose = false; }, 400);
+        } else if (typeof tvKaraoke.animate === 'function') {
+          const snapAnim = tvKaraoke.animate(
+            [
+              { transform: `translate3d(0, ${Math.round(releaseY)}px, 0)` },
+              { transform: 'translate3d(0, 0, 0)' }
+            ],
+            { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'none' }
+          );
+          tvKaraoke.style.transform = '';
+          snapAnim.onfinish = () => {
+            tvKaraoke.style.willChange = '';
+            tvKaraoke.classList.remove('tvk-bg-paused');
+            if (window.state && window.state.isTvKaraokeOpen && typeof window.updateTvkTitleMarquee === 'function') {
+              requestAnimationFrame(() => window.updateTvkTitleMarquee(true));
+            }
+          };
+        } else {
+          tvKaraoke.style.transform = '';
+          tvKaraoke.style.willChange = '';
+          tvKaraoke.classList.remove('tvk-bg-paused');
+        }
+      };
+
+      tvKaraoke.addEventListener('touchend', finishTvkDrag, { passive: true });
+      tvKaraoke.addEventListener('touchcancel', finishTvkDrag, { passive: true });
+    }
   }
 
   function syncSettingsViewDOM() {
@@ -6581,8 +6701,8 @@
   const MOBILE_NAV_PARALLAX = '-26%';
   const MOBILE_NAV_EASING = 'cubic-bezier(0.32, 0.72, 0, 1)';
   const MOBILE_NAV_BG_TOKEN = 'var(--page-solid, var(--md-sys-color-background-solid))';
-  const MOBILE_NAV_SCRIM_DARK_TOKEN = 'color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid) 28%, transparent)';
-  const MOBILE_NAV_SCRIM_LIGHT_TOKEN = 'color-mix(in srgb, var(--md-sys-color-on-surface-solid) 16%, transparent)';
+  const MOBILE_NAV_SCRIM_DARK_TOKEN = 'color-mix(in srgb, var(--md-sys-color-surface-container-lowest-solid) 48%, transparent)';
+  const MOBILE_NAV_SCRIM_LIGHT_TOKEN = 'color-mix(in srgb, var(--md-sys-color-on-surface-solid) 24%, transparent)';
   const mobileViewScrollMap = new Map();
   const mobileDeferredNavQueue = [];
   let mobileNavSeq = 0;
@@ -7780,13 +7900,20 @@
         });
       }
       updateBottomNavActiveState(viewName);
-      if (viewName === 'favorites' || viewName === 'playlist-detail') {
-        syncMobilePlaylistToolbars();
+      const runPostSwitchMobileSync = () => {
+        if (viewName === 'favorites' || viewName === 'playlist-detail') {
+          syncMobilePlaylistToolbars();
+        }
+        if (viewName === 'local') {
+          syncLocalHeaderCover();
+        }
+        updateLocalCoverFilter();
+      };
+      if (shouldSlideIn && window.__mobileNavTransitionActive && typeof window.__deferAfterMobileNav === 'function') {
+        window.__deferAfterMobileNav(runPostSwitchMobileSync);
+      } else {
+        runPostSwitchMobileSync();
       }
-      if (viewName === 'local') {
-        syncLocalHeaderCover();
-      }
-      updateLocalCoverFilter();
     };
   }
 

@@ -911,9 +911,9 @@
       album._tracks = albumTrackItems;
 
       if (listEl) {
-        const frag = document.createDocumentFragment();
-        const createdRows = [];
-        albumTrackItems.forEach((trackItem, idx) => {
+        const isNavSliding = Boolean(window.__mobileNavTransitionActive && typeof window.__deferAfterMobileNav === 'function');
+        const initialLimit = (isNavSliding && albumTrackItems.length > 10) ? 10 : albumTrackItems.length;
+        const buildAlbumRow = (trackItem, idx) => {
           const row = createTrackRow(trackItem, idx, currentCanonicalId, 'album', albumTrackItems, listEl);
           row.addEventListener('click', (e) => {
             if (e.target.closest('.track-row-actions')) return;
@@ -925,12 +925,35 @@
             e.stopImmediatePropagation();
             playTrack(trackItem, albumTrackItems, idx, 'album');
           }, true);
+          return row;
+        };
+        const frag = document.createDocumentFragment();
+        const createdRows = [];
+        for (let idx = 0; idx < initialLimit; idx++) {
+          const row = buildAlbumRow(albumTrackItems[idx], idx);
           createdRows.push(row);
           frag.appendChild(row);
-        });
+        }
         listEl.innerHTML = '';
         listEl.appendChild(frag);
-        highlightPlayingRow();
+        if (isNavSliding) {
+          window.__deferAfterMobileNav(() => {
+            if (runId !== currentAlbumRunId || !listEl.isConnected) return;
+            if (initialLimit < albumTrackItems.length) {
+              const restFrag = document.createDocumentFragment();
+              for (let idx = initialLimit; idx < albumTrackItems.length; idx++) {
+                const row = buildAlbumRow(albumTrackItems[idx], idx);
+                row.classList.add('no-enter-anim');
+                createdRows.push(row);
+                restFrag.appendChild(row);
+              }
+              listEl.appendChild(restFrag);
+            }
+            highlightPlayingRow();
+          });
+        } else {
+          highlightPlayingRow();
+        }
 
         const applyRowCover = (row, url) => {
           if (!row || !url) return;

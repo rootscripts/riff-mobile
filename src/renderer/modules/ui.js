@@ -1435,10 +1435,13 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
       }
     };
 
-    if (prevKey === undefined || !existingIn || riffSlotReducedMotion()) {
+    const isMobSlot = Boolean(typeof window.isMobile === 'function' && window.isMobile());
+    if (isMobSlot || prevKey === undefined || !existingIn || riffSlotReducedMotion()) {
       hostEl.textContent = '';
-      hostEl.appendChild(inSpan);
+      inSpan.style.transform = '';
+      inSpan.style.opacity = '1';
       inSpan.style.willChange = 'auto';
+      hostEl.appendChild(inSpan);
       requestAnimationFrame(notifySettled);
       return;
     }
@@ -1840,7 +1843,11 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     }
 
     if (el.btnPlaybarMore) el.btnPlaybarMore.style.display = '';
-    if (el.timeDuration && track && track.duration) el.timeDuration.textContent = formatDuration(track.duration);
+    if (track && track.duration) {
+      const formattedDur = formatDuration(track.duration);
+      if (el.timeDuration) el.timeDuration.textContent = formattedDur;
+      if (el.tvkTimeDuration) el.tvkTimeDuration.textContent = formattedDur;
+    }
 
     updateFavoriteIcon();
     if (typeof updateRpSaveButton === 'function') updateRpSaveButton();
@@ -1891,15 +1898,36 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
         const prevTvkTitleText = (prevTvkTitleIn ? prevTvkTitleIn.textContent : (tvkTitleEl ? tvkTitleEl.textContent : '') || '').trim();
         const prevTvkArtistText = (prevTvkArtistIn ? prevTvkArtistIn.textContent : (tvkArtistEl ? tvkArtistEl.textContent : '') || '').trim();
 
-        updateTvKaraokeMeta({ skipText: true });
+        updateTvKaraokeMeta({ skipText: true, immediate: true });
 
         if (tvCoverSync && thumb && tvCoverSync.dataset.loadedThumb !== thumb) {
           tvCoverSync.dataset.loadedThumb = thumb;
-          tvCoverSync.referrerPolicy = 'no-referrer';
-          tvCoverSync.decoding = 'sync';
-          tvCoverSync.src = thumb;
+          const isLocalThumb = /^(data:|blob:|file:|capacitor:|_capacitor_file_)/i.test(thumb);
+          if (!isLocalThumb) tvCoverSync.referrerPolicy = 'no-referrer';
+          else tvCoverSync.removeAttribute('referrerpolicy');
+          const artReady = Boolean(el.playbarArtwork && el.playbarArtwork.complete && el.playbarArtwork.naturalWidth > 0 && el.playbarArtwork.getAttribute('src') === thumb);
+          if (artReady) {
+            tvCoverSync.decoding = 'sync';
+            tvCoverSync.src = thumb;
+          } else {
+            const pre = new Image();
+            if (!isLocalThumb) pre.referrerPolicy = 'no-referrer';
+            pre.decoding = 'async';
+            const applyDecodedCover = () => {
+              if (tvCoverSync.dataset.loadedThumb !== thumb) return;
+              tvCoverSync.src = thumb;
+            };
+            pre.onload = () => {
+              if (typeof pre.decode === 'function') pre.decode().then(applyDecodedCover, applyDecodedCover);
+              else applyDecodedCover();
+            };
+            pre.src = thumb;
+          }
         } else if (tvCoverSync && !thumb) {
           delete tvCoverSync.dataset.loadedThumb;
+        }
+        if (typeof window.syncTvkHeroArt === 'function' && thumb) {
+          window.syncTvkHeroArt(thumb);
         }
 
         if (tvkTitleEl) {
@@ -4610,8 +4638,10 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
     const VIRTUAL_THRESHOLD = isMobRender ? 180 : 60;
     if (tracks.length <= VIRTUAL_THRESHOLD || !scrollParent || context === 'search') {
       const currentCanonicalId = state.currentTrack ? getTrackCanonicalId(state.currentTrack) : '';
-      const useChunking = tracks.length > 20;
-      const initialCount = useChunking ? 16 : tracks.length;
+      const isNavSliding = Boolean(window.__mobileNavTransitionActive && typeof window.__deferAfterMobileNav === 'function');
+      const chunkThreshold = isNavSliding ? 10 : 20;
+      const useChunking = tracks.length > chunkThreshold;
+      const initialCount = useChunking ? (isNavSliding ? 10 : 16) : tracks.length;
       const fragment = document.createDocumentFragment();
       for (let idx = 0; idx < initialCount; idx++) {
         const row = createTrackRow(tracks[idx], idx, currentCanonicalId, context, tracks, container);
@@ -4619,12 +4649,28 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         fragment.appendChild(row);
       }
       container.appendChild(fragment);
-      highlightPlayingRow();
-      if (typeof refreshOverflowFades === 'function') refreshOverflowFades(container);
+      if (isNavSliding) {
+        window.__deferAfterMobileNav(() => {
+          if (container._chunkRenderToken !== chunkToken || !container.isConnected) return;
+          highlightPlayingRow();
+          if (typeof refreshOverflowFades === 'function') refreshOverflowFades(container);
+        });
+      } else {
+        highlightPlayingRow();
+        if (typeof refreshOverflowFades === 'function') refreshOverflowFades(container);
+      }
 
       if (!useChunking) {
         container._renderedTrackListSig = renderSig;
-        requestAnimationFrame(() => flushVisibleTrackCovers(container));
+        if (isNavSliding) {
+          window.__deferAfterMobileNav(() => {
+            if (container._chunkRenderToken === chunkToken && container.isConnected) {
+              flushVisibleTrackCovers(container);
+            }
+          });
+        } else {
+          requestAnimationFrame(() => flushVisibleTrackCovers(container));
+        }
         return;
       }
 
@@ -5340,10 +5386,8 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       }
     }
 
-    switchViewRafId = requestAnimationFrame(() => {
-      switchViewRafId = 0;
+    const runPostSwitchWork = () => {
       if (token !== switchViewToken || state.currentView !== viewName) return;
-
       if (!window.__mobileNavTransitionActive) {
         if (el.mainContent && el.mainContent.scrollTop !== 0) el.mainContent.scrollTop = 0;
         const scrollParent = document.querySelector('.main-content');
@@ -5376,15 +5420,20 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         if (typeof syncHomeAmbientVisibility === 'function') syncHomeAmbientVisibility();
         updateFxVisibility();
         if (typeof renderSidebarLibraryFeed === 'function') renderSidebarLibraryFeed();
-        if (typeof window.__deferAfterMobileNav === 'function' && window.__mobileNavTransitionActive) {
-          window.__deferAfterMobileNav(() => {
-            if (typeof updateActiveCoverBg === 'function') updateActiveCoverBg();
-          });
-        } else if (typeof updateActiveCoverBg === 'function') {
+        if (typeof updateActiveCoverBg === 'function') {
           updateActiveCoverBg();
         }
       });
-    });
+    };
+
+    if (typeof window.__deferAfterMobileNav === 'function' && window.__mobileNavTransitionActive) {
+      window.__deferAfterMobileNav(runPostSwitchWork);
+    } else {
+      switchViewRafId = requestAnimationFrame(() => {
+        switchViewRafId = 0;
+        runPostSwitchWork();
+      });
+    }
   }
 
   var cachedSidebarNav = null;
