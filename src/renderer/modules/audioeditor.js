@@ -255,15 +255,6 @@
         }
       }
 
-      const syncChipOverflow = () => {
-        const label = chip.querySelector('.preset-name-label');
-        if (!label) return;
-        const inner = label.querySelector('.preset-name-inner') || label;
-        const isOv = inner.scrollWidth > label.clientWidth + 1;
-        label.classList.toggle('is-overflowing', isOv);
-      };
-      requestAnimationFrame(syncChipOverflow);
-
       chip.addEventListener('click', (e) => {
         if (e.target.closest('.btn-delete-p') || e.target.closest('.btn-rename-p')) return;
         applyPreset(p);
@@ -285,8 +276,34 @@
 
     if (el.presetsContainer) {
       el.presetsContainer.innerHTML = '';
+      const frag = document.createDocumentFragment();
       all.forEach(p => {
-        el.presetsContainer.appendChild(createPresetChip(p));
+        frag.appendChild(createPresetChip(p));
+      });
+      el.presetsContainer.appendChild(frag);
+      if (el.presetsContainer._chipOverflowRaf) {
+        cancelAnimationFrame(el.presetsContainer._chipOverflowRaf);
+      }
+      el.presetsContainer._chipOverflowRaf = requestAnimationFrame(() => {
+        el.presetsContainer._chipOverflowRaf = 0;
+        if (!el.presetsContainer || !el.presetsContainer.isConnected) return;
+        const labels = el.presetsContainer.querySelectorAll('.preset-name-label');
+        const writes = [];
+        for (let i = 0; i < labels.length; i++) {
+          const label = labels[i];
+          const cw = label.clientWidth;
+          if (cw <= 0) continue;
+          const inner = label.querySelector('.preset-name-inner') || label;
+          const isOv = inner.scrollWidth > (cw + 1);
+          if (label._lastOverflowState !== isOv) {
+            writes.push([label, isOv]);
+          }
+        }
+        for (let i = 0; i < writes.length; i++) {
+          const [label, isOv] = writes[i];
+          label._lastOverflowState = isOv;
+          label.classList.toggle('is-overflowing', isOv);
+        }
       });
       invalidateFadeCache(el.presetsContainer);
       updatePresetsFade();

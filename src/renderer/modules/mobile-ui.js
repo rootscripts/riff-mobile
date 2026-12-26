@@ -635,23 +635,54 @@
     };
     window.__riffMobileSearchUtils = { extractMobileSearchArtists, normalizeMobileSearchEntities };
 
+    let mspOverflowRaf = 0;
+    let mspOverflowHost = null;
     const syncMspOverflowFade = (root) => {
       const host = root || resultsPopup;
       if (!host) return;
-      host.querySelectorAll('.msp-fade-text').forEach((node) => {
-        const overflows = node.scrollWidth > node.clientWidth + 1;
-        node.classList.toggle('is-overflowing', overflows);
+      mspOverflowHost = (!mspOverflowHost || mspOverflowHost === host) ? host : resultsPopup;
+      if (mspOverflowRaf) return;
+      mspOverflowRaf = requestAnimationFrame(() => {
+        mspOverflowRaf = 0;
+        const targetHost = mspOverflowHost || resultsPopup;
+        mspOverflowHost = null;
+        if (!targetHost || !targetHost.isConnected) return;
+        const nodes = targetHost.querySelectorAll('.msp-fade-text');
+        const writes = [];
+        for (let i = 0; i < nodes.length; i++) {
+          const node = nodes[i];
+          const cw = node.clientWidth;
+          if (cw <= 0) continue;
+          const isOver = node.scrollWidth > (cw + 1);
+          if (node._lastOverflowState !== isOver) {
+            writes.push([node, isOver]);
+          }
+        }
+        for (let i = 0; i < writes.length; i++) {
+          const [node, isOver] = writes[i];
+          node._lastOverflowState = isOver;
+          node.classList.toggle('is-overflowing', isOver);
+        }
       });
     };
 
+    let mspFilterFadeRaf = 0;
     const updateMspFilterFade = () => {
-      if (!filterBar) return;
-      const maxScroll = filterBar.scrollWidth - filterBar.clientWidth;
-      const fadeLeft = maxScroll > 1 && filterBar.scrollLeft > 1;
-      const fadeRight = maxScroll > 1 && maxScroll - filterBar.scrollLeft > 1;
-      filterBar.classList.toggle('has-fade-left', fadeLeft && !fadeRight);
-      filterBar.classList.toggle('has-fade-right', fadeRight && !fadeLeft);
-      filterBar.classList.toggle('has-fade-both', fadeLeft && fadeRight);
+      if (!filterBar || mspFilterFadeRaf) return;
+      mspFilterFadeRaf = requestAnimationFrame(() => {
+        mspFilterFadeRaf = 0;
+        if (!filterBar || !filterBar.isConnected) return;
+        const maxScroll = filterBar.scrollWidth - filterBar.clientWidth;
+        const sl = filterBar.scrollLeft;
+        const fadeLeft = maxScroll > 1 && sl > 1;
+        const fadeRight = maxScroll > 1 && maxScroll - sl > 1;
+        const nextL = fadeLeft && !fadeRight;
+        const nextR = fadeRight && !fadeLeft;
+        const nextB = fadeLeft && fadeRight;
+        if (filterBar.classList.contains('has-fade-left') !== nextL) filterBar.classList.toggle('has-fade-left', nextL);
+        if (filterBar.classList.contains('has-fade-right') !== nextR) filterBar.classList.toggle('has-fade-right', nextR);
+        if (filterBar.classList.contains('has-fade-both') !== nextB) filterBar.classList.toggle('has-fade-both', nextB);
+      });
     };
 
     if (filterBar && !filterBar._mspFiltersBuilt) {
@@ -3964,37 +3995,14 @@
             titleEl.textContent = targetCat.charAt(0).toUpperCase() + targetCat.slice(1);
           }
         }
-        viewSettings._activeCat = null;
         if (typeof window.showSettingsCategory === 'function') {
           window.showSettingsCategory(targetCat);
         }
-        if (targetCat === 'account') {
-          if (typeof window.renderAccountRecapsArchive === 'function') window.renderAccountRecapsArchive();
-          if (typeof window.backfillMissedRecapsToArchive === 'function') {
-            window.backfillMissedRecapsToArchive().then(() => {
-              if (typeof window.renderAccountRecapsArchive === 'function') window.renderAccountRecapsArchive();
-            }).catch(() => {});
-          }
-        }
-        document.querySelectorAll('#view-settings .settings-section').forEach(s => {
-          const isMatch = s.dataset.cat === targetCat;
-          s.classList.toggle('cat-hidden', !isMatch);
-          s.classList.toggle('active', isMatch);
-        });
-        stripDesktopSettings();
-        enhanceMobileSettingsNav();
+        const activeSec = viewSettings.querySelector(`.settings-section[data-cat="${targetCat}"]`);
+        if (activeSec) applyMobileSettingsGroupCorners(activeSec);
       } else {
         viewSettings.classList.remove('mobile-settings-subpage', 'mobile-settings-searching', 'searching');
-        viewSettings._activeCat = null;
-        if (typeof window.showSettingsCategory === 'function') {
-          window.showSettingsCategory('interface');
-        }
-        stripDesktopSettings();
-        enhanceMobileSettingsNav();
       }
-      hydrateMobileAccountUI();
-      requestAnimationFrame(hydrateMobileAccountUI);
-      setTimeout(hydrateMobileAccountUI, 80);
       updateBottomNavActiveState('settings');
       const mainContent = document.getElementById('main-content');
       if (mainContent) mainContent.scrollTop = 0;
@@ -4077,13 +4085,15 @@
   }
   window.syncMobileAccountSubtitle = syncMobileAccountSubtitle;
 
-  function enhanceMobileSettingsNav() {
+  function enhanceMobileSettingsNav(force) {
     if (!isMobile() || isEnhancingMobileSettingsNav) return;
     const settingsNav = document.getElementById('settings-nav');
     if (!settingsNav) return;
+    const ru = isRussianLocale();
+    const langKey = ru ? 'ru' : 'en';
+    if (!force && settingsNav._mobileNavReadyLang === langKey) return;
     isEnhancingMobileSettingsNav = true;
     try {
-      const ru = isRussianLocale();
       settingsNav.querySelectorAll('.ms-injected-icon, [class*="material-symbols"]').forEach(n => n.remove());
 
       const navHeader = settingsNav.querySelector('.mobile-settings-nav-header');
@@ -4198,6 +4208,7 @@
           else btn.classList.add('m-set-grp-mid');
         });
       });
+      settingsNav._mobileNavReadyLang = langKey;
     } finally {
       isEnhancingMobileSettingsNav = false;
     }
@@ -4294,17 +4305,36 @@
           ctHint.textContent = tr('CSS stylesheets');
         }
       };
-      const syncCtFades = () => {
-        if (!isMobile()) return;
+      let ctFadeRaf = 0;
+      const runCtFades = () => {
+        ctFadeRaf = 0;
+        if (!isMobile() || !ctListEl || !ctListEl.isConnected) return;
         syncCtHint();
-        ctListEl.querySelectorAll('.ct-name, .ct-meta').forEach((el) => {
-          el.classList.toggle('is-overflowing', el.scrollWidth > el.clientWidth + 1);
-        });
+        const nodes = ctListEl.querySelectorAll('.ct-name, .ct-meta');
+        const writes = [];
+        for (let i = 0; i < nodes.length; i++) {
+          const node = nodes[i];
+          const cw = node.clientWidth;
+          if (cw <= 0) continue;
+          const isOver = node.scrollWidth > (cw + 1);
+          if (node._lastOverflowState !== isOver) {
+            writes.push([node, isOver]);
+          }
+        }
+        for (let i = 0; i < writes.length; i++) {
+          const [node, isOver] = writes[i];
+          node._lastOverflowState = isOver;
+          node.classList.toggle('is-overflowing', isOver);
+        }
+      };
+      const syncCtFades = () => {
+        if (!isMobile() || ctFadeRaf) return;
+        ctFadeRaf = requestAnimationFrame(runCtFades);
       };
       syncCtHint();
-      new MutationObserver(() => requestAnimationFrame(syncCtFades)).observe(ctListEl, { childList: true, subtree: true, characterData: true });
+      new MutationObserver(syncCtFades).observe(ctListEl, { childList: true, subtree: true, characterData: true });
       window.addEventListener('resize', syncCtFades, { passive: true });
-      requestAnimationFrame(syncCtFades);
+      syncCtFades();
     }
 
     if (!window._mobileAccStorageBound) {
@@ -4320,7 +4350,7 @@
       window._mobileSettingsLangObs = true;
       new MutationObserver(() => {
         if (isMobile()) {
-          enhanceMobileSettingsNav();
+          enhanceMobileSettingsNav(true);
           syncMobileAccountSubtitle();
           syncMobileSwipeDropdownUI();
           syncMobileShuffleHomeUI();
@@ -4347,7 +4377,12 @@
       if (btn && btn.dataset.cat) {
         clearMobileSettingsTimers();
         setInactiveViewInert(viewSettings, false);
-        const cat = btn.dataset.cat;
+        const cat = (btn.dataset.cat === 'appearance' || btn.dataset.cat === 'overview' || btn.dataset.cat === 'home')
+          ? 'interface'
+          : btn.dataset.cat;
+        if (viewSettings.classList.contains('mobile-settings-searching') || viewSettings.classList.contains('searching')) {
+          if (typeof window.resetSettingsSearch === 'function') window.resetSettingsSearch();
+        }
         viewSettings.classList.remove('mobile-settings-searching', 'm-subpage-closing', 'm-slide-back');
         viewSettings.classList.add('mobile-settings-subpage', 'm-slide-forward');
         settingsSubpageForwardTimer = setTimeout(() => {
@@ -4363,29 +4398,15 @@
             titleEl.textContent = labelSpan ? labelSpan.textContent.trim() : (cat.charAt(0).toUpperCase() + cat.slice(1));
           }
         }
-        viewSettings._activeCat = null;
         if (typeof window.showSettingsCategory === 'function') {
           window.showSettingsCategory(cat);
         }
-        if (cat === 'account') {
-          if (typeof window.renderAccountRecapsArchive === 'function') window.renderAccountRecapsArchive();
-          if (typeof window.backfillMissedRecapsToArchive === 'function') {
-            window.backfillMissedRecapsToArchive().then(() => {
-              if (typeof window.renderAccountRecapsArchive === 'function') window.renderAccountRecapsArchive();
-            }).catch(() => {});
-          }
-        }
-        document.querySelectorAll('#view-settings .settings-section').forEach(s => {
-          const isMatch = s.dataset.cat === cat;
-          s.classList.toggle('cat-hidden', !isMatch);
-          s.classList.toggle('active', isMatch);
-        });
-        stripDesktopSettings();
-        const pane = document.querySelector('#view-settings .settings-pane');
-        if (pane) pane.scrollTop = 0;
+        const activeSec = viewSettings.querySelector(`.settings-section[data-cat="${cat}"]`);
+        if (activeSec) applyMobileSettingsGroupCorners(activeSec);
+        const pane = viewSettings.querySelector('.settings-pane');
+        if (pane && pane.scrollTop !== 0) pane.scrollTop = 0;
         const mainContent = document.getElementById('main-content');
-        if (mainContent) mainContent.scrollTop = 0;
-        window.scrollTo(0, 0);
+        if (mainContent && mainContent.scrollTop !== 0) mainContent.scrollTop = 0;
       }
     });
 
@@ -4419,7 +4440,9 @@
     window.openSettingsModal = openSettingsUniversal;
   }
 
-  function stripDesktopSettings() {
+  function stripDesktopSettings(force) {
+    const viewSettings = document.getElementById('view-settings');
+    if (!force && viewSettings && viewSettings._desktopSettingsStripped) return;
     const selectors = [
       '#settings-slider-scale',
       '#btn-hide-titlebar',
@@ -4472,28 +4495,50 @@
         row.style.setProperty('display', 'none', 'important');
       });
     });
-    applyMobileSettingsGroupCorners();
+    if (viewSettings) viewSettings._desktopSettingsStripped = true;
+    applyMobileSettingsGroupCorners(viewSettings || undefined);
   }
 
-  function applyMobileSettingsGroupCorners() {
+  function applyMobileSettingsGroupCorners(scopeEl) {
     if (!isMobile()) return;
     const cornerClasses = ['m-set-card-first', 'm-set-card-mid', 'm-set-card-last', 'm-set-card-only'];
-    document.querySelectorAll('#view-settings .m3-group').forEach(group => {
-      const items = Array.from(group.children).filter(child => child.classList && child.classList.contains('setting-item'));
+    const host = scopeEl || document.getElementById('view-settings');
+    if (!host) return;
+    const groups = host.querySelectorAll('.m3-group');
+    for (let g = 0; g < groups.length; g++) {
+      const group = groups[g];
+      const children = group.children;
       const visible = [];
-      items.forEach(item => {
-        item.classList.remove(...cornerClasses);
-        if (item.classList.contains('m-desktop-only') || item.classList.contains('hidden') || item.classList.contains('settings-search-hidden')) return;
-        if (item.style.display === 'none') return;
-        visible.push(item);
-      });
-      visible.forEach((item, idx) => {
-        if (visible.length === 1) item.classList.add('m-set-card-only');
-        else if (idx === 0) item.classList.add('m-set-card-first');
-        else if (idx === visible.length - 1) item.classList.add('m-set-card-last');
-        else item.classList.add('m-set-card-mid');
-      });
-    });
+      for (let c = 0; c < children.length; c++) {
+        const item = children[c];
+        if (!item.classList || !item.classList.contains('setting-item')) continue;
+        const isHidden = item.classList.contains('m-desktop-only') ||
+                         item.classList.contains('hidden') ||
+                         item.classList.contains('settings-search-hidden') ||
+                         item.style.display === 'none';
+        if (isHidden) {
+          for (let k = 0; k < cornerClasses.length; k++) {
+            if (item.classList.contains(cornerClasses[k])) item.classList.remove(cornerClasses[k]);
+          }
+        } else {
+          visible.push(item);
+        }
+      }
+      const len = visible.length;
+      for (let idx = 0; idx < len; idx++) {
+        const item = visible[idx];
+        const targetCls = len === 1
+          ? 'm-set-card-only'
+          : (idx === 0 ? 'm-set-card-first' : (idx === len - 1 ? 'm-set-card-last' : 'm-set-card-mid'));
+        for (let k = 0; k < cornerClasses.length; k++) {
+          const cls = cornerClasses[k];
+          const shouldHave = cls === targetCls;
+          if (item.classList.contains(cls) !== shouldHave) {
+            item.classList.toggle(cls, shouldHave);
+          }
+        }
+      }
+    }
   }
   window.applyMobileSettingsGroupCorners = applyMobileSettingsGroupCorners;
 
@@ -4949,9 +4994,6 @@
   function saveMobileBottomNavConfig(cfg, animateFlip = true) {
     const clean = sanitizeMobileBottomNavConfig(cfg);
     persistStorageValue(MOBILE_NAV_CFG_KEY, JSON.stringify(clean));
-    if (typeof window.flushSync === 'function') {
-      try { window.flushSync(); } catch (_) {}
-    }
     applyMobileBottomNavConfig(clean, animateFlip);
     return clean;
   }
@@ -5320,9 +5362,6 @@
       e.stopPropagation();
       const next = localStorage.getItem('riff_ui_bg_blur') !== '1';
       persistStorageValue('riff_ui_bg_blur', next ? '1' : '0');
-      if (typeof window.flushSync === 'function') {
-        try { window.flushSync(); } catch (_) {}
-      }
       applyMobileUiBgBlurState();
     });
   }
@@ -5728,7 +5767,14 @@
             subTitleEl.textContent = trackTitle ? `${prefix} ${trackTitle}` : '';
             subTitleEl.style.display = trackTitle ? 'block' : 'none';
             requestAnimationFrame(() => {
-              subTitleEl.classList.toggle('is-overflowing', subTitleEl.scrollWidth > subTitleEl.clientWidth + 1);
+              if (!subTitleEl.isConnected) return;
+              const cw = subTitleEl.clientWidth;
+              if (cw <= 0) return;
+              const isOver = subTitleEl.scrollWidth > (cw + 1);
+              if (subTitleEl._lastOverflowState !== isOver) {
+                subTitleEl._lastOverflowState = isOver;
+                subTitleEl.classList.toggle('is-overflowing', isOver);
+              }
             });
           }
 
@@ -6357,6 +6403,25 @@
     }
   }
   window.__syncMobileNavHistory = syncPageNavHistoryFromMobile;
+
+  window.markMobileLibraryDirty = function () {
+    mobileLibNeedsDeferredRefresh = true;
+  };
+
+  window.__updateCurrentMobilePlaylistHistoryId = function (nextPlaylistId) {
+    if (!nextPlaylistId) return;
+    const nextIdStr = String(nextPlaylistId);
+    const top = mobileNavStack[mobileNavStack.length - 1];
+    if (top && top.view === 'playlist-detail') {
+      top.id = nextIdStr;
+    }
+    if (window.pageNavHistory && Array.isArray(window.pageNavHistory.stack)) {
+      const pTop = window.pageNavHistory.stack[window.pageNavHistory.index];
+      if (pTop && pTop.view === 'playlist-detail') {
+        pTop.id = nextIdStr;
+      }
+    }
+  };
 
   function pushMobileNavHistory(entry) {
     if (isMobileBackNavigating || !entry || !entry.view) return;
@@ -7509,9 +7574,9 @@
         if (viewLib) {
           viewLib.classList.add('active');
           setInactiveViewInert(viewLib, false);
-          if (isMobileBackNavigating && libListEl && libListEl.childElementCount > 0) {
+          if (isMobileBackNavigating && libListEl && libListEl.childElementCount > 0 && !mobileLibNeedsDeferredRefresh) {
             mobileLibNeedsDeferredRefresh = false;
-          } else if (!libListEl || libListEl.childElementCount === 0) {
+          } else if (!libListEl || libListEl.childElementCount === 0 || mobileLibNeedsDeferredRefresh) {
             mobileLibNeedsDeferredRefresh = false;
             renderMobileLibraryItems();
           } else {
@@ -9247,47 +9312,14 @@
       isSyncingEq = true;
       try {
         const isPaused = audio ? audio.paused : false;
-        const curViewName = window.state && window.state.currentView;
-        let activeView = curViewName ? document.getElementById('view-' + curViewName) : null;
-        if (!activeView || !activeView.classList.contains('active')) {
-          activeView = document.querySelector('.content-view.active');
-        }
-
-        const jobs = [];
-        if (activeView) {
-          const lists = activeView.querySelectorAll('.tracks-list, .search-top-songs-list');
-          for (let i = 0; i < lists.length; i++) {
-            const list = lists[i];
-            const playingRow = list.querySelector(':scope > .track-row.playing');
-            const pill = list.querySelector(':scope > .mobile-track-active-pill');
-            if (pill || list.classList.contains('has-pill-active')) {
-              jobs.push({ list, pill, hide: true });
-            }
-            if (playingRow) {
-              jobs.push({ list, playingRow });
-            }
-          }
-        }
-
         if (lastAudioPaused !== isPaused) {
           lastAudioPaused = isPaused;
           document.body.classList.toggle('mobile-audio-paused', isPaused);
         }
-
+        const curViewName = window.state && window.state.currentView;
+        const activeView = curViewName ? document.getElementById('view-' + curViewName) : null;
         if (activeView) {
           alignPlaylistToolbars(activeView);
-        }
-
-        for (let i = 0; i < jobs.length; i++) {
-          const job = jobs[i];
-          if (job.hide) {
-            if (job.pill) job.pill.remove();
-            job.list.classList.remove('has-pill-active');
-            continue;
-          }
-          if (job.playingRow) {
-            ensureEqBarsInRow(job.playingRow);
-          }
         }
       } finally {
         isSyncingEq = false;
@@ -9308,23 +9340,10 @@
     scheduleSync();
 
     if (audio) {
-      ['play', 'playing', 'pause', 'loadedmetadata', 'emptied'].forEach(ev => {
+      ['play', 'playing', 'pause', 'emptied'].forEach(ev => {
         audio.addEventListener(ev, scheduleSync, { passive: true });
       });
     }
-
-    document.addEventListener('click', (e) => {
-      if (!isMobile()) return;
-      if (e.target.closest('.btn-add-rec-to-pl')) {
-        scheduleDelayedSync(60);
-        setTimeout(scheduleSync, 320);
-      } else if (e.target.closest('.track-row')) {
-        scheduleSync();
-        scheduleDelayedSync(80);
-      } else if (e.target.closest('.sp-card, .mobile-lib-card, .mobile-nav-btn, .top-nav-arrow-btn')) {
-        scheduleDelayedSync(120);
-      }
-    }, { passive: true, capture: true });
   }
 
   function initMobileSyncModeButton() {
@@ -10669,9 +10688,13 @@
         });
 
         if (playlistsChanged) {
-          try {
-            localStorage.setItem('devsize_playlists', JSON.stringify(playlists));
-          } catch (_) {}
+          if (typeof window.persistPlaylistsAsync === 'function') {
+            window.persistPlaylistsAsync(playlists.length === 0);
+          } else if (typeof window.scheduleStorageWrite === 'function') {
+            window.scheduleStorageWrite('devsize_playlists', () => playlists, { immediate: true, allowEmpty: playlists.length === 0 });
+          } else {
+            try { localStorage.setItem('devsize_playlists', JSON.stringify(playlists)); } catch (_) {}
+          }
           if (typeof window.renderPlaylistsList === 'function') window.renderPlaylistsList();
           if (typeof window.renderSidebarLibraryFeed === 'function') window.renderSidebarLibraryFeed();
           if (typeof window.renderMobileLibraryItems === 'function') window.renderMobileLibraryItems();
@@ -11262,12 +11285,17 @@
 
     const origRenderSidebar = window.renderSidebarLibraryFeed;
     window.renderSidebarLibraryFeed = function (forceAnim) {
-      if (typeof origRenderSidebar === 'function') {
-        origRenderSidebar.call(this, forceAnim);
+      if (!isMobile()) {
+        if (typeof origRenderSidebar === 'function') {
+          origRenderSidebar.call(this, forceAnim);
+        }
+        return;
       }
-      if (isMobile()) {
-        renderMobileLibraryItems();
+      if (window.__mobileNavTransitionActive || (window.state && window.state.currentView !== 'library')) {
+        mobileLibNeedsDeferredRefresh = true;
+        return;
       }
+      renderMobileLibraryItems();
     };
 
     let resizeTimer = null;

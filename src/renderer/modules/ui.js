@@ -1410,14 +1410,22 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     const syncInnerOverflow = () => {
       if (!inSpan.isConnected) return;
       if (hostEl.id === 'tv-karaoke-title') {
-        inSpan.classList.remove('is-overflowing', 'fade-end');
+        if (inSpan._lastOverflowState !== false) {
+          inSpan._lastOverflowState = false;
+          inSpan.classList.remove('is-overflowing', 'fade-end');
+        }
         return;
       }
+      const cw = inSpan.clientWidth;
+      if (cw <= 0) return;
       const innerChild = inSpan.firstElementChild;
       const measuredW = Math.max(inSpan.scrollWidth, innerChild ? innerChild.scrollWidth : 0);
-      const isOver = measuredW > inSpan.clientWidth + 1;
-      inSpan.classList.toggle('is-overflowing', isOver);
-      inSpan.classList.toggle('fade-end', isOver);
+      const isOver = measuredW > cw + 1;
+      if (inSpan._lastOverflowState !== isOver) {
+        inSpan._lastOverflowState = isOver;
+        inSpan.classList.toggle('is-overflowing', isOver);
+        inSpan.classList.toggle('fade-end', isOver);
+      }
     };
 
     const notifySettled = () => {
@@ -1457,7 +1465,7 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     hostEl.textContent = '';
     hostEl.appendChild(outSpan);
     hostEl.appendChild(inSpan);
-    syncInnerOverflow();
+    requestAnimationFrame(syncInnerOverflow);
 
     if (typeof outSpan.animate === 'function' && typeof inSpan.animate === 'function') {
       hostEl._slotOutAnim = outSpan.animate(
@@ -1658,10 +1666,6 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
         if (sawDrop) scheduleDropdownElevation();
       });
       const attach = () => {
-        const settingsRoot = document.getElementById('view-settings');
-        if (settingsRoot) {
-          obs.observe(settingsRoot, { subtree: true, attributes: true, attributeFilter: ['class'] });
-        }
         document.querySelectorAll('.m3-dropdown, .m3-dropdown-menu, .sp-chart-country-wrap, .sp-chart-country-menu').forEach((node) => {
           obs.observe(node, { attributes: true, attributeFilter: ['class'] });
         });
@@ -1842,15 +1846,34 @@ if (!window._riffExactFetch && typeof window.fetch === 'function') {
     if (typeof updateRpSaveButton === 'function') updateRpSaveButton();
     highlightPlayingRow();
     requestAnimationFrame(() => {
-      updateRightPanelBanner(thumb);
-      updateRightPanelGradientColor(thumb);
-      refreshMeshCover();
-      updateActiveCoverBg();
-      syncTvkAmbientBg();
-      applyVisualEffects();
-      updateThemeFromState();
       updateMediaSession();
+      updateRightPanelBanner(thumb);
     });
+    if (window._npAccentDeferTimer) {
+      clearTimeout(window._npAccentDeferTimer);
+      window._npAccentDeferTimer = 0;
+    }
+    if (window._npAccentDeferRaf) {
+      cancelAnimationFrame(window._npAccentDeferRaf);
+      window._npAccentDeferRaf = 0;
+    }
+    window._npAccentDeferTimer = setTimeout(() => {
+      window._npAccentDeferTimer = 0;
+      window._npAccentDeferRaf = requestAnimationFrame(() => {
+        window._npAccentDeferRaf = 0;
+        if (state.currentTrack !== track) return;
+        updateRightPanelGradientColor(thumb);
+        refreshMeshCover();
+        updateActiveCoverBg();
+        if (state.isTvKaraokeOpen) {
+          syncTvkAmbientBg();
+        }
+        applyVisualEffects();
+        if (state.themeMode === 'auto') {
+          updateThemeFromState();
+        }
+      });
+    }, 64);
     if (state.isTvKaraokeOpen) {
       const tvkTitleEl = document.getElementById('tv-karaoke-title');
       const tvkArtistEl = document.getElementById('tv-karaoke-artist');
@@ -3825,7 +3848,8 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
           addedTracks.push(stamped);
         }
       });
-      localStorage.setItem('devsize_favorites', JSON.stringify(state.favorites));
+      if (typeof window.persistFavoritesAsync === 'function') window.persistFavoritesAsync(false);
+      else localStorage.setItem('devsize_favorites', JSON.stringify(state.favorites));
       updateFavoritesBadge();
       updateFavoriteIcon();
       if (state.currentView === 'favorites' && addedTracks.length > 0) {
@@ -3857,7 +3881,8 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         if (pl && Array.isArray(pl.tracks)) {
           const selKeys = new Set(Array.from(state.selectedTracks.keys()));
           pl.tracks = pl.tracks.filter(t => !selKeys.has(getTrackSelectionKey(t)));
-          localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
+          if (typeof window.persistPlaylistsAsync === 'function') window.persistPlaylistsAsync(false);
+          else localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists));
           renderPlaylistsList();
           openPlaylistDetail(state.currentPlaylistId);
         }
@@ -4017,25 +4042,35 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
   }
 
   function flushVisibleTrackCovers(rootEl) {
+    if (window.__mobileNavTransitionActive && typeof window.__deferAfterMobileNav === 'function') {
+      window.__deferAfterMobileNav(() => flushVisibleTrackCovers(rootEl));
+      return;
+    }
     const scope = rootEl && rootEl.isConnected ? rootEl : (document.querySelector('.content-view.active') || document);
     const imgs = scope.querySelectorAll('img.track-row-thumb[data-src]');
     if (!imgs.length) return;
-    const isMobFlush = typeof window.isMobile === 'function' && window.isMobile();
     const viewportH = window.innerHeight || 800;
+    const toLoad = [];
     for (let i = 0; i < imgs.length; i++) {
       const img = imgs[i];
       if (img.dataset.loaded === '1') {
-        img.removeAttribute('data-src');
-        if (trackCoverObserver) {
-          try { trackCoverObserver.unobserve(img); } catch (_) {}
-        }
+        toLoad.push({ img, cleanupOnly: true });
         continue;
       }
-      if (!isMobFlush) {
-        const rect = img.getBoundingClientRect();
-        if (rect.bottom < -50 || rect.top > viewportH + 50) continue;
+      const rect = img.getBoundingClientRect();
+      if (rect.bottom < -160 || rect.top > viewportH + 260) continue;
+      toLoad.push({ img, cleanupOnly: false });
+    }
+    for (let i = 0; i < toLoad.length; i++) {
+      const item = toLoad[i];
+      if (item.cleanupOnly) {
+        item.img.removeAttribute('data-src');
+        if (trackCoverObserver) {
+          try { trackCoverObserver.unobserve(item.img); } catch (_) {}
+        }
+      } else {
+        loadTrackCoverImg(item.img);
       }
-      loadTrackCoverImg(img);
     }
   }
 
@@ -4115,9 +4150,11 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         if (state.currentTrackContext === context && state.currentTrackIndexInContext >= 0) {
           if (state.currentTrackIndexInContext === idx) {
             row.classList.add('playing');
+            _activePlayingRows.add(row);
           }
         } else {
           row.classList.add('playing');
+          _activePlayingRows.add(row);
         }
       }
 
@@ -4194,7 +4231,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       ${!isAlbum ? `
       <div class="track-row-thumb-wrap">
         <svg class="track-row-fallback-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
-        ${rowThumb ? `<img class="track-row-thumb" width="51" height="51" ${(loadedCoverUrls.has(rowThumb) || (typeof window.isMobile === 'function' && window.isMobile())) ? `src="${escapeHtml(rowThumb)}" data-loaded="1" loading="${idx < 12 ? 'eager' : 'lazy'}"` : `data-src="${escapeHtml(rowThumb)}" loading="lazy"`} alt="" decoding="async" referrerpolicy="no-referrer" onerror="if(this.dataset.triedHq!=='1'&&/^[A-Za-z0-9_-]{11}$/.test('${escapeHtml(track.id||'')}')){this.dataset.triedHq='1';this.src='https://i.ytimg.com/vi/${escapeHtml(track.id||'')}/hqdefault.jpg';}else{this.style.display='none';}">` : ''}
+        ${rowThumb ? `<img class="track-row-thumb" width="51" height="51" ${(loadedCoverUrls.has(rowThumb) || ((typeof window.isMobile === 'function' && window.isMobile()) && idx < 16)) ? `src="${escapeHtml(rowThumb)}" data-loaded="1" loading="${idx < 12 ? 'eager' : 'lazy'}"` : `data-src="${escapeHtml(rowThumb)}" loading="lazy"`} alt="" decoding="async" referrerpolicy="no-referrer" onerror="if(this.dataset.triedHq!=='1'&&/^[A-Za-z0-9_-]{11}$/.test('${escapeHtml(track.id||'')}')){this.dataset.triedHq='1';this.src='https://i.ytimg.com/vi/${escapeHtml(track.id||'')}/hqdefault.jpg';}else{this.style.display='none';}">` : ''}
       </div>` : ''}
       <div class="track-row-info">
       <div class="track-row-title-row">
@@ -4240,15 +4277,11 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
             thumbImg.addEventListener('load', markThumbLoaded, { once: true });
           }
           if (thumbImg.hasAttribute('data-src')) {
-            if (typeof window.isMobile === 'function' && window.isMobile()) {
-              loadTrackCoverImg(thumbImg);
+            const obs = ensureTrackCoverObserver();
+            if (obs) {
+              obs.observe(thumbImg);
             } else {
-              const obs = ensureTrackCoverObserver();
-              if (obs) {
-                obs.observe(thumbImg);
-              } else {
-                loadTrackCoverImg(thumbImg);
-              }
+              loadTrackCoverImg(thumbImg);
             }
           }
         }
@@ -4456,7 +4489,7 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
           openTrackContextMenu(e, track, { row, index: Number.isNaN(currentIndex) ? idx : currentIndex });
         });
 
-        if (context === 'favorites' && !playsStr && track.title && track.artist) {
+        if (context === 'favorites' && !playsStr && track.title && track.artist && !(typeof window.isMobile === 'function' && window.isMobile())) {
           requestTrackPlayCount(track, (count) => {
             if (count > 0) {
               const playsEl = row.querySelector('.track-row-col-plays');
@@ -4468,8 +4501,60 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       return row;
   }
 
+  var _activePlayingRows = new Set();
+
+  function buildTrackListRenderSig(container, tracks, context) {
+    if (!Array.isArray(tracks)) return `${context}::empty`;
+    const plScope = context === 'playlist' ? String(state.currentPlaylistId || '') : '';
+    const albScope = (context === 'album' && state.currentAlbum) ? String(state.currentAlbum.id || state.currentAlbum.title || '') : '';
+    const compactFlag = (document.body && document.body.classList.contains('track-rows-compact')) ? '1' : '0';
+    const checkPins = (context === 'favorites' || context === 'playlist') && typeof isTrackPinned === 'function';
+    let sig = `${context}|${plScope}|${albScope}|${compactFlag}|${tracks.length}`;
+    for (let i = 0; i < tracks.length; i++) {
+      const tr = tracks[i];
+      if (!tr) {
+        sig += '|null';
+        continue;
+      }
+      const cid = getTrackCanonicalId(tr);
+      const pin = checkPins && isTrackPinned(tr) ? '1' : '0';
+      const unav = (context === 'playlist' && (tr.isUnavailable || tr._gaveUp)) ? '1' : '0';
+      sig += `|${cid}:${tr.title || ''}:${tr.artist || ''}:${pin}${unav}`;
+    }
+    return sig;
+  }
+  window.computeTrackListRenderSig = buildTrackListRenderSig;
+
   function renderTracks(container, tracks, context = 'search') {
     if (!container) return;
+    const renderSig = buildTrackListRenderSig(container, tracks, context);
+    if (
+      Array.isArray(tracks) &&
+      tracks.length > 0 &&
+      !container._chunkRenderPending &&
+      container._renderedTrackListSig === renderSig &&
+      container.querySelector(':scope > .track-row')
+    ) {
+      container._virtualTracks = tracks;
+      const existingRows = container.querySelectorAll(':scope > .track-row');
+      if (existingRows.length === tracks.length) {
+        for (let i = 0; i < existingRows.length; i++) {
+          existingRows[i]._trackData = tracks[i];
+        }
+      }
+      highlightPlayingRow();
+      return;
+    }
+
+    container._chunkRenderToken = (container._chunkRenderToken || 0) + 1;
+    const chunkToken = container._chunkRenderToken;
+    if (container._chunkRaf) {
+      cancelAnimationFrame(container._chunkRaf);
+      container._chunkRaf = 0;
+    }
+    container._chunkRenderPending = false;
+    container._renderedTrackListSig = '';
+
     container._virtualTracks = tracks;
     container._lastStartIndex = -1;
     container._lastEndIndex = -1;
@@ -4512,14 +4597,18 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
         local: 'Your library is empty. Add some music to get started'
       };
       container.innerHTML = `<div class="empty-hint">${emptyMessages[context] || 'No tracks to show'}</div>`;
+      container._renderedTrackListSig = renderSig;
       return;
     }
 
-    const VIRTUAL_THRESHOLD = 60;
+    const isMobRender = typeof window.isMobile === 'function' && window.isMobile();
+    const VIRTUAL_THRESHOLD = isMobRender ? 180 : 60;
     if (tracks.length <= VIRTUAL_THRESHOLD || !scrollParent || context === 'search') {
       const currentCanonicalId = state.currentTrack ? getTrackCanonicalId(state.currentTrack) : '';
+      const useChunking = tracks.length > 20;
+      const initialCount = useChunking ? 16 : tracks.length;
       const fragment = document.createDocumentFragment();
-      for (let idx = 0; idx < tracks.length; idx++) {
+      for (let idx = 0; idx < initialCount; idx++) {
         const row = createTrackRow(tracks[idx], idx, currentCanonicalId, context, tracks, container);
         row.style.setProperty('--row-idx', String(Math.min(idx, 20)));
         fragment.appendChild(row);
@@ -4527,6 +4616,68 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
       container.appendChild(fragment);
       highlightPlayingRow();
       if (typeof refreshOverflowFades === 'function') refreshOverflowFades(container);
+
+      if (!useChunking) {
+        container._renderedTrackListSig = renderSig;
+        requestAnimationFrame(() => flushVisibleTrackCovers(container));
+        return;
+      }
+
+      container._chunkRenderPending = true;
+      let nextIdx = initialCount;
+      const CHUNK_SIZE = 20;
+
+      const appendChunk = () => {
+        container._chunkRaf = 0;
+        if (container._chunkRenderToken !== chunkToken || !container.isConnected) {
+          container._chunkRenderPending = false;
+          return;
+        }
+        if (window.__mobileNavTransitionActive && typeof window.__deferAfterMobileNav === 'function') {
+          scheduleNextChunk();
+          return;
+        }
+        const liveCanonicalId = state.currentTrack ? getTrackCanonicalId(state.currentTrack) : '';
+        const end = Math.min(tracks.length, nextIdx + CHUNK_SIZE);
+        const chunkFrag = document.createDocumentFragment();
+        const mountedRows = [];
+        for (let idx = nextIdx; idx < end; idx++) {
+          const row = createTrackRow(tracks[idx], idx, liveCanonicalId, context, tracks, container);
+          row.classList.add('no-enter-anim');
+          mountedRows.push(row);
+          chunkFrag.appendChild(row);
+        }
+        container.appendChild(chunkFrag);
+        nextIdx = end;
+        if (typeof refreshOverflowFades === 'function') {
+          for (let i = 0; i < mountedRows.length; i++) {
+            refreshOverflowFades(mountedRows[i]);
+          }
+        }
+        if (nextIdx < tracks.length) {
+          scheduleNextChunk();
+        } else {
+          container._chunkRenderPending = false;
+          container._renderedTrackListSig = renderSig;
+          highlightPlayingRow();
+          flushVisibleTrackCovers(container);
+        }
+      };
+
+      function scheduleNextChunk() {
+        if (container._chunkRenderToken !== chunkToken) return;
+        if (window.__mobileNavTransitionActive && typeof window.__deferAfterMobileNav === 'function') {
+          window.__deferAfterMobileNav(() => {
+            if (container._chunkRenderToken === chunkToken && !container._chunkRaf) {
+              container._chunkRaf = requestAnimationFrame(appendChunk);
+            }
+          });
+        } else if (!container._chunkRaf) {
+          container._chunkRaf = requestAnimationFrame(appendChunk);
+        }
+      }
+
+      scheduleNextChunk();
       requestAnimationFrame(() => flushVisibleTrackCovers(container));
       return;
     }
@@ -4749,23 +4900,77 @@ window.ensureAboutSupportStyles = ensureAboutSupportStyles;
 
   function highlightPlayingRow() {
     const currentCanonicalId = state.currentTrack ? getTrackCanonicalId(state.currentTrack) : '';
-    document.querySelectorAll('.track-row.playing').forEach(r => {
-      if (!currentCanonicalId || r.dataset.canonicalId !== currentCanonicalId) {
-        r.classList.remove('playing');
+    const targetIdxStr = String(state.currentTrackIndexInContext);
+
+    if (_activePlayingRows.size > 0) {
+      _activePlayingRows.forEach((r) => {
+        if (!r || !r.isConnected) {
+          _activePlayingRows.delete(r);
+          return;
+        }
+        const stillMatches = Boolean(
+          currentCanonicalId &&
+          r.dataset.canonicalId === currentCanonicalId &&
+          (state.currentTrackIndexInContext < 0 || r.dataset.trackIndex === targetIdxStr)
+        );
+        if (!stillMatches) {
+          r.classList.remove('playing');
+          _activePlayingRows.delete(r);
+        }
+      });
+    } else {
+      const stale = document.querySelectorAll('.track-row.playing');
+      for (let i = 0; i < stale.length; i++) {
+        const r = stale[i];
+        if (!currentCanonicalId || r.dataset.canonicalId !== currentCanonicalId) {
+          r.classList.remove('playing');
+        } else {
+          _activePlayingRows.add(r);
+        }
       }
-    });
+    }
 
     if (!currentCanonicalId) return;
 
+    const clickedRow = state.lastClickedTrackRow;
+    if (
+      clickedRow &&
+      clickedRow.isConnected &&
+      clickedRow.dataset.canonicalId === currentCanonicalId &&
+      (state.currentTrackIndexInContext < 0 || clickedRow.dataset.trackIndex === targetIdxStr)
+    ) {
+      if (!clickedRow.classList.contains('playing')) clickedRow.classList.add('playing');
+      _activePlayingRows.add(clickedRow);
+      return;
+    }
+
+    const clickedContainer = state.lastClickedTrackContainer;
+    if (clickedContainer && clickedContainer.isConnected && state.currentTrackIndexInContext >= 0) {
+      const candidate = clickedContainer.children[state.currentTrackIndexInContext];
+      if (candidate && candidate.classList && candidate.classList.contains('track-row') && candidate.dataset.canonicalId === currentCanonicalId) {
+        if (!candidate.classList.contains('playing')) candidate.classList.add('playing');
+        _activePlayingRows.add(candidate);
+        return;
+      }
+    }
+
     try {
-      const matches = document.querySelectorAll(`.track-row[data-canonical-id="${CSS.escape(currentCanonicalId)}"]`);
+      const scope = document.querySelector('.content-view.active') || document;
+      const matches = scope.querySelectorAll(`.track-row[data-canonical-id="${CSS.escape(currentCanonicalId)}"]`);
       if (matches.length === 1) {
         matches[0].classList.add('playing');
+        _activePlayingRows.add(matches[0]);
       } else if (matches.length > 1) {
-        const targetIdx = String(state.currentTrackIndexInContext);
-        const exact = Array.from(matches).find(r => r.dataset.trackIndex === targetIdx);
-        if (exact) exact.classList.add('playing');
-        else matches[0].classList.add('playing');
+        let exact = null;
+        for (let i = 0; i < matches.length; i++) {
+          if (matches[i].dataset.trackIndex === targetIdxStr) {
+            exact = matches[i];
+            break;
+          }
+        }
+        const chosen = exact || matches[0];
+        chosen.classList.add('playing');
+        _activePlayingRows.add(chosen);
       }
     } catch (_) {}
   }
@@ -7225,9 +7430,11 @@ function bindCoverHoldZoom(wrapEl) {
   }
   window.syncHomeIcons = syncHomeIcons;
 
-  function fixSettingsTopbar() {
+  function fixSettingsTopbar(force) {
     const root = document.getElementById('view-settings');
     if (!root) return;
+    if (!force && root._topbarFixed) return;
+    root._topbarFixed = true;
     const stopSet = new Set([root, root.querySelector('.settings-view'), root.querySelector('.settings-layout'), root.querySelector('.settings-pane'), document.body, document.documentElement]);
     const bars = new Set();
     document.querySelectorAll('#view-settings header, #view-settings [class*="topbar"], #view-settings [class*="top-bar"], #view-settings [class*="settings-header"], #view-settings [class*="settings-bar"], #view-settings [class*="mobile-header"], #view-settings [class*="mob-header"], [id*="settings"][id*="header"], [id*="settings"][id*="topbar"]').forEach((n) => {
@@ -8602,9 +8809,18 @@ function bindCoverHoldZoom(wrapEl) {
     if (val.startsWith('file:') || val.startsWith('http') || val.startsWith('data:')) return val;
     return '../../assets/' + val.replace(/^.*assets\//, '');
   }
+  var homeBannerIconColorCache = new Map();
   function updateHomeBannerColorsFromIcon(imgSrc) {
     const navBtn = document.getElementById('nav-discover');
     if (!navBtn || !imgSrc) return;
+    if (homeBannerIconColorCache.has(imgSrc)) {
+      const cached = homeBannerIconColorCache.get(imgSrc);
+      navBtn.style.setProperty('--sb-ban-c1', cached[0]);
+      navBtn.style.setProperty('--sb-ban-c2', cached[1]);
+      navBtn.style.setProperty('--sb-ban-c3', cached[2]);
+      navBtn.style.setProperty('--sb-ban-c4', cached[3]);
+      return;
+    }
     const img = new Image();
     img.crossOrigin = 'Anonymous';
     img.onload = () => {
@@ -8612,7 +8828,7 @@ function bindCoverHoldZoom(wrapEl) {
         const c = document.createElement('canvas');
         c.width = 24;
         c.height = 24;
-        const ctx = c.getContext('2d');
+        const ctx = c.getContext('2d', { willReadFrequently: true });
         ctx.drawImage(img, 0, 0, 24, 24);
         const data = ctx.getImageData(0, 0, 24, 24).data;
         const picked = [];
@@ -8644,6 +8860,8 @@ function bindCoverHoldZoom(wrapEl) {
           }
         }
         while (picked.length < 4) picked.push(picked[0] || 'var(--md-sys-color-primary)');
+        homeBannerIconColorCache.set(imgSrc, picked.slice(0, 4));
+        boundMap(homeBannerIconColorCache, 32);
         navBtn.style.setProperty('--sb-ban-c1', picked[0]);
         navBtn.style.setProperty('--sb-ban-c2', picked[1]);
         navBtn.style.setProperty('--sb-ban-c3', picked[2]);
@@ -8872,8 +9090,13 @@ function bindCoverHoldZoom(wrapEl) {
 
   function showSettingsCategory(cat) {
     if (cat === 'appearance' || cat === 'overview' || !cat || cat === 'home') cat = 'interface';
-    try { localStorage.setItem('riff_settings_cat', cat); } catch (e) {}
-    reorderSettingsNav();
+    if (typeof window.scheduleStorageWrite === 'function') {
+      window.scheduleStorageWrite('riff_settings_cat', cat, { delay: 900 });
+    } else {
+      try { localStorage.setItem('riff_settings_cat', cat); } catch (e) {}
+    }
+    const isMob = typeof window.isMobile === 'function' && window.isMobile();
+    if (!isMob) reorderSettingsNav();
     const viewSettings = el.viewSettings || document.getElementById('view-settings');
     if (!viewSettings) return;
     const isVisible = viewSettings.classList.contains('active') ||
@@ -8883,27 +9106,55 @@ function bindCoverHoldZoom(wrapEl) {
     if (viewSettings._activeCat === cat) return;
     viewSettings._activeCat = cat;
 
-    try { if (typeof ensureMonoBrightnessSliderDOM === 'function') ensureMonoBrightnessSliderDOM(); } catch (_) {}
-    try { if (typeof ensureDisableAnimationsDOM === 'function') ensureDisableAnimationsDOM(); } catch (_) {}
-    try { if (typeof ensureTrackRowHeightSliderDOM === 'function') ensureTrackRowHeightSliderDOM(); } catch (_) {}
-    try { if (typeof ensureTopMomentIconSettingsDOM === 'function') ensureTopMomentIconSettingsDOM(); } catch (_) {}
-    try { if (typeof ensureRiffHomeIconSettingDOM === 'function') ensureRiffHomeIconSettingDOM(); } catch (_) {}
-    try { if (typeof ensureCoverBgSettingsDOM === 'function') ensureCoverBgSettingsDOM(); } catch (_) {}
-    try { if (typeof ensureAboutSupportDOM === 'function') ensureAboutSupportDOM(); } catch (_) {}
+    if (cat === 'theme') {
+      try { if (typeof ensureMonoBrightnessSliderDOM === 'function') ensureMonoBrightnessSliderDOM(); } catch (_) {}
+    } else if (cat === 'interface') {
+      try { if (typeof ensureDisableAnimationsDOM === 'function') ensureDisableAnimationsDOM(); } catch (_) {}
+      try { if (typeof ensureTrackRowHeightSliderDOM === 'function') ensureTrackRowHeightSliderDOM(); } catch (_) {}
+      try { if (typeof ensureTopMomentIconSettingsDOM === 'function') ensureTopMomentIconSettingsDOM(); } catch (_) {}
+      try { if (typeof ensureRiffHomeIconSettingDOM === 'function') ensureRiffHomeIconSettingDOM(); } catch (_) {}
+    } else if (cat === 'banners') {
+      try { if (typeof ensureCoverBgSettingsDOM === 'function') ensureCoverBgSettingsDOM(); } catch (_) {}
+    } else if (cat === 'about') {
+      try { if (typeof ensureAboutSupportDOM === 'function') ensureAboutSupportDOM(); } catch (_) {}
+    }
     try { if (typeof updateAboutSupportLottieState === 'function') updateAboutSupportLottieState(cat === 'about'); } catch (_) {}
     try { if (cat === 'about' && typeof initAboutSupportLottie === 'function') initAboutSupportLottie(); } catch (_) {}
-    document.querySelectorAll('#view-settings .setting-item.hidden').forEach(i => i.classList.remove('hidden'));
-    document.querySelectorAll('#view-settings .settings-section').forEach(s => {
+
+    let activeSection = null;
+    const sections = viewSettings.querySelectorAll('.settings-section');
+    for (let i = 0; i < sections.length; i++) {
+      const s = sections[i];
       const isMatch = s.dataset.cat === cat;
-      s.style.display = '';
-      s.classList.toggle('cat-hidden', !isMatch);
-      s.classList.toggle('active', isMatch);
-    });
-    document.querySelectorAll('#settings-nav .settings-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.cat === cat));
-    const pane = document.querySelector('#view-settings .settings-pane'); if (pane) pane.scrollTop = 0;
+      if (isMatch) activeSection = s;
+      if (s.style.display) s.style.display = '';
+      if (s.classList.contains('cat-hidden') !== !isMatch) s.classList.toggle('cat-hidden', !isMatch);
+      if (s.classList.contains('active') !== isMatch) s.classList.toggle('active', isMatch);
+    }
+    if (activeSection) {
+      const hiddenItems = activeSection.querySelectorAll('.setting-item.hidden');
+      for (let i = 0; i < hiddenItems.length; i++) {
+        if (hiddenItems[i].id !== 'setting-default-studio') {
+          hiddenItems[i].classList.remove('hidden');
+        }
+      }
+    }
+    const navBtns = viewSettings.querySelectorAll('#settings-nav .settings-nav-btn');
+    for (let i = 0; i < navBtns.length; i++) {
+      const b = navBtns[i];
+      const matchBtn = b.dataset.cat === cat;
+      if (b.classList.contains('active') !== matchBtn) b.classList.toggle('active', matchBtn);
+    }
+    const pane = viewSettings.querySelector('.settings-pane');
+    if (pane && pane.scrollTop !== 0) pane.scrollTop = 0;
     if (cat === 'custom-themes') loadThemes().then(() => renderThemeCards());
     if (cat === 'plugins') reloadPluginsList();
     if (cat === 'marketplace') mktLoad();
+    if (cat === 'storage') {
+      setTimeout(() => {
+        if (typeof refreshAppleStorageBar === 'function') refreshAppleStorageBar();
+      }, 60);
+    }
     if (cat === 'account') {
       if (typeof syncLocalAccountUI === 'function') syncLocalAccountUI();
       if (typeof renderAccountRecapsArchive === 'function') renderAccountRecapsArchive();
@@ -8914,12 +9165,15 @@ function bindCoverHoldZoom(wrapEl) {
       }
     }
     fixSettingsTopbar();
-    requestAnimationFrame(fixSettingsTopbar);
-    if (typeof syncLocalAccountUI === 'function') syncLocalAccountUI();
     requestAnimationFrame(() => {
-      refreshStacks();
-      if (typeof window.syncAllSettingsVisibility === 'function') window.syncAllSettingsVisibility(true);
-      if (typeof syncAllThemeToggleIndicators === 'function') syncAllThemeToggleIndicators();
+      if (!isMob) refreshStacks();
+      if (typeof window.syncAllSettingsVisibility === 'function') window.syncAllSettingsVisibility(true, cat);
+      if ((cat === 'theme' || cat === 'interface') && typeof syncAllThemeToggleIndicators === 'function') {
+        syncAllThemeToggleIndicators();
+      }
+      if (isMob && activeSection && typeof window.applyMobileSettingsGroupCorners === 'function') {
+        window.applyMobileSettingsGroupCorners(activeSection);
+      }
     });
   }
   window.showSettingsCategory = showSettingsCategory;
@@ -9109,6 +9363,7 @@ function bindCoverHoldZoom(wrapEl) {
   if (settingsNav) {
     reorderSettingsNav();
     settingsNav.addEventListener('click', (e) => {
+      if (typeof window.isMobile === 'function' && window.isMobile()) return;
       const btn = e.target.closest('.settings-nav-btn');
       if (btn && btn.dataset.cat) {
         resetSettingsSearch();
@@ -11444,6 +11699,9 @@ function bindCoverHoldZoom(wrapEl) {
   }
 
   var dominantColorsCache = new Map();
+  var dominantColorsPending = new Map();
+  var _dominantSampleCanvas = null;
+  var _dominantSampleCtx = null;
 
   function getCoverDominantColors(url) {
     if (Array.isArray(url)) {
@@ -11451,24 +11709,33 @@ function bindCoverHoldZoom(wrapEl) {
     }
     if (!url || typeof url !== 'string') return Promise.resolve(['rgb(80, 80, 120)', 'rgb(120, 80, 100)']);
     if (dominantColorsCache.has(url)) {
-      return Promise.resolve(dominantColorsCache.get(url));
+      const hit = dominantColorsCache.get(url);
+      dominantColorsCache.delete(url);
+      dominantColorsCache.set(url, hit);
+      return Promise.resolve(hit);
+    }
+    if (dominantColorsPending.has(url)) {
+      return dominantColorsPending.get(url);
     }
     const proxyPort = state.serverPort || 38472;
     const loadUrl = (/^https?:\/\//i.test(url) && !/^(https?:\/\/)?(127\.0\.0\.1|localhost)/i.test(url) && proxyPort)
       ? `http://127.0.0.1:${proxyPort}/api/image-proxy?url=${encodeURIComponent(url)}`
       : url;
 
-    return new Promise((resolve) => {
+    const job = new Promise((resolve) => {
       const img = new Image();
       img.crossOrigin = 'Anonymous';
       img.onload = () => {
         try {
-          const canvas = document.createElement('canvas');
-          canvas.width = 32;
-          canvas.height = 32;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, 32, 32);
-          const data = ctx.getImageData(0, 0, 32, 32).data;
+          if (!_dominantSampleCanvas) {
+            _dominantSampleCanvas = document.createElement('canvas');
+            _dominantSampleCanvas.width = 24;
+            _dominantSampleCanvas.height = 24;
+            _dominantSampleCtx = _dominantSampleCanvas.getContext('2d', { willReadFrequently: true });
+          }
+          _dominantSampleCtx.clearRect(0, 0, 24, 24);
+          _dominantSampleCtx.drawImage(img, 0, 0, 24, 24);
+          const data = _dominantSampleCtx.getImageData(0, 0, 24, 24).data;
 
           const buckets = new Map();
           for (let i = 0; i < data.length; i += 4) {
@@ -11496,9 +11763,7 @@ function bindCoverHoldZoom(wrapEl) {
 
           const result = [c1, c2];
           dominantColorsCache.set(url, result);
-          boundMap(dominantColorsCache, 20);
-          canvas.width = 0;
-          canvas.height = 0;
+          boundMap(dominantColorsCache, 120);
           img.onload = null;
           img.onerror = null;
           img.src = '';
@@ -11506,7 +11771,7 @@ function bindCoverHoldZoom(wrapEl) {
         } catch (e) {
           const fallback = ['rgb(80, 100, 140)', 'rgb(140, 80, 100)'];
           dominantColorsCache.set(url, fallback);
-          boundMap(dominantColorsCache, 20);
+          boundMap(dominantColorsCache, 120);
           img.onload = null;
           img.onerror = null;
           resolve(fallback);
@@ -11520,26 +11785,58 @@ function bindCoverHoldZoom(wrapEl) {
         }
         const fallback = ['rgb(80, 100, 140)', 'rgb(140, 80, 100)'];
         dominantColorsCache.set(url, fallback);
-        boundMap(dominantColorsCache, 20);
+        boundMap(dominantColorsCache, 120);
         img.onload = null;
         img.onerror = null;
         resolve(fallback);
       };
       img.src = loadUrl;
+    }).finally(() => {
+      dominantColorsPending.delete(url);
     });
+    dominantColorsPending.set(url, job);
+    return job;
   }
 
   var titleOverflowSelector = '#right-panel-title, #right-panel-artist, #playbar-title, #playbar-artist, .riff-slot-in, .sp-card-title, .sp-card-sub, .sp-tile-title, .sp-tile-sub, .sp-fade, .search-album-title, .track-row-title, .track-title-text, .track-row-artist, .playlist-item-name, .fav-artist-name, .my-wave-focused-title, .my-wave-focused-artist, .m3-dropdown-label, .m3-dropdown-trigger > span, .mobile-swipe-opt-text, .np-queue-sub-title, .mobile-lib-card-title, .mobile-lib-card-sub, .pl-folder-name, .pl-folder-count, .hd-card-title, .hd-card-sub, .hd-artist-name, .hd-artist-sub';
 
   var _overflowRaf = null;
+  var _overflowDeferredNav = false;
   var _overflowPendingElements = new Set();
   var _isFlushingOverflow = false;
   var _overflowViewportW = window.innerWidth || 0;
   var _overflowResizeTimer = null;
 
+  function scheduleOverflowFlush() {
+    if (_isFlushingOverflow || _overflowPendingElements.size === 0) return;
+    if (window.__mobileNavTransitionActive && typeof window.__deferAfterMobileNav === 'function') {
+      if (_overflowRaf) {
+        cancelAnimationFrame(_overflowRaf);
+        _overflowRaf = null;
+      }
+      if (!_overflowDeferredNav) {
+        _overflowDeferredNav = true;
+        window.__deferAfterMobileNav(() => {
+          _overflowDeferredNav = false;
+          if (_overflowPendingElements.size > 0 && !_overflowRaf) {
+            _overflowRaf = requestAnimationFrame(flushOverflowChecks);
+          }
+        });
+      }
+      return;
+    }
+    if (!_overflowRaf) {
+      _overflowRaf = requestAnimationFrame(flushOverflowChecks);
+    }
+  }
+
   function flushOverflowChecks() {
     _overflowRaf = null;
     if (_isFlushingOverflow || _overflowPendingElements.size === 0) return;
+    if (window.__mobileNavTransitionActive && typeof window.__deferAfterMobileNav === 'function') {
+      scheduleOverflowFlush();
+      return;
+    }
     const elements = Array.from(_overflowPendingElements);
     _overflowPendingElements.clear();
 
@@ -11582,11 +11879,27 @@ function bindCoverHoldZoom(wrapEl) {
   function updateTextFade(el) {
     if (!el || _isFlushingOverflow) return;
     _overflowPendingElements.add(el);
-    if (!_overflowRaf) {
-      _overflowRaf = requestAnimationFrame(flushOverflowChecks);
-    }
+    scheduleOverflowFlush();
   }
   window.updateTextFade = updateTextFade;
+
+  function batchOverflowFadePass(rootOrNodes, selector) {
+    if (!rootOrNodes || _isFlushingOverflow) return;
+    if (typeof selector === 'string' && rootOrNodes.querySelectorAll) {
+      const list = rootOrNodes.querySelectorAll(selector);
+      for (let i = 0; i < list.length; i++) {
+        _overflowPendingElements.add(list[i]);
+      }
+    } else if (Array.isArray(rootOrNodes) || (typeof NodeList !== 'undefined' && rootOrNodes instanceof NodeList)) {
+      for (let i = 0; i < rootOrNodes.length; i++) {
+        if (rootOrNodes[i]) _overflowPendingElements.add(rootOrNodes[i]);
+      }
+    } else if (rootOrNodes.nodeType === 1) {
+      _overflowPendingElements.add(rootOrNodes);
+    }
+    scheduleOverflowFlush();
+  }
+  window.batchOverflowFadePass = batchOverflowFadePass;
 
   function refreshOverflowFades(root = document) {
     if (!root || _isFlushingOverflow) return;
@@ -11608,9 +11921,7 @@ function bindCoverHoldZoom(wrapEl) {
           _overflowPendingElements.add(list[i]);
         }
       }
-      if (_overflowPendingElements.size > 0 && !_overflowRaf) {
-        _overflowRaf = requestAnimationFrame(flushOverflowChecks);
-      }
+      scheduleOverflowFlush();
     } catch (_) {}
   }
   window.refreshOverflowFades = refreshOverflowFades;
@@ -12231,7 +12542,11 @@ function bindCoverHoldZoom(wrapEl) {
           }
           if (uniqueTracks.length > 0) {
             state.vibeTracks = uniqueTracks;
-            try { localStorage.setItem('riff_my_wave_cache', JSON.stringify({ ts: Date.now(), tracks: state.vibeTracks })); } catch (_) {}
+            if (typeof window.scheduleStorageWrite === 'function') {
+              window.scheduleStorageWrite('riff_my_wave_cache', () => ({ ts: Date.now(), tracks: state.vibeTracks }), { delay: 900 });
+            } else {
+              try { localStorage.setItem('riff_my_wave_cache', JSON.stringify({ ts: Date.now(), tracks: state.vibeTracks })); } catch (_) {}
+            }
             if (window.HomeCache) {
               window.HomeCache.set('home_vibe', uniqueTracks);
             }
@@ -12286,7 +12601,11 @@ function bindCoverHoldZoom(wrapEl) {
       uniqueTracks = uniqueTracks.filter(t => !isTrackBlocked(t) && !isArtistBlocked(t.artist) && !isTrackFailedOrUnavailable(t) && Boolean(getTrackThumbUrl(t)));
       myWaveCurrentTracks = uniqueTracks;
       state.vibeTracks = uniqueTracks;
-      try { localStorage.setItem('riff_my_wave_cache', JSON.stringify({ ts: Date.now(), tracks: state.vibeTracks })); } catch (_) {}
+      if (typeof window.scheduleStorageWrite === 'function') {
+        window.scheduleStorageWrite('riff_my_wave_cache', () => ({ ts: Date.now(), tracks: state.vibeTracks }), { delay: 900 });
+      } else {
+        try { localStorage.setItem('riff_my_wave_cache', JSON.stringify({ ts: Date.now(), tracks: state.vibeTracks })); } catch (_) {}
+      }
       if (window.HomeCache) {
         window.HomeCache.set('home_vibe', uniqueTracks);
       }
@@ -12474,7 +12793,7 @@ function bindCoverHoldZoom(wrapEl) {
     return img;
   }
 
-  const MIX_HALFTONE_MAX_CACHE = 48;
+  const MIX_HALFTONE_MAX_CACHE = 96;
   const mixHalftoneCache = window._mixHalftoneCache || (window._mixHalftoneCache = new Map());
   const mixHalftonePending = window._mixHalftonePending || (window._mixHalftonePending = new Map());
 
@@ -12614,7 +12933,8 @@ function bindCoverHoldZoom(wrapEl) {
     const drawUrls = useSingle ? [nonEmpty[0]] : [0, 1, 2, 3].map(i => rawList[i] || nonEmpty[i % nonEmpty.length]);
 
     const dpr = typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1;
-    const size = dpr >= 1.5 ? 400 : 320;
+    const isMobHt = typeof window !== 'undefined' && typeof window.isMobile === 'function' && window.isMobile();
+    const size = isMobHt ? 280 : (dpr >= 1.5 ? 400 : 320);
     const key = `${size}::${useSingle ? 's1' : 'g4'}::${drawUrls.join('|')}`;
     const cached = mixHalftoneLruGet(key);
     if (cached !== undefined) return cached;
@@ -12677,6 +12997,12 @@ function bindCoverHoldZoom(wrapEl) {
         const failRes = { dataUrl: null, tainted: true };
         mixHalftoneLruSet(key, failRes);
         return failRes;
+      }
+
+      if (typeof window !== 'undefined' && window.__mobileNavTransitionActive && typeof window.__deferAfterMobileNav === 'function') {
+        await new Promise((resWait) => window.__deferAfterMobileNav(() => setTimeout(resWait, 16)));
+      } else {
+        await new Promise((resWait) => setTimeout(resWait, 0));
       }
 
       let pixels = null;
@@ -17102,9 +17428,11 @@ function bindCoverHoldZoom(wrapEl) {
         somethingNew: Array.isArray(data.somethingNew) ? data.somethingNew : []
       };
       state.homeDiscovery = payload;
-      try {
-        localStorage.setItem(HD_CACHE_KEY, JSON.stringify(payload));
-      } catch (_) {}
+      if (typeof window.scheduleStorageWrite === 'function') {
+        window.scheduleStorageWrite(HD_CACHE_KEY, () => payload, { delay: 900 });
+      } else {
+        try { localStorage.setItem(HD_CACHE_KEY, JSON.stringify(payload)); } catch (_) {}
+      }
       return payload;
     };
 
@@ -17445,11 +17773,7 @@ function bindCoverHoldZoom(wrapEl) {
       if (titleNode) {
         const prefix = typeof t === 'function' ? t('Similar to') : 'Similar to';
         titleNode.textContent = seedArtist ? `${prefix} ${seedArtist}` : (typeof t === 'function' ? t('Similar artists') : 'Similar artists');
-        requestAnimationFrame(() => {
-          if (!titleNode.isConnected) return;
-          const overflows = titleNode.scrollWidth > titleNode.clientWidth + 1;
-          titleNode.classList.toggle('is-overflowing', overflows);
-        });
+        updateTextFade(titleNode);
       }
       sec.hidden = false;
       const sig = (seedArtist || '') + '|' + list.map(a => a.name).join(',');

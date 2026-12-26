@@ -1423,28 +1423,42 @@ function syncArtistOverflowFades(root) {
     }, { passive: true });
   }
   if (host._artistOverflowRaf) return;
-  host._artistOverflowRaf = requestAnimationFrame(() => {
-    host._artistOverflowRaf = 0;
-    const sel = '#artist-profile-name, .artist-fans-line, .track-row-title, .track-title-text, .track-row-artist, .search-album-title, .search-album-sub, .search-album-artist, .hd-artist-name, .hd-artist-sub';
-    const nodes = host.querySelectorAll(sel);
-    const writes = [];
-    for (let i = 0; i < nodes.length; i++) {
-      const node = nodes[i];
-      const cw = node.clientWidth;
-      if (cw <= 0) continue;
-      const isOver = node.scrollWidth > (cw + 1);
-      if (node._lastArtistOver !== isOver) {
-        writes.push([node, isOver]);
+  const schedulePass = () => {
+    if (host._artistOverflowRaf) return;
+    host._artistOverflowRaf = requestAnimationFrame(() => {
+      host._artistOverflowRaf = 0;
+      if (window.__mobileNavTransitionActive && typeof window.__deferAfterMobileNav === 'function') {
+        window.__deferAfterMobileNav(schedulePass);
+        return;
       }
-    }
-    for (let i = 0; i < writes.length; i++) {
-      const [node, isOver] = writes[i];
-      node._lastArtistOver = isOver;
-      node.classList.toggle('is-overflowing', isOver);
-      node.classList.toggle('fade-end', isOver);
-      node.classList.toggle('fade-overflow', isOver);
-    }
-  });
+      if (!host.isConnected) return;
+      const sel = '#artist-profile-name, .artist-fans-line, .track-row-title, .track-title-text, .track-row-artist, .search-album-title, .search-album-sub, .search-album-artist, .hd-artist-name, .hd-artist-sub';
+      const nodes = host.querySelectorAll(sel);
+      const writes = [];
+      for (let i = 0; i < nodes.length; i++) {
+        const node = nodes[i];
+        const cw = node.clientWidth;
+        if (cw <= 0) continue;
+        const isOver = node.scrollWidth > (cw + 1);
+        if (node._lastArtistOver !== isOver || node._lastOverflowState !== isOver) {
+          writes.push([node, isOver]);
+        }
+      }
+      for (let i = 0; i < writes.length; i++) {
+        const [node, isOver] = writes[i];
+        node._lastArtistOver = isOver;
+        node._lastOverflowState = isOver;
+        node.classList.toggle('is-overflowing', isOver);
+        node.classList.toggle('fade-end', isOver);
+        node.classList.toggle('fade-overflow', isOver);
+      }
+    });
+  };
+  if (window.__mobileNavTransitionActive && typeof window.__deferAfterMobileNav === 'function') {
+    window.__deferAfterMobileNav(schedulePass);
+  } else {
+    schedulePass();
+  }
 }
 
 function renderClickableArtists(container, rawArtist, hintTrack = null) {

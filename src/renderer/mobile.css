@@ -22641,8 +22641,21 @@ html body #tv-karaoke:not(#_):not(#_) .tvk-mobile-header-actions {
     html body:not(.perf) .content-view.active,
     html body:not(.perf) #view-album.view-cascade-anim,
     html body:not(.perf) #view-discover.active :is(.sp-section, .sp-tile, .sp-card, .fav-artist-card, #spotify-promo),
-    html body:not(.perf) #view-album.active :is(.album-side, #album-tracks-list .track-row) {
+    html body:not(.perf) #view-album.active :is(.album-side, #album-tracks-list .track-row),
+    html body:not(.perf) :is(#favorites-tracks-list, #playlist-tracks-list, #album-tracks-list, #local-tracks-list, #search-tracks-list, #artist-popular-tracks-list, #artist-all-tracks-list, #artist-cat-tracks-list, #artist-tracks-list, #favorites-recs-list, #playlist-recs-list, .tracks-list) > .track-row:not(.track-row-removing) {
       animation: none !important;
+      animation-delay: 0ms !important;
+      opacity: 1 !important;
+      translate: none !important;
+    }
+
+    html body #main-content .track-row .track-row-thumb-wrap img.track-row-thumb:not(.is-loaded) {
+      opacity: 0 !important;
+      background: transparent !important;
+    }
+
+    html body #main-content .track-row .track-row-thumb-wrap img.track-row-thumb.is-loaded {
+      opacity: 0.97 !important;
     }
 
     html body #view-settings .settings-section[data-cat="custom-themes"] {

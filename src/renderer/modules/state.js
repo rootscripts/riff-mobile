@@ -23,13 +23,82 @@ function isDefaultNicknameVal(str) {
 
 function isNonEmptyArrayJsonStr(str) {
   if (!str || typeof str !== 'string') return false;
-  try {
-    const parsed = JSON.parse(str);
-    return Array.isArray(parsed) && parsed.length > 0;
-  } catch (_) {
-    return false;
+  const len = str.length;
+  if (len < 3) return false;
+  let start = 0;
+  let end = len - 1;
+  while (start < len && str.charCodeAt(start) <= 32) start++;
+  while (end > start && str.charCodeAt(end) <= 32) end--;
+  if (end - start < 2 || str.charCodeAt(start) !== 91 || str.charCodeAt(end) !== 93) return false;
+  for (let i = start + 1; i < end; i++) {
+    if (str.charCodeAt(i) > 32) return true;
+  }
+  return false;
+}
+
+const _riffPendingStorageWrites = new Map();
+
+function cancelPendingStorageWrite(key) {
+  const k = String(key);
+  const existing = _riffPendingStorageWrites.get(k);
+  if (existing) {
+    if (existing.timer) clearTimeout(existing.timer);
+    _riffPendingStorageWrites.delete(k);
   }
 }
+
+function materializePendingStorageWrite(key) {
+  const k = String(key);
+  const entry = _riffPendingStorageWrites.get(k);
+  if (!entry) return undefined;
+  if (entry.timer) clearTimeout(entry.timer);
+  _riffPendingStorageWrites.delete(k);
+  let str = '';
+  try {
+    const val = typeof entry.factory === 'function' ? entry.factory() : entry.factory;
+    str = typeof val === 'string' ? val : JSON.stringify(val);
+  } catch (_) {
+    return undefined;
+  }
+  const prevAllow = window.__riffAllowEmptyClear;
+  if (entry.allowEmpty) window.__riffAllowEmptyClear = true;
+  try {
+    window.localStorage.setItem(k, str);
+  } catch (_) {
+  } finally {
+    window.__riffAllowEmptyClear = prevAllow;
+  }
+  return str;
+}
+
+function flushPendingStorageWritesSync() {
+  if (_riffPendingStorageWrites.size === 0) return;
+  const keys = Array.from(_riffPendingStorageWrites.keys());
+  for (let i = 0; i < keys.length; i++) {
+    materializePendingStorageWrite(keys[i]);
+  }
+}
+
+function scheduleStorageWrite(key, valueOrFactory, opts) {
+  const k = String(key);
+  const prev = _riffPendingStorageWrites.get(k);
+  if (prev && prev.timer) clearTimeout(prev.timer);
+  const immediate = Boolean(opts && opts.immediate);
+  const delay = immediate ? 0 : (opts && typeof opts.delay === 'number' ? Math.max(0, opts.delay) : 750);
+  const entry = {
+    factory: valueOrFactory,
+    allowEmpty: Boolean(opts && opts.allowEmpty),
+    timer: null
+  };
+  entry.timer = setTimeout(() => {
+    entry.timer = null;
+    materializePendingStorageWrite(k);
+  }, delay);
+  _riffPendingStorageWrites.set(k, entry);
+}
+
+window.scheduleStorageWrite = scheduleStorageWrite;
+window.flushPendingStorageWritesSync = flushPendingStorageWritesSync;
 
 function refreshHydratedUiState(mapSource) {
   if (!window.state) return;
@@ -47,30 +116,41 @@ function refreshHydratedUiState(mapSource) {
     }
   };
   try {
-    const favs = parseArr('devsize_favorites');
-    if (favs.length > 0 && (!Array.isArray(window.state.favorites) || window.state.favorites.length === 0)) {
-      window.state.favorites = favs;
+    let changedFavs = false;
+    let changedPls = false;
+    if ((!Array.isArray(window.state.favorites) || window.state.favorites.length === 0) && isNonEmptyArrayJsonStr(readKey('devsize_favorites'))) {
+      const favs = parseArr('devsize_favorites');
+      if (favs.length > 0) {
+        window.state.favorites = favs;
+        changedFavs = true;
+      }
     }
-    const pls = parseArr('devsize_playlists');
-    if (pls.length > 0 && (!Array.isArray(window.state.playlists) || window.state.playlists.length === 0)) {
-      window.state.playlists = pls;
+    if ((!Array.isArray(window.state.playlists) || window.state.playlists.length === 0) && isNonEmptyArrayJsonStr(readKey('devsize_playlists'))) {
+      const pls = parseArr('devsize_playlists');
+      if (pls.length > 0) {
+        window.state.playlists = pls;
+        changedPls = true;
+      }
     }
-    const hist = parseArr('devsize_history');
-    if (hist.length > 0 && (!Array.isArray(window.state.history) || window.state.history.length === 0)) {
-      window.state.history = hist;
+    if ((!Array.isArray(window.state.history) || window.state.history.length === 0) && isNonEmptyArrayJsonStr(readKey('devsize_history'))) {
+      const hist = parseArr('devsize_history');
+      if (hist.length > 0) {
+        window.state.history = hist;
+      }
     }
-    const loc = parseArr('riff_local_tracks');
-    if (loc.length > 0 && (!Array.isArray(window.state.localTracks) || window.state.localTracks.length === 0)) {
-      window.state.localTracks = loc;
+    if ((!Array.isArray(window.state.localTracks) || window.state.localTracks.length === 0) && isNonEmptyArrayJsonStr(readKey('riff_local_tracks'))) {
+      const loc = parseArr('riff_local_tracks');
+      if (loc.length > 0) {
+        window.state.localTracks = loc;
+      }
     }
     if (typeof window.updateFavoritesBadge === 'function') window.updateFavoritesBadge();
     if (typeof window.updateFavoriteIcon === 'function') window.updateFavoriteIcon();
     if (typeof window.updateRpSaveButton === 'function') window.updateRpSaveButton();
-    if (typeof window.renderPlaylistsList === 'function') window.renderPlaylistsList();
-    if (typeof window.renderSidebarLibraryFeed === 'function') window.renderSidebarLibraryFeed();
-    if (typeof window.renderMobileLibraryView === 'function') window.renderMobileLibraryView();
-    if (typeof window.renderFavoritesView === 'function' && window.state.currentView === 'favorites') window.renderFavoritesView();
-    if (typeof window.syncLocalAccountUI === 'function') window.syncLocalAccountUI();
+    if (changedPls && typeof window.renderPlaylistsList === 'function') window.renderPlaylistsList();
+    if ((changedFavs || changedPls) && typeof window.renderSidebarLibraryFeed === 'function') window.renderSidebarLibraryFeed();
+    if ((changedFavs || changedPls) && typeof window.renderMobileLibraryView === 'function') window.renderMobileLibraryView();
+    if (changedFavs && typeof window.renderFavoritesView === 'function' && window.state.currentView === 'favorites') window.renderFavoritesView();
     if (typeof window.hydrateMobileAccountUI === 'function') window.hydrateMobileAccountUI();
   } catch (_) {}
 }
@@ -140,10 +220,13 @@ function attachMobileDurableStorage() {
   }
 
   let saveTimer = null;
+  let saveTimerFast = false;
   function flushMobileDurableNow() {
+    flushPendingStorageWritesSync();
     if (saveTimer) {
       clearTimeout(saveTimer);
       saveTimer = null;
+      saveTimerFast = false;
     }
     const snap = collectLocalStorageSnapshot();
     if (Object.keys(snap).length === 0) return;
@@ -161,9 +244,19 @@ function attachMobileDurableStorage() {
     });
   }
 
-  function scheduleMobileDurableFlush() {
-    if (saveTimer) return;
-    saveTimer = setTimeout(flushMobileDurableNow, 80);
+  function scheduleMobileDurableFlush(fast) {
+    const wantFast = Boolean(fast);
+    if (saveTimer) {
+      if (!wantFast || saveTimerFast) return;
+      clearTimeout(saveTimer);
+      saveTimer = null;
+    }
+    saveTimerFast = wantFast;
+    saveTimer = setTimeout(() => {
+      saveTimer = null;
+      saveTimerFast = false;
+      flushMobileDurableNow();
+    }, wantFast ? 250 : 850);
   }
 
   function restoreSnapshotToLocalStorage(snap) {
@@ -233,10 +326,22 @@ function attachMobileDurableStorage() {
     flushMobileDurableNow();
   })();
 
+  Storage.prototype.getItem = function(key) {
+    if (this === window.localStorage) {
+      const k = String(key);
+      if (_riffPendingStorageWrites.has(k)) {
+        const mat = materializePendingStorageWrite(k);
+        if (mat !== undefined) return mat;
+      }
+    }
+    return RIFF_NATIVE_LS_GET.call(this, key);
+  };
+
   Storage.prototype.setItem = function(key, val) {
     const k = String(key);
     const v = String(val);
     if (this === window.localStorage) {
+      cancelPendingStorageWrite(k);
       if (k === 'riff_user_nickname' && isDefaultNicknameVal(v) && window.__riffAllowEmptyClear !== true) {
         const prev = RIFF_NATIVE_LS_GET.call(window.localStorage, k);
         if (!isDefaultNicknameVal(prev)) {
@@ -259,14 +364,14 @@ function attachMobileDurableStorage() {
     }
     RIFF_NATIVE_LS_SET.call(this, k, v);
     if (this === window.localStorage) {
-      if (RIFF_IMMEDIATE_FLUSH_KEYS.has(k)) flushMobileDurableNow();
-      else scheduleMobileDurableFlush();
+      scheduleMobileDurableFlush(RIFF_IMMEDIATE_FLUSH_KEYS.has(k));
     }
   };
 
   Storage.prototype.removeItem = function(key) {
+    if (this === window.localStorage) cancelPendingStorageWrite(key);
     RIFF_NATIVE_LS_REMOVE.call(this, key);
-    if (this === window.localStorage) scheduleMobileDurableFlush();
+    if (this === window.localStorage) scheduleMobileDurableFlush(false);
   };
 
   window.__flushMobileDurableNow = flushMobileDurableNow;
@@ -275,7 +380,6 @@ function attachMobileDurableStorage() {
   window.flushSync = flushMobileDurableNow;
   window.addEventListener('beforeunload', flushMobileDurableNow);
   window.addEventListener('pagehide', flushMobileDurableNow);
-  window.addEventListener('blur', flushMobileDurableNow);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') flushMobileDurableNow();
   });
@@ -370,23 +474,34 @@ function attachRiffStorageDaemon() {
   window.__riffStorageDaemonAttached = true;
 
   let flushTimer = null;
-  function flushAsync() {
+  let flushTimerFast = false;
+  function flushAsync(fast) {
+    const wantFast = Boolean(fast);
     if (typeof window.__scheduleMobileDurableFlush === 'function') {
-      window.__scheduleMobileDurableFlush();
+      window.__scheduleMobileDurableFlush(wantFast);
     }
-    if (flushTimer) return;
+    if (flushTimer) {
+      if (!wantFast || flushTimerFast) return;
+      clearTimeout(flushTimer);
+      flushTimer = null;
+    }
+    flushTimerFast = wantFast;
     flushTimer = setTimeout(() => {
       flushTimer = null;
+      flushTimerFast = false;
+      flushPendingStorageWritesSync();
       if (window.electronAPI && typeof window.electronAPI.storageSaveBatch === 'function') {
         window.electronAPI.storageSaveBatch(diskMap);
       }
-    }, 100);
+    }, wantFast ? 250 : 850);
   }
 
   function flushSync() {
+    flushPendingStorageWritesSync();
     if (flushTimer) {
       clearTimeout(flushTimer);
       flushTimer = null;
+      flushTimerFast = false;
     }
     try {
       if (window.electronAPI && typeof window.electronAPI.storageSaveSync === 'function') {
@@ -405,7 +520,6 @@ function attachRiffStorageDaemon() {
 
   window.addEventListener('beforeunload', flushSync);
   window.addEventListener('pagehide', flushSync);
-  window.addEventListener('blur', flushSync);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') flushSync();
   });
@@ -413,6 +527,10 @@ function attachRiffStorageDaemon() {
   Storage.prototype.getItem = function(key) {
     if (this === window.localStorage) {
       const k = String(key);
+      if (_riffPendingStorageWrites.has(k)) {
+        const mat = materializePendingStorageWrite(k);
+        if (mat !== undefined) return mat;
+      }
       if (Object.prototype.hasOwnProperty.call(diskMap, k)) return diskMap[k];
       const nativeVal = RIFF_NATIVE_LS_GET.call(window.localStorage, k);
       if (nativeVal !== null) {
@@ -428,6 +546,7 @@ function attachRiffStorageDaemon() {
     if (this === window.localStorage) {
       const k = String(key);
       const v = String(val);
+      cancelPendingStorageWrite(k);
       if (k === 'riff_user_nickname' && isDefaultNicknameVal(v) && window.__riffAllowEmptyClear !== true) {
         const prev = diskMap[k] || RIFF_NATIVE_LS_GET.call(window.localStorage, k);
         if (!isDefaultNicknameVal(prev)) {
@@ -443,11 +562,7 @@ function attachRiffStorageDaemon() {
       try { RIFF_NATIVE_LS_SET.call(window.localStorage, k, v); } catch (_) {}
       if (diskMap[k] === v) return;
       diskMap[k] = v;
-      if (RIFF_IMMEDIATE_FLUSH_KEYS.has(k)) {
-        flushSync();
-      } else {
-        flushAsync();
-      }
+      flushAsync(RIFF_IMMEDIATE_FLUSH_KEYS.has(k));
       return;
     }
     RIFF_NATIVE_LS_SET.call(this, key, val);
@@ -456,10 +571,11 @@ function attachRiffStorageDaemon() {
   Storage.prototype.removeItem = function(key) {
     if (this === window.localStorage) {
       const k = String(key);
+      cancelPendingStorageWrite(k);
       try { RIFF_NATIVE_LS_REMOVE.call(window.localStorage, k); } catch (_) {}
       if (Object.prototype.hasOwnProperty.call(diskMap, k)) {
         delete diskMap[k];
-        flushAsync();
+        flushAsync(false);
       }
       return;
     }

@@ -597,15 +597,31 @@ HTMLMediaElement.prototype.play = function () {
   return this.__riffPending ? this.__riffPending.then(() => realPlay.call(this)) : realPlay.call(this);
 };
 
+const syncAddedImgNode = (img) => {
+  if (img && img.tagName === 'IMG' && img.__riffSrc === undefined) {
+    const raw = img.getAttribute('src') || '';
+    if (raw && normalizeLocalUrl(raw)) img.src = raw;
+  }
+};
+
 new MutationObserver((muts) => {
-  for (const m of muts) {
-    const nodes = m.type === 'attributes'
-      ? [m.target]
-      : [...m.addedNodes].flatMap((n) => (n.querySelectorAll ? [n, ...n.querySelectorAll('img')] : []));
-    for (const n of nodes) {
-      if (n.tagName === 'IMG' && n.__riffSrc === undefined) {
-        const raw = n.getAttribute('src') || '';
-        if (normalizeLocalUrl(raw)) n.src = raw;
+  for (let i = 0; i < muts.length; i++) {
+    const m = muts[i];
+    if (m.type === 'attributes') {
+      syncAddedImgNode(m.target);
+      continue;
+    }
+    const added = m.addedNodes;
+    for (let j = 0; j < added.length; j++) {
+      const n = added[j];
+      if (!n || n.nodeType !== 1) continue;
+      if (n.tagName === 'IMG') {
+        syncAddedImgNode(n);
+      } else if (n.getElementsByTagName) {
+        const imgs = n.getElementsByTagName('img');
+        for (let k = 0; k < imgs.length; k++) {
+          syncAddedImgNode(imgs[k]);
+        }
       }
     }
   }
@@ -669,8 +685,13 @@ try {
   const { App } = require('@capacitor/app');
   if (App && typeof App.addListener === 'function') {
     App.addListener('appStateChange', (state) => {
-      if (!state.isActive && typeof window.flushSync === 'function') {
-        window.flushSync();
+      if (!state.isActive) {
+        if (typeof window.flushPendingStorageWritesSync === 'function') {
+          try { window.flushPendingStorageWritesSync(); } catch (_) {}
+        }
+        if (typeof window.flushSync === 'function') {
+          window.flushSync();
+        }
       }
     });
   }

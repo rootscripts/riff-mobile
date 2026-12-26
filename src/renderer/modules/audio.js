@@ -848,6 +848,10 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
   function saveTrackStatsMap() {
     if (!_trackStatsMem) return;
+    if (typeof window.scheduleStorageWrite === 'function') {
+      window.scheduleStorageWrite(TRACK_STATS_KEY, () => _trackStatsMem, { delay: 1000 });
+      return;
+    }
     try {
       localStorage.setItem(TRACK_STATS_KEY, JSON.stringify(_trackStatsMem));
     } catch (_) {}
@@ -917,14 +921,18 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
   }
   window.getActivePresetLabel = getActivePresetLabel;
 
+  var _recapLogMem = null;
+
   function getRecapLogEntries() {
+    if (_recapLogMem) return _recapLogMem;
     try {
       const raw = localStorage.getItem(RECAP_LOG_KEY);
       const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
+      _recapLogMem = Array.isArray(parsed) ? parsed : [];
     } catch (_) {
-      return [];
+      _recapLogMem = [];
     }
+    return _recapLogMem;
   }
 
   function recordRecapListeningEntry(track, listenedSec, presetName) {
@@ -948,9 +956,13 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     if (list.length > 2500) {
       list.splice(0, list.length - 2500);
     }
-    try {
-      localStorage.setItem(RECAP_LOG_KEY, JSON.stringify(list));
-    } catch (_) {}
+    if (typeof window.scheduleStorageWrite === 'function') {
+      window.scheduleStorageWrite(RECAP_LOG_KEY, () => list, { delay: 1000 });
+    } else {
+      try {
+        localStorage.setItem(RECAP_LOG_KEY, JSON.stringify(list));
+      } catch (_) {}
+    }
   }
 
   function resolveRecapPeriodSpec(periodSpec = 'monthly') {
@@ -1806,13 +1818,18 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
   function saveLastPlaybackState() {
     if (!state.currentTrack) return;
+    const buildPayload = () => ({
+      track: state.currentTrack,
+      currentTime: (el.nativeAudio && Number.isFinite(el.nativeAudio.currentTime)) ? el.nativeAudio.currentTime : 0,
+      queue: (state.queue || []).slice(0, 40),
+      queueIndex: state.queueIndex
+    });
+    if (typeof window.scheduleStorageWrite === 'function') {
+      window.scheduleStorageWrite('riff_last_playback_state', buildPayload, { delay: 900 });
+      return;
+    }
     try {
-      localStorage.setItem('riff_last_playback_state', JSON.stringify({
-        track: state.currentTrack,
-        currentTime: (el.nativeAudio && Number.isFinite(el.nativeAudio.currentTime)) ? el.nativeAudio.currentTime : 0,
-        queue: (state.queue || []).slice(0, 40),
-        queueIndex: state.queueIndex
-      }));
+      localStorage.setItem('riff_last_playback_state', JSON.stringify(buildPayload()));
     } catch (_) {}
   }
 
@@ -2107,7 +2124,11 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
     state.history = state.history.filter(t => !isSameTrack(t, track));
     state.history.unshift(track);
     if (state.history.length > 100) state.history.pop();
-    localStorage.setItem('devsize_history', JSON.stringify(state.history));
+    if (typeof window.scheduleStorageWrite === 'function') {
+      window.scheduleStorageWrite('devsize_history', () => state.history, { delay: 800 });
+    } else {
+      localStorage.setItem('devsize_history', JSON.stringify(state.history));
+    }
     updateHistoryBadge();
     if (state.currentView === 'history') renderHistoryView();
 
@@ -2398,7 +2419,8 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
           return changed;
         };
         if (syncTrackMetaInList(state.favorites)) {
-          try { localStorage.setItem('devsize_favorites', JSON.stringify(state.favorites)); } catch (_) {}
+          if (typeof window.persistFavoritesAsync === 'function') window.persistFavoritesAsync(false);
+          else if (typeof window.scheduleStorageWrite === 'function') window.scheduleStorageWrite('devsize_favorites', () => state.favorites, { delay: 800 });
         }
         if (Array.isArray(state.playlists)) {
           let plUpdated = false;
@@ -2406,7 +2428,8 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
             if (pl && syncTrackMetaInList(pl.tracks)) plUpdated = true;
           }
           if (plUpdated) {
-            try { localStorage.setItem('devsize_playlists', JSON.stringify(state.playlists)); } catch (_) {}
+            if (typeof window.persistPlaylistsAsync === 'function') window.persistPlaylistsAsync(false);
+            else if (typeof window.scheduleStorageWrite === 'function') window.scheduleStorageWrite('devsize_playlists', () => state.playlists, { delay: 800 });
           }
         }
       }
@@ -5324,9 +5347,11 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
 
     if (Array.isArray(state.vibeTracks)) {
       state.vibeTracks = state.vibeTracks.filter(t => !isMatch(t));
-      try {
-        localStorage.setItem('riff_my_wave_cache', JSON.stringify({ ts: Date.now(), tracks: state.vibeTracks }));
-      } catch (_) {}
+      if (typeof window.scheduleStorageWrite === 'function') {
+        window.scheduleStorageWrite('riff_my_wave_cache', () => ({ ts: Date.now(), tracks: state.vibeTracks }), { delay: 900 });
+      } else {
+        try { localStorage.setItem('riff_my_wave_cache', JSON.stringify({ ts: Date.now(), tracks: state.vibeTracks })); } catch (_) {}
+      }
       if (window.HomeCache) {
         window.HomeCache.set('home_vibe', state.vibeTracks);
       }
@@ -5349,9 +5374,11 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
           m.tracks = m.tracks.filter(t => !isMatch(t));
         }
       });
-      try {
-        localStorage.setItem('riff_daily_mixes', JSON.stringify(cachedMixes));
-      } catch (_) {}
+      if (typeof window.scheduleStorageWrite === 'function') {
+        window.scheduleStorageWrite('riff_daily_mixes', () => cachedMixes, { delay: 900 });
+      } else {
+        try { localStorage.setItem('riff_daily_mixes', JSON.stringify(cachedMixes)); } catch (_) {}
+      }
       if (window.HomeCache) {
         window.HomeCache.set('daily_mixes', cachedMixes);
       }
@@ -5793,12 +5820,36 @@ window.rememberWaveShown = window.rememberWaveShown || function(fresh) {};
       syncQueueOverflowFades();
     };
 
-    const syncQueueOverflowFades = () => {
-      requestAnimationFrame(() => {
-        body.querySelectorAll('.np-queue-title, .np-queue-artist').forEach(node => {
-          node.classList.toggle('is-overflowing', node.scrollWidth > node.clientWidth + 1);
+    let queueOverflowRaf = 0;
+    const runQueueOverflowPass = () => {
+      queueOverflowRaf = 0;
+      if (window.__mobileNavTransitionActive && typeof window.__deferAfterMobileNav === 'function') {
+        window.__deferAfterMobileNav(() => {
+          if (!queueOverflowRaf) queueOverflowRaf = requestAnimationFrame(runQueueOverflowPass);
         });
-      });
+        return;
+      }
+      const nodes = body.querySelectorAll('.np-queue-title, .np-queue-artist');
+      if (!nodes.length) return;
+      const writes = [];
+      for (let i = 0; i < nodes.length; i++) {
+        const node = nodes[i];
+        const cw = node.clientWidth;
+        if (cw <= 0) continue;
+        const isOver = node.scrollWidth > (cw + 1);
+        if (node._lastOverflowState !== isOver) {
+          writes.push([node, isOver]);
+        }
+      }
+      for (let i = 0; i < writes.length; i++) {
+        const [node, isOver] = writes[i];
+        node._lastOverflowState = isOver;
+        node.classList.toggle('is-overflowing', isOver);
+      }
+    };
+    const syncQueueOverflowFades = () => {
+      if (queueOverflowRaf) return;
+      queueOverflowRaf = requestAnimationFrame(runQueueOverflowPass);
     };
 
     const currentSignature = () => {

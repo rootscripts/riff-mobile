@@ -290,32 +290,70 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     }
   }
 
+  var dominantHexCache = new Map();
+  var dominantHexPending = new Map();
+  var _sharedSampleCanvas = null;
+  var _sharedSampleCtx = null;
+
+  function getSharedSampleCtx(size) {
+    if (!_sharedSampleCanvas) {
+      _sharedSampleCanvas = document.createElement('canvas');
+      _sharedSampleCtx = _sharedSampleCanvas.getContext('2d', { willReadFrequently: true });
+    }
+    if (_sharedSampleCanvas.width !== size || _sharedSampleCanvas.height !== size) {
+      _sharedSampleCanvas.width = size;
+      _sharedSampleCanvas.height = size;
+    }
+    return _sharedSampleCtx;
+  }
+
+  function getFallbackThemeAccent() {
+    return (state && state.themeAccent) || resolveCssColor('var(--md-sys-color-primary)', '');
+  }
+
   function extractDominantColor(imgSrc) {
-    return new Promise((resolve) => {
-      if (!imgSrc) return resolve('#6750A4');
+    if (!imgSrc) return Promise.resolve(getFallbackThemeAccent());
+    if (dominantHexCache.has(imgSrc)) {
+      const hit = dominantHexCache.get(imgSrc);
+      dominantHexCache.delete(imgSrc);
+      dominantHexCache.set(imgSrc, hit);
+      return Promise.resolve(hit);
+    }
+    if (dominantHexPending.has(imgSrc)) {
+      return dominantHexPending.get(imgSrc);
+    }
+    const job = new Promise((resolve) => {
       const img = new Image();
       img.crossOrigin = 'Anonymous';
       img.onload = () => {
-        const canvas = document.createElement('canvas');
-        const ctx = canvas.getContext('2d');
-        canvas.width = 10;
-        canvas.height = 10;
-        ctx.drawImage(img, 0, 0, 10, 10);
-        const data = ctx.getImageData(0, 0, 10, 10).data;
-        let r = 0, g = 0, b = 0;
-        for (let i = 0; i < data.length; i += 4) {
-          r += data[i]; g += data[i+1]; b += data[i+2];
+        try {
+          const ctx = getSharedSampleCtx(16);
+          ctx.clearRect(0, 0, 16, 16);
+          ctx.drawImage(img, 0, 0, 16, 16);
+          const data = ctx.getImageData(0, 0, 16, 16).data;
+          let r = 0, g = 0, b = 0;
+          for (let i = 0; i < data.length; i += 4) {
+            r += data[i]; g += data[i + 1]; b += data[i + 2];
+          }
+          const count = data.length / 4;
+          r = Math.floor(r / count);
+          g = Math.floor(g / count);
+          b = Math.floor(b / count);
+          const hex = '#' + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('');
+          dominantHexCache.set(imgSrc, hex);
+          boundMap(dominantHexCache, 120);
+          resolve(hex);
+        } catch (_) {
+          resolve(getFallbackThemeAccent());
         }
-        const count = data.length / 4;
-        r = Math.floor(r / count);
-        g = Math.floor(g / count);
-        b = Math.floor(b / count);
-        const hex = '#' + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('');
-        resolve(hex);
       };
-      img.onerror = () => resolve('#6750A4');
+      img.onerror = () => resolve(getFallbackThemeAccent());
       img.src = imgSrc;
+    }).finally(() => {
+      dominantHexPending.delete(imgSrc);
     });
+    dominantHexPending.set(imgSrc, job);
+    return job;
   }
 
   var hasDrawnPausedFrame = false;
@@ -433,29 +471,38 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
   }
 
   var coverAnalysisCache = new Map();
+  var coverAnalysisPending = new Map();
+
+  function getFallbackCoverAnalysis() {
+    const acc = getFallbackThemeAccent();
+    const acc2 = resolveCssColor('var(--md-sys-color-secondary)', acc);
+    return { accent: acc, accent2: acc2, luminance: 0.2, saturation: 0.5 };
+  }
 
   function analyzeCover(imgSrc) {
-    return new Promise((resolve) => {
-      if (!imgSrc) {
-        return resolve({ accent: '#6750A4', accent2: '#9A82DB', luminance: 0.2, saturation: 0.5 });
-      }
-      if (coverAnalysisCache.has(imgSrc)) {
-        const cached = coverAnalysisCache.get(imgSrc);
-        coverAnalysisCache.delete(imgSrc);
-        coverAnalysisCache.set(imgSrc, cached);
-        return resolve(cached);
-      }
+    if (!imgSrc) {
+      return Promise.resolve(getFallbackCoverAnalysis());
+    }
+    if (coverAnalysisCache.has(imgSrc)) {
+      const cached = coverAnalysisCache.get(imgSrc);
+      coverAnalysisCache.delete(imgSrc);
+      coverAnalysisCache.set(imgSrc, cached);
+      return Promise.resolve(cached);
+    }
+    if (coverAnalysisPending.has(imgSrc)) {
+      return coverAnalysisPending.get(imgSrc);
+    }
 
+    const job = new Promise((resolve) => {
       const img = new Image();
       img.crossOrigin = 'Anonymous';
       img.onload = () => {
         try {
-          const canvas = document.createElement('canvas');
-          canvas.width = 48;
-          canvas.height = 48;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, 48, 48);
-          const data = ctx.getImageData(0, 0, 48, 48).data;
+          const sampleDim = 24;
+          const ctx = getSharedSampleCtx(sampleDim);
+          ctx.clearRect(0, 0, sampleDim, sampleDim);
+          ctx.drawImage(img, 0, 0, sampleDim, sampleDim);
+          const data = ctx.getImageData(0, 0, sampleDim, sampleDim).data;
 
           let totalLuminance = 0;
           let nonGraySatSum = 0;
@@ -583,17 +630,21 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
           };
 
           coverAnalysisCache.set(imgSrc, result);
-          boundMap(coverAnalysisCache, 30);
+          boundMap(coverAnalysisCache, 120);
           resolve(result);
         } catch (err) {
-          resolve({ accent: '#6750A4', accent2: '#9A82DB', luminance: 0.2, saturation: 0.5 });
+          resolve(getFallbackCoverAnalysis());
         }
       };
       img.onerror = () => {
-        resolve({ accent: '#6750A4', accent2: '#9A82DB', luminance: 0.2, saturation: 0.5 });
+        resolve(getFallbackCoverAnalysis());
       };
       img.src = imgSrc;
+    }).finally(() => {
+      coverAnalysisPending.delete(imgSrc);
     });
+    coverAnalysisPending.set(imgSrc, job);
+    return job;
   }
 
   var activeMeshLayer = 'a';
@@ -1042,18 +1093,41 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     root.setProperty('--btn-primary-hover', 'color-mix(in srgb, var(--md-sys-color-on-primary) 8%, var(--md-sys-color-primary))');
   }
 
+  var _lastAppliedThemeSig = '';
+
   function applyTheme(hexColor, mode, intensity = state.themeIntensity, brightness = state.themeBrightness, accent2 = null, isAuto = false) {
-    currentEffectiveMode = mode;
-    generateM3Palette(hexColor, mode, intensity, brightness);
-    const themeAccent = document.documentElement.style.getPropertyValue('--md-sys-color-primary')?.trim() || hexColor;
-    applyButtonAccent(themeAccent, mode, intensity < 8);
-    document.body.classList.toggle('theme-light', mode === 'light');
-    document.body.classList.toggle('light', mode === 'light');
-    document.body.setAttribute('data-theme', mode);
-    document.body.classList.toggle('theme-dark', mode === 'dark');
-    document.body.classList.toggle('intensity-zero', state.themeIntensity < 8);
-    onEffectiveModeChanged(mode);
-    if (el.themeSwatches) {
+    const nextSig = [
+      hexColor || '',
+      mode || '',
+      intensity ?? '',
+      brightness ?? '',
+      accent2 || '',
+      isAuto ? '1' : '0',
+      (state && state.paletteStyle) || 'classic',
+      (state && state.monoBrightness) ?? 100,
+      localStorage.getItem('riff_intensity_bg') || '',
+      window.__customCssVersion || 0
+    ].join('|');
+    const isUnchanged = _lastAppliedThemeSig === nextSig && document.documentElement.style.getPropertyValue('--md-sys-color-primary');
+    _lastAppliedThemeSig = nextSig;
+
+    if (!isUnchanged) {
+      currentEffectiveMode = mode;
+      generateM3Palette(hexColor, mode, intensity, brightness);
+      const themeAccent = document.documentElement.style.getPropertyValue('--md-sys-color-primary')?.trim() || hexColor;
+      applyButtonAccent(themeAccent, mode, intensity < 8);
+      document.body.classList.toggle('theme-light', mode === 'light');
+      document.body.classList.toggle('light', mode === 'light');
+      document.body.setAttribute('data-theme', mode);
+      document.body.classList.toggle('theme-dark', mode === 'dark');
+      document.body.classList.toggle('intensity-zero', state.themeIntensity < 8);
+      onEffectiveModeChanged(mode);
+    }
+
+    const vs = document.getElementById('view-settings');
+    const settingsVisible = Boolean(vs && (vs.classList.contains('active') || vs.classList.contains('modal-open')));
+
+    if ((!isUnchanged || settingsVisible) && el.themeSwatches) {
       let matchedPreset = false;
       el.themeSwatches.forEach(sw => {
         const match = !!(state.themeAccent && sw.dataset.color && sw.dataset.color.toLowerCase() === state.themeAccent.toLowerCase());
@@ -1072,9 +1146,10 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
         customBtn.style.setProperty('--swatch-color', showCustomActive ? hexColor : 'var(--settings-control-bg, var(--md-sys-color-surface-container-high))');
       }
     }
-    if (typeof window.syncAllSettingsVisibility === 'function') {
-      window.syncAllSettingsVisibility(false);
+    if (settingsVisible && typeof window.syncAllSettingsVisibility === 'function') {
+      window.syncAllSettingsVisibility(false, 'theme');
     }
+    if (isUnchanged) return;
     if (el.customColorInput && document.activeElement !== el.customColorInput) el.customColorInput.value = hexColor;
 
     const rgb = hexToRgb(hexColor);
@@ -1181,15 +1256,19 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       applyTheme(state.themeAccent, state.themeMode, state.themeIntensity, state.themeBrightness, null, false);
     }
 
-    if (el.themeModeBtns) {
-      el.themeModeBtns.forEach(btn => btn.classList.toggle('active', btn.dataset.themeMode === state.themeMode));
-    }
-    if (typeof window.syncAllThemeToggleIndicators === 'function') {
-      window.syncAllThemeToggleIndicators();
-      requestAnimationFrame(window.syncAllThemeToggleIndicators);
-    }
-    if (typeof window.syncAllSettingsVisibility === 'function') {
-      window.syncAllSettingsVisibility(false);
+    const vs = document.getElementById('view-settings');
+    const settingsOpen = Boolean(vs && (vs.classList.contains('active') || vs.classList.contains('modal-open')));
+    if (settingsOpen) {
+      if (el.themeModeBtns) {
+        el.themeModeBtns.forEach(btn => btn.classList.toggle('active', btn.dataset.themeMode === state.themeMode));
+      }
+      if (typeof window.syncAllThemeToggleIndicators === 'function') {
+        window.syncAllThemeToggleIndicators();
+        requestAnimationFrame(window.syncAllThemeToggleIndicators);
+      }
+      if (typeof window.syncAllSettingsVisibility === 'function') {
+        window.syncAllSettingsVisibility(false, 'theme');
+      }
     }
   }
 
@@ -1718,14 +1797,18 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
     return wrap;
   }
 
-  function ensureAllSettingsGroupWraps() {
+  function ensureAllSettingsGroupWraps(scopeEl) {
     const root = document.getElementById('view-settings');
     if (!root) return;
-    const groups = Array.from(root.querySelectorAll('.settings-section .m3-group'));
-    groups.forEach((grp) => {
-      if (grp.id === 'custom-themes-list' || grp.id === 'plugins-list') return;
+    if (!scopeEl && root._allSettingsGroupsWrapped) return;
+    const host = scopeEl || root;
+    const groups = host.querySelectorAll('.m3-group');
+    for (let i = 0; i < groups.length; i++) {
+      const grp = groups[i];
+      if (grp.id === 'custom-themes-list' || grp.id === 'plugins-list') continue;
+      if (!grp.closest('.settings-section')) continue;
       if (grp.parentElement && grp.parentElement.classList.contains('setting-collapse-inner') && grp.parentElement.parentElement?.classList.contains('settings-group-collapse')) {
-        return;
+        continue;
       }
       const prev = grp.previousElementSibling;
       const heading = (prev && (prev.classList.contains('settings-group-heading') || prev.classList.contains('settings-section-title'))) ? prev : null;
@@ -1738,163 +1821,208 @@ window.currentWaveFocusedIndex = currentWaveFocusedIndex;
       if (heading) inner.appendChild(heading);
       inner.appendChild(grp);
       wrap.appendChild(inner);
+    }
+    if (!scopeEl) root._allSettingsGroupsWrapped = true;
+  }
+
+  var _pendingCollapseCleanup = new Set();
+  var _collapseCleanupRaf = 0;
+
+  function flushCollapseNoAnimCleanup() {
+    _collapseCleanupRaf = 0;
+    if (_pendingCollapseCleanup.size === 0) return;
+    _pendingCollapseCleanup.forEach((w) => {
+      if (w && w.classList) w.classList.remove('no-collapse-anim');
     });
+    _pendingCollapseCleanup.clear();
   }
 
   function setCollapseEl(wrap, hidden, immediate) {
     if (!wrap) return;
     const isHidden = Boolean(hidden);
-    if (immediate) wrap.classList.add('no-collapse-anim');
-    wrap.classList.toggle('is-collapsed', isHidden);
-    wrap.setAttribute('aria-hidden', isHidden ? 'true' : 'false');
-    if (isHidden) {
-      wrap.setAttribute('inert', '');
-    } else {
-      wrap.removeAttribute('inert');
+    const curCollapsed = wrap.classList.contains('is-collapsed');
+    if (wrap._collapseInit === true && curCollapsed === isHidden) {
+      return;
     }
+    wrap._collapseInit = true;
     if (immediate) {
-      void wrap.offsetHeight;
-      wrap.classList.remove('no-collapse-anim');
+      wrap.classList.add('no-collapse-anim');
+      _pendingCollapseCleanup.add(wrap);
+      if (!_collapseCleanupRaf) {
+        _collapseCleanupRaf = requestAnimationFrame(flushCollapseNoAnimCleanup);
+      }
+    }
+    if (curCollapsed !== isHidden) {
+      wrap.classList.toggle('is-collapsed', isHidden);
+    }
+    const targetAria = isHidden ? 'true' : 'false';
+    if (wrap.getAttribute('aria-hidden') !== targetAria) {
+      wrap.setAttribute('aria-hidden', targetAria);
+    }
+    if (isHidden) {
+      if (!wrap.hasAttribute('inert')) wrap.setAttribute('inert', '');
+    } else if (wrap.hasAttribute('inert')) {
+      wrap.removeAttribute('inert');
     }
   }
 
   function setSettingRowHidden(row, hidden, immediate) {
     if (!row) return;
-    row.classList.remove('setting-row-hidden');
+    if (row.classList.contains('setting-row-hidden')) row.classList.remove('setting-row-hidden');
     const wrap = ensureRowCollapseWrap(row);
     setCollapseEl(wrap, hidden, immediate);
   }
 
-  function syncAllSettingsVisibility(immediate) {
+  function syncAllSettingsVisibility(immediate, activeCat) {
     const imm = Boolean(immediate);
     const root = document.getElementById('view-settings');
     if (!root) return;
-    ensureAllSettingsGroupWraps();
 
     const searchInput = document.getElementById('settings-search-input');
     const isSearching = Boolean(searchInput && searchInput.value.trim());
+    const catFilter = (!isSearching && typeof activeCat === 'string' && activeCat) ? activeCat : '';
+    const activeSec = catFilter ? root.querySelector(`.settings-section[data-cat="${catFilter}"]`) : null;
+    ensureAllSettingsGroupWraps(activeSec || null);
 
-    const isAuto = state.themeMode === 'auto';
-    const intensity = typeof state.themeIntensity === 'number' ? state.themeIntensity : parseInt(localStorage.getItem('riff_theme_intensity') || '0', 10);
-    const styleKey = state.paletteStyle || 'classic';
-    const intensityFactor = (Number.isFinite(intensity) ? intensity : 0) / 100;
-    const isMonochrome = intensityFactor < 0.08 || (styleKey === 'neutral' && intensityFactor < 0.05);
+    if (!catFilter || catFilter === 'theme') {
+      const isAuto = state.themeMode === 'auto';
+      const intensity = typeof state.themeIntensity === 'number' ? state.themeIntensity : parseInt(localStorage.getItem('riff_theme_intensity') || '0', 10);
+      const styleKey = state.paletteStyle || 'classic';
+      const intensityFactor = (Number.isFinite(intensity) ? intensity : 0) / 100;
+      const isMonochrome = intensityFactor < 0.08 || (styleKey === 'neutral' && intensityFactor < 0.05);
 
-    const intensityBgRow = document.getElementById('btn-intensity-bg')?.closest('.setting-item');
-    const hueRow = document.getElementById('setting-theme-hue-row') || document.getElementById('hue-seg')?.closest('.setting-item');
-    const monoBrRow = document.getElementById('setting-item-mono-brightness') || document.getElementById('slider-theme-mono-brightness')?.closest('.setting-item');
+      const intensityBgRow = document.getElementById('btn-intensity-bg')?.closest('.setting-item');
+      const hueRow = document.getElementById('setting-theme-hue-row') || document.getElementById('hue-seg')?.closest('.setting-item');
+      const monoBrRow = document.getElementById('setting-item-mono-brightness') || document.getElementById('slider-theme-mono-brightness')?.closest('.setting-item');
 
-    setSettingRowHidden(intensityBgRow, (Number.isFinite(intensity) ? intensity : 0) <= 0, imm);
-    setSettingRowHidden(hueRow, isAuto || isMonochrome, imm);
-    setSettingRowHidden(monoBrRow, !isMonochrome, imm);
-
-    const coverBgBtn = document.querySelector('#view-settings [data-adv="cover_bg"]');
-    const isCoverBgOn = typeof getAdv === 'function'
-      ? Boolean(getAdv('cover_bg', false))
-      : Boolean(coverBgBtn && coverBgBtn.classList.contains('active'));
-    const isDriftOn = localStorage.getItem('riff_cover_bg_drift') !== 'false';
-    const hasCustomBg = Boolean((localStorage.getItem('riff_bg_url') || '').trim());
-    const hasCustomBanner = Boolean((localStorage.getItem('riff_banner_media') || '').trim());
-    const isBannersOn = typeof getAdv === 'function' ? Boolean(getAdv('banners', true)) : true;
-    const isTrackBannersOn = typeof getAdv === 'function' ? Boolean(getAdv('track_banners', false)) : false;
-    const hasBanner = hasCustomBanner || isTrackBannersOn || isBannersOn;
-
-    const btnRemoveCustomBgEl = document.getElementById('btn-remove-custom-bg');
-    const btnResetBannerMediaEl = document.getElementById('btn-reset-banner-media');
-    if (btnRemoveCustomBgEl) btnRemoveCustomBgEl.classList.toggle('hidden', !hasCustomBg);
-    if (btnResetBannerMediaEl) btnResetBannerMediaEl.classList.toggle('hidden', !hasCustomBanner);
-
-    const bannerFitRow = document.getElementById('setting-banner-fit-row');
-    const coverBrightRow = document.getElementById('slider-cover-bg-brightness')?.closest('.setting-item');
-    const coverBlurRow = document.getElementById('setting-cover-bg-blur') || document.getElementById('slider-cover-bg-blur')?.closest('.setting-item');
-    const coverDriftRow = document.getElementById('setting-cover-bg-drift');
-    const coverSpeedRow = document.getElementById('setting-cover-bg-speed');
-    const customBlurRow = document.getElementById('slider-bg-blur')?.closest('.setting-item');
-    const customOpacityRow = document.getElementById('slider-bg-opacity')?.closest('.setting-item');
-    const bannerBlurRow = document.getElementById('slider-banner-blur')?.closest('.setting-item');
-    const bannerOpacityRow = document.getElementById('slider-banner-opacity')?.closest('.setting-item');
-    const bannerFadeRow = document.getElementById('slider-banner-fade')?.closest('.setting-item');
-
-    setSettingRowHidden(bannerFitRow, !hasBanner, imm);
-    setSettingRowHidden(coverBrightRow, !isCoverBgOn, imm);
-    setSettingRowHidden(coverBlurRow, !isCoverBgOn, imm);
-    setSettingRowHidden(coverDriftRow, !isCoverBgOn, imm);
-    setSettingRowHidden(coverSpeedRow, !(isCoverBgOn && isDriftOn), imm);
-    setSettingRowHidden(customBlurRow, !hasCustomBg, imm);
-    setSettingRowHidden(customOpacityRow, !hasCustomBg, imm);
-    setSettingRowHidden(bannerBlurRow, !hasBanner, imm);
-    setSettingRowHidden(bannerOpacityRow, !hasBanner, imm);
-    setSettingRowHidden(bannerFadeRow, !hasBanner, imm);
-
-    const discordBtn = document.getElementById('btn-discord-rpc');
-    const isDiscordOn = typeof state.discordRpcEnabled === 'boolean'
-      ? state.discordRpcEnabled
-      : Boolean(discordBtn && discordBtn.classList.contains('active'));
-    const btnDiscordReconn = document.getElementById('btn-discord-reconnect');
-    if (btnDiscordReconn) btnDiscordReconn.classList.toggle('hidden', !isDiscordOn);
-    setSettingRowHidden(document.getElementById('card-discord-artist-status'), !isDiscordOn, imm);
-    setSettingRowHidden(document.getElementById('card-discord-source-icon'), !isDiscordOn, imm);
-
-    const lastfmBtn = document.getElementById('btn-lastfm-toggle');
-    const lastfmBottom = document.getElementById('lastfm-card-bottom') || document.querySelector('#card-lastfm .lastfm-card-bottom');
-    const isLastfmOn = lastfmBtn ? lastfmBtn.classList.contains('active') : (localStorage.getItem('riff_lastfm_enabled') === '1');
-    if (lastfmBottom) {
-      const lfWrap = ensureRowCollapseWrap(lastfmBottom);
-      setCollapseEl(lfWrap, !isLastfmOn, imm);
+      setSettingRowHidden(intensityBgRow, (Number.isFinite(intensity) ? intensity : 0) <= 0, imm);
+      setSettingRowHidden(hueRow, isAuto || isMonochrome, imm);
+      setSettingRowHidden(monoBrRow, !isMonochrome, imm);
     }
 
-    const btnRiffLib = document.getElementById('btn-riff-library');
-    const isRiffLibOn = btnRiffLib ? btnRiffLib.classList.contains('active') : (localStorage.getItem('riff_library_enabled') !== '0');
-    setSettingRowHidden(document.getElementById('setting-riff-library-streaming'), !isRiffLibOn, imm);
+    if (!catFilter || catFilter === 'banners') {
+      const coverBgBtn = document.querySelector('#view-settings [data-adv="cover_bg"]');
+      const isCoverBgOn = typeof getAdv === 'function'
+        ? Boolean(getAdv('cover_bg', false))
+        : Boolean(coverBgBtn && coverBgBtn.classList.contains('active'));
+      const isDriftOn = localStorage.getItem('riff_cover_bg_drift') !== 'false';
+      const hasCustomBg = Boolean((localStorage.getItem('riff_bg_url') || '').trim());
+      const hasCustomBanner = Boolean((localStorage.getItem('riff_banner_media') || '').trim());
+      const isBannersOn = typeof getAdv === 'function' ? Boolean(getAdv('banners', true)) : true;
+      const isTrackBannersOn = typeof getAdv === 'function' ? Boolean(getAdv('track_banners', false)) : false;
+      const hasBanner = hasCustomBanner || isTrackBannersOn || isBannersOn;
 
-    const btnHideEngine = document.getElementById('btn-hide-engine-btns');
-    const isHideEngineOn = btnHideEngine ? btnHideEngine.classList.contains('active') : (localStorage.getItem('riff_hide_engine_btns') === '1');
-    const compactEngineRow = document.getElementById('btn-compact-engine-btns')?.closest('.setting-item');
-    setSettingRowHidden(compactEngineRow, isHideEngineOn, imm);
+      const btnRemoveCustomBgEl = document.getElementById('btn-remove-custom-bg');
+      const btnResetBannerMediaEl = document.getElementById('btn-reset-banner-media');
+      if (btnRemoveCustomBgEl) btnRemoveCustomBgEl.classList.toggle('hidden', !hasCustomBg);
+      if (btnResetBannerMediaEl) btnResetBannerMediaEl.classList.toggle('hidden', !hasCustomBanner);
 
-    const btnBarWaveEl = document.getElementById('btn-bar-wave');
-    const isBarWaveOn = btnBarWaveEl ? btnBarWaveEl.classList.contains('active') : (localStorage.getItem('riff_bar_wave') === '1');
-    const btnNpVizEl = document.getElementById('btn-np-viz');
-    const isNpVizOn = btnNpVizEl ? btnNpVizEl.classList.contains('active') : (localStorage.getItem('riff_np_viz') !== '0');
-    const barVizPosRow = document.getElementById('bar-viz-pos-group')?.closest('.setting-item');
-    setSettingRowHidden(barVizPosRow, !isBarWaveOn, imm);
-    setSettingRowHidden(document.getElementById('setting-bar-viz-opacity'), !isBarWaveOn, imm);
-    setSettingRowHidden(document.getElementById('setting-bar-viz-sens'), !isBarWaveOn, imm);
-    setSettingRowHidden(document.getElementById('setting-bar-viz-smooth'), !isBarWaveOn, imm);
-    setSettingRowHidden(document.getElementById('setting-viz-style-row'), !(isBarWaveOn || isNpVizOn), imm);
+      const bannerFitRow = document.getElementById('setting-banner-fit-row');
+      const coverBrightRow = document.getElementById('slider-cover-bg-brightness')?.closest('.setting-item');
+      const coverBlurRow = document.getElementById('setting-cover-bg-blur') || document.getElementById('slider-cover-bg-blur')?.closest('.setting-item');
+      const coverDriftRow = document.getElementById('setting-cover-bg-drift');
+      const coverSpeedRow = document.getElementById('setting-cover-bg-speed');
+      const customBlurRow = document.getElementById('slider-bg-blur')?.closest('.setting-item');
+      const customOpacityRow = document.getElementById('slider-bg-opacity')?.closest('.setting-item');
+      const bannerBlurRow = document.getElementById('slider-banner-blur')?.closest('.setting-item');
+      const bannerOpacityRow = document.getElementById('slider-banner-opacity')?.closest('.setting-item');
+      const bannerFadeRow = document.getElementById('slider-banner-fade')?.closest('.setting-item');
 
-    const isTrOn = Boolean(state.trEnabled);
-    setSettingRowHidden(document.getElementById('setting-tr-lang-row'), !isTrOn, imm);
-    setSettingRowHidden(document.getElementById('setting-tr-auto-row'), !isTrOn, imm);
-
-    const proxyBox = document.getElementById('proxy-manager-box');
-    const btnProxy = document.getElementById('btn-proxy-enable');
-    const isProxyOn = btnProxy ? btnProxy.classList.contains('active') : (localStorage.getItem('riff_proxy_enabled') === 'true');
-    if (proxyBox) {
-      const proxyWrap = ensureRowCollapseWrap(proxyBox);
-      setCollapseEl(proxyWrap, !isProxyOn, imm);
+      setSettingRowHidden(bannerFitRow, !hasBanner, imm);
+      setSettingRowHidden(coverBrightRow, !isCoverBgOn, imm);
+      setSettingRowHidden(coverBlurRow, !isCoverBgOn, imm);
+      setSettingRowHidden(coverDriftRow, !isCoverBgOn, imm);
+      setSettingRowHidden(coverSpeedRow, !(isCoverBgOn && isDriftOn), imm);
+      setSettingRowHidden(customBlurRow, !hasCustomBg, imm);
+      setSettingRowHidden(customOpacityRow, !hasCustomBg, imm);
+      setSettingRowHidden(bannerBlurRow, !hasBanner, imm);
+      setSettingRowHidden(bannerOpacityRow, !hasBanner, imm);
+      setSettingRowHidden(bannerFadeRow, !hasBanner, imm);
     }
 
-    const isTrackCreditsOn = typeof getAdv === 'function' ? Boolean(getAdv('track_credits', true)) : true;
-    const creditsFallbackRow = document.querySelector('#view-settings [data-adv="credits_fallback"]')?.closest('.setting-item');
-    setSettingRowHidden(creditsFallbackRow, !isTrackCreditsOn, imm);
+    if (!catFilter || catFilter === 'integrations') {
+      const discordBtn = document.getElementById('btn-discord-rpc');
+      const isDiscordOn = typeof state.discordRpcEnabled === 'boolean'
+        ? state.discordRpcEnabled
+        : Boolean(discordBtn && discordBtn.classList.contains('active'));
+      const btnDiscordReconn = document.getElementById('btn-discord-reconnect');
+      if (btnDiscordReconn) btnDiscordReconn.classList.toggle('hidden', !isDiscordOn);
+      setSettingRowHidden(document.getElementById('card-discord-artist-status'), !isDiscordOn, imm);
+      setSettingRowHidden(document.getElementById('card-discord-source-icon'), !isDiscordOn, imm);
+
+      const lastfmBtn = document.getElementById('btn-lastfm-toggle');
+      const lastfmBottom = document.getElementById('lastfm-card-bottom') || document.querySelector('#card-lastfm .lastfm-card-bottom');
+      const isLastfmOn = lastfmBtn ? lastfmBtn.classList.contains('active') : (localStorage.getItem('riff_lastfm_enabled') === '1');
+      if (lastfmBottom) {
+        const lfWrap = ensureRowCollapseWrap(lastfmBottom);
+        setCollapseEl(lfWrap, !isLastfmOn, imm);
+      }
+
+      const btnRiffLib = document.getElementById('btn-riff-library');
+      const isRiffLibOn = btnRiffLib ? btnRiffLib.classList.contains('active') : (localStorage.getItem('riff_library_enabled') !== '0');
+      setSettingRowHidden(document.getElementById('setting-riff-library-streaming'), !isRiffLibOn, imm);
+    }
+
+    if (!catFilter || catFilter === 'interface') {
+      const btnHideEngine = document.getElementById('btn-hide-engine-btns');
+      const isHideEngineOn = btnHideEngine ? btnHideEngine.classList.contains('active') : (localStorage.getItem('riff_hide_engine_btns') === '1');
+      const compactEngineRow = document.getElementById('btn-compact-engine-btns')?.closest('.setting-item');
+      setSettingRowHidden(compactEngineRow, isHideEngineOn, imm);
+
+      const btnBarWaveEl = document.getElementById('btn-bar-wave');
+      const isBarWaveOn = btnBarWaveEl ? btnBarWaveEl.classList.contains('active') : (localStorage.getItem('riff_bar_wave') === '1');
+      const btnNpVizEl = document.getElementById('btn-np-viz');
+      const isNpVizOn = btnNpVizEl ? btnNpVizEl.classList.contains('active') : (localStorage.getItem('riff_np_viz') !== '0');
+      const barVizPosRow = document.getElementById('bar-viz-pos-group')?.closest('.setting-item');
+      setSettingRowHidden(barVizPosRow, !isBarWaveOn, imm);
+      setSettingRowHidden(document.getElementById('setting-bar-viz-opacity'), !isBarWaveOn, imm);
+      setSettingRowHidden(document.getElementById('setting-bar-viz-sens'), !isBarWaveOn, imm);
+      setSettingRowHidden(document.getElementById('setting-bar-viz-smooth'), !isBarWaveOn, imm);
+      setSettingRowHidden(document.getElementById('setting-viz-style-row'), !(isBarWaveOn || isNpVizOn), imm);
+    }
+
+    if (!catFilter || catFilter === 'tracks') {
+      const isTrOn = Boolean(state.trEnabled);
+      setSettingRowHidden(document.getElementById('setting-tr-lang-row'), !isTrOn, imm);
+      setSettingRowHidden(document.getElementById('setting-tr-auto-row'), !isTrOn, imm);
+
+      const isTrackCreditsOn = typeof getAdv === 'function' ? Boolean(getAdv('track_credits', true)) : true;
+      const creditsFallbackRow = document.querySelector('#view-settings [data-adv="credits_fallback"]')?.closest('.setting-item');
+      setSettingRowHidden(creditsFallbackRow, !isTrackCreditsOn, imm);
+    }
+
+    if (!catFilter || catFilter === 'advanced') {
+      const proxyBox = document.getElementById('proxy-manager-box');
+      const btnProxy = document.getElementById('btn-proxy-enable');
+      const isProxyOn = btnProxy ? btnProxy.classList.contains('active') : (localStorage.getItem('riff_proxy_enabled') === 'true');
+      if (proxyBox) {
+        const proxyWrap = ensureRowCollapseWrap(proxyBox);
+        setCollapseEl(proxyWrap, !isProxyOn, imm);
+      }
+    }
 
     const isMob = typeof window.isMobile === 'function' && window.isMobile();
     if (!isSearching) {
-      root.querySelectorAll('.settings-group-collapse').forEach((gWrap) => {
+      const groupScope = activeSec || root;
+      const gWraps = groupScope.querySelectorAll('.settings-group-collapse');
+      for (let g = 0; g < gWraps.length; g++) {
+        const gWrap = gWraps[g];
         const grp = gWrap.querySelector('.m3-group');
-        if (!grp) return;
-        const rows = Array.from(grp.querySelectorAll('.setting-item'));
-        const hasVisibleRow = rows.some((row) => {
-          if (row.classList.contains('riff-hidden-row') || row.classList.contains('hidden')) return false;
-          if (isMob && row.classList.contains('m-desktop-only')) return false;
-          if (row.style && row.style.display === 'none') return false;
+        if (!grp) continue;
+        const rows = grp.querySelectorAll('.setting-item');
+        let hasVisibleRow = false;
+        for (let r = 0; r < rows.length; r++) {
+          const row = rows[r];
+          if (row.classList.contains('riff-hidden-row') || row.classList.contains('hidden')) continue;
+          if (isMob && row.classList.contains('m-desktop-only')) continue;
+          if (row.style && row.style.display === 'none') continue;
           const rWrap = row.closest('.setting-collapse');
-          if (rWrap && grp.contains(rWrap) && rWrap.classList.contains('is-collapsed')) return false;
-          return true;
-        });
+          if (rWrap && grp.contains(rWrap) && rWrap.classList.contains('is-collapsed')) continue;
+          hasVisibleRow = true;
+          break;
+        }
         setCollapseEl(gWrap, !hasVisibleRow, imm);
-      });
+      }
     }
   }
   window.syncAllSettingsVisibility = syncAllSettingsVisibility;
